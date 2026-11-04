@@ -229,7 +229,7 @@ try {
   }
   @media (forced-colors:active){
     .option,.chip,.btn,.panel,.badge,.field,.jump,.stat,.progress{border:1px solid ButtonBorder}
-    .option.selected,.jump.current{outline:3px solid Highlight;outline-offset:2px}
+    .option.selected,.jump.current,.chip.active{outline:3px solid Highlight;outline-offset:2px}
     .opt-tag{border-style:dashed}
   }
   @media print{
@@ -732,9 +732,9 @@ const S = {
   status: '',
   statusKind: '',
   filters: { domain: 'all', skill: 'all', mistakes: false, guesses: false, search: '' },
-  practice: null,     // { queue, idx, picked, submitted, answers, finished }
+  practice: null,     // { queue, idx, picked, guessed, submitted, answers, finished }
   exam: null,         // { queue, picks, flags, recorded, dwell, idx, endsAt, enteredAt, finished, view, expiredAway, milestones }
-  drill: null,        // { queue, idx, picked, submitted, answers, requeued, firstTry, firstPick, finished }
+  drill: null,        // { queue, idx, picked, guessed, submitted, answers, requeued, firstTry, firstPick, firstGuessed, finished }
   drillAtHome: false, // Drill tab lands on its home so Resume/End are explicit
   recall: null,       // { queue, idx, revealed, section, requeued, firstTry, finished }
   recallAtHome: false,
@@ -859,7 +859,7 @@ function drawExam(){
 }
 function beginDwell(){
   const ex = S.exam;
-  if (!ex || ex.finished || ex.enteredAt) return;
+  if (!ex || ex.finished || ex.enteredAt || ex.view !== 'question') return;
   ex.enteredAt = Date.now();
 }
 function pauseDwell(){
@@ -1095,8 +1095,10 @@ function endDrill(){
   S.drillAtHome = false;
   S.mode = 'drill';
   S.status = 'Drill ended. Due questions stay due.';
+  pendingFocus = '#pageHeading';
   render();
   window.scrollTo(0, 0);
+  announce(S.status);
 }
 
 /* ---------- recall cards ---------- */
@@ -1146,8 +1148,10 @@ function endRecall(){
   S.recallAtHome = true;
   S.mode = 'recall';
   S.status = 'Recall ended. Card schedules stay as they are.';
+  pendingFocus = '#pageHeading';
   render();
   window.scrollTo(0, 0);
+  announce(S.status);
 }
 function revealCard(){
   const sess = S.recall;
@@ -1200,7 +1204,7 @@ function openRecallHome(){
 }
 function recallKey(e){
   const sess = S.recall;
-  if (!sess || sess.finished || S.recallAtHome || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!sess || sess.finished || S.recallAtHome) return;
   if (e.key === 'Enter' || e.key === ' '){
     if (e.target && (e.target.tagName === 'BUTTON' || e.target.tagName === 'A')) return;   // the focused control handles it
     e.preventDefault();
@@ -1433,6 +1437,9 @@ function mergeProgress(base, incoming){
   }
   return out;
 }
+function importSummary(){
+  return trackedCount() + ' tracked question(s), ' + Object.keys(saved.cards).length + ' recall card(s) and ' + saved.exams.length + ' exam attempt(s)';
+}
 function importProgress(file, mode){
   file.text().then(txt => {
     let parsed;
@@ -1446,15 +1453,13 @@ function importProgress(file, mode){
       return;
     }
     if (mode === 'merge'){
-      const before = trackedCount();
       saved = mergeProgress(saved, clean);
       saveProgress();
-      S.status = 'Merged ' + trackedCount() + ' tracked question(s) (' + before + ' before).';
+      S.status = 'Merged. You now have ' + importSummary() + '.';
     } else {
-      const before = trackedCount();
       saved = clean;
       saveProgress();
-      S.status = 'Imported ' + trackedCount() + ' tracked question(s) (' + before + ' before).';
+      S.status = 'Imported ' + importSummary() + '.';
     }
     render();
     window.scrollTo(0, 0);
@@ -1614,11 +1619,11 @@ function pageHead(eyebrow, title, lead, extra = ''){
     ${extra}
   </div>`;
 }
-function progressLine(text, pct){
+function progressLine(text, pct, label = 'Question progress'){
   return `<div class="row between small muted" style="margin-bottom:9px">
       <span>${text}</span><span>${Math.round(pct)}%</span>
     </div>
-    <div class="progress" role="progressbar" aria-label="Question progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}">
+    <div class="progress" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}">
       <span style="width:${Math.max(0, Math.min(100, pct))}%"></span>
     </div>`;
 }
@@ -1727,7 +1732,7 @@ function examHistoryPanel(){
               ${e.expiredAway ? '<span class="badge warn">time expired</span>' : ''}
             </div>
             <div class="rowcard-meta" style="margin-top:4px">${DOMAINS.filter(d => e.domains[d.id]).map(d => esc(d.label) + ' ' + Math.round(e.domains[d.id][0] / e.domains[d.id][1] * 100) + '%').join(' · ')}</div>
-            ${ids.length && !live ? `<button class="btn sm" type="button" style="margin-top:8px" data-act="practise-missed" data-ids="${ids.join(',')}">Practise ${ids.length} missed</button>` : ''}
+            ${ids.length && !live ? `<button class="btn sm" type="button" style="margin-top:8px" data-act="practise-missed" data-ids="${ids.join(',')}" aria-label="Practise ${ids.length} missed from the attempt on ${new Date(e.at).toLocaleDateString('en-CA')}">Practise ${ids.length} missed</button>` : ''}
           </div>
           <div class="rowcard-value">${pct(e)}%</div>
         </li>`;
@@ -2509,8 +2514,8 @@ function recallPanel(){
     </div>
     <p class="small muted" style="margin:10px 0 14px">The decision tables as flashcards. Produce the answer from memory, with no options to recognise it from.</p>
     <div class="row">
-      ${active ? `<button class="btn primary" type="button" data-act="resume-recall">Resume recall (${recallLeft()} left)</button>` : ''}
-      <button class="btn${active ? '' : ' primary'}" type="button" data-act="open-recall">Open recall cards</button>
+      ${active ? `<button class="btn" type="button" data-act="resume-recall">Resume recall (${recallLeft()} left)</button>` : ''}
+      <button class="btn" type="button" data-act="open-recall">Open recall cards</button>
     </div>
   </div>`;
 }
@@ -2569,7 +2574,7 @@ function recallCard(){
       'Recall it from memory.',
       'Say the answer before you reveal it.') +
     `<div class="panel">
-      ${progressLine('Recall · card ' + (sess.idx + 1) + ' of ' + sess.queue.length, pct)}
+      ${progressLine('Recall · card ' + (sess.idx + 1) + ' of ' + sess.queue.length, pct, 'Card progress')}
       <div class="question-meta">
         <span class="badge accent">${esc(sectionLabel(card.section))}</span>
         ${rec ? `<span class="small muted">seen ${rec.attempts}× · missed ${rec.wrongs}×</span>` : '<span class="small muted">New card</span>'}
@@ -2611,13 +2616,14 @@ function recallSummary(){
         <button class="btn primary" type="button" data-act="new-recall"${cardPool(sess.section).length ? '' : ' disabled'}>New set</button>
         <button class="btn ghost" type="button" data-act="open-recall">Recall home</button>
       </div>
+      ${cardPool(sess.section).length ? '' : '<p class="small muted" style="margin:12px 0 0">New set unlocks when a card in this section is due.</p>'}
     </div>
     <div class="panel" style="margin-top:16px">
       <h2>${missed.length ? 'Missed on the first try' : 'Nothing missed on the first try'}</h2>
       ${missed.length ? `<ul class="rows">${missed.map(c => `<li class="rowcard">
         <div class="rowcard-main">
-          <div>${inlineMd(c.front)}</div>
-          <div class="rowcard-meta">${inlineMd(c.back)}</div>
+          <div class="small muted">${inlineMd(c.front)}</div>
+          <div style="font-size:calc(15px * var(--ts));margin-top:2px">${inlineMd(c.back)}</div>
         </div>
       </li>`).join('')}</ul>` : '<p class="muted">Every card in this set came back the first time.</p>'}
     </div>`;
@@ -2709,6 +2715,7 @@ app.addEventListener('click', async e => {
     S.filters.mistakes = !S.filters.mistakes;
     buildPracticeSet();
     S.mode = 'practice';
+    pendingFocus = '#search';
     render();
     return;
   }
@@ -2716,6 +2723,7 @@ app.addEventListener('click', async e => {
     S.filters.guesses = !S.filters.guesses;
     buildPracticeSet();
     S.mode = 'practice';
+    pendingFocus = '#search';
     render();
     return;
   }
@@ -3085,6 +3093,7 @@ document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   const t = e.target;
   if (t && (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;   // browser shortcuts and held keys
   if (S.mode === 'recall'){ recallKey(e); return; }
   if (S.mode !== 'practice' && S.mode !== 'drill' && S.mode !== 'exam') return;
   const q = currentQuestion();
@@ -3097,7 +3106,10 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (S.mode === 'exam'){ examKey(e); return; }
-  if ((e.key === 'g' || e.key === 'G') && !e.ctrlKey && !e.metaKey && !e.altKey){ toggleGuess(); return; }
+  const sess = S.mode === 'drill' ? S.drill : S.practice;
+  // Neither Drill home nor a finished summary shows the session's question.
+  if (!sess || sess.finished || (S.mode === 'drill' && S.drillAtHome)) return;
+  if (e.key === 'g' || e.key === 'G'){ toggleGuess(); return; }
   if (/^[1-9]$/.test(e.key)){
     if ((S.mode === 'practice' && !S.practice.submitted) || (S.mode === 'drill' && !S.drill.submitted)){
       const i = Number(e.key) - 1;
@@ -3106,8 +3118,8 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Enter'){
-    if (t && t.dataset && t.dataset.act === 'guess') return;   // the toggle owns its Enter
-    const sess = S.mode === 'drill' ? S.drill : S.practice;
+    // The focused control owns Enter, so a filter or link can never record an answer. Options still submit.
+    if (t && (t.tagName === 'A' || (t.tagName === 'BUTTON' && t.dataset.act !== 'pick'))) return;
     if (sess && !sess.submitted && sess.picked.length){ e.preventDefault(); submitAnswer(); return; }
     if (sess && sess.submitted){ e.preventDefault(); advance(); }
   }

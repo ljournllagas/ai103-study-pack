@@ -107,6 +107,7 @@ test("parseCards reports a missing heading, a duplicate row, and an empty cell",
   assert.match(parseCards(allSections.replace("## 3. Sec", "## Three"), naming).errors.join(), /## 3\. /);
   assert.match(parseCards(allSections.replace("| front 1 | back |", "| same | a |\n| same | b |"), naming).errors.join(), /duplicate/);
   assert.match(parseCards(allSections.replace("| front 1 | back |", "| front 1 |  |"), naming).errors.join(), /empty cell|no cards/);
+  assert.match(parseCards(allSections.replace("| front 1 | back |", "| front 1 | back | stray |"), naming).errors.join(), /3 cells, expected 2/);
 });
 
 const DAY = 86400000;
@@ -690,4 +691,108 @@ test("the note explains guesses, and guesses are not mistakes", () => {
   app.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true, true)");
   assert.equal(app.run("mistakeCount()"), 0);
   assert.match(app.run("drillHome()"), /A correct answer marked as a guess comes back the next day/);
+});
+
+/* ---------- keyboard: the focused control owns Enter ---------- */
+
+test("Enter on other controls never records an answer in Practice or Drill", () => {
+  const app = load();
+  practiceOn(app);
+  app.key("1");
+  const chip = { tagName: "BUTTON", dataset: { act: "guesses" } };
+  assert.equal(app.key("Enter", chip), false);
+  assert.equal(app.run("S.practice.submitted"), false, "a filter chip does not submit");
+  assert.equal(app.key("Enter", { tagName: "A", dataset: {} }), false);
+  assert.equal(app.run("S.practice.submitted"), false, "a link does not submit");
+
+  const option = { tagName: "BUTTON", dataset: { act: "pick" } };
+  assert.equal(app.key("Enter", option), true);
+  assert.equal(app.run("S.practice.submitted"), true, "a focused option still submits");
+  assert.equal(app.key("Enter", { tagName: "A", dataset: {} }), false);
+  assert.equal(app.run("S.practice.idx"), 0, "the source link does not advance");
+  assert.equal(app.key("Enter"), true);
+  assert.equal(app.run("S.practice.idx"), 1);
+});
+
+test("keys do nothing to a hidden drill question or a finished set", () => {
+  const app = load();
+  seedQuestion(app, 0);
+  app.run("startDrill(); S.drillAtHome = true");
+  app.key("1");
+  assert.equal(app.run("S.drill.picked.length"), 0, "digits on Drill home");
+  app.run("S.drill.picked = [0]");
+  app.key("Enter");
+  assert.equal(app.run("S.drill.submitted"), false, "Enter on Drill home");
+
+  const done = load();
+  practiceOn(done, "[QUESTIONS[0]]");
+  done.run("S.practice.picked = QUESTIONS[0].answer.slice(); submitAnswer(); advance()");
+  assert.equal(done.run("S.practice.finished"), true);
+  done.key("1");
+  assert.equal(done.run("S.practice.picked.length"), done.run("QUESTIONS[0].answer.length"), "digits on a summary");
+});
+
+test("browser shortcuts and held keys are ignored", () => {
+  const app = load();
+  practiceOn(app);
+  app.key("1", null, { ctrlKey: true });
+  app.key("1", null, { metaKey: true });
+  app.key("1", null, { altKey: true });
+  assert.equal(app.run("S.practice.picked.length"), 0);
+  app.key("g", null, { repeat: true });
+  assert.equal(app.run("S.practice.guessed"), false);
+
+  const exam = load();
+  exam.run("startExam()");
+  exam.key("f", null, { ctrlKey: true });
+  assert.equal(exam.run("Object.keys(S.exam.flags).length"), 0, "Ctrl+F does not flag");
+
+  const recall = load();
+  recall.run("startRecall('all')");
+  recall.key("Enter", null, { repeat: true });
+  assert.equal(recall.run("S.recall.revealed"), false, "a held Enter does not reveal the next card");
+});
+
+test("dwell only runs on the question view", () => {
+  const app = load();
+  app.run("startExam(); pauseDwell(); S.exam.view = 'grid'; beginDwell()");
+  assert.equal(app.run("S.exam.enteredAt"), 0);
+  app.run("S.exam.view = 'question'; beginDwell()");
+  assert.ok(app.run("S.exam.enteredAt") > 0);
+});
+
+test("import reports cards and attempts as well as questions", async () => {
+  const app = load();
+  const id = app.json("CARDS[0].id");
+  const file = JSON.stringify({ v: 1, questions: {}, cases: {}, exams: [{ at: 5, total: 51, correct: 40 }],
+    cards: { [id]: { box: 1, due: 5, attempts: 1, wrongs: 0, lastAnswered: 3 } } });
+  app.run(`var importFile = { text: async () => ${JSON.stringify(file)} }`);
+  app.run("importProgress(importFile, 'replace')");
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(app.run("S.status"), /0 tracked question\(s\), 1 recall card\(s\) and 1 exam attempt\(s\)/);
+});
+
+test("the guess and mistake chips, Drill's toggle, and clearing work through real clicks", async () => {
+  const app = load();
+  app.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true, true); S.mode = 'practice'; ensurePractice()");
+  await app.click({ act: "guesses" });
+  assert.equal(app.run("S.filters.guesses"), true);
+  assert.equal(app.run("S.practice.queue.length"), 1);
+  await app.click({ act: "clear-filters" });
+  assert.equal(app.run("S.filters.guesses"), false);
+  app.run("S.filters.guesses = true; startSkill(QUESTIONS[0].domain, QUESTIONS[0].skill)");
+  assert.equal(app.run("S.filters.guesses"), false, "startSkill clears it");
+
+  const drill = load();
+  seedQuestion(drill, 0);
+  drill.run("startDrill()");
+  const html = drill.run("drillQuestion()");
+  assert.match(html, /data-act="guess"/);
+  assert.match(html, /G to mark a guess/);
+
+  const over = load();
+  practiceOn(over);
+  over.run("S.practice.guessed = true; ask = async () => true");
+  await over.click({ act: "start-over" });
+  assert.equal(over.run("S.practice.guessed"), false, "start over clears it");
 });

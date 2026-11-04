@@ -47,6 +47,7 @@ export function parseCards(tablesMd, readmeMd) {
     let count = 0;
     for (const cells of body) {
       if (cells[1]?.startsWith("*(legacy")) continue;
+      if (cells.length !== header.length) { errors.push(`cards: ${s.id} row has ${cells.length} cells, expected ${header.length}: ${cells.join(" | ")}`); continue; }
       const rest = cells.length === 2
         ? cells[1]
         : cells.slice(1).map((c, i) => (c ? `${header[i + 1]}: ${c}` : "")).filter(Boolean).join(" · ");
