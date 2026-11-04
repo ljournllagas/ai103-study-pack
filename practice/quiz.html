@@ -4112,6 +4112,21 @@ function chapterLink(q){
   const c = chapterFor(q);
   return c ? `<button class="linkbtn small" type="button" data-act="study-open" data-id="${c.id}">Study: ${esc(c.title)} →</button>` : '';
 }
+/* In a chapter, [ and ] step to the previous and next one; on the list, / jumps to the search box. */
+function studyKey(e){
+  const i = DATA.chapters.findIndex(c => c.id === S.study);
+  if (e.key === '/' && i < 0){
+    const field = $('#studySearch');
+    if (field){ e.preventDefault(); field.focus(); }
+    return;
+  }
+  const to = e.key === '[' ? DATA.chapters[i - 1] : e.key === ']' ? DATA.chapters[i + 1] : null;
+  if (i < 0 || !to) return;
+  S.study = to.id;
+  pendingFocus = '#pageHeading';
+  render();
+  window.scrollTo(0, 0);
+}
 function toggleRead(id, done){
   if (!DATA.chapters.some(c => c.id === id)) return;
   if (done) saved.read[id] = todayKey();
@@ -4869,6 +4884,7 @@ document.addEventListener('keydown', e => {
   if (t && (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;   // browser shortcuts and held keys
   if (S.mode === 'recall'){ recallKey(e); return; }
+  if (S.mode === 'study'){ studyKey(e); return; }
   if (S.mode !== 'practice' && S.mode !== 'drill' && S.mode !== 'exam') return;
   const q = currentQuestion();
   if (!q) return;

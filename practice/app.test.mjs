@@ -3478,3 +3478,28 @@ test("the chapter list shows how many of a chapter's questions are solid", () =>
   assert.equal(app.run("chapterMastery('05-computer-vision')"), ` · 2 of ${ids.length} questions solid`, "box 1 is not solid");
   assert.equal(app.run("chapterMastery('04-agents')"), ` · 0 of ${app.run("chapterQuestions('04-agents').length")} questions solid`);
 });
+
+test("in Study, [ and ] step between chapters and / reaches the search box, without touching other modes", () => {
+  const app = load();
+  app.run("setMode('study')");
+  assert.equal(app.key("/"), true, "/ on the list is taken");
+  assert.equal(app.key("]"), false, "the list has no next chapter");
+  assert.equal(app.run("S.study"), null);
+  app.run("S.study = '02-foundry-platform'; render()");
+  app.key("]");
+  assert.equal(app.run("S.study"), "03-generative-ai-apps");
+  app.key("[");
+  app.key("[");
+  assert.equal(app.run("S.study"), "01-exam-blueprint");
+  app.key("[");
+  assert.equal(app.run("S.study"), "01-exam-blueprint", "no chapter before the first");
+  app.run("S.study = '12-exam-day'");
+  app.key("]");
+  assert.equal(app.run("S.study"), "12-exam-day", "no chapter after the last");
+  assert.equal(app.key("/"), false, "/ inside a chapter is left alone");
+  app.key("]", { tagName: "INPUT" });
+  assert.equal(app.run("S.study"), "12-exam-day");
+  app.run("setMode('progress')");
+  app.key("]");
+  assert.equal(app.run("S.study"), "12-exam-day", "other modes ignore the keys");
+});
