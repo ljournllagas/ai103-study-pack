@@ -1,0 +1,66 @@
+/* Turns the decision tables into recall cards, so 08-decision-tables.md stays the only copy of the facts. */
+
+const SECTIONS = [
+  { id: "s1", n: 1, label: "Stem → answer" },
+  { id: "s2", n: 2, label: "Deployment types" },
+  { id: "s3", n: 3, label: "Roles" },
+  { id: "s4", n: 4, label: "Agent tools" },
+  { id: "s5", n: 5, label: "Evaluators" },
+  { id: "s6", n: 6, label: "Search query modes" },
+  { id: "s7", n: 7, label: "Speech" },
+  { id: "s8", n: 8, label: "Content Understanding vs Document Intelligence" },
+  { id: "s9", n: 9, label: "Responsible AI controls" },
+  { id: "s10", n: 10, label: "Numbers", flip: true },
+  { id: "naming", heading: "## Naming you must know", label: "Naming", readme: true },
+];
+
+function fnv(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16);
+}
+
+/* The first table after a heading, as rows of trimmed cells. Null when the heading is absent. */
+function tableAfter(md, prefix) {
+  const lines = md.split(/\r?\n/);
+  const at = lines.findIndex(l => l.startsWith(prefix));
+  if (at < 0) return null;
+  const rows = [];
+  for (const line of lines.slice(at + 1)) {
+    if (line.startsWith("## ")) break;
+    if (line.startsWith("|")) rows.push(line.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim()));
+    else if (rows.length) break;
+  }
+  return rows;
+}
+
+export function parseCards(tablesMd, readmeMd) {
+  const cards = [], sections = [], errors = [], ids = new Set();
+  for (const s of SECTIONS) {
+    const prefix = s.heading ?? `## ${s.n}. `;
+    const rows = tableAfter(s.readme ? readmeMd : tablesMd, prefix);
+    if (!rows) { errors.push(`cards: heading "${prefix}" not found`); continue; }
+    const [header = [], , ...body] = rows; // rows[1] is the |---| separator
+    let count = 0;
+    for (const cells of body) {
+      if (cells[1]?.startsWith("*(legacy")) continue;
+      const rest = cells.length === 2
+        ? cells[1]
+        : cells.slice(1).map((c, i) => (c ? `${header[i + 1]}: ${c}` : "")).filter(Boolean).join(" · ");
+      const front = s.flip ? rest : cells[0];
+      const back = s.flip ? cells[0] : rest;
+      if (!front || !back) { errors.push(`cards: empty cell in ${s.id}: ${cells.join(" | ")}`); continue; }
+      const id = `${s.id}-${fnv(front)}`;
+      if (ids.has(id)) errors.push(`cards: duplicate card ${id} in ${s.id}: ${front}`);
+      ids.add(id);
+      cards.push({ id, section: s.id, front, back });
+      count++;
+    }
+    if (!count) errors.push(`cards: section ${s.id} has no cards`);
+    sections.push({ id: s.id, label: s.label, count });
+  }
+  return { cards, sections, errors };
+}

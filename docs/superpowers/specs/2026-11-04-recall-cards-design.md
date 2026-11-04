@@ -1,6 +1,6 @@
 # Recall cards
 
-**Tier:** Spec-only · **Status:** draft · **Branch:** study-enhancements (from main)
+**Tier:** Spec-only · **Status:** approved · **Branch:** study-enhancements (from main)
 
 ## Purpose
 
@@ -18,7 +18,7 @@ The cards are generated from the Markdown tables at build time, so the study pag
 - **R6** A session is drawn from the chosen section: due cards first, ordered by `wrongs` descending then `id` ascending, then new cards shuffled, capped at 20. A session started from `nextAction()` uses All sections and due cards only.
 - **R7** Before reveal, the card's content is only its section label and front, with **Show answer**. Revealing shows the back with **Missed it** and **Got it**. The card view's action bar also has **End recall** in both states, as `drillQuestion()` has **End drill**. Keys: `Space` or `Enter` reveals; once revealed `1` = Missed it and `2` = Got it. Keys act only while the card view is showing, so they cannot grade a card from Recall home or another mode. They are ignored while a dialog is open, while typing in a field, and when `Enter` or `Space` lands on a focused button, which activates that button instead. `Space` calls `preventDefault` so the page does not scroll. Showing a card focuses `#cardHeading` and announces its position; revealing focuses `#cardAnswer` and announces that the answer is shown; grading moves to the next card or to `#summaryHeading`.
 - **R8** **Got it** moves the card up one box and sets `due` to today + `BOX_DAYS[box]`, using the same 1/3/7/21 intervals as Drill. **Missed it** sets box 0 and `due` to now, increments `wrongs`, and shows the card once more later in the same session. A second miss in one session does not requeue it again.
-- **R9** The session summary shows first-try accuracy, the count still due in the session's section, every card missed on the first try with its answer, **New set**, and **Recall home**. **New set** asks for confirmation, as the contract requires for that label, always uses the standard R6 draw (due then new, even after a due-only session), and is disabled when nothing is available. An active session is shown on Recall home as **Resume recall (n left)** and a separate **End recall**; ending needs no confirmation and leaves schedules as they are.
+- **R9** The session summary shows first-try accuracy, the count still due in the session's section, every card missed on the first try with its answer, **New set**, and **Recall home**. **New set** asks for confirmation, as the contract requires for that label, always uses the standard R6 draw from the session's own section (due then new, even after a due-only session), and is disabled when that draw is empty. A session started from `nextAction()` has section All sections and does not change the chosen chip. **Open recall cards** discards a finished session, so its summary is not shown again. An active session is shown on Recall home as **Resume recall (n left)** and a separate **End recall**; ending needs no confirmation and leaves schedules as they are.
 - **R10** Card progress is stored in `ai103.progress.v1` as `cards: { id: { box, due, attempts, wrongs, lastAnswered } }`. Files and stored data with no `cards` key load unchanged and get `{}`. Records with unknown ids or a non-finite `due` are dropped, and the numeric fields are clamped as question records are. `v` stays 1.
 - **R11** **Export progress**, **Import**, **Merge import** and the second-tab sync carry cards. Merge sums `attempts` and `wrongs` and takes `box`, `due` from the record with the later `lastAnswered`, as questions do. **Reset** clears cards and any active session, and its dialog text names recall card history.
 - **R12** Card activity does not change Exam readiness, Questions seen, or Drill due counts. `nextAction()` checks, in order: active drill, due questions, active exam, **active recall session**, **due cards**, unfinished practice, first run, fallback. The two new branches return `mode: 'recall'` with `{ title: 'Continue your recall', copy: 'Your card queue is exactly where you left it.', label: 'Resume recall (n left)' }` and `{ title: 'Review n recall card(s)', copy: 'Bring back the decision-table rows that are ready for another pass.', label: 'Start recall (min(n, 20))' }`. The `go` click handler resumes the active session or starts a due-only session (R6) directly, as it does for Drill.
@@ -36,7 +36,7 @@ The cards are generated from the Markdown tables at build time, so the study pag
 - Session cap 20: long enough for a sitting, and it stops 175 new cards arriving at once. (default)
 - Recall sits inside the Drill destination, not in a sixth nav item, because `DESIGN-SYSTEM.md` sets five items as the maximum and Drill is already the "review what is due" destination. (default)
 - `nextAction()` puts due cards after due questions, active exams and active recall, because questions simulate the exam more closely, but before unfinished practice, because a due card is time-sensitive and an open practice queue is not. (default)
-- All decisions above were made by the implementer under the user's standing instruction to auto-accept recommended answers.
+- All decisions above were made by the implementer under the user's standing instruction to auto-accept recommended answers. The spec cleared review at 9/10 with zero blockers in round 3; approval was automatic under that same instruction, so the user has not read it.
 
 ## Out of scope
 
@@ -71,4 +71,4 @@ Progress in `ai103.progress.v1` gains one optional key. No migration is needed: 
 - R10, R11: `app.test.mjs` round-trips `sanitizeProgress` and `mergeProgress`, including a file with no `cards` key, and calls `resetAllProgress()`. Export and second-tab sync are checked in the browser.
 - R12: `app.test.mjs` asserts `weightedReadiness()` and `drillDue()` are unchanged after grading, and checks `nextAction()` order.
 - R13: `app.test.mjs` asserts `inlineMd` on markup and on raw HTML.
-- R4, R5, R7, R14 and the R12 `go` behaviour: exercised in a real browser with the Chrome DevTools tools, including keyboard use and both themes.
+- R4, R5, R7, R14, R9's **New set**, and the R12 `go` behaviour: exercised in a real browser with the Chrome DevTools tools, including keyboard use and both themes.
