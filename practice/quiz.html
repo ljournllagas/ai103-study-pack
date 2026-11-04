@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark light" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="description" content="Offline AI-103 study desk: practice, timed exam simulation, case studies, and spaced-repetition drill. Progress stays on this device." />
 <title>AI-103 Study Desk</title>
 <script>
@@ -34,7 +35,7 @@ try {
   }
   html[data-theme="light"]{
     --bg:#f4f6f9; --surface:#ffffff; --surface-2:#edf1f6; --surface-3:#e4eaf2; --border:#c7d0dc;
-    --text:#172232; --muted:#455468; --subtle:#64748b; --accent:#175db5; --accent-ink:#ffffff;
+    --text:#172232; --muted:#455468; --subtle:#5b6b80; --accent:#175db5; --accent-ink:#ffffff;
     --success:#176b43; --success-bg:#e3f4eb; --danger:#a32b37; --danger-bg:#fbeaec;
     --warning:#805400; --warning-bg:#fff4d8; --focus:#9a5b00; --shadow:0 12px 36px #15243a18;
   }
@@ -224,7 +225,8 @@ try {
     .grid51{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
     .jump{min-height:38px}
     .two{grid-template-columns:1fr}
-    .navbtn{padding:7px 10px;font-size:12.5px}
+    .navbtn{padding:7px 7px;font-size:12px}
+    .topnav{gap:3px}
     .actionbar{align-items:stretch;flex-direction:column}
     .actionbar .actions{width:100%;margin-left:0;flex-direction:column}
     .actionbar .btn{width:100%}
@@ -390,6 +392,7 @@ function reveal(el){
 /* ---------- preferences: device-local, never exported ---------- */
 
 let storageOk = true;
+let progressOk = true;   // progress alone can fail (quota) while the exam snapshot still saves
 const DEFAULT_PREFS = { v: 1, theme: 'system', text: 'normal' };
 let prefs = { ...DEFAULT_PREFS };
 
@@ -440,9 +443,18 @@ applyPrefs();
 /* ---------- progress: local only, never leaves the browser ---------- */
 
 let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} };
+let progressError = '';
 try {
   const raw = localStorage.getItem(KEY_PROGRESS);
-  if (raw) saved = sanitizeProgress(JSON.parse(raw)) || saved;
+  if (raw){
+    let clean = null;
+    try { clean = sanitizeProgress(JSON.parse(raw)); } catch (_) {}
+    if (clean) saved = clean;
+    else {
+      progressError = 'Saved progress could not be read, so a fresh history was started. The unreadable copy is kept under ' + KEY_PROGRESS + '.corrupt.';
+      try { localStorage.setItem(KEY_PROGRESS + '.corrupt', raw); } catch (_) {}
+    }
+  }
 } catch (_) { storageOk = false; }
 
 function sanitizeProgress(p){
@@ -555,8 +567,8 @@ function sanitizeExams(list){
 }
 
 function saveProgress(){
-  try { localStorage.setItem(KEY_PROGRESS, JSON.stringify(saved)); storageOk = true; }
-  catch (_) { storageOk = false; }
+  try { localStorage.setItem(KEY_PROGRESS, JSON.stringify(saved)); storageOk = true; progressOk = true; }
+  catch (_) { storageOk = false; progressOk = false; }
   paintNav();
 }
 function fromToday(days){
@@ -663,10 +675,18 @@ function resetHistory(qid){
   if (!r.note) delete saved.questions[qid];
   saveProgress();
   if (S.drill && !S.drill.finished){
-    const before = S.drill.queue.length;
+    const wasCurrent = S.drill.queue[S.drill.idx] && S.drill.queue[S.drill.idx].id === qid;
     S.drill.queue = S.drill.queue.filter(q => q.id !== qid);
-    if (S.drill.queue.length !== before && S.drill.idx >= S.drill.queue.length){
-      S.drill.idx = Math.max(0, S.drill.queue.length - 1);
+    delete S.drill.answers[qid];
+    delete S.drill.firstTry[qid];
+    delete S.drill.firstPick[qid];
+    delete S.drill.firstGuessed[qid];
+    delete S.drill.requeued[qid];
+    if (wasCurrent){
+      S.drill.submitted = false;
+      S.drill.picked = [];
+      S.drill.guessed = false;
+      if (S.drill.idx >= S.drill.queue.length) S.drill.idx = Math.max(0, S.drill.queue.length - 1);
     }
     if (!S.drill.queue.length) S.drill.finished = true;
   }
@@ -765,6 +785,30 @@ function weightedReadiness(){
 if (window.addEventListener){
   /* Another tab wrote progress: adopt it, but never clobber a field being typed in. */
   window.addEventListener('storage', e => {
+    if (e.key === KEY_EXAM){
+      // A finished or abandoned attempt in another tab removes the snapshot; end this copy
+      // without recording the same attempt twice.
+      if (!e.newValue && S.exam && !S.exam.finished){
+        stopClock();
+        S.exam = null;
+        S.status = 'The exam was ended in another tab. Your practice history is unchanged.';
+        S.statusKind = '';
+        render();
+        announce(S.status);
+        return;
+      }
+      // One live exam can be open in more than one tab: adopt the other tab's answers instead of
+      // letting this tab save a stale pick set over them.
+      if (!e.newValue || !S.exam || S.exam.finished) return;
+      const next = loadExamSnapshot(e.newValue);
+      if (!next || next.endsAt !== S.exam.endsAt) return;
+      S.exam = next;
+      beginDwell();
+      const active = document.activeElement;
+      if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return;
+      render();
+      return;
+    }
     if (e.key !== KEY_PROGRESS || !e.newValue) return;
     let next = null;
     try { next = sanitizeProgress(JSON.parse(e.newValue)); } catch (_) { return; }
@@ -827,10 +871,11 @@ function saveExam(){
   catch (_) { storageOk = false; }
   paintNav();
 }
-function loadExamSnapshot(){
-  let raw;
-  try { raw = localStorage.getItem(KEY_EXAM); }
-  catch (_) { storageOk = false; return null; }
+function loadExamSnapshot(raw = null){
+  if (raw === null){
+    try { raw = localStorage.getItem(KEY_EXAM); }
+    catch (_) { storageOk = false; return null; }
+  }
   if (!raw) return null;
   let p;
   try { p = JSON.parse(raw); } catch (_) { clearExamSnapshot(); return null; }
@@ -882,7 +927,7 @@ function tick(){
   const ex = S.exam;
   if (!ex || ex.finished){ stopClock(); return; }
   const left = ex.endsAt - Date.now();
-  if (left <= 0){ finishExam({ expiredAway: false }); return; }
+  if (left <= 0){ finishExam({ expired: true }); return; }
   paintClock();
   if (left <= 10 * 60000 && !ex.milestones['10']){ ex.milestones['10'] = 1; announce('10 minutes remaining.'); }
   if (left <= 5 * 60000 && !ex.milestones['5']){ ex.milestones['5'] = 1; announce('5 minutes remaining.'); }
@@ -1009,14 +1054,38 @@ function pauseDwell(){
   }
   ex.enteredAt = 0;
 }
+/* An exam answer can be changed after it was committed but before the attempt ends.
+   Correct the single recorded attempt instead of counting a second one. */
+function amendAnswer(qid, picked, correct){
+  const r = saved.questions[qid];
+  if (!r){ recordAnswer(qid, picked, correct); return; }
+  if (sameSet(picked, r.lastPicked)) return;
+  const wasCorrect = r.lastCorrect === true;
+  if (correct && !wasCorrect) r.wrongs = Math.max(0, r.wrongs - 1);
+  if (!correct && wasCorrect) r.wrongs++;
+  if (correct && !wasCorrect){
+    r.box = Math.min(r.box + 1, BOX_DAYS.length - 1);
+    r.due = fromToday(BOX_DAYS[r.box]);
+  } else if (!correct){
+    r.box = 0;
+    r.due = Date.now();
+  }
+  r.lastPicked = picked.slice();
+  r.lastAnswered = Date.now();
+  r.lastCorrect = correct;
+  r.lastGuessed = false;
+  saveProgress();
+}
 function syncExamProgress(){
   const ex = S.exam;
   if (!ex || ex.finished) return;
   const q = ex.queue[ex.idx];
   const picked = q ? (ex.picks[q.id] || []) : [];
-  if (!q || !picked.length || ex.recorded[q.id]) return;
+  if (!q || !picked.length) return;
+  const correct = sameSet(picked, q.answer);
+  if (ex.recorded[q.id]){ amendAnswer(q.id, picked.slice(), correct); return; }
   ex.recorded[q.id] = 1;   // recorded set: a resumed attempt cannot double-count
-  recordAnswer(q.id, picked.slice(), sameSet(picked, q.answer));
+  recordAnswer(q.id, picked.slice(), correct);
 }
 function examResult(){
   const ex = S.exam;
@@ -1061,25 +1130,26 @@ function startExam(){
   window.scrollTo(0, 0);
   announce('Exam started. ' + S.exam.queue.length + ' questions, ' + EXAM_MINUTES + ' minutes.');
 }
-function finishExam({ expiredAway = false } = {}){
+function finishExam({ expiredAway = false, expired = false } = {}){
   const ex = S.exam;
   if (!ex || ex.finished) return;
+  syncExamProgress();   // the question on screen may be the last one answered
   pauseDwell();
   ex.finished = true;
-  ex.expiredAway = expiredAway;
+  ex.expiredAway = expiredAway || expired;
   ex.view = 'results';
   stopClock();
   clearExamSnapshot();
   recordExam();
   S.mode = 'exam';
-  S.status = expiredAway ? 'time expired while you were away' : '';
-  S.statusKind = expiredAway ? 'warn' : '';
+  S.status = expiredAway ? 'time expired while you were away' : expired ? 'time expired' : '';
+  S.statusKind = ex.expiredAway ? 'warn' : '';
   const r = examResult();
   pendingFocus = '#resultHeading';
   render();
   window.scrollTo(0, 0);
   announce('Exam finished. ' + r.pct + ' percent. ' + r.correct + ' of ' + r.total + ' correct.' +
-    (expiredAway ? ' time expired while you were away.' : ''));
+    (expiredAway ? ' time expired while you were away.' : expired ? ' time expired.' : ''));
 }
 function advanceExam(){
   const ex = S.exam;
@@ -1121,7 +1191,8 @@ function examKey(e){
   }
   if (e.key === 'Enter'){
     const t = e.target;
-    if (t && (t.tagName === 'A' || (t.tagName === 'BUTTON' && t.dataset.act !== 'pick' && t.dataset.act !== 'next'))) return;
+    // A focused link or button activates itself; advancing here would lose the answer being chosen.
+    if (t && (t.tagName === 'A' || t.tagName === 'BUTTON')) return;
     e.preventDefault();
     advanceExam();
   }
@@ -1422,7 +1493,6 @@ function togglePick(i, refocus = true){
     } else {
       ex.picks[q.id] = [i];
     }
-    syncExamProgress();
     saveExam();
     if (refocus) pendingFocus = '[data-act="pick"][data-i="' + i + '"]';
     render();
@@ -1802,6 +1872,8 @@ function ask({ title, text, ok }){
       if (settled) return;
       settled = true;
       if (dlg.open) dlg.close();
+      // The trigger is usually replaced by the caller's re-render, so move focus to the view heading.
+      if (value) pendingFocus = '#pageHeading';
       resolve(value);
     };
     $('#askOk').onclick = () => finish(true);
@@ -2065,8 +2137,13 @@ function prefsPanel(){
   </div>`;
 }
 function storageBanner(){
-  return storageOk ? '' :
-    `<p class="status bad" role="alert">This browser blocks local storage, so progress lives only in this tab. Export it before closing. Preferences use defaults for this session.</p>`;
+  if (!storageOk)
+    return `<p class="status bad" role="alert">This browser blocks local storage, so progress lives only in this tab. Export it before closing. Preferences use defaults for this session.</p>`;
+  if (!progressOk)
+    return `<p class="status bad" role="alert">This browser could not save your progress — storage may be full. Export it before closing.</p>`;
+  if (progressError)
+    return `<p class="status bad" role="alert">${esc(progressError)} Export a backup before continuing.</p>`;
+  return '';
 }
 
 /* ---------- Progress view ---------- */
@@ -2097,11 +2174,10 @@ function progressView(){
   return `<div class="pagehead">
       <div>
         <p class="eyebrow">Your study overview · local device</p>
-        <h1>${tracked ? greeting + '. Keep building confidence.' : 'Know what to study next.'}</h1>
+        <h1 id="pageHeading" tabindex="-1">${tracked ? greeting + '. Keep building confidence.' : 'Know what to study next.'}</h1>
         <p class="lead">A clear view of what you know, what needs work, and the next useful study action.</p>
       </div>
     </div>
-    ${storageBanner()}
     <div class="stats">
       <div class="stat"><strong>${solid}%</strong><span>Exam readiness · weighted</span></div>
       <div class="stat"><strong>${rows.reduce((n, d) => n + d.seen, 0)}/${QUESTIONS.length}</strong><span>Questions seen</span></div>
@@ -2129,6 +2205,15 @@ function progressView(){
 }
 function nextAction(){
   const due = drillDue().length;
+  // A live exam has an absolute clock, so it outranks every untimed session.
+  if (S.exam && !S.exam.finished){
+    return {
+      title: 'Resume your exam',
+      copy: 'The deadline is absolute and keeps running while the app is closed.',
+      label: 'Resume exam',
+      mode: 'exam'
+    };
+  }
   if (S.drill && !S.drill.finished){
     return {
       title: 'Continue your drill',
@@ -2143,14 +2228,6 @@ function nextAction(){
       copy: 'Bring back the concepts that are ready for another pass. A set is capped at 25.',
       label: 'Start drill (' + Math.min(due, 25) + ')',
       mode: 'drill'
-    };
-  }
-  if (S.exam && !S.exam.finished){
-    return {
-      title: 'Resume your exam',
-      copy: 'The deadline is absolute and keeps running while the app is closed.',
-      label: 'Resume exam',
-      mode: 'exam'
     };
   }
   if (S.recall && !S.recall.finished){
@@ -2574,7 +2651,6 @@ function examResults(ex){
         <p class="lead">An honest breakdown of this attempt and the next best study action.</p>
       </div>
     </div>
-    ${storageBanner()}
     <div class="panel">
       <div class="row between" style="align-items:flex-start">
         <div>
@@ -2713,8 +2789,7 @@ function drillHome(){
 
   return pageHead('Drill · spaced repetition', 'Review what is due.',
       'A small, focused set built from questions you have already answered.') +
-    `${storageBanner()}
-    <div class="stats">
+    `<div class="stats">
       <div class="stat"><strong>${due.length}</strong><span>Due today</span></div>
       <div class="stat"><strong>${tracked}</strong><span>Tracked questions</span></div>
       <div class="stat"><strong>${solid}</strong><span>Solid questions</span></div>
@@ -2866,8 +2941,7 @@ function recallHome(){
 
   return pageHead('Drill · recall cards', 'Recall it from memory.',
       'Each card is a row of the decision tables, the naming table, or a community claim from the source audit. Say the answer before you reveal it, then grade yourself honestly.') +
-    `${storageBanner()}
-    <div class="stats">
+    `<div class="stats">
       <div class="stat"><strong>${stats.due}</strong><span>Due today</span></div>
       <div class="stat"><strong>${stats.fresh}</strong><span>New</span></div>
       <div class="stat"><strong>${stats.solid}</strong><span>Solid cards</span></div>
@@ -2983,6 +3057,7 @@ function render(){
   paintNav();
   let html = '';
   if (S.status) html += `<p class="status${S.statusKind ? ' ' + S.statusKind : ''}">${esc(S.status)}</p>`;
+  html += storageBanner();
   if (S.mode === 'progress') html += progressView();
   else if (S.mode === 'practice') html += practiceView();
   else if (S.mode === 'exam') html += examView();
@@ -2993,8 +3068,10 @@ function render(){
   if (S.mode === 'practice') paceBegin();
   if (S.mode === 'exam' && S.exam && !S.exam.finished) paintClock();
   if (pendingFocus){
-    const el = $(pendingFocus);
+    const wanted = pendingFocus;
     pendingFocus = null;
+    // A view without the requested id (a summary, for example) still gets a sensible heading.
+    const el = $(wanted) || (wanted === '#pageHeading' ? $('#app h1[tabindex="-1"]') : null);
     if (el){ el.focus(); reveal(el); }
   }
 }
@@ -3046,12 +3123,16 @@ function toggleLab(id, done){
 function resetAllProgress(){
   saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} };
   saveProgress();
+  clearExamSnapshot();
+  stopClock();
+  S.exam = null;
   S.practice = null;
   S.drill = null;
   S.recall = null;
   S.recallAtHome = false;
   S.casePicks = {};
   S.caseScored = {};
+  S.statusKind = '';
   S.status = 'Progress cleared.';
 }
 function findQuestion(id){
@@ -3337,6 +3418,7 @@ app.addEventListener('click', async e => {
     picks[q.id] = q.type === 'multi'
       ? (cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i].sort((a, b) => a - b))
       : [i];
+    pendingFocus = '[data-act="case-pick"][data-q="' + q.id + '"][data-i="' + i + '"]';
     render();
     return;
   }
@@ -3349,6 +3431,7 @@ app.addEventListener('click', async e => {
     const score = caseScore(caseId);
     recordCase(caseId, score.correct);
     S.status = 'Case study scored. ' + score.correct + ' of ' + score.total + ' correct.';
+    pendingFocus = '#pageHeading';
     render();
     window.scrollTo(0, 0);
     announce(S.status);
@@ -3372,6 +3455,7 @@ app.addEventListener('click', async e => {
     const i = CASES.findIndex(c => c.id === S.caseId);
     S.caseId = CASES[(i + 1) % CASES.length].id;
     S.status = '';
+    pendingFocus = '#pageHeading';
     render();
     window.scrollTo(0, 0);
     return;
@@ -3401,7 +3485,15 @@ app.addEventListener('click', async e => {
   }
   if (act === 'export-progress'){ exportProgress(); return; }
   if (act === 'export-mistakes'){ exportMistakes(); return; }
-  if (act === 'import'){ pickFile('replace'); return; }
+  if (act === 'import'){
+    const ok = await ask({
+      title: 'Replace all progress?',
+      text: 'The imported file replaces your notes, answer history, exam records, exam date and lab checklist on this device. Merge import keeps both. Export a backup first if you are unsure.',
+      ok: 'Replace progress'
+    });
+    if (ok) pickFile('replace');
+    return;
+  }
   if (act === 'merge'){ pickFile('merge'); return; }
   if (act === 'reset-all'){
     const ok = await ask({

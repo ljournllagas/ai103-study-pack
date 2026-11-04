@@ -2,7 +2,9 @@
 // Loads the script inlined in quiz.html into node:vm with a stubbed DOM and localStorage.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, cpSync, writeFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import vm from "node:vm";
@@ -50,7 +52,11 @@ function load(store = {}) {
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     console, Blob: class {}, URL: { createObjectURL: () => "", revokeObjectURL() {} },
   };
-  sandbox.window = { addEventListener() {}, scrollTo() {}, innerHeight: 800, isSecureContext: true };
+  const winListeners = {};
+  sandbox.window = {
+    addEventListener(type, fn) { (winListeners[type] ??= []).push(fn); },
+    scrollTo() {}, innerHeight: 800, isSecureContext: true
+  };
   const ctx = vm.createContext(sandbox);
   vm.runInContext(script, ctx);
   return {
@@ -59,6 +65,8 @@ function load(store = {}) {
     json: expr => JSON.parse(vm.runInContext(`JSON.stringify(${expr})`, ctx)),
     store: data,
     html: () => document.querySelector("#app").innerHTML,
+    // Fires the window listeners for an event type (storage events from another tab).
+    winFire(type, e) { for (const fn of winListeners[type] ?? []) fn(e); },
     // A real keydown through the app's listeners; returns whether the default was prevented.
     key(key, target = null, mods = {}) {
       let prevented = false;
@@ -231,7 +239,9 @@ test("recall runs in memory with a banner when storage is blocked", () => {
   assert.equal(app.run("storageOk"), false);
   assert.equal(app.run("S.recall.idx"), 1);
   assert.equal(Object.keys(app.json("saved.cards")).length, 1);
-  assert.match(app.run("recallHome()"), /blocks local storage/);
+  assert.match(app.run("storageBanner()"), /blocks local storage/);
+  app.run("render()");
+  assert.match(app.html(), /blocks local storage/);
 });
 
 test("space never scrolls the card view, and resuming announces the position", () => {
@@ -432,8 +442,8 @@ test("exam keys only act on the question view", () => {
   const button = act => `{ tagName: 'BUTTON', dataset: { act: '${act}' } }`;
   assert.equal(app.run(key("Enter", button("grid"))), false, "other buttons keep their own Enter");
   assert.equal(app.run("S.exam.idx"), 0);
-  assert.equal(app.run(key("Enter", button("pick"))), true, "a focused option still advances");
-  assert.equal(app.run("S.exam.idx"), 1);
+  assert.equal(app.run(key("Enter", button("pick"))), false, "a focused option activates itself instead of advancing");
+  assert.equal(app.run("S.exam.idx"), 0);
 
   app.run("S.exam.view = 'grid'");
   app.run(key("1"));
@@ -464,7 +474,8 @@ test("the deadline finishes an exam once, in the app and on return", () => {
   app.run("S.exam.endsAt = Date.now() - 1; tick()");
   assert.equal(app.run("S.exam.finished"), true);
   assert.equal(app.run("saved.exams.length"), 1);
-  assert.equal(app.run("saved.exams[0].expiredAway"), false);
+  assert.equal(app.run("saved.exams[0].expiredAway"), true);
+  assert.match(app.run("S.status"), /^time expired$/);
 
   const q = app.json("QUESTIONS.slice(0, 51).map(q => q.id)");
   const away = load({ "ai103.exam.v1": JSON.stringify({ v: 1, ids: q, picks: {}, flags: {}, idx: 0, recorded: {}, dwell: {}, endsAt: Date.now() - 1000 }) });
@@ -1535,4 +1546,173 @@ test("an exam that expired while away is compared too", () => {
   });
   assert.equal(away.run("S.exam.finished"), true);
   assert.match(visible(away.run("examResults(S.exam)")), /−32 points since your attempt on 2026-10-01\./);
+});
+
+/* ---------- audit regressions ---------- */
+
+test("an exam records the final answer at commit, not the first one picked", () => {
+  const app = load();
+  app.run("startExam(); S.exam.idx = S.exam.queue.findIndex(q => q.type === 'single')");
+  const id = app.run("S.exam.queue[S.exam.idx].id");
+  app.run(`(() => {
+    const q = S.exam.queue[S.exam.idx];
+    togglePick((q.answer[0] + 1) % q.options.length);
+    togglePick(q.answer[0]);
+    advanceExam();
+  })()`);
+
+  const rec = app.json(`saved.questions[${JSON.stringify(id)}]`);
+  assert.equal(rec.attempts, 1, "recorded once");
+  assert.deepEqual(rec.lastPicked, app.json(`S.exam.queue.find(q => q.id === ${JSON.stringify(id)}).answer`), "the answer left selected is recorded");
+  assert.equal(rec.lastCorrect, true);
+});
+
+test("resetting history inside a drill clears that question instead of pre-submitting the next", () => {
+  const app = load();
+  const first = app.json("QUESTIONS[0].id");
+  const second = app.json("QUESTIONS[1].id");
+  app.run(`saved.questions[${JSON.stringify(first)}] = { box: 0, due: 0, attempts: 1, wrongs: 1, lastPicked: [0], lastAnswered: 1, lastCorrect: false, lastGuessed: false, note: '' }`);
+  app.run(`S.drill = { queue: [QUESTION_BY_ID.get(${JSON.stringify(first)}), QUESTION_BY_ID.get(${JSON.stringify(second)})], idx: 0, picked: [0], guessed: false, submitted: true, answers: {}, requeued: {}, firstTry: {}, firstPick: {}, firstGuessed: {}, finished: false }; S.mode = 'drill'`);
+
+  app.run(`resetHistory(${JSON.stringify(first)})`);
+
+  assert.equal(app.run("S.drill.queue.length"), 1);
+  assert.equal(app.run(`S.drill.queue[S.drill.idx].id === ${JSON.stringify(second)}`), true);
+  assert.equal(app.run("S.drill.submitted"), false, "the next question is not shown as already answered");
+  assert.deepEqual(app.json("S.drill.picked"), []);
+});
+
+test("reset all progress clears the live exam snapshot too", () => {
+  const app = load();
+  app.run("startExam(); togglePick(0)");
+  assert.equal(app.store.has("ai103.exam.v1"), true);
+
+  app.run("resetAllProgress()");
+
+  assert.equal(app.run("S.exam"), null);
+  assert.equal(app.store.has("ai103.exam.v1"), false);
+  assert.equal(app.run("saved.exams.length"), 0);
+});
+
+test("corrupt saved progress starts clean, keeps a copy, and is not reported as blocked storage", () => {
+  const raw = '{"v":1,"questions":{';
+  const app = load({ "ai103.progress.v1": raw });
+
+  assert.equal(app.run("storageOk"), true);
+  assert.deepEqual(app.json("saved"), { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} });
+  assert.equal(app.store.get("ai103.progress.v1.corrupt"), raw);
+  assert.match(app.run("storageBanner()"), /could not be read/);
+  assert.doesNotMatch(app.run("storageBanner()"), /blocks local storage/);
+});
+
+test("a second tab's exam answers are adopted instead of overwritten", () => {
+  const app = load();
+  app.run("startExam()");
+  const id = app.run("S.exam.queue[0].id");
+  const snapshot = {
+    v: 1,
+    ids: app.json("S.exam.queue.map(q => q.id)"),
+    picks: { [id]: [1] },
+    flags: {},
+    idx: 0,
+    recorded: {},
+    dwell: {},
+    endsAt: app.run("S.exam.endsAt"),
+  };
+
+  app.winFire("storage", { key: "ai103.exam.v1", newValue: JSON.stringify(snapshot) });
+
+  assert.deepEqual(app.json("S.exam.picks"), { [id]: [1] });
+});
+
+test("an exam ended in another tab is not recorded a second time here", () => {
+  const app = load();
+  app.run("startExam(); togglePick(0)");
+
+  app.winFire("storage", { key: "ai103.exam.v1", newValue: null });
+
+  assert.equal(app.run("S.exam"), null);
+  assert.equal(app.run("saved.exams.length"), 0);
+  assert.match(app.run("S.status"), /ended in another tab/);
+});
+
+test("Import asks before replacing all progress", async () => {
+  const app = load();
+  app.run("ask = () => Promise.resolve(false); pickFile = () => { S.status = 'picked'; }");
+  await app.click({ act: "import" });
+  assert.equal(app.run("S.status"), "", "cancelled replace does nothing");
+
+  app.run("ask = () => Promise.resolve(true)");
+  await app.click({ act: "import" });
+  assert.equal(app.run("S.status"), "picked", "confirmed replace opens the picker");
+});
+
+test("changing a committed exam answer corrects the one practice record", async () => {
+  const app = load();
+  app.run("startExam(); S.exam.idx = S.exam.queue.findIndex((q, i) => i > 0 && q.type === 'single')");
+  const id = app.run("S.exam.queue[S.exam.idx].id");
+  app.run(`(() => { const q = S.exam.queue[S.exam.idx]; togglePick((q.answer[0] + 1) % q.options.length); advanceExam(); })()`);
+  assert.equal(app.json(`saved.questions[${JSON.stringify(id)}].lastCorrect`), false);
+  assert.equal(app.json(`saved.questions[${JSON.stringify(id)}].wrongs`), 1);
+
+  await app.click({ act: "prev" });
+  app.run(`(() => { const q = S.exam.queue[S.exam.idx]; togglePick(q.answer[0]); advanceExam(); })()`);
+
+  const rec = app.json(`saved.questions[${JSON.stringify(id)}]`);
+  assert.equal(rec.attempts, 1, "the same attempt is amended, not counted twice");
+  assert.equal(rec.lastCorrect, true);
+  assert.equal(rec.wrongs, 0, "the miss is undone");
+  assert.equal(rec.box, 1, "the schedule follows the answer left selected");
+});
+
+test("a live exam outranks a resumable drill in the next action", () => {
+  const app = load();
+  app.run("S.drill = { queue: [QUESTIONS[0]], idx: 0, picked: [], guessed: false, submitted: false, answers: {}, requeued: {}, firstTry: {}, firstPick: {}, firstGuessed: {}, finished: false }");
+  app.run("startExam()");
+
+  assert.equal(app.run("nextAction().mode"), "exam");
+});
+
+test("confirming a dialog sends focus to the heading the re-render creates", () => {
+  const app = load();
+  const focusTarget = app.run("(() => { pendingFocus = null; const p = ask({ title: 'x', text: 'y', ok: 'z' }); $('#askOk').onclick(); return pendingFocus; })()");
+  assert.equal(focusTarget, "#pageHeading");
+  assert.equal(app.run("pendingFocus"), "#pageHeading", "focus is applied by the caller's next render");
+  assert.match(app.run("progressView()"), /<h1 id="pageHeading" tabindex="-1">/, "the Progress heading can receive that focus");
+});
+
+test("an exam snapshot save cannot hide a failed progress save", () => {
+  const app = load();
+  app.run("const realSet = localStorage.setItem; localStorage.setItem = (k, v) => { if (k === KEY_PROGRESS) throw new Error('full'); return realSet(k, v); }");
+  app.run("recordAnswer(QUESTIONS[0].id, [0], false)");
+  assert.equal(app.run("progressOk"), false);
+  assert.match(app.run("storageBanner()"), /blocks local storage/);
+
+  app.run("startExam()");   // the exam snapshot writes successfully
+  assert.equal(app.run("storageOk"), true);
+  assert.equal(app.run("progressOk"), false);
+  assert.match(app.run("storageBanner()"), /could not save your progress/);
+});
+
+test("the build rejects data the app would crash on", () => {
+  const root = path.join(dir, "..");
+  const tmp = mkdtempSync(path.join(os.tmpdir(), "ai103-build-"));
+  try {
+    cpSync(root, tmp, { recursive: true, filter: p => !p.split(path.sep).includes(".git") });
+    const file = path.join(tmp, "practice", "q-extra3.json");
+    const list = JSON.parse(readFileSync(file, "utf8"));
+    list.push({ id: "BAD ID", domain: "plan", type: "single", options: ["a", "b"], answer: [0], explanation: "x".repeat(40) });
+    writeFileSync(file, JSON.stringify(list));
+
+    let stderr = "";
+    try {
+      execFileSync(process.execPath, [path.join(tmp, "practice", "build-quiz.mjs")], { cwd: tmp, stdio: "pipe" });
+    } catch (e) {
+      stderr = String(e.stderr);
+    }
+    assert.match(stderr, /id may only use letters, digits, dot, underscore and hyphen/);
+    assert.match(stderr, /missing stem/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });

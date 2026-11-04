@@ -33,12 +33,17 @@ for (const file of qFiles) {
   }
   for (const q of parsed) {
     if (!q.id || ids.has(q.id)) errors.push(`${file}: missing or duplicate id ${q.id}`);
+    else if (!/^[A-Za-z0-9._-]+$/.test(q.id)) errors.push(`${q.id}: id may only use letters, digits, dot, underscore and hyphen`);
     ids.add(q.id);
 
     if (!DOMAIN_IDS.has(q.domain)) errors.push(`${q.id}: unknown domain "${q.domain}"`);
+    if (typeof q.stem !== "string" || !q.stem.trim()) errors.push(`${q.id}: missing stem`);
+    if (typeof q.skill !== "string" || !q.skill.trim()) errors.push(`${q.id}: missing skill`);
     if (!["single", "multi"].includes(q.type)) errors.push(`${q.id}: bad type ${q.type}`);
     if (!Array.isArray(q.options) || q.options.length < 2) errors.push(`${q.id}: needs >= 2 options`);
+    else if (!q.options.every(o => typeof o === "string" && o.trim())) errors.push(`${q.id}: every option must be non-empty text`);
     if (!Array.isArray(q.answer) || q.answer.length === 0) errors.push(`${q.id}: missing answer`);
+    else if (new Set(q.answer).size !== q.answer.length) errors.push(`${q.id}: duplicate answer index`);
     if (q.type === "single" && q.answer.length !== 1) errors.push(`${q.id}: single answer expected`);
     if (q.type === "multi" && q.answer.length < 2) errors.push(`${q.id}: multi needs >= 2 answers`);
     for (const a of q.answer ?? []) {
@@ -53,6 +58,15 @@ for (const file of qFiles) {
     questions.push(q);
   }
 }
+
+/* The exam draw is fixed per domain; under-filling silently shortens every paper. */
+const DRAW = { plan: 14, genai: 17, vision: 7, text: 7, info: 6 };
+const EXAM_SIZE = 51;
+for (const [id, n] of Object.entries(DRAW)) {
+  const have = questions.filter(q => q.domain === id).length;
+  if (have < n) errors.push(`domain ${id}: ${have} questions, exam draws ${n}`);
+}
+if (questions.length < EXAM_SIZE) errors.push(`need at least ${EXAM_SIZE} questions, have ${questions.length}`);
 
 if (errors.length) {
   console.error("VALIDATION FAILED\n" + errors.map(e => " - " + e).join("\n"));
@@ -133,18 +147,23 @@ let cases = [];
   const qIds = new Set(ids);
   for (const c of cases) {
     if (!c.id || caseIds.has(c.id)) errors.push(`case-studies: missing or duplicate case id ${c.id}`);
+    else if (!/^[A-Za-z0-9._-]+$/.test(c.id)) errors.push(`${c.id}: id may only use letters, digits, dot, underscore and hyphen`);
     caseIds.add(c.id);
     if (!c.title || !c.background) errors.push(`${c.id}: needs title and background`);
     if (!Array.isArray(c.requirements) || c.requirements.length < 2) errors.push(`${c.id}: needs requirements`);
     if (!Array.isArray(c.questions) || c.questions.length < 4) errors.push(`${c.id}: needs at least 4 questions`);
     for (const q of c.questions ?? []) {
       if (!q.id || qIds.has(q.id)) errors.push(`case-studies: missing or duplicate qid ${q.id}`);
+      else if (!/^[A-Za-z0-9._-]+$/.test(q.id)) errors.push(`${q.id}: id may only use letters, digits, dot, underscore and hyphen`);
       qIds.add(q.id);
       if (!["single", "multi"].includes(q.type)) errors.push(`${q.id}: bad type`);
+      if (typeof q.stem !== "string" || !q.stem.trim()) errors.push(`${q.id}: missing stem`);
       if (!Array.isArray(q.options) || q.options.length < 2) errors.push(`${q.id}: needs >= 2 options`);
+      else if (!q.options.every(o => typeof o === "string" && o.trim())) errors.push(`${q.id}: every option must be non-empty text`);
       if (!Array.isArray(q.answer) || !q.answer.length) errors.push(`${q.id}: missing answer`);
-      for (const a of q.answer) {
-        if (!Number.isInteger(a) || a < 0 || a >= q.options.length) errors.push(`${q.id}: answer index ${a} out of range`);
+      else if (new Set(q.answer).size !== q.answer.length) errors.push(`${q.id}: duplicate answer index`);
+      for (const a of q.answer ?? []) {
+        if (!Number.isInteger(a) || a < 0 || a >= (q.options?.length ?? 0)) errors.push(`${q.id}: answer index ${a} out of range`);
       }
       if (!q.explanation || q.explanation.length < 40) errors.push(`${q.id}: explanation too short`);
       if (!q.source?.startsWith("https://learn.microsoft.com/")) errors.push(`${q.id}: bad source`);
