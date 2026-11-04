@@ -2188,3 +2188,85 @@ test("Quick 10 is disabled and inert on an empty pool", async () => {
   assert.equal(app.run("S.status"), "unchanged");
   assert.equal(app.run("S.practice.queue.length"), 160, "the previous session is untouched");
 });
+
+/* ---------- recurring misses ---------- */
+
+test("recurring misses count question occurrences and the attempts that missed them", async () => {
+  const app = load();
+  const ids = app.json("['RAG', 'Guardrails', 'RBAC'].map(s => QUESTIONS.find(q => q.skill === s).id)");
+  app.run(`saved.exams = [
+    { at: 1, answered: 51, correct: 40, total: 51, domains: {}, missed: [${JSON.stringify(ids[0])}, ${JSON.stringify(ids[1])}, 'NOPE'] },
+    { at: 2, answered: 51, correct: 41, total: 51, domains: {}, missed: [${JSON.stringify(ids[0])}, ${JSON.stringify(ids[2])}] }
+  ]`);
+
+  const rows = app.json("recurringMisses()");
+  assert.equal(rows[0].skill, "RAG");
+  assert.equal(rows[0].misses, 2);
+  assert.equal(rows[0].exams, 2);
+  assert.equal(rows.length, 3, "unknown ids are ignored");
+
+  const html = app.run("progressView()");
+  const panel = html.slice(html.indexOf("Skills you keep missing"));
+  assert.match(panel, /Skills you keep missing/);
+  assert.match(panel, /missed 2 times in 2 attempts/);
+  assert.equal((panel.match(/data-act="skill"/g) || []).length, 3);
+  assert.match(panel, /data-act="skill" data-domain="genai" data-skill="RAG"/);
+  assert.match(panel, /Counted from your last 20 finished exams\. Choose a skill to practise it\./);
+
+  await app.click({ act: "skill", domain: "genai", skill: "RAG" });
+  assert.equal(app.run("S.filters.skill"), "RAG");
+
+  const one = load();
+  one.run(`saved.exams = [{ at: 1, answered: 51, correct: 40, total: 51, domains: {}, missed: [${JSON.stringify(ids[0])}] }]`);
+  assert.doesNotMatch(one.run("progressView()"), /Skills you keep missing/, "one attempt is not a pattern");
+});
+
+test("recurring misses dedupe within an attempt and cap at eight rows", () => {
+  const app = load();
+  const id = app.json("QUESTIONS[0].id");
+  app.run(`saved.exams = [
+    { at: 1, answered: 51, correct: 40, total: 51, domains: {}, missed: [${JSON.stringify(id)}, ${JSON.stringify(id)}] },
+    { at: 2, answered: 51, correct: 40, total: 51, domains: {}, missed: [${JSON.stringify(id)}] }
+  ]`);
+  const row = app.json("recurringMisses()")[0];
+  assert.equal(row.misses, 2, "one per attempt, duplicates ignored");
+  assert.equal(row.exams, 2);
+
+  const split = load();
+  const rag = split.json("QUESTIONS.filter(q => q.skill === 'RAG').slice(0, 4).map(q => q.id)");
+  const guard = split.json("QUESTIONS.filter(q => q.skill === 'Guardrails').slice(0, 2).map(q => q.id)");
+  split.run(`saved.exams = [
+    { at: 1, answered: 51, correct: 40, total: 51, domains: {}, missed: [${JSON.stringify(rag[0])}, ${JSON.stringify(rag[1])}, ${JSON.stringify(guard[0])}] },
+    { at: 2, answered: 51, correct: 40, total: 51, domains: {}, missed: [${JSON.stringify(guard[1])}] }
+  ]`);
+  const rows = split.json("recurringMisses()");
+  const ragRow = rows.find(r => r.skill === "RAG");
+  assert.equal(ragRow.misses, 2);
+  assert.equal(ragRow.exams, 1);
+  const ties = split.json("recurringMisses().filter(r => r.skill === 'RAG' || r.skill === 'Guardrails')");
+  assert.equal(ties[0].skill, "Guardrails", "equal misses: the skill missed in more attempts comes first");
+  const splitPanel = split.run("progressView()").slice(split.run("progressView()").indexOf("Skills you keep missing"));
+  assert.match(splitPanel, /missed 2 times in 1 attempt/, "the row separates misses from attempts");
+
+  const primary = load();
+  const rag3 = primary.json("QUESTIONS.filter(q => q.skill === 'RAG').slice(0, 3).map(q => q.id)");
+  const guard2 = primary.json("QUESTIONS.filter(q => q.skill === 'Guardrails').slice(0, 2).map(q => q.id)");
+  primary.run(`saved.exams = [
+    { at: 1, answered: 51, correct: 40, total: 51, domains: {}, missed: ${JSON.stringify([...rag3, guard2[0]])} },
+    { at: 2, answered: 51, correct: 40, total: 51, domains: {}, missed: [${JSON.stringify(guard2[1])}] }
+  ]`);
+  assert.equal(primary.json("recurringMisses()[0].skill"), "RAG", "more misses beats more attempts");
+
+  const many = load();
+  const ids = many.json("['RAG', 'Guardrails', 'RBAC', 'Translation', 'Inpainting', 'Speech to text', 'Content Understanding', 'Deployment types', 'Evaluation'].map(s => QUESTIONS.find(q => q.skill === s).id)");
+  many.run(`saved.exams = [
+    { at: 1, answered: 51, correct: 40, total: 51, domains: {}, missed: ${JSON.stringify(ids)} },
+    { at: 2, answered: 51, correct: 40, total: 51, domains: {}, missed: [] }
+  ]`);
+  const panel = many.run("progressView()").slice(many.run("progressView()").indexOf("Skills you keep missing"));
+  assert.match(panel, /Showing the 8 most-missed of 9 skills\./);
+  assert.equal((panel.match(/class="rowcard"/g) || []).length, 8, "the message and the row count agree");
+  const order = [...panel.matchAll(/data-skill="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(order, ["Deployment types", "Guardrails", "RBAC", "Evaluation", "RAG", "Content Understanding", "Inpainting", "Speech to text"],
+    "ties follow DOMAINS order then skill name, and the ninth row is cut");
+});

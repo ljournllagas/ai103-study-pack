@@ -2097,6 +2097,47 @@ function weakSkillsPanel(){
     <p class="small muted" style="margin:10px 0 0">Choose a skill to start a filtered practice set.</p>
   </div>`;
 }
+function recurringMisses(){
+  const order = Object.fromEntries(DOMAINS.map((d, i) => [d.id, i]));
+  const map = new Map();
+  for (let i = 0; i < saved.exams.length; i++){
+    for (const id of new Set(saved.exams[i].missed || [])){
+      const q = QUESTION_BY_ID.get(id);
+      if (!q) continue;
+      const key = q.domain + '|' + q.skill;
+      const row = map.get(key) || { domain: q.domain, skill: q.skill, misses: 0, exams: new Set() };
+      row.misses++;
+      row.exams.add(i);
+      map.set(key, row);
+    }
+  }
+  return [...map.values()]
+    .map(r => ({ domain: r.domain, skill: r.skill, misses: r.misses, exams: r.exams.size }))
+    .sort((a, b) => b.misses - a.misses || b.exams - a.exams || order[a.domain] - order[b.domain] || a.skill.localeCompare(b.skill));
+}
+function recurringMissesPanel(){
+  if (saved.exams.length < 2) return '';
+  const rows = recurringMisses();
+  if (!rows.length) return '';
+  const shown = rows.slice(0, 8);
+  return `<div class="panel">
+    <div class="row between">
+      <h2 style="margin:0">Skills you keep missing</h2>
+      <span class="small muted">${rows.length} skill${rows.length === 1 ? '' : 's'}</span>
+    </div>
+    <ul class="rows" style="margin-top:8px">
+      ${shown.map(r => `<li class="rowcard">
+        <div class="rowcard-main">
+          <button class="linkbtn" type="button" data-act="skill" data-domain="${r.domain}" data-skill="${esc(r.skill)}">${esc(r.skill)}</button>
+          <div class="rowcard-meta">${esc(domainLabelOf(r.domain))} · missed ${r.misses} time${r.misses === 1 ? '' : 's'} in ${r.exams} attempt${r.exams === 1 ? '' : 's'}</div>
+        </div>
+        <div class="rowcard-value">${r.misses}</div>
+      </li>`).join('')}
+    </ul>
+    ${rows.length > shown.length ? `<p class="small muted" style="margin:8px 0 0">Showing the 8 most-missed of ${rows.length} skills.</p>` : ''}
+    <p class="small muted" style="margin:10px 0 0">Counted from your last 20 finished exams. Choose a skill to practise it.</p>
+  </div>`;
+}
 function coveragePanel(){
   const rows = skillCoverage();
   const tried = rows.filter(s => s.seen > 0).length;
@@ -2357,6 +2398,7 @@ function progressView(){
         ${notesPanel()}
         ${labsPanel()}
         ${saved.exams.length ? examHistoryPanel() : ''}
+        ${recurringMissesPanel()}
       </div>
       <aside class="sidecol">
         ${planPanel()}
