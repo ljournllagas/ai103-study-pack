@@ -1464,8 +1464,10 @@ function finishWith(app, history, rightIdx) {
   app.run("startExam()");
   app.run(`(${JSON.stringify(rightIdx)}).forEach(i => { const q = S.exam.queue[Math.abs(i)]; S.exam.picks[q.id] = i < 0 ? [(q.answer[0] + 1) % q.options.length] : q.answer.slice(); })`);
   app.run("finishExam()");
-  return app.run("examResults(S.exam)");
+  return visible(app.run("examResults(S.exam)"));
 }
+/* Reduces the delta markup to what is seen: the sign stays, the hidden up/down words go. */
+const visible = html => html.replace(/<span class="sr-only">[^<]*<\/span>/g, "").replace(/<span aria-hidden="true">([^<]*)<\/span>/g, "$1");
 const prev = (correct, domains, at = new Date(2026, 9, 1, 9).getTime(), answered = 51) =>
   ({ at, correct, total: 51, answered, domains, missed: [], expiredAway: false });
 
@@ -1496,13 +1498,41 @@ test("domain rows show the change, skip absent domains, and skip an unanswered p
 
 test("the comparison is anchored to the attempt on screen, not the newest entry", () => {
   const app = load();
-  app.run("startExam(); S.exam.picks[S.exam.queue[0].id] = [(S.exam.queue[0].answer[0] + 1) % S.exam.queue[0].options.length]; S.exam = null");
   assert.match(finishWith(app, [prev(20, { plan: [5, 14] })], [-1]), /−39 points since your attempt on 2026-10-01\./);
   app.run(`saved.exams.push(${JSON.stringify(prev(51, { plan: [14, 14] }, Date.now() + 864e5))})`);  // e.g. merged from another device
-  assert.match(app.run("examResults(S.exam)"), /−39 points since your attempt on 2026-10-01\./);
+  assert.match(visible(app.run("examResults(S.exam)")), /−39 points since your attempt on 2026-10-01\./);
 });
 
 test("an untouched shown attempt gets no comparison", () => {
   const html = finishWith(load(), [prev(30, { plan: [7, 14] })], []);
   assert.equal((html.match(/since your attempt|Same score|vs last|same as last/g) || []).length, 0);
+});
+
+test("the comparison stays fixed while results are open, uses the latest timestamp, and is read as up or down", () => {
+  const app = load();
+  const a = prev(20, { plan: [5, 14] }, new Date(2026, 9, 1, 9).getTime());
+  const b = prev(30, { plan: [9, 14] }, new Date(2026, 9, 3, 9).getTime());
+  // b is listed first but is newer: the latest timestamp wins, not list order.
+  let html = finishWith(app, [b, a], [-1]);
+  assert.match(html, /since your attempt on 2026-10-03/);
+  // an earlier attempt arriving late (another tab) does not change the open screen
+  app.run(`saved.exams.push(${JSON.stringify(prev(51, { plan: [14, 14] }, new Date(2026, 9, 4, 9).getTime()))}); saved.exams.sort((x, y) => x.at - y.at)`);
+  html = app.run("examResults(S.exam)");
+  assert.match(html, /since your attempt on 2026-10-03/);
+  assert.match(html, /<span class="sr-only">down 59<\/span>/);
+  assert.doesNotMatch(html, /describes this attempt only/);
+  assert.match(html, /not a prediction of your official exam score/);
+});
+
+test("an exam that expired while away is compared too", () => {
+  const app = load();
+  const ids = app.json("QUESTIONS.filter(q => q.domain === 'plan').slice(0, 14).map(q => q.id)");
+  const first = app.json(`QUESTION_BY_ID.get(${JSON.stringify(ids[0])}).answer`);
+  const history = [prev(20, { plan: [5, 14] })];
+  const away = load({
+    "ai103.progress.v1": JSON.stringify({ v: 1, questions: {}, cases: {}, exams: history }),
+    "ai103.exam.v1": JSON.stringify({ v: 1, ids, picks: { [ids[0]]: first }, flags: {}, idx: 0, recorded: {}, dwell: {}, endsAt: Date.now() - 1000 }),
+  });
+  assert.equal(away.run("S.exam.finished"), true);
+  assert.match(visible(away.run("examResults(S.exam)")), /−32 points since your attempt on 2026-10-01\./);
 });

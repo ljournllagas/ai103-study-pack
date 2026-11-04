@@ -2509,11 +2509,22 @@ function examGrid(ex){
 function previousAttempt(ex){
   const at = ex && ex.recordedAt;
   if (!at) return null;
-  return saved.exams.filter(e => e.at < at && e.answered > 0 && Object.keys(e.domains).length).pop() || null;
+  // Chosen once, so an earlier attempt arriving late from another tab cannot change the open screen.
+  if (ex.prevAt != null) return saved.exams.find(e => e.at === ex.prevAt) || null;
+  const found = saved.exams
+    .filter(e => e.at < at && e.answered > 0 && Object.keys(e.domains).length)
+    .reduce((best, e) => (!best || e.at > best.at ? e : best), null);
+  ex.prevAt = found ? found.at : 0;
+  return found;
 }
 function pointsDelta(now, before){
   const d = now - before;
   return d > 0 ? '+' + d : d < 0 ? '−' + Math.abs(d) : '';
+}
+/* The sign alone may be skipped by a screen reader, so the words are there too. */
+function deltaHtml(now, before){
+  const d = now - before;
+  return `<span aria-hidden="true">${pointsDelta(now, before)}</span><span class="sr-only">${d > 0 ? 'up ' : 'down '}${Math.abs(d)}</span>`;
 }
 function examResults(ex){
   const r = examResult();
@@ -2531,7 +2542,7 @@ function examResults(ex){
     const p = Math.round(c / qs.length * 100);
     const all = lifetimeAccuracy(d.id);
     const before = prev && prev.domains[d.id] ? Math.round(prev.domains[d.id][0] / prev.domains[d.id][1] * 100) : null;
-    const change = before == null ? '' : ' · ' + (pointsDelta(p, before) ? pointsDelta(p, before) + ' vs last' : 'same as last');
+    const change = before == null ? '' : ' · ' + (pointsDelta(p, before) ? deltaHtml(p, before) + ' vs last' : 'same as last');
     return `<div class="domainbar">
       <span class="domain-label">${esc(d.label)}<br><span class="tiny muted">${c}/${qs.length} · all-time ${all == null ? '—' : all + '%'}${change}</span></span>
       <div class="progress" role="progressbar" aria-label="${esc(d.label)} score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><span style="width:${p}%"></span></div>
@@ -2570,9 +2581,9 @@ function examResults(ex){
           <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'PASS' : 'Below the pass mark'}</span>
           <div class="scoreline"><strong>${r.pct}%</strong><span class="muted">${r.correct} correct of ${r.total} · pass mark ${PASS_MARK}%</span></div>
           <p class="small muted">${r.unanswered ? r.unanswered + ' unanswered question(s) counted wrong. ' : ''}${r.flagged} question(s) flagged for review.</p>
-          ${prev ? `<p class="small">${pointsDelta(r.pct, prevPct) ? pointsDelta(r.pct, prevPct) + ' points since your attempt on ' + prevWhen + '.' : 'Same score as your attempt on ' + prevWhen + '.'}</p>` : ''}
+          ${prev ? `<p class="small">${pointsDelta(r.pct, prevPct) ? deltaHtml(r.pct, prevPct) + ' points since your attempt on ' + prevWhen + '.' : 'Same score as your attempt on ' + prevWhen + '.'}</p>` : ''}
         </div>
-        <div class="callout" style="max-width:300px">This result describes this attempt only. It is not a prediction of your official exam score.</div>
+        <div class="callout" style="max-width:300px">This result is not a prediction of your official exam score.</div>
       </div>
     </div>
     <div class="layout" style="margin-top:18px">
