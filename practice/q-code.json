@@ -13,7 +13,9 @@
       "Rename the variable to AZURE_OPENAI_TOKEN and regenerate the key",
       "Delete api_key and add the subscription ID to base_url"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "Microsoft's Responses API samples show Entra ID as the recommended path: get_bearer_token_provider wraps DefaultAzureCredential with the https://ai.azure.com/.default scope, and the resulting token goes where the key used to go. Key Vault still leaves a key in use, renaming changes nothing, and a subscription ID is not a credential.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
   },
@@ -31,7 +33,9 @@
       "Send the second call through client.chat.completions.create with the same input",
       "Print first.output_text before making the second call"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "Turns are chained by passing the earlier response's ID to previous_response_id, so the service supplies the context. A response ID is not a model name, Chat Completions keeps no state between calls, and printing output changes nothing the service sees.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
   },
@@ -49,8 +53,10 @@
       "additionalProperties must be true so the model can add fields",
       "The root object must use anyOf"
     ],
-    "answer": [0],
-    "explanation": "Structured outputs require all fields or function parameters to be listed as required, and unit is not. Enum is on the supported list, additionalProperties false is what the page's own samples use, and the page says root objects can't be the anyOf type.",
+    "answer": [
+      0
+    ],
+    "explanation": "Structured outputs require all fields or function parameters to be listed as required, and unit is not. Enum is on the supported list, the page says additionalProperties must always be set to false, and the page says root objects can't be the anyOf type.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs"
   },
   {
@@ -60,14 +66,16 @@
     "type": "single",
     "stem": "The function runs and prints a result, but the agent never gives a final answer. What is missing?",
     "lang": "python",
-    "code": "response = openai.responses.create(\n    input=input_list,\n    conversation=conversation.id,\n)\nfor item in response.output:\n    if item.type == \"function_call\":\n        result = get_order_status(**json.loads(item.arguments))\n        print(result)",
+    "code": "response = openai.responses.create(\n    input=\"Where is order 1234?\",\n    conversation=conversation.id,\n)\nfor item in response.output:\n    if item.type == \"function_call\":\n        result = get_order_status(**json.loads(item.arguments))\n        print(result)",
     "options": [
       "Send a function_call_output item with item.call_id and the JSON result, then call responses.create again in the same conversation",
       "Set strict to true so the service runs get_order_status itself",
       "Paste the function's source code into the agent's instructions",
       "Replace print(result) with return result"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "The model only asks for the call: the application runs the function and must submit the output back, matched by call_id, so the agent can use it to complete its response. Strict mode changes schema adherence, not who runs the code, and neither instructions nor a local return reach the agent.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling"
   },
@@ -80,12 +88,14 @@
     "lang": "python",
     "code": "tool = MCPTool(\n    server_label=\"specs\",\n    server_url=\"https://example.com/mcp\",\n    require_approval=\"always\",\n    project_connection_id=CONNECTION_NAME,\n)",
     "options": [
-      "Send an mcp_approval_response with approve set and approval_request_id set to the request's id, in the same conversation",
+      "Send an mcp_approval_response with approve set to true and approval_request_id set to the request's id, in the same conversation",
       "Wait, because the service approves the call by itself after a timeout",
       "Call the MCP server directly and paste its output as a new user message",
       "Change the tool's server_label so the request no longer matches"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "With require_approval set to always, the application reviews the requested server, tool and arguments, then continues by submitting an mcp_approval_response in the same conversation. Nothing approves by itself, and calling the server by hand or renaming the label bypasses the control rather than satisfying it.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol"
   },
@@ -103,7 +113,9 @@
       "Keyword only: the vector is used afterwards to rerank the keyword results",
       "Semantic: any request with a vector uses the semantic ranker"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "A hybrid query is a text query in search plus a vector query under vectorQueries. The keyword part executes in parallel with the vector part. Semantic ranking is a separate choice that needs queryType and a semantic configuration, neither of which appears here.",
     "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query"
   },
@@ -121,7 +133,9 @@
       "top must be set to 50 for the semantic ranker to run",
       "A semantic configuration must be named default"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "Semantic queries must be plain text and can't be empty: supplying * or an empty string results in no semantic ranking. Captions and answers are independent optional parameters, the semantic ranker accepts up to 50 results rather than requiring 50, and configurations can have any name.",
     "source": "https://learn.microsoft.com/en-us/azure/search/semantic-how-to-query-request"
   },
@@ -139,7 +153,9 @@
       "Remove vectorSearchProfile, because it fixes the size at 1536",
       "Nothing: the service truncates longer vectors to fit the field"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "dimensions is the number of dimensions generated by the embedding model, and it has to match. A vector field needs a vector data type such as Collection(Edm.Single) and a vector profile, so changing the type or removing the profile breaks the field.",
     "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-create-index"
   },
@@ -157,7 +173,9 @@
       "Rename the index field to /document/language",
       "Add a knowledge store projection to the skillset"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "Field mappings connect physical source fields to index fields. Skill output exists only in memory, and outputFieldMappings is what maps those nodes to fields in a search index. Encoding or renaming doesn't change which array is used, and a knowledge store is a separate destination.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings"
   },
@@ -175,7 +193,9 @@
       "searchable must be true",
       "The type must be Edm.String"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "The security-trimming pattern filters on a Collection(Edm.String) field whose filterable attribute is true. Retrievable can stay false, so the IDs aren't returned in results, and the field doesn't need to be searchable.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
   },
@@ -193,7 +213,9 @@
       "Fully opaque white pixels",
       "Any pixel that differs from the input image"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "The mask defines the area to edit using fully transparent pixels, with an alpha of zero. It must be a PNG with the same dimensions as the input image. Colour doesn't mark the area, and the mask isn't compared with the input.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e"
   },
@@ -211,7 +233,9 @@
       "Sending the prompt again in the download request",
       "Converting the job ID to base64"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "Video generation is asynchronous: you create a job, poll for its status, and retrieve the video once it finishes. The job runs in the background, so a download immediately after creating it comes too soon. No second deployment, repeated prompt, or encoded ID is involved.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation"
   },
@@ -229,7 +253,9 @@
       "classify",
       "translate"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "Microsoft's call-center sample uses generate for Summary, because the value is composed by the model. classify chooses from an enum, as Sentiment does here, and extract pulls a value out of the content as it appears. translate isn't a field method.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/tutorial/create-custom-analyzer"
   },
@@ -247,7 +273,9 @@
       "result.text holds only the first line, so read result.lines instead",
       "A custom speech model is needed for recordings over 15 seconds"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "Single-shot recognition recognizes a single utterance, ending at silence or after at most 15 seconds of audio. Continuous recognition is for when you want to control when recognition stops. The limit comes from the recognition mode, not the file format or the model.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-recognize-speech"
   },
@@ -265,7 +293,9 @@
       "phoneme, with an alphabet attribute",
       "lang, with an xml:lang attribute"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "The prosody element specifies changes to pitch, contour, range, rate and volume, so rate is the control for speaking speed. break inserts a pause without changing the speaking rate, phoneme sets pronunciation, and lang switches language.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice"
   },
@@ -283,7 +313,9 @@
       "The indexer, which runs again for each incoming query",
       "The semantic ranker, which turns the text into a vector before reranking"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "A vectorizer is defined in a search index and assigned to vector fields through a vector profile. At query time it calls an embedding model to generate a vector from the query input. Indexers run at ingestion, and the semantic ranker reranks results rather than embedding queries.",
     "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-configure-vectorizer"
   }

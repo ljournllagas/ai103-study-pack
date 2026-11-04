@@ -536,3 +536,24 @@ Every one of the 159 items (144 bank + 15 case) was read in full, with its optio
 | CS3-Q3 | Direct | `azure/foundry/foundry-models/concepts/deployment-types` | Provisioned types provide guaranteed throughput and lower latency variance |
 | CS3-Q4 | Direct | `azure/search/vector-search-filters` | Before query execution, known as prefiltering |
 | CS3-Q5 | Direct | `azure/foundry/concepts/observability` | integrate automated quality gates into CI/CD pipelines |
+
+## 11. Code-reading round (2026-11-04)
+
+`12-exam-day.md` lists code comprehension as an exam archetype, and the bank had no question containing code. Sixteen original single-answer questions were added (`practice/q-code.json`, `CODE-01` to `CODE-16`), each with a Python, JSON or XML block that the stem depends on. Code adapts Microsoft's own samples with different names and values.
+
+**How they were validated**
+
+- Each cites one Microsoft Learn page, and `source-evidence.json` holds a quote from it. `verify-sources.mjs` found all 175 quotes on 86 live pages.
+- An independent reviewer that did not write them fetched every cited page and judged each question: basis, whether exactly one option is defensible, whether every claim in the explanation holds, and whether the code is needed.
+- Result: **16 of 16 keys directly supported, none wrong, exactly one defensible answer in each.** Two fixes were made: CODE-04's code passed the follow-up input on the first call, which made the keyed answer look already done; CODE-05's keyed option now says `approve` is set to true. CODE-03's explanation was strengthened to quote that `additionalProperties` must always be false.
+- No stem, option or code block shares an eight-word run with any other item.
+- They have **not** been through the 1–10 sub-agent scoring rounds of §7.
+
+**Known limits**
+
+- CODE-05 and CODE-11 can be answered from the stem without reading the code. Both are correct; the code is context rather than the point.
+- Some rejections in explanations rest on other Learn pages, not the cited one: CODE-02 (Chat Completions keeps no state), CODE-09 (knowledge store is a separate destination), CODE-15 (`break` and `phoneme`, on the SSML structure and pronunciation pages), CODE-16 (the semantic ranker does not embed queries). None is contradicted by Learn.
+- CODE-12's download helper is deliberately opaque: the jobs REST sample downloads by generation ID, the `/videos` API by video ID.
+- `audit.mjs` now flags 18 items. The new flag, CODE-04, is a false positive: a distractor shares words with the sentence that rejects it, and the keyed answer's identifiers split into short tokens.
+
+**Index stability.** Code questions are balanced on their own seeded sequence, in id order, with every block of four using each letter once. Adding them moved none of the 159 existing items' options, checked against a pre-change snapshot, and later additions cannot move them.

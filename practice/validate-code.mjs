@@ -11,5 +11,6 @@ export function validateCode(q, { caseStudy = false } = {}) {
   if (hasCode && (typeof q.code !== "string" || !q.code.trim())) errors.push(`${q.id}: code must be a non-empty string`);
   if (hasCode && !CODE_LANGS.includes(q.lang)) errors.push(`${q.id}: lang must be one of ${CODE_LANGS.join(", ")}`);
   if (hasLang && !hasCode) errors.push(`${q.id}: lang without code`);
+  if (typeof q.code === "string" && q.code.includes("```")) errors.push(q.id + ": code cannot contain a ``` fence, which would break the markdown exports");
   return errors;
 }

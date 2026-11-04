@@ -837,7 +837,7 @@ test("code renders escaped in every view that shows a question", () => {
   app.run(`S.mode = 'practice'; S.practice = { queue: [${q}], idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false }`);
   assert.match(app.run("practiceView()"), /<\/h2>\s*<pre class="code"/);
   app.run(`startExam(); S.exam.queue[0] = ${q}`);
-  assert.match(app.run("examQuestion(S.exam)"), /previous_response_id|responses\.create/);
+  assert.match(app.run("examQuestion(S.exam)"), /<\/h2>\s*<pre class="code"/);
   app.run(`S.drill = { queue: [${q}], idx: 0, picked: [], guessed: false, submitted: false, answers: {}, requeued: {}, firstTry: {}, firstPick: {}, firstGuessed: {}, finished: false }`);
   assert.match(app.run("drillQuestion()"), /class="code"/);
   assert.match(app.run(`reviewDetails([{ q: ${q}, picked: [] }])`), /class="code"/);
@@ -875,4 +875,22 @@ test("the exam draw keeps the real domain weights", () => {
     const counts = app.json("drawExam().reduce((m, q) => (m[q.domain] = (m[q.domain] || 0) + 1, m), {})");
     assert.deepEqual(counts, { plan: 14, genai: 17, vision: 7, text: 7, info: 6 });
   }
+});
+
+test("code questions have their own balanced answer spread", () => {
+  const app = load();
+  const letters = app.json("QUESTIONS.filter(q => q.code).sort((a, b) => a.id.localeCompare(b.id)).map(q => q.answer[0])");
+  for (let i = 0; i < letters.length; i += 4) {
+    assert.deepEqual(letters.slice(i, i + 4).sort(), [0, 1, 2, 3], "each block of four uses every letter once");
+  }
+});
+
+test("a code fence inside code is rejected, and mistakes export includes the code", () => {
+  assert.match(validateCode({ id: "A", code: "x\n```\ny", lang: "python" }).join(), /fence/);
+  const app = load();
+  let text = "";
+  app.run("download = (name, body) => { globalThis.__out = body; }");
+  app.run("recordAnswer('CODE-07', [9], false); exportMistakes()");
+  text = app.run("globalThis.__out");
+  assert.match(text, /### CODE-07[^\n]*\n\n[^\n]+\n\n```json\n\{/);
 });

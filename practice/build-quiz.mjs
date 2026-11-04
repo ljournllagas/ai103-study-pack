@@ -107,8 +107,8 @@ const targets = (() => {
   return Array.from({ length: 8 }, () => base).flat();
 })();
 
-/* Code questions are balanced last, after the case studies, so adding them never moves
-   an existing question's options: saved picks and live exam snapshots store indices. */
+/* Code questions are skipped here and balanced on their own sequence below, so adding or
+   removing questions never moves anyone's options: saved picks and exam snapshots store indices. */
 let n = 0;
 for (const q of questions) {
   if (q.type !== "single" || q.code) continue;
@@ -191,14 +191,23 @@ if (cardErrors.length) {
   process.exit(1);
 }
 
-for (const q of questions) {
-  if (q.type !== "single" || !q.code) continue;
-  const size = q.options.length;
-  const want = targets[n] % size;
-  const shift = ((q.answer[0] - want) % size + size) % size;
-  if (shift) q.options = q.options.map((_, j) => q.options[(j + shift) % size]);
-  q.answer = [want];
-  n++;
+/* Each block of four code questions, in id order, uses every letter once. A new question
+   appends to the sequence, so earlier code questions never move. */
+{
+  const r = rng(seedFrom("code-balance-v1"));
+  const codeQs = questions.filter(q => q.type === "single" && q.code).sort((a, b) => a.id.localeCompare(b.id));
+  let block = [];
+  codeQs.forEach((q, i) => {
+    if (i % 4 === 0) {
+      block = [0, 1, 2, 3];
+      for (let k = 3; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [block[k], block[j]] = [block[j], block[k]]; }
+    }
+    const size = q.options.length;
+    const want = block[i % 4] % size;
+    const shift = ((q.answer[0] - want) % size + size) % size;
+    if (shift) q.options = q.options.map((_, j) => q.options[(j + shift) % size]);
+    q.answer = [want];
+  });
 }
 
 const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections };

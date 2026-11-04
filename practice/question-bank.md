@@ -19,12 +19,12 @@ client = OpenAI(
 )
 ```
 
-- **A.** Create a token provider with get_bearer_token_provider(DefaultAzureCredential(), "https://ai.azure.com/.default") and pass the token in api_key
-- **B.** Move the key into Key Vault and read it into AZURE_OPENAI_API_KEY at startup
-- **C.** Rename the variable to AZURE_OPENAI_TOKEN and regenerate the key
-- **D.** Delete api_key and add the subscription ID to base_url
+- **A.** Delete api_key and add the subscription ID to base_url
+- **B.** Create a token provider with get_bearer_token_provider(DefaultAzureCredential(), "https://ai.azure.com/.default") and pass the token in api_key
+- **C.** Move the key into Key Vault and read it into AZURE_OPENAI_API_KEY at startup
+- **D.** Rename the variable to AZURE_OPENAI_TOKEN and regenerate the key
 
-**Answer:** A
+**Answer:** B
 
 Microsoft's Responses API samples show Entra ID as the recommended path: get_bearer_token_provider wraps DefaultAzureCredential with the https://ai.azure.com/.default scope, and the resulting token goes where the key used to go. Key Vault still leaves a key in use, renaming changes nothing, and a subscription ID is not a credential.
 
@@ -603,12 +603,12 @@ second = client.responses.create(
 )
 ```
 
-- **A.** Print first.output_text before making the second call
-- **B.** Add previous_response_id=first.id to the second call
-- **C.** Set the model of the second call to first.id
-- **D.** Send the second call through client.chat.completions.create with the same input
+- **A.** Send the second call through client.chat.completions.create with the same input
+- **B.** Print first.output_text before making the second call
+- **C.** Add previous_response_id=first.id to the second call
+- **D.** Set the model of the second call to first.id
 
-**Answer:** B
+**Answer:** C
 
 Turns are chained by passing the earlier response's ID to previous_response_id, so the service supplies the context. A response ID is not a model name, Chat Completions keeps no state between calls, and printing output changes nothing the service sees.
 
@@ -634,14 +634,14 @@ This function definition is meant to use structured outputs. Which rule does it 
 }
 ```
 
-- **A.** The root object must use anyOf
-- **B.** Every field must be listed as required, so unit must be added to required
-- **C.** additionalProperties must be true so the model can add fields
-- **D.** Enum is not a supported type, so unit must become a plain string
+- **A.** additionalProperties must be true so the model can add fields
+- **B.** Enum is not a supported type, so unit must become a plain string
+- **C.** The root object must use anyOf
+- **D.** Every field must be listed as required, so unit must be added to required
 
-**Answer:** B
+**Answer:** D
 
-Structured outputs require all fields or function parameters to be listed as required, and unit is not. Enum is on the supported list, additionalProperties false is what the page's own samples use, and the page says root objects can't be the anyOf type.
+Structured outputs require all fields or function parameters to be listed as required, and unit is not. Enum is on the supported list, the page says additionalProperties must always be set to false, and the page says root objects can't be the anyOf type.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs)
 
@@ -651,7 +651,7 @@ The function runs and prints a result, but the agent never gives a final answer.
 
 ```python
 response = openai.responses.create(
-    input=input_list,
+    input="Where is order 1234?",
     conversation=conversation.id,
 )
 for item in response.output:
@@ -660,12 +660,12 @@ for item in response.output:
         print(result)
 ```
 
-- **A.** Replace print(result) with return result
-- **B.** Paste the function's source code into the agent's instructions
-- **C.** Set strict to true so the service runs get_order_status itself
-- **D.** Send a function_call_output item with item.call_id and the JSON result, then call responses.create again in the same conversation
+- **A.** Send a function_call_output item with item.call_id and the JSON result, then call responses.create again in the same conversation
+- **B.** Replace print(result) with return result
+- **C.** Paste the function's source code into the agent's instructions
+- **D.** Set strict to true so the service runs get_order_status itself
 
-**Answer:** D
+**Answer:** A
 
 The model only asks for the call: the application runs the function and must submit the output back, matched by call_id, so the agent can use it to complete its response. Strict mode changes schema adherence, not who runs the code, and neither instructions nor a local return reach the agent.
 
@@ -684,12 +684,12 @@ tool = MCPTool(
 )
 ```
 
-- **A.** Wait, because the service approves the call by itself after a timeout
-- **B.** Call the MCP server directly and paste its output as a new user message
-- **C.** Send an mcp_approval_response with approve set and approval_request_id set to the request's id, in the same conversation
-- **D.** Change the tool's server_label so the request no longer matches
+- **A.** Change the tool's server_label so the request no longer matches
+- **B.** Wait, because the service approves the call by itself after a timeout
+- **C.** Call the MCP server directly and paste its output as a new user message
+- **D.** Send an mcp_approval_response with approve set to true and approval_request_id set to the request's id, in the same conversation
 
-**Answer:** C
+**Answer:** D
 
 With require_approval set to always, the application reviews the requested server, tool and arguments, then continues by submitting an mcp_approval_response in the same conversation. Nothing approves by itself, and calling the server by hand or renaming the label bypasses the control rather than satisfying it.
 
@@ -1408,12 +1408,12 @@ with open("clip.mp4", "wb") as f:
     f.write(video.content)
 ```
 
-- **A.** Converting the job ID to base64
-- **B.** Sending the prompt again in the download request
-- **C.** Polling the job's status until it finishes, because video generation is asynchronous
-- **D.** A second deployment that handles downloads
+- **A.** Sending the prompt again in the download request
+- **B.** Polling the job's status until it finishes, because video generation is asynchronous
+- **C.** A second deployment that handles downloads
+- **D.** Converting the job ID to base64
 
-**Answer:** C
+**Answer:** B
 
 Video generation is asynchronous: you create a job, poll for its status, and retrieve the video once it finishes. The job runs in the background, so a download immediately after creating it comes too soon. No second deployment, repeated prompt, or encoded ID is involved.
 
@@ -1741,12 +1741,12 @@ This sentence must be read more slowly, with the words and the voice unchanged. 
 </speak>
 ```
 
-- **A.** lang, with an xml:lang attribute
-- **B.** phoneme, with an alphabet attribute
-- **C.** break, with a time attribute
-- **D.** prosody, with a rate attribute
+- **A.** phoneme, with an alphabet attribute
+- **B.** break, with a time attribute
+- **C.** prosody, with a rate attribute
+- **D.** lang, with an xml:lang attribute
 
-**Answer:** D
+**Answer:** C
 
 The prosody element specifies changes to pitch, contour, range, rate and volume, so rate is the control for speaking speed. break inserts a pause without changing the speaking rate, phoneme sets pronunciation, and lang switches language.
 
@@ -2074,12 +2074,12 @@ What kind of query does this Azure AI Search request run?
 }
 ```
 
-- **A.** Hybrid: the keyword search and the vector query run in parallel and their results are merged
-- **B.** Semantic: any request with a vector uses the semantic ranker
-- **C.** Vector only: the search text is used as a filter on the vector results
-- **D.** Keyword only: the vector is used afterwards to rerank the keyword results
+- **A.** Keyword only: the vector is used afterwards to rerank the keyword results
+- **B.** Hybrid: the keyword search and the vector query run in parallel and their results are merged
+- **C.** Semantic: any request with a vector uses the semantic ranker
+- **D.** Vector only: the search text is used as a filter on the vector results
 
-**Answer:** A
+**Answer:** B
 
 A hybrid query is a text query in search plus a vector query under vectorQueries. The keyword part executes in parallel with the vector part. Semantic ranking is a separate choice that needs queryType and a semantic configuration, neither of which appears here.
 
@@ -2099,12 +2099,12 @@ This request returns results, but with no semantic ranking. Why?
 }
 ```
 
-- **A.** A semantic configuration must be named default
-- **B.** top must be set to 50 for the semantic ranker to run
-- **C.** The search text is *, and a wildcard or empty string means no semantic ranking is applied
-- **D.** Captions can only be requested together with answers
+- **A.** The search text is *, and a wildcard or empty string means no semantic ranking is applied
+- **B.** Captions can only be requested together with answers
+- **C.** A semantic configuration must be named default
+- **D.** top must be set to 50 for the semantic ranker to run
 
-**Answer:** C
+**Answer:** A
 
 Semantic queries must be plain text and can't be empty: supplying * or an empty string results in no semantic ranking. Captions and answers are independent optional parameters, the semantic ranker accepts up to 50 results rather than requiring 50, and configurations can have any name.
 
@@ -2124,12 +2124,12 @@ The pipeline will store 3,072-dimension embeddings from text-embedding-3-large i
 }
 ```
 
-- **A.** Nothing: the service truncates longer vectors to fit the field
-- **B.** Set dimensions to 3072, so that it matches what the embedding model generates
-- **C.** Remove vectorSearchProfile, because it fixes the size at 1536
-- **D.** Change the field type to Edm.String
+- **A.** Change the field type to Edm.String
+- **B.** Nothing: the service truncates longer vectors to fit the field
+- **C.** Set dimensions to 3072, so that it matches what the embedding model generates
+- **D.** Remove vectorSearchProfile, because it fixes the size at 1536
 
-**Answer:** B
+**Answer:** C
 
 dimensions is the number of dimensions generated by the embedding model, and it has to match. A vector field needs a vector data type such as Collection(Edm.Single) and a vector profile, so changing the type or removing the profile breaks the field.
 
@@ -2154,12 +2154,12 @@ A skill in docs-skills writes the detected language to /document/language, but t
 }
 ```
 
-- **A.** Add a knowledge store projection to the skillset
-- **B.** Move the mapping to outputFieldMappings, which sends in-memory enrichment nodes to index fields
-- **C.** Rename the index field to /document/language
-- **D.** Add a base64Encode mapping function to the entry in fieldMappings
+- **A.** Rename the index field to /document/language
+- **B.** Add a base64Encode mapping function to the entry in fieldMappings
+- **C.** Add a knowledge store projection to the skillset
+- **D.** Move the mapping to outputFieldMappings, which sends in-memory enrichment nodes to index fields
 
-**Answer:** B
+**Answer:** D
 
 Field mappings connect physical source fields to index fields. Skill output exists only in memory, and outputFieldMappings is what maps those nodes to fields in a search index. Encoding or renaming doesn't change which array is used, and a knowledge store is a separate destination.
 
@@ -2179,12 +2179,12 @@ This field holds each document's allowed group IDs, and queries must trim result
 }
 ```
 
-- **A.** retrievable must be true
-- **B.** searchable must be true
-- **C.** filterable must be true
-- **D.** The type must be Edm.String
+- **A.** filterable must be true
+- **B.** The type must be Edm.String
+- **C.** retrievable must be true
+- **D.** searchable must be true
 
-**Answer:** C
+**Answer:** A
 
 The security-trimming pattern filters on a Collection(Edm.String) field whose filterable attribute is true. Retrievable can stay false, so the IDs aren't returned in results, and the field doesn't need to be searchable.
 
@@ -2236,12 +2236,12 @@ results = search.search(
 )
 ```
 
-- **A.** The Python SDK, using a small embedding model bundled with the package
-- **B.** The semantic ranker, which turns the text into a vector before reranking
-- **C.** A vectorizer defined in the index and assigned to the field through a vector profile, which calls an embedding model at query time
-- **D.** The indexer, which runs again for each incoming query
+- **A.** A vectorizer defined in the index and assigned to the field through a vector profile, which calls an embedding model at query time
+- **B.** The indexer, which runs again for each incoming query
+- **C.** The Python SDK, using a small embedding model bundled with the package
+- **D.** The semantic ranker, which turns the text into a vector before reranking
 
-**Answer:** C
+**Answer:** A
 
 A vectorizer is defined in a search index and assigned to vector fields through a vector profile. At query time it calls an embedding model to generate a vector from the query input. Indexers run at ingestion, and the semantic ranker reranks results rather than embedding queries.
 

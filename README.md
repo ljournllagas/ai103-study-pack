@@ -35,7 +35,7 @@ Everything here is offline-readable Markdown plus one zero-dependency HTML quiz.
 | `10-source-conflicts.md` | Where the community sources disagree with Microsoft — and which claim wins. Read this before memorising anything | all |
 | `11-labs.md` | Hands-on exercises with the exact thing to observe in each, plus free Microsoft lab sites | all |
 | `12-exam-day.md` | Logistics, timing, question strategy, in-exam Microsoft Learn use | all |
-| `practice/questions.json` | 144 original questions with answers, explanations and source links, plus 3 case studies (159 items) | all |
+| `practice/questions.json` | 160 original questions with answers, explanations and source links, including 16 code-reading questions, plus 3 case studies (175 items) | all |
 | `practice/quiz.html` | Offline study app: **practice** (instant feedback), **exam** (51 questions, timed, scored), **case study** (scenario + locked requirement list) and **drill** (spaced repetition of the questions you got wrong) modes, plus **recall cards** (173 flashcards generated from `08-decision-tables.md` and the naming table below) | all |
 | `practice/question-bank.md` | The questions as readable Markdown, generated from the JSON | all |
 | `practice/case-studies.md` | The three case studies as readable Markdown | all |
@@ -112,7 +112,7 @@ The video's own wording is close to a public exam dump, so nothing was copied: e
 | Azure Speech | https://learn.microsoft.com/en-us/azure/ai-services/speech-service/overview |
 | Document translation | https://learn.microsoft.com/en-us/azure/ai-services/translator/document-translation/overview |
 
-Every individual question cites its own exact page in the `source` field of `practice/questions.json` — **81 unique Microsoft Learn URLs**, all resolving — and every study page links its sources inline.
+Every individual question cites its own exact page in the `source` field of `practice/questions.json` — **86 unique Microsoft Learn URLs**, all resolving — and every study page links its sources inline.
 
 ### How conflicts between sources were resolved
 
@@ -207,14 +207,15 @@ Editing a row in `08-decision-tables.md` or the naming table updates its recall 
 
 ## How this pack was validated
 
-- Every Microsoft Learn URL cited by a question was fetched — **81/81 resolve (2026-11-04)**.
-- **Per-question source check:** all 159 items were read against the text of their cited page. No answer key was wrong; 14 items had unsupported text and 14 cited a page that did not establish the answer, all corrected. `verify-sources.mjs` confirms each item's quote from `source-evidence.json` is still on its page. Corrections, limits and the evidence table are in `13-question-audit.md` §10.
+- Every Microsoft Learn URL cited by a question was fetched — **86/86 resolve (2026-11-04)**.
+- **Per-question source check:** the 159 items before the code-reading round were read against the text of their cited page. No answer key was wrong; 14 items had unsupported text and 14 cited a page that did not establish the answer, all corrected. `verify-sources.mjs` confirms each item's quote from `source-evidence.json` is still on its page. Corrections, limits and the evidence table are in `13-question-audit.md` §10.
 - **Independent audit:** the original 148 items were scored 1–10 by fresh-context sub-agents that did not write them, in four rounds, until **148/148 reached 10/10**. The rounds and the errors they caught are recorded in `13-question-audit.md` §7.
 - **The 11 video-derived additions** were validated differently: each answer was checked against the exact Microsoft Learn page it cites, and each was rejected, merged or added on that evidence (`practice/video-ai103-50-extract.md`). They have not been through the 1–10 sub-agent rounds.
 - `build-quiz.mjs` refuses to build on a duplicate id, an out-of-range answer index, a mismatched domain, a missing source link, or a malformed case study.
-- Options are deterministically shuffled and the correct-answer letter is balanced (35/35/37/36) so that guessing one letter cannot beat chance.
+- **The 16 code-reading questions** (`practice/q-code.json`) were read against their cited pages by an independent reviewer that did not write them. All 16 keys are directly supported; two wording fixes were made. They have not been through the 1–10 rounds either. Details in `13-question-audit.md` §11.
+- Options are deterministically shuffled and the correct-answer letter is balanced (39/39/41/40; the code-reading set alone is 4/4/4/4) so that guessing one letter cannot beat chance. Adding questions never moves an existing question's options.
 - `audit.mjs` cross-checks every marked answer against its explanation; the 17 flags it raises today were reviewed individually and none is a wrong key.
-- `similarity.mjs` confirms the bank is original: **0 of 148 original items** share an eight-word run with any of the 226 source stems, and the 11 additions share no eight-word run with any other question in the bank.
+- `similarity.mjs` confirms the bank is original: **0 of 148 original items** share an eight-word run with any of the 226 source stems, and neither the 11 video additions nor the 16 code-reading questions share an eight-word run with any other question in the bank.
 - The quiz was exercised in a browser: practice feedback, multi-select scoring, 51-question exam draw at the real domain weights, countdown, per-domain results, and case-study scoring.
 - `13-question-audit.md` records the full audit, the five corrections it produced, and the coverage matrix against all 226 stems scraped from the community practice exam.
 

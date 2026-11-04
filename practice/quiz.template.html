@@ -136,7 +136,7 @@ try {
   code{font-family:Consolas,ui-monospace,monospace;font-size:.92em}
   .code{margin:0 0 18px;max-width:var(--reading);overflow-x:auto;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-family:Consolas,ui-monospace,monospace;font-size:calc(13.5px * var(--ts));line-height:1.55;white-space:pre;tab-size:4}
   .code code{font-size:inherit}
-  details .code{margin:10px 0 4px;font-size:12.5px}
+  details .code{margin:10px 0 4px;font-size:calc(12.5px * var(--ts))}
   .notewrap{display:block;margin-top:14px}
   .notewrap textarea{min-height:84px;resize:vertical;width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:calc(14px * var(--ts));line-height:1.5}
   .notecount{display:block;margin-top:4px;font-size:11.5px;color:var(--muted);text-align:right}
@@ -250,7 +250,7 @@ try {
     .option.correct{border:2px solid #111}
     .option.incorrect{border:2px dashed #111}
     .feedback{border-left:4px solid #111;background:#f4f4f4}
-    .code{white-space:pre-wrap;overflow:visible;border:1px solid #666}
+    .code{white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;border:1px solid #666;break-inside:avoid}
     .footer{display:block}
     a[href]::after{content:" (" attr(href) ")";font-size:9pt;word-break:break-all}
   }
@@ -2001,7 +2001,7 @@ function practiceView(){
         <span class="small muted">${esc(q.skill || '')}${hasHistory(rec) ? ' · seen ' + rec.attempts + '× · missed ' + rec.wrongs + '×' : ''}</span>
       </div>
       <h2 id="qHeading" class="question-text" tabindex="-1">${esc(q.stem)}</h2>
-      ${codeBlock(q)}
+          ${codeBlock(q)}
       <p class="small muted">${multi ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · Enter to ${sess.submitted ? 'continue' : 'submit · G to mark a guess'}</p>
       <div class="options" role="group" aria-labelledby="qHeading">
         ${optionRows(q, sess.picked, { feedback: sess.submitted, disabled: sess.submitted })}
@@ -2132,7 +2132,7 @@ function examQuestion(ex){
             <span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Saved' : 'Not saved'}</span>
           </div>
           <h2 id="qHeading" class="question-text" style="margin-top:18px" tabindex="-1">${esc(q.stem)}</h2>
-      ${codeBlock(q)}
+          ${codeBlock(q)}
           <p class="small muted">${q.type === 'multi' ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · F to flag</p>
           <div class="options" role="group" aria-labelledby="qHeading">
             ${optionRows(q, picked)}
@@ -2461,7 +2461,7 @@ function drillQuestion(){
         <span class="small muted">${esc(q.skill || '')}${hasHistory(rec) ? ' · seen ' + rec.attempts + '× · missed ' + rec.wrongs + '×' : ''}</span>
       </div>
       <h2 id="qHeading" class="question-text" tabindex="-1">${esc(q.stem)}</h2>
-      ${codeBlock(q)}
+          ${codeBlock(q)}
       <p class="small muted">${q.type === 'multi' ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · Enter to ${sess.submitted ? 'continue' : 'submit · G to mark a guess'}</p>
       <div class="options" role="group" aria-labelledby="qHeading">
         ${optionRows(q, sess.picked, { feedback: sess.submitted, disabled: sess.submitted })}
