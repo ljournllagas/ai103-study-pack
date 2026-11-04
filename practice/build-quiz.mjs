@@ -1,7 +1,7 @@
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { parseCards, parseFinalWeek } from "./cards.mjs";
+import { parseCards, parseFinalWeek, parseTraps } from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -186,9 +186,12 @@ const { cards, sections: cardSections, errors: cardErrors } = parseCards(
   await readFile(path.join(dir, "..", "08-decision-tables.md"), "utf8"),
   await readFile(path.join(dir, "..", "README.md"), "utf8")
 );
+const traps = parseTraps(await readFile(path.join(dir, "..", "10-source-conflicts.md"), "utf8"));
+cards.push(...traps.cards);
+cardSections.push(traps.section);
 const { finalWeek, errors: weekErrors } = parseFinalWeek(await readFile(path.join(dir, "..", "12-exam-day.md"), "utf8"));
-if (cardErrors.length || weekErrors.length) {
-  console.error("VALIDATION FAILED\n" + [...cardErrors, ...weekErrors].map(e => " - " + e).join("\n"));
+if (cardErrors.length || weekErrors.length || traps.errors.length) {
+  console.error("VALIDATION FAILED\n" + [...cardErrors, ...weekErrors, ...traps.errors].map(e => " - " + e).join("\n"));
   process.exit(1);
 }
 

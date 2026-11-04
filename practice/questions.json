@@ -4266,6 +4266,150 @@
       "section": "naming",
       "front": "Content Understanding \"pro mode\"",
       "back": "**Agentic mode** in the 2026-06-01-preview API, the successor rather than a drop-in replacement (exam still says \"pro mode\")"
+    },
+    {
+      "id": "traps-26e21981",
+      "section": "traps",
+      "front": "Claim: «*\"Small Language Models (e.g., `gpt-4.1-nano`)\"*» What does the audit rule?",
+      "back": "Wrong. Answer **Phi / Foundry Local** when the stem says \"small language model\", \"on-device\", \"edge\", \"offline\", or \"cheapest model that runs locally\". Answer a *nano/mini flagship* variant when the stem says \"cheapest model in the same family with the same API\". Do not offer `gpt-4.1-nano` as an example of an SLM. (Conflict 1 in 10-source-conflicts.md)"
+    },
+    {
+      "id": "traps-3a1b0563",
+      "section": "traps",
+      "front": "Claim: «*\"Fine-tuning requires the **Azure AI Owner** role; AI Users may train models but only AI Owners may deploy them.\"*» What does the audit rule?",
+      "back": "Outdated names, right idea. The substance is right, the name is stale. If an option says **Azure AI Owner**, it is the *same role* as **Foundry Owner** and may be the correct answer in older question wording. If both appear, prefer **Foundry Owner**. The two-role combination (Foundry User + Foundry Account Owner) is also valid and is the least-privilege answer. (Conflict 2 in 10-source-conflicts.md)"
+    },
+    {
+      "id": "traps-fcc67bc7",
+      "section": "traps",
+      "front": "Claim: «*\"Direct LLM speech translation (audio in → text out in another language) is not available as a single end-to-end step. Speech must always be transcribed to text first…\"*» What does the audit rule?",
+      "back": "Wrong. The claim is false. There **is** a single-step audio→foreign-text operation, and a single-step speech→speech translation. (the full ruling has a table: Conflict 3 in 10-source-conflicts.md)"
+    },
+    {
+      "id": "traps-f49a6ec9",
+      "section": "traps",
+      "front": "Claim: «*\"Configure single-task and **pro-mode** Content Understanding pipelines.\"*» What does the audit rule?",
+      "back": "Successor. A successor, not a plain rename. **The exam says \"pro mode\"** — do not reject an option for using that word, and do not be thrown by \"agentic mode\" either. The discriminator is the capability: *multistep reasoning over document evidence*, versus *one straightforward extraction task*. Do not carry pro mode's multiple-document and reference-data scenarios over to agentic mode as facts. (Conflict 4 in 10-source-conflicts.md)"
+    },
+    {
+      "id": "traps-457bdee2",
+      "section": "traps",
+      "front": "Claim: «*\"Semantic Search — Intent-based retrieval… ML-driven relevance ranking that understands context/meaning\"*, listed alongside vector and hybrid as if they were alternatives» What does the audit rule?",
+      "back": "Imprecise. The S3 table blurs vector and semantic. The exam distinguishes them. Memorise: **vector = embeddings; hybrid = RRF fusion; semantic ranker = L2 rerank.** And *hybrid is not semantic* (S4 gets this right, S3 does not). (Conflict 5 in 10-source-conflicts.md)"
+    },
+    {
+      "id": "traps-1ba87b92",
+      "section": "traps",
+      "front": "Claim: «*\"**Memory** — Foundry retains contextual information across interactions without repeated input.\"*» What does the audit rule?",
+      "back": "Misleading. Answer \"add long-term memory\" for cross-session recall, and \"conversation state / `previous_response_id`\" for within-conversation recall. Never assume memory is on by default. (Conflict 6 in 10-source-conflicts.md)"
+    },
+    {
+      "id": "traps-8a336b08",
+      "section": "traps",
+      "front": "Claim: «*\"a catalog of over 1,400 tools through public and private catalogs\"*» What does the audit rule?",
+      "back": "Unverifiable. Never answer a question based on a tool *count*. Answer based on the tool's **function** (`08-decision-tables.md` §4). If an option hinges on a number, it is a distractor. (Conflict 7 in 10-source-conflicts.md)"
+    },
+    {
+      "id": "traps-b57b3d78",
+      "section": "traps",
+      "front": "Claim: «*\"Classic agents are deprecated and retire March 31, 2027, but exam questions may still show thread/run code.\"*» What does the audit rule?",
+      "back": "Unverified. The *advice* is sound — know both vocabularies — but do not memorise the date. If a question shows `threads.create` + `runs.create_and_process`, answer the behavioural question (state ownership, isolation, persistence), not the syntax. (Conflict 8 in 10-source-conflicts.md)"
+    },
+    {
+      "id": "traps-7acbbd51",
+      "section": "traps",
+      "front": "Claim: «*\"The DALL-E 3 model was retired on 4 March 2026.\"*» What does the audit rule?",
+      "back": "Unverified. The direction is right — **answer gpt-image, not DALL·E** — but do not assert the retirement date. Model availability is per-region and changes; the exam tests the class. (Conflict 9 in 10-source-conflicts.md)"
+    },
+    {
+      "id": "traps-7bef9f01",
+      "section": "traps",
+      "front": "Claim: «*\"Typically 40 to 60 questions… multiple choice, multiple select, drag and drop, build list, hot area, case studies, possibly labs\"*, *\"Microsoft Learn is available within the exam\"*» What does the audit rule?",
+      "back": "Plausible, unofficial. Treat question count as an estimate, not a fact. The 120-minute and 700/1000 figures are official. \"Microsoft Learn available during the exam\" is true for role-based exams and is a real strategy lever — but the timer keeps running (see `12-exam-day.md`). (Conflict 10 in 10-source-conflicts.md)"
+    },
+    {
+      "id": "traps-49359df4",
+      "section": "traps",
+      "front": "Claim: «*\"Temperature (0.0–1.0)\"*» What does the audit rule?",
+      "back": "Minor. The range is not examinable; the behaviour is. (Conflict 11 in 10-source-conflicts.md)"
+    },
+    {
+      "id": "traps-d13ca867",
+      "section": "traps",
+      "front": "Claim: «a table of fine-tunable models with methods and GA/preview status» What does the audit rule?",
+      "back": "Will be stale. Memorise the **methods and the data-format constraints**, not the SKUs. A question that depends on a specific model's fine-tunability is rare; a question about SFT vs DPO vs RFT or about the file format is common. (Conflict 12 in 10-source-conflicts.md)"
+    },
+    {
+      "id": "traps-1674c232",
+      "section": "traps",
+      "front": "Claim: «Function calling does not execute your code» What does the audit rule?",
+      "back": "Right. Verified against Responses/function-calling contract."
+    },
+    {
+      "id": "traps-f8341c35",
+      "section": "traps",
+      "front": "Claim: «Hybrid = BM25 + vector fused by RRF; semantic ranker is separate» What does the audit rule?",
+      "back": "Right. Verified against Azure AI Search docs."
+    },
+    {
+      "id": "traps-663880da",
+      "section": "traps",
+      "front": "Claim: «Vector field dimensions must match the embedding model» What does the audit rule?",
+      "back": "Right. Verified against Index schema rules."
+    },
+    {
+      "id": "traps-2843440f",
+      "section": "traps",
+      "front": "Claim: «Content filters check input **and** output» What does the audit rule?",
+      "back": "Right. Verified against Guardrails intervention points."
+    },
+    {
+      "id": "traps-92676d3a",
+      "section": "traps",
+      "front": "Claim: «Phrase list first, custom speech model second» What does the audit rule?",
+      "back": "Right. Verified against Speech customisation guidance."
+    },
+    {
+      "id": "traps-ff29fc70",
+      "section": "traps",
+      "front": "Claim: «Document translation is async and uses Blob Storage» What does the audit rule?",
+      "back": "Right. Verified against Translator document translation."
+    },
+    {
+      "id": "traps-7064705",
+      "section": "traps",
+      "front": "Claim: «Groundedness = supported by retrieved context» What does the audit rule?",
+      "back": "Right. Verified against Built-in evaluators reference."
+    },
+    {
+      "id": "traps-96c846fd",
+      "section": "traps",
+      "front": "Claim: «File Search (managed store) vs AI Search tool (your index)» What does the audit rule?",
+      "back": "Right. Verified against Agent tool catalogue."
+    },
+    {
+      "id": "traps-f8d8d71",
+      "section": "traps",
+      "front": "Claim: «Content Understanding outputs markdown + schema fields + confidence» What does the audit rule?",
+      "back": "Right. Verified against CU overview."
+    },
+    {
+      "id": "traps-3011b4a8",
+      "section": "traps",
+      "front": "Claim: «Agent Framework replaces Semantic Kernel + AutoGen» What does the audit rule?",
+      "back": "Right. Verified against Agent Framework docs."
+    },
+    {
+      "id": "traps-f34c14ef",
+      "section": "traps",
+      "front": "Claim: «Integration tests over mocks; test behaviour» What does the audit rule?",
+      "back": "Right. Verified against general engineering practice."
+    },
+    {
+      "id": "traps-a8851957",
+      "section": "traps",
+      "front": "Claim: «Prompt Shields = jailbreak + indirect attack; spotlighting = lower trust» What does the audit rule?",
+      "back": "Right. Verified against Guardrails risk table."
     }
   ],
   "cardSections": [
@@ -4323,6 +4467,11 @@
       "id": "naming",
       "label": "Naming",
       "count": 8
+    },
+    {
+      "id": "traps",
+      "label": "Source traps",
+      "count": 24
     }
   ],
   "finalWeek": [

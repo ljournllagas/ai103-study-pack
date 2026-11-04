@@ -2642,7 +2642,7 @@ function recallPanel(){
       <h2 style="margin:0">Recall cards</h2>
       <span class="small muted">${stats.due} due · ${stats.fresh} new</span>
     </div>
-    <p class="small muted" style="margin:10px 0 14px">The decision tables as flashcards. Produce the answer from memory, with no options to recognise it from.</p>
+    <p class="small muted" style="margin:10px 0 14px">The decision tables and the source traps as flashcards. Produce the answer from memory, with no options to recognise it from.</p>
     <div class="row">
       ${active ? `<button class="btn" type="button" data-act="resume-recall">Resume recall (${recallLeft()} left)</button>` : ''}
       <button class="btn" type="button" data-act="open-recall">Open recall cards</button>
@@ -2661,7 +2661,7 @@ function recallHome(){
   const chip = (id, label, count) => `<button class="chip ${section === id ? 'active' : ''}" type="button" data-act="recall-section" data-value="${id}" aria-pressed="${section === id}">${esc(label)} (${count})</button>`;
 
   return pageHead('Drill · recall cards', 'Recall it from memory.',
-      'Each card is a row of the decision tables. Say the answer before you reveal it, then grade yourself honestly.') +
+      'Each card is a row of the decision tables, the naming table, or a community claim from the source audit. Say the answer before you reveal it, then grade yourself honestly.') +
     `${storageBanner()}
     <div class="stats">
       <div class="stat"><strong>${stats.due}</strong><span>Due today</span></div>

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import vm from "node:vm";
-import { parseCards, parseFinalWeek } from "./cards.mjs";
+import { parseCards, parseFinalWeek, parseTraps } from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -88,7 +88,7 @@ test("cards come from every section of the decision tables, with the right shape
   const app = load();
   const cards = app.json("CARDS");
   const sections = app.json("CARD_SECTIONS");
-  assert.equal(sections.length, 11);
+  assert.equal(sections.length, 12);
   for (const s of sections) assert.ok(s.count > 0, s.id);
   assert.ok(cards.some(c => c.section === "s1" && /429 Too Many Requests/.test(c.front) && /Retry-After/.test(c.back)), "master row");
   assert.ok(cards.some(c => c.section === "s4" && /uploaded files/.test(c.front) && c.back === "Tool: File Search · Who executes: service"), "three-column row");
@@ -980,11 +980,12 @@ test("the daily target is fixed for the day, and done rises as you work", async 
   assert.equal(st.mode, "plan");
   assert.equal(st.days, 17);
   assert.deepEqual([st.q.done, st.q.target], [0, 16]); // ceil(160 / 10)
-  assert.deepEqual([st.c.done, st.c.target], [0, 18]); // ceil(173 / 10)
+  const cardTarget = Math.ceil(app.run("CARDS.length") / 10);
+  assert.deepEqual([st.c.done, st.c.target], [0, cardTarget]);
   const html = app.run("planPanel()");
   assert.match(html, /17 days to your exam \(/);
   assert.match(html, /New questions<\/span><b>0 of 16</);
-  assert.match(html, /New recall cards<\/span><b>0 of 18</);
+  assert.match(html, new RegExp("New recall cards</span><b>0 of " + cardTarget + "<"));
   assert.match(html, /Due reviews<\/span><b>0</);
 
   app.run("for (const q of QUESTIONS.slice(0, 5)) recordAnswer(q.id, q.answer, true)");
@@ -1069,7 +1070,7 @@ test("the first answer of a new day takes the snapshot, so it counts towards tod
   app.run(`saved.plan.day = ${JSON.stringify(dayKey(-1))}`);
   app.run("startRecall('all'); revealCard(); gradeCard(true)");
   assert.equal(app.run("saved.plan.day"), dayKey(0), "a recall card also starts the day");
-  assert.equal(app.run("saved.plan.freshCardsAtStart"), 173);
+  assert.equal(app.run("saved.plan.freshCardsAtStart"), app.run("CARDS.length"));
 });
 
 test("a rejected date keeps focus, keeps what was typed, and shows the error in the panel", async () => {
@@ -1107,4 +1108,34 @@ test("every recall card seen has its own line", () => {
   app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(20))} }`);
   app.run("for (const c of CARDS) saved.cards[c.id] = { box: 1, due: Date.now() + 864e5, attempts: 1, wrongs: 0, lastAnswered: 1 }");
   assert.match(app.run("planPanel()"), /Every recall card seen\./);
+});
+
+/* ---------- source traps ---------- */
+
+test("source traps come from 10-source-conflicts.md, rulings and confirmed claims alike", () => {
+  const app = load();
+  const traps = app.json("CARDS.filter(c => c.section === 'traps')");
+  assert.equal(traps.length, 24);
+  assert.deepEqual(app.json("CARD_SECTIONS.find(s => s.id === 'traps')"), { id: "traps", label: "Source traps", count: 24 });
+  const slm = traps.find(c => /gpt-4\.1-nano/.test(c.front));
+  assert.match(slm.front, /^Claim: «\*"Small Language Models \(e\.g\., `gpt-4\.1-nano`\)"\*» What does the audit rule\?$/);
+  assert.match(slm.back, /^Wrong\. Answer \*\*Phi \/ Foundry Local\*\*/);
+  assert.match(slm.back, /\(Conflict 1 in 10-source-conflicts\.md\)$/);
+  const speech = traps.find(c => /Direct LLM speech translation/.test(c.front));
+  assert.doesNotMatch(speech.back, /Learn this mapping/);
+  assert.match(speech.back, /\(the full ruling has a table: Conflict 3 in 10-source-conflicts\.md\)$/);
+  const right = traps.find(c => /Function calling does not execute your code/.test(c.front));
+  assert.equal(right.back, "Right. Verified against Responses/function-calling contract.");
+  assert.equal(traps.filter(c => c.back.startsWith("Right.")).length, 12);
+  assert.ok(!traps.some(c => /\*\*(Claim|Ruling)/.test(c.front + c.back)));
+  assert.match(app.run("S.recallSection = 'all'; recallHome()"), /data-value="traps"[^>]*>Source traps \(24\)/);
+});
+
+test("parseTraps reports a missing ruling, a short table, and a missing heading", () => {
+  const md = readFileSync(path.join(dir, "..", "10-source-conflicts.md"), "utf8");
+  assert.deepEqual(parseTraps(md).errors, []);
+  assert.match(parseTraps(md.replace(/\*\*Ruling:\*\* the range is not examinable[^\n]*/, "")).errors.join(), /conflict 11 has no ruling/);
+  assert.match(parseTraps(md.replace(/\| Function calling does not execute[^\n]*\n/, "")).errors.join(), /11 body rows/);
+  assert.match(parseTraps(md.replace("## Where the community sources are *right*", "## Elsewhere")).errors.join(), /table not found/);
+  assert.match(parseTraps(md.replace(/^## Conflict 12 — /m, "## Note — ")).errors.join(), /found 11/);
 });

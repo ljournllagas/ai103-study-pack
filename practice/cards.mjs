@@ -80,3 +80,44 @@ export function parseFinalWeek(md) {
   for (const row of finalWeek) if (!row.text) errors.push(`finalWeek: day ${row.day} has no text`);
   return { finalWeek, errors };
 }
+
+/* Source traps: claims from 10-source-conflicts.md, both the ones the audit ruled on and the
+   ones it confirmed, so assuming every claim is a trap does not work. */
+export function parseTraps(md) {
+  const cards = [], errors = [], ids = new Set();
+  const ask = claim => `Claim: «${claim.replace(/\.$/, "")}» What does the audit rule?`;
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const add = (front, back) => {
+    const id = `traps-${fnv(front)}`;
+    if (ids.has(id)) errors.push(`traps: duplicate card ${id}: ${front}`);
+    ids.add(id);
+    cards.push({ id, section: "traps", front, back });
+  };
+  const blocks = md.split(/\r?\n(?=## )/).filter(b => /^## Conflict \d+ — /.test(b));
+  if (blocks.length < 12) errors.push(`traps: expected at least 12 "## Conflict N — " sections, found ${blocks.length}`);
+  for (const block of blocks) {
+    const lines = block.split(/\r?\n/);
+    const n = lines[0].match(/^## Conflict (\d+)/)[1];
+    const head = lines[0].match(/\p{Extended_Pictographic}\s*(.+?)\s*$/u);
+    const claim = (lines.find(l => l.startsWith("**Claim")) || "").replace(/^\*\*Claim[^*]*\*\*\s*/, "").trim();
+    let ruling = (lines.find(l => l.startsWith("**Ruling:**")) || "").replace(/^\*\*Ruling:\*\*\s*/, "").trim();
+    if (!head) { errors.push(`traps: conflict ${n} heading has no verdict after its emoji`); continue; }
+    if (!claim) { errors.push(`traps: conflict ${n} has no claim`); continue; }
+    if (!ruling) { errors.push(`traps: conflict ${n} has no ruling`); continue; }
+    let pointer = `(Conflict ${n} in 10-source-conflicts.md)`;
+    if (ruling.endsWith(":")) {
+      ruling = ruling.replace(/\s*[^.!?]*:$/, "");
+      pointer = `(the full ruling has a table: Conflict ${n} in 10-source-conflicts.md)`;
+    }
+    add(ask(claim), `${cap(head[1])}. ${cap(ruling)} ${pointer}`);
+  }
+  const rows = tableAfter(md, "## Where the community sources are *right*");
+  const body = rows ? rows.slice(2) : [];
+  if (!rows) errors.push("traps: right-claims table not found");
+  else if (body.length < 12) errors.push(`traps: right-claims table has ${body.length} body rows, expected at least 12`);
+  for (const [claim = "", , verified = ""] of body) {
+    if (!claim || !verified) { errors.push(`traps: right-claims row has an empty cell: ${claim}`); continue; }
+    add(ask(claim), `Right. Verified against ${verified}.`);
+  }
+  return { cards, section: { id: "traps", label: "Source traps", count: cards.length }, errors };
+}
