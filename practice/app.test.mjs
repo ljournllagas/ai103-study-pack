@@ -1462,7 +1462,7 @@ test("merge keeps an exam date that is still ahead over one that has passed", ()
 function finishWith(app, history, rightIdx) {
   app.run(`saved.exams = ${JSON.stringify(history)}`);
   app.run("startExam()");
-  app.run(`(${JSON.stringify(rightIdx)}).forEach(i => { const q = S.exam.queue[i]; S.exam.picks[q.id] = q.answer.slice(); })`);
+  app.run(`(${JSON.stringify(rightIdx)}).forEach(i => { const q = S.exam.queue[Math.abs(i)]; S.exam.picks[q.id] = i < 0 ? [(q.answer[0] + 1) % q.options.length] : q.answer.slice(); })`);
   app.run("finishExam()");
   return app.run("examResults(S.exam)");
 }
@@ -1473,9 +1473,9 @@ test("results compare the overall score with the previous answered attempt", () 
   const all = Array.from({ length: 51 }, (_, i) => i);
   let html = finishWith(load(), [prev(20, { plan: [5, 14] })], all);           // 100% vs 39%
   assert.match(html, /\+61 points since your attempt on 2026-10-01\./);
-  html = finishWith(load(), [prev(51, { plan: [14, 14] })], []);              // 0% vs 100%
+  html = finishWith(load(), [prev(51, { plan: [14, 14] })], [-1]);            // 0% vs 100%
   assert.match(html, /−100 points since your attempt on 2026-10-01\./);
-  html = finishWith(load(), [prev(0, { plan: [0, 14] })], []);                // 0% vs 0%
+  html = finishWith(load(), [prev(0, { plan: [0, 14] }, undefined, 10)], [-1]); // 0% vs 0%
   assert.match(html, /Same score as your attempt on 2026-10-01\./);
   html = finishWith(load(), [], all);
   assert.doesNotMatch(html, /since your attempt|Same score|vs last|same as last/);
@@ -1496,7 +1496,13 @@ test("domain rows show the change, skip absent domains, and skip an unanswered p
 
 test("the comparison is anchored to the attempt on screen, not the newest entry", () => {
   const app = load();
-  assert.match(finishWith(app, [prev(20, { plan: [5, 14] })], []), /−39 points since your attempt on 2026-10-01\./);
+  app.run("startExam(); S.exam.picks[S.exam.queue[0].id] = [(S.exam.queue[0].answer[0] + 1) % S.exam.queue[0].options.length]; S.exam = null");
+  assert.match(finishWith(app, [prev(20, { plan: [5, 14] })], [-1]), /−39 points since your attempt on 2026-10-01\./);
   app.run(`saved.exams.push(${JSON.stringify(prev(51, { plan: [14, 14] }, Date.now() + 864e5))})`);  // e.g. merged from another device
   assert.match(app.run("examResults(S.exam)"), /−39 points since your attempt on 2026-10-01\./);
+});
+
+test("an untouched shown attempt gets no comparison", () => {
+  const html = finishWith(load(), [prev(30, { plan: [7, 14] })], []);
+  assert.equal((html.match(/since your attempt|Same score|vs last|same as last/g) || []).length, 0);
 });

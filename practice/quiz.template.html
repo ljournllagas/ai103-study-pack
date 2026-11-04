@@ -2518,7 +2518,7 @@ function pointsDelta(now, before){
 function examResults(ex){
   const r = examResult();
   const pass = r.pct >= PASS_MARK;
-  const prev = previousAttempt(ex);
+  const prev = r.answered ? previousAttempt(ex) : null;   // an untouched paper says nothing about change
   const prevPct = prev ? Math.round(prev.correct / prev.total * 100) : null;
   const prevWhen = prev ? todayKey(new Date(prev.at)) : '';
   const domainRows = DOMAINS.map(d => {
