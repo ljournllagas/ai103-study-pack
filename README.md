@@ -112,7 +112,7 @@ The video's own wording is close to a public exam dump, so nothing was copied: e
 | Azure Speech | https://learn.microsoft.com/en-us/azure/ai-services/speech-service/overview |
 | Document translation | https://learn.microsoft.com/en-us/azure/ai-services/translator/document-translation/overview |
 
-Every individual question cites its own exact page in the `source` field of `practice/questions.json` — **75 unique Microsoft Learn URLs**, all resolving — and every study page links its sources inline.
+Every individual question cites its own exact page in the `source` field of `practice/questions.json` — **77 unique Microsoft Learn URLs**, all resolving — and every study page links its sources inline.
 
 ### How conflicts between sources were resolved
 
@@ -202,7 +202,7 @@ node coverage.mjs       # topic coverage table
 
 ## How this pack was validated
 
-- Every Microsoft Learn URL cited in the pages and the question bank was checked with an HTTP request — **75/75 resolve**.
+- Every Microsoft Learn URL cited in the pages and the question bank was checked with an HTTP request — **77/77 resolve (2026-11-04)**.
 - **Independent audit:** the original 148 items were scored 1–10 by fresh-context sub-agents that did not write them, in four rounds, until **148/148 reached 10/10**. The rounds and the errors they caught are recorded in `13-question-audit.md` §7.
 - **The 11 video-derived additions** were validated differently: each answer was checked against the exact Microsoft Learn page it cites, and each was rejected, merged or added on that evidence (`practice/video-ai103-50-extract.md`). They have not been through the 1–10 sub-agent rounds.
 - `build-quiz.mjs` refuses to build on a duplicate id, an out-of-range answer index, a mismatched domain, a missing source link, or a malformed case study.
