@@ -3448,3 +3448,19 @@ test("chapters show a reading-time estimate, and Reading totals the unread minut
   app.run("toggleRead('02-foundry-platform', true)");
   assert.match(app.run("readingPanel()"), new RegExp(`${total - mins[1]} min for everything unread`));
 });
+
+test("past attempts draw a score trend against the pass line once there are two attempts", () => {
+  const app = load();
+  const exam = (at, correct) => ({ at, correct, total: 51, answered: 51, domains: {}, missed: [], expiredAway: false });
+  app.run(`saved.exams = sanitizeExams([${JSON.stringify(exam(1, 20))}])`);
+  assert.ok(!app.run("examHistoryPanel()").includes("<svg"), "one attempt has no trend");
+  app.run(`saved.exams = sanitizeExams([${JSON.stringify(exam(1, 20))}, ${JSON.stringify(exam(2, 36))}, ${JSON.stringify(exam(3, 51))}])`);
+  const html = app.run("examHistoryPanel()");
+  assert.match(html, /<svg viewBox="0 0 320 96" role="img" aria-label="Exam scores across 3 attempts: 39%, 71%, 100%\. Pass line 70%\."/);
+  assert.equal((html.match(/<circle /g) || []).length, 3);
+  const pts = html.match(/polyline points="([^"]+)"/)[1].split(" ").map(p => p.split(",").map(Number));
+  assert.ok(pts.every(([x, y]) => x >= 8 && x <= 312 && y >= 8 && y <= 88), "inside the frame");
+  assert.ok(pts[2][1] < pts[1][1] && pts[1][1] < pts[0][1], "higher score sits higher");
+  assert.match(html, /Dashed line: 70% pass mark/);
+  assert.match(html, /not a prediction of your official exam score/);
+});

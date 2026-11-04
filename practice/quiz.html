@@ -2712,6 +2712,21 @@ function notesPanel(){
     <p class="tiny muted" style="margin:8px 0 0">Notes stay on this device and travel with Export progress.</p>
   </div>`;
 }
+/* Exam score per attempt against the pass line. The numbers are also in the rows below, so the SVG is a summary for sighted users. */
+function examTrend(list, pct){
+  if (list.length < 2) return '';
+  const W = 320, H = 96, L = 8, R = 8, T = 8, B = 8;
+  const x = i => L + i * (W - L - R) / (list.length - 1);
+  const y = p => T + (100 - p) * (H - T - B) / 100;
+  const pts = list.map((e, i) => [x(i), y(pct(e))]);
+  const label = 'Exam scores across ' + list.length + ' attempts: ' + list.map(e => pct(e) + '%').join(', ') + '. Pass line ' + PASS_MARK + '%.';
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" style="width:100%;height:auto;max-width:480px;margin:10px 0 0;display:block">
+    <line x1="${L}" x2="${W - R}" y1="${y(PASS_MARK)}" y2="${y(PASS_MARK)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 3"/>
+    <polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
+    ${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="var(--accent)"/>`).join('')}
+  </svg>
+  <p class="tiny muted" style="margin:2px 0 0">Dashed line: ${PASS_MARK}% pass mark. Oldest attempt on the left.</p>`;
+}
 function examHistoryPanel(){
   const list = saved.exams;
   const pct = e => Math.round(e.correct / e.total * 100);
@@ -2727,6 +2742,7 @@ function examHistoryPanel(){
       <h2 style="margin:0">Past attempts</h2>
       <span class="small muted">${list.length} attempt${list.length === 1 ? '' : 's'}${list.length >= EXAM_HISTORY_CAP ? ' (newest ' + EXAM_HISTORY_CAP + ' kept)' : ''} · Best ${Math.max(...list.map(pct))}% · Latest ${pct(list[list.length - 1])}%</span>
     </div>
+    ${examTrend(list, pct)}
     <ul class="rows" style="margin-top:8px">
       ${list.slice(-5).reverse().map(e => {
         const ids = e.missed.filter(id => QUESTION_BY_ID.has(id));
