@@ -2127,3 +2127,64 @@ test("review details can carry a tag and omit the re-learn prompt", () => {
   assert.doesNotMatch(html, /Copy re-learn prompt/);
   assert.match(app.run("reviewDetails([{ q: QUESTIONS[0], picked: [] }])"), /Copy re-learn prompt/);
 });
+
+/* ---------- Quick 10 ---------- */
+
+test("Quick 10 caps the filtered pool and keeps the filters", async () => {
+  const app = load();
+  app.run("setMode('practice')");
+  assert.match(app.html(), /Quick 10 \(10\)/);
+  await app.click({ act: "quick10" });
+  assert.equal(app.json("S.practice.queue.length"), 10);
+  assert.equal(app.run("S.status"), "Quick set: 10 questions.");
+  assert.equal(app.run("document.querySelector('#srStatus').textContent"), "Quick set: 10 questions.");
+  assert.equal(app.run("S.practice.idx"), 0);
+  assert.deepEqual(app.json("S.practice.answers"), {});
+
+  app.run("S.filters.domain = 'plan'; S.filters.skill = 'all'; render()");
+  await app.click({ act: "quick10" });
+  assert.equal(app.json("S.practice.queue.length"), 10);
+  assert.ok(app.json("S.practice.queue.map(q => q.domain)").every(d => d === "plan"));
+  assert.equal(app.run("S.filters.domain"), "plan", "the filter survives the quick set");
+});
+
+test("Quick 10 replaces an in-progress set and handles one question", async () => {
+  const app = load();
+  app.run("setMode('practice'); S.practice.idx = 7; S.practice.answers = { x: {} }; S.practice.picked = [0]; S.practice.submitted = true;");
+  await app.click({ act: "quick10" });
+  assert.equal(app.run("S.mode"), "practice");
+  assert.equal(app.run("S.practice.idx"), 0);
+  assert.deepEqual(app.json("S.practice.answers"), {});
+  assert.deepEqual(app.json("S.practice.picked"), []);
+  assert.equal(app.run("S.practice.submitted"), false);
+
+  const one = load();
+  const id = one.json("QUESTIONS[0].id");
+  one.run(`setMode('practice'); S.filters.search = ${JSON.stringify(id)}; render()`);
+  assert.equal(one.json("filteredPool().length"), 1);
+  assert.match(one.html(), /Quick 10 \(1\)/);
+  await one.click({ act: "quick10" });
+  assert.equal(one.run("S.status"), "Quick set: 1 question.");
+  assert.equal(one.json("S.practice.queue.length"), 1);
+});
+
+test("Quick 10 uses the whole pool when it is smaller than ten", async () => {
+  const app = load();
+  app.run("setMode('practice'); S.filters = { domain: 'plan', skill: 'Architecture', mistakes: false, guesses: false, code: false, search: '' }; render()");
+  const n = app.json("filteredPool().length");
+  assert.ok(n > 0 && n < 10);
+  assert.match(app.html(), new RegExp(`Quick 10 \\(${n}\\)`));
+  await app.click({ act: "quick10" });
+  assert.equal(app.json("S.practice.queue.length"), n);
+  assert.equal(app.run("S.status"), `Quick set: ${n} question${n === 1 ? '' : 's'}.`);
+});
+
+test("Quick 10 is disabled and inert on an empty pool", async () => {
+  const app = load();
+  app.run("setMode('practice'); S.filters.search = 'zzzz-no-match'; render()");
+  assert.match(app.html(), /data-act="quick10" disabled/);
+  app.run("S.status = 'unchanged'");
+  await app.click({ act: "quick10" });
+  assert.equal(app.run("S.status"), "unchanged");
+  assert.equal(app.run("S.practice.queue.length"), 160, "the previous session is untouched");
+});

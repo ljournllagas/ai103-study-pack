@@ -1682,6 +1682,19 @@ function practiseIds(ids){
   render();
   window.scrollTo(0, 0);
 }
+function startQuickSet(n = 10){
+  const pool = shuffle(filteredPool()).slice(0, n);
+  if (!pool.length) return;
+  pacePause();
+  S.practice = { queue: pool, idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false };
+  S.mode = 'practice';
+  S.status = 'Quick set: ' + pool.length + ' question' + (pool.length === 1 ? '' : 's') + '.';
+  S.statusKind = '';
+  pendingFocus = '#qHeading';
+  render();
+  window.scrollTo(0, 0);
+  announce(S.status);
+}
 function startSkill(domain, skill){
   S.filters = { domain, skill, mistakes: false, guesses: false, code: false, search: '' };
   S.practice = null;
@@ -2465,6 +2478,7 @@ function practiceView(){
       <button class="chip ${S.filters.code ? 'active' : ''}" type="button" data-act="code"
         aria-pressed="${S.filters.code}">Code reading (${CODE_COUNT})</button>
       <button class="chip ${S.pace ? 'active' : ''}" type="button" data-act="pace" aria-pressed="${S.pace}">Pace (90 s)</button>
+      <button class="chip" type="button" data-act="quick10"${!pool.length ? ' disabled' : ''}>Quick 10 (${Math.min(10, pool.length)})</button>
       ${['all', ...DOMAINS.map(d => d.id)].map(id => {
         const label = id === 'all' ? 'All domains' : domainLabelOf(id);
         return `<button class="chip ${S.filters.domain === id ? 'active' : ''}" type="button" data-act="domain" data-value="${id}" aria-pressed="${S.filters.domain === id}">${esc(label)}</button>`;
@@ -3418,6 +3432,7 @@ app.addEventListener('click', async e => {
     announce(S.pace ? 'Pace on.' : 'Pace off.');
     return;
   }
+  if (act === 'quick10'){ startQuickSet(); return; }
   if (act === 'code'){
     S.filters.code = !S.filters.code;
     buildPracticeSet();
