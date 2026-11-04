@@ -2046,3 +2046,42 @@ test("the skill panel shows no-answer, all-correct and capped missed states", as
   assert.equal(app.run("S.filters.domain"), "genai");
   assert.equal(app.run("S.filters.skill"), "RAG");
 });
+
+/* ---------- recommended gap set ---------- */
+
+test("the recommended next step is the gap set until every question is seen", async () => {
+  const app = load();
+  const next = app.json("nextAction()");
+  assert.equal(next.act, "gap-set");
+  assert.equal(next.label, "Practise 20 gap questions");
+  assert.match(next.copy, /^20 questions from 20 skills you have not fully covered\./);
+  const html = app.html();
+  const rec = html.slice(html.indexOf("Recommended next step"));
+  assert.match(rec, /data-act="gap-set"/);
+  assert.doesNotMatch(rec, /data-mode=/, "the gap button does not carry a mode");
+  assert.match(rec, /Practise 20 gap questions/);
+
+  app.run("S.practice = { queue: [QUESTIONS[0]], idx: 0, answers: {}, finished: false };");
+  assert.equal(app.run("nextAction().mode"), "practice", "a queue already started still wins");
+
+  const full = load();
+  full.run("saved.questions = Object.fromEntries(QUESTIONS.map(q => [q.id, { attempts: 1, wrongs: 0, box: 0, due: Date.now() + 86400000, lastCorrect: true, lastAnswered: 1 }]))");
+  assert.equal(full.run("nextAction().mode"), "practice");
+  assert.equal(full.run("nextAction().act"), undefined, "no gap recommendation when every question is seen");
+
+  const one = load();
+  const ids = one.json("QUESTIONS.map(q => q.id)");
+  one.run(`saved.questions = Object.fromEntries(${JSON.stringify(ids.slice(0, -1))}.map(id => [id, { attempts: 1, wrongs: 0, box: 0, due: Date.now() + 86400000, lastCorrect: true, lastAnswered: 1 }]))`);
+  const single = one.json("nextAction()");
+  assert.equal(single.label, "Practise 1 gap question");
+  assert.match(single.copy, /^1 question from 1 skill you have not fully covered\./);
+
+  const four = load();
+  const rbac = four.json("QUESTIONS.filter(q => q.skill === 'RBAC').map(q => q.id)");
+  const allIds = four.json("QUESTIONS.map(q => q.id)");
+  const seen = allIds.filter(id => !rbac.slice(0, 4).includes(id));
+  four.run(`saved.questions = Object.fromEntries(${JSON.stringify(seen)}.map(id => [id, { attempts: 1, wrongs: 0, box: 0, due: Date.now() + 86400000, lastCorrect: true, lastAnswered: 1 }]))`);
+  const many = four.json("nextAction()");
+  assert.equal(many.label, "Practise 4 gap questions");
+  assert.match(many.copy, /^4 questions from 1 skill you have not fully covered\./);
+});

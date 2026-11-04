@@ -2351,7 +2351,7 @@ function progressView(){
           <p class="eyebrow">Recommended next step</p>
           <h2 style="margin:8px 0 6px">${esc(next.title)}</h2>
           <p class="small muted">${esc(next.copy)}</p>
-          <button class="btn primary" type="button" style="width:100%;margin-top:8px" data-act="go" data-mode="${next.mode}">${esc(next.label)}</button>
+          <button class="btn primary" type="button" style="width:100%;margin-top:8px" ${next.act ? `data-act="${next.act}"` : `data-act="go" data-mode="${next.mode}"`}>${esc(next.label)}</button>
         </div>
         ${backupPanel()}
         ${prefsPanel()}
@@ -2408,6 +2408,16 @@ function nextAction(){
       copy: 'Your queue, filters, and position are kept.',
       label: 'Resume practice',
       mode: 'practice'
+    };
+  }
+  const gaps = gapQueue();
+  if (gaps.length){
+    const skills = new Set(gaps.map(q => q.domain + '|' + q.skill)).size;
+    return {
+      title: 'Close a coverage gap',
+      copy: gaps.length + ' question' + (gaps.length === 1 ? '' : 's') + ' from ' + skills + ' skill' + (skills === 1 ? '' : 's') + ' you have not fully covered. A short set spreads across them.',
+      label: 'Practise ' + gaps.length + ' gap question' + (gaps.length === 1 ? '' : 's'),
+      act: 'gap-set'
     };
   }
   if (!trackedCount()){
