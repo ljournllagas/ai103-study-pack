@@ -274,6 +274,7 @@ try {
       <button class="navbtn" type="button" data-mode="exam">Exam</button>
       <button class="navbtn" type="button" data-mode="case">Case study</button>
       <button class="navbtn" type="button" data-mode="drill">Drill <span class="badge" id="drillBadge" hidden>0</span></button>
+      <button class="navbtn" type="button" data-mode="cheat">Cheat sheet</button>
     </nav>
     <div class="prefs">
       <button class="themebtn" type="button" id="themeBtn">Theme: System</button>
@@ -910,6 +911,8 @@ const S = {
   recall: null,       // { queue, idx, revealed, section, requeued, firstTry, finished }
   recallAtHome: false,
   recallSection: 'all',
+  cheatSection: 'all',
+  cheatSearch: '',
   caseId: CASES[0].id,
   casePicks: {},      // caseId -> { qid: [optionIndex] }
   caseScored: {}      // caseId -> true
@@ -3354,6 +3357,7 @@ function recallHome(){
                  <button class="btn ghost" type="button" data-act="end-recall">End recall</button>`
               : `<button class="btn primary" type="button" data-act="start-recall"${n ? '' : ' disabled'}>${n ? 'Start recall (' + n + ')' : 'Nothing due today'}</button>`}
             <button class="btn ghost" type="button" data-act="recall-back">Back to Drill</button>
+            <button class="btn ghost" type="button" data-act="open-cheat">Open cheat sheet</button>
           </div>
           ${!active && !n && stats.nextDue !== Infinity ? `<p class="small muted" style="margin:12px 0 0">Next card in this section is due in ${daysUntil(stats.nextDue)} day(s).</p>` : ''}
         </div>
@@ -3434,6 +3438,49 @@ function recallSummary(){
 
 /* ---------- render ---------- */
 
+/* ---------- Cheat sheet: the decision tables as one searchable reference ---------- */
+
+function cheatCards(){
+  const term = S.cheatSearch.trim().toLowerCase();
+  return CARDS.filter(c =>
+    (S.cheatSection === 'all' || c.section === S.cheatSection) &&
+    (!term || (c.front + ' ' + c.back).toLowerCase().includes(term)));
+}
+function cheatView(){
+  const list = cheatCards();
+  const groups = CARD_SECTIONS
+    .map(s => ({ s, rows: list.filter(c => c.section === s.id) }))
+    .filter(g => g.rows.length);
+  const chip = (id, label, count) => `<button class="chip ${S.cheatSection === id ? 'active' : ''}" type="button" data-act="cheat-section" data-value="${id}" aria-pressed="${S.cheatSection === id}">${esc(label)} (${count})</button>`;
+  const filtered = S.cheatSearch.trim() || S.cheatSection !== 'all';
+
+  return pageHead('Cheat sheet', 'Every decision table on one page.',
+      'Search, scan, or print. Recall cards test this same material; this page is the reference.') +
+    `<div class="panel">
+      <label>
+        <span class="fieldlabel">Search the sheet</span>
+        <input class="field" id="cheatSearch" type="search" value="${esc(S.cheatSearch)}" placeholder="Concept, service name, limit, or error code" />
+      </label>
+      <div class="filters" style="margin-top:10px">
+        ${chip('all', 'All sections', CARDS.length)}
+        ${CARD_SECTIONS.map(s => chip(s.id, s.label, s.count)).join('')}
+      </div>
+      <p class="small muted" style="margin:12px 0 0">Showing ${list.length} of ${CARDS.length} rows${S.cheatSearch.trim() ? ' for “' + esc(S.cheatSearch.trim()) + '”' : ''}.
+        ${filtered ? '<button class="linkbtn" type="button" data-act="cheat-clear">Clear</button>' : ''}</p>
+    </div>
+    ${groups.length ? groups.map(({ s, rows }) => `<div class="panel" style="margin-top:16px">
+      <div class="row between"><h2 style="margin:0">${esc(s.label)}</h2><span class="small muted">${rows.length}</span></div>
+      <ul class="rows" style="margin-top:8px">
+        ${rows.map(c => `<li class="rowcard cheatrow">
+          <div class="rowcard-main">
+            <div style="font-weight:600">${inlineMd(c.front)}</div>
+            <div class="small muted" style="margin-top:3px">${inlineMd(c.back)}</div>
+          </div>
+        </li>`).join('')}
+      </ul>
+    </div>`).join('') : `<div class="panel" style="margin-top:16px"><h2>No rows match</h2><p class="muted">Try a shorter term or another section.</p><button class="btn" type="button" data-act="cheat-clear">Clear search</button></div>`}`;
+}
+
 function paintNav(){
   const due = drillDue().length;
   const current = S.mode === 'recall' ? 'drill' : S.mode;   // Recall lives inside the Drill destination
@@ -3458,6 +3505,7 @@ function render(){
   else if (S.mode === 'case') html += caseView();
   else if (S.mode === 'drill') html += drillView();
   else if (S.mode === 'recall') html += recallView();
+  else if (S.mode === 'cheat') html += cheatView();
   app.innerHTML = html;
   if (S.mode === 'practice') paceBegin();
   if (S.mode === 'exam' && S.exam && !S.exam.finished) paintClock();
@@ -3797,6 +3845,20 @@ app.addEventListener('click', async e => {
     return;
   }
   if (act === 'open-recall'){ openRecallHome(); return; }
+  if (act === 'open-cheat'){ setMode('cheat'); return; }
+  if (act === 'cheat-section'){
+    S.cheatSection = el.dataset.value;
+    pendingFocus = '[data-act="cheat-section"][data-value="' + S.cheatSection + '"]';
+    render();
+    return;
+  }
+  if (act === 'cheat-clear'){
+    S.cheatSearch = '';
+    S.cheatSection = 'all';
+    pendingFocus = '#cheatSearch';
+    render();
+    return;
+  }
   if (act === 'resume-recall'){ resumeRecall(); return; }
   if (act === 'start-recall'){ startRecall(S.recallSection); return; }
   if (act === 'end-recall'){ endRecall(); return; }
@@ -3960,11 +4022,24 @@ app.addEventListener('input', e => {
   if (el.id === 'planDate'){ S.planDraft = el.value; return; }   // kept across re-renders until saved
   if (el.id === 'search'){
     S.filters.search = el.value;
+    if (e.isComposing) return;   // keep the composing element alive; the final input event builds the set
     buildPracticeSet();
     S.mode = 'practice';
     const pos = el.selectionStart;
     render();
     const fresh = $('#search');
+    if (fresh){
+      fresh.focus();
+      fresh.setSelectionRange(pos, pos);
+    }
+    return;
+  }
+  if (el.id === 'cheatSearch'){
+    S.cheatSearch = el.value;
+    if (e.isComposing) return;   // keep the composing element alive; the final input event renders
+    const pos = el.selectionStart;
+    render();
+    const fresh = $('#cheatSearch');
     if (fresh){
       fresh.focus();
       fresh.setSelectionRange(pos, pos);

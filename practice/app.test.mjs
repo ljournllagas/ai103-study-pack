@@ -21,7 +21,7 @@ const stubEl = () => ({
   dataset: {}, style: {}, textContent: "", innerHTML: "", hidden: false, open: false,
   listeners: {},
   addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); },
-  setAttribute() {}, removeAttribute() {}, focus() {}, select() {},
+  setAttribute() {}, removeAttribute() {}, focus() {}, select() {}, setSelectionRange() {},
   getBoundingClientRect: () => ({ top: 0, bottom: 0 }), scrollIntoView() {}, close() {}, showModal() {},
 });
 
@@ -82,6 +82,13 @@ function load(store = {}) {
       const el = { dataset, disabled: false };
       for (const fn of document.querySelector("#app").listeners.click ?? []) {
         await fn({ target: { closest: () => el }, detail: 0 });
+      }
+    },
+    // A real input event through the #app listener, for a field with the given id.
+    async input(id, value, isComposing = false) {
+      const el = { id, value, selectionStart: value.length };
+      for (const fn of document.querySelector("#app").listeners.input ?? []) {
+        await fn({ target: el, isComposing });
       }
     },
   };
@@ -2462,5 +2469,62 @@ test("Practise trouble spots starts a one-off set of exactly those questions", a
   assert.deepEqual(app.json("S.practice.queue.map(q => q.id)").sort(), [ids[0], ids[3]].sort());
   assert.match(app.run("S.status"), /Trouble spots: 2 questions/);
   assert.equal(app.run("S.filters.trouble"), false, "the one-off set clears the filter");
+});
+
+/* ---------- cheat sheet ---------- */
+
+test("the cheat sheet lists every card by section", () => {
+  const app = load();
+  assert.match(html, /data-mode="cheat">Cheat sheet/);
+  app.run("setMode('cheat')");
+  const page = app.html();
+  assert.match(page, /Every decision table on one page/);
+  assert.equal((page.match(/class="rowcard cheatrow"/g) || []).length, app.json("CARDS.length"));
+  for (const s of app.json("CARD_SECTIONS")) assert.ok(page.includes(s.label), s.label);
+});
+
+test("cheat sheet section chips, search, and clear narrow the reference", async () => {
+  const app = load();
+  const sec = app.json("CARD_SECTIONS[3]");
+  app.run("setMode('cheat')");
+
+  await app.click({ act: "cheat-section", value: sec.id });
+  assert.equal(app.run("S.cheatSection"), sec.id);
+  assert.equal((app.run("cheatView()").match(/cheatrow/g) || []).length, sec.count);
+
+  app.run("S.cheatSection = 'all'; S.cheatSearch = 'retry-after'");
+  assert.ok(app.run("cheatCards().length") >= 1);
+  assert.ok(app.run("cheatCards().every(c => (c.front + ' ' + c.back).toLowerCase().includes('retry-after'))"));
+  assert.match(app.run("cheatView()"), /Showing \d+ of 197 rows for “retry-after”/);
+
+  app.run("S.cheatSearch = 'zzzz-no-such-term'; render()");
+  assert.match(app.html(), /No rows match/);
+
+  await app.click({ act: "cheat-clear" });
+  assert.equal(app.run("S.cheatSearch"), "");
+  assert.equal(app.run("S.cheatSection"), "all");
+  assert.equal((app.html().match(/class="rowcard cheatrow"/g) || []).length, app.json("CARDS.length"));
+});
+
+test("recall home links to the cheat sheet", async () => {
+  const app = load();
+  app.run("setMode('drill'); openRecallHome()");
+  assert.match(app.html(), /data-act="open-cheat">Open cheat sheet/);
+  await app.click({ act: "open-cheat" });
+  assert.equal(app.run("S.mode"), "cheat");
+  assert.match(app.html(), /Every decision table on one page/);
+});
+
+test("cheat search waits for IME composition to finish before rerendering", async () => {
+  const app = load();
+  app.run("setMode('cheat')");
+  const before = app.html();
+
+  await app.input("cheatSearch", "429", true);
+  assert.equal(app.run("S.cheatSearch"), "429");
+  assert.equal(app.html(), before, "the composing input element is not replaced");
+
+  await app.input("cheatSearch", "429", false);
+  assert.match(app.html(), /Showing \d+ of 197 rows for “429”/);
 });
 
