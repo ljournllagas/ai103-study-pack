@@ -1,6 +1,6 @@
 # AI-103 Study Pack — Azure AI Apps and Agents Developer Associate
 
-A complete, self-contained study resource for **Exam AI-103: Developing AI Apps and Agents on Azure**, built from the official Microsoft Learn skills outline (version: **skills measured as of April 16, 2026**) and cross-checked against four community resources.
+A complete, self-contained study resource for **Exam AI-103: Developing AI Apps and Agents on Azure**, built from the official Microsoft Learn skills outline (version: **skills measured as of April 16, 2026**) and cross-checked against the five resources listed under **Sources** below.
 
 Everything here is offline-readable Markdown plus one zero-dependency HTML quiz. No account, no build step, no internet required after download.
 
@@ -36,22 +36,86 @@ Everything here is offline-readable Markdown plus one zero-dependency HTML quiz.
 | `11-labs.md` | Hands-on exercises with the exact thing to observe in each, plus free Microsoft lab sites | all |
 | `12-exam-day.md` | Logistics, timing, question strategy, in-exam Microsoft Learn use | all |
 | `practice/questions.json` | 133 original questions with answers, explanations and source links, plus 3 case studies (148 items) | all |
-| `practice/quiz.html` | Offline study app: **practice** (instant feedback), **exam** (51 questions, timed, scored) and **case study** (scenario + locked requirement list) modes | all |
+| `practice/quiz.html` | Offline study app: **practice** (instant feedback), **exam** (51 questions, timed, scored), **case study** (scenario + locked requirement list) and **drill** (spaced repetition of the questions you got wrong) modes | all |
 | `practice/question-bank.md` | The questions as readable Markdown, generated from the JSON | all |
 | `practice/case-studies.md` | The three case studies as readable Markdown | all |
 | `13-question-audit.md` | The audit: automated checks, corrections made, and the coverage matrix against all 226 stems from the community practice exam | all |
 
 ---
 
-## Source hierarchy used to build this pack
+## Sources
 
-When two sources disagree, this is the order of authority. `10-source-conflicts.md` records every disagreement found.
+### The five resources this pack was built from
 
-1. **Microsoft Learn study guide for AI-103** — defines what is *on the exam* (weights, bullet list, date).
-2. **Microsoft Learn product documentation** — defines what is *true about the product*.
-3. The five community sources — useful for phrasing, mnemonics and question style, but they go stale and they occasionally get facts wrong.
+| # | Source | Type | How it was used |
+|---|---|---|---|
+| 1 | [Microsoft Learn — Course AI-103T00](https://learn.microsoft.com/en-us/training/courses/ai-103t00) | Official course | Defines the taught scope: 4 learning paths, 31 modules |
+| 2 | [AI-103 practice exam — sefstratiou-ai](https://sefstratiou-ai.github.io/ai-103-practice-exam/) | 226-question community bank | Coverage baseline: all 226 stems extracted and diffed against this bank |
+| 3 | [Rishab Kumar — AI-103 notes](https://rishabkumar.com/notes/azure-ai-apps-and-agents-developer-associate/) | Community notes | Question phrasing, decision tables, exam-day tactics |
+| 4 | [AI-103 study guide — pratip-bagchi](https://github.com/pratip-bagchi/ai-103-study-guide/tree/main/AI-103-StudyGuide) | Community chapters | Mnemonics and memory hooks; three factual errors found and logged |
+| 5 | [CertiAce — AI-103 study guide](https://certiace.com/study-guides/ai-103) | Vendor guide | Exam logistics cross-check, study-plan structure |
+
+### Official Microsoft sources
+
+**Exam and course**
+
+| Source | What it settles |
+|---|---|
+| [Exam study guide AI-103](https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-103) | **Authoritative scope**: domains, weights, every skill bullet (skills measured 16 Apr 2026) |
+| [Certification page](https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-apps-and-agents-developer-associate/) | Pass mark, duration, languages, renewal, retake policy |
+| [Official practice assessment](https://aka.ms/AI103-PA) | Microsoft's own practice questions (AI Skills Navigator sign-in) |
+| [Exam prep video](https://aka.ms/AI103-ExamPrep) | Microsoft's exam-prep session |
+| [Exam sandbox](https://aka.ms/examdemo) | The real exam UI, so the interface holds no surprises |
+
+**The four learning paths behind the course**
+
+| Learning path | Modules |
+|---|---|
+| [Develop generative AI apps](https://learn.microsoft.com/en-us/training/paths/develop-generative-ai-apps/) | 6 modules — projects, model selection, chat apps, tools, optimisation, responsible AI |
+| [Develop AI agents on Azure](https://learn.microsoft.com/en-us/training/paths/develop-ai-agents-azure/) | 10 modules — agent service, custom and MCP tools, Foundry IQ, Web IQ, M365, workflows, Agent Framework, multi-agent, A2A |
+| [Develop natural language solutions](https://learn.microsoft.com/en-us/training/paths/develop-language-solutions-azure-ai/) | 7 modules — Language, Language MCP, speech, Speech MCP, Voice Live, translation |
+| [Extract insights from visual data](https://learn.microsoft.com/en-us/training/paths/insight-visual-data/) | 8 modules — vision chat, image generation, video, Content Understanding ×3, Document Intelligence, AI Search |
+
+**Free hands-on lab sites** (sandbox provided, no Azure subscription needed)
+
+| Path | Labs |
+|---|---|
+| Generative AI apps | https://microsoftlearning.github.io/mslearn-ai-studio/ |
+| AI agents | https://microsoftlearning.github.io/mslearn-ai-agents/ |
+| Language and speech | https://microsoftlearning.github.io/mslearn-ai-language/ |
+| Computer vision | https://microsoftlearning.github.io/mslearn-ai-vision/ |
+
+**Product documentation used for the facts** — the hubs, then the pages that decide the most answers
+
+| Topic | Page |
+|---|---|
+| Foundry (hub) | https://learn.microsoft.com/en-us/azure/foundry/ |
+| Agents (hub) | https://learn.microsoft.com/en-us/azure/foundry/agents/overview |
+| Deployment types | https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types |
+| Roles and RBAC | https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry |
+| Guardrails and controls | https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview |
+| Evaluators | https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators |
+| Foundry IQ (knowledge) | https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-foundry-iq |
+| Fine-tuning | https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview |
+| Content Understanding | https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/overview |
+| Agentic retrieval (Search) | https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview |
+| Azure AI Search (hub) | https://learn.microsoft.com/en-us/azure/search/ |
+| Azure Speech | https://learn.microsoft.com/en-us/azure/ai-services/speech-service/overview |
+| Document translation | https://learn.microsoft.com/en-us/azure/ai-services/translator/document-translation/overview |
+
+Every individual question cites its own exact page in the `source` field of `practice/questions.json` — **75 unique Microsoft Learn URLs**, all resolving — and every study page links its sources inline.
+
+### How conflicts between sources were resolved
+
+1. **Microsoft Learn study guide for AI-103** — decides what is *on the exam* (weights, bullet list, date).
+2. **Microsoft Learn product documentation** — decides what is *true about the product*.
+3. The four community sources — useful for phrasing, mnemonics and question style, but they go stale and occasionally get facts wrong.
+
+`10-source-conflicts.md` records every disagreement found, with the ruling and the Microsoft evidence.
 
 > The exam is written against the **April 16, 2026** skills list. Product docs move faster than that. Where a feature was renamed after April 2026, this pack gives the exam-era name first and the new name in brackets.
+
+*All links in this section were checked on 2026-11-04.*
 
 ---
 
@@ -91,24 +155,28 @@ When two sources disagree, this is the order of authority. `10-source-conflicts.
 
 1. Open the `practice` folder.
 2. Double-click **`quiz.html`** — or right-click it, choose *Open with*, and pick a browser.
-3. Pick a mode at the top. Keys `1`–`4` select an option, `Enter` submits and advances.
+3. Pick a destination at the top: **Progress**, **Practice**, **Exam**, **Case study**, or **Drill**. Keys `1`–`4` select an option, `Enter` submits and advances, `F` flags the current exam question, `Escape` closes dialogs. **Theme** and **Text size** follow your device until you choose otherwise. Printing the current screen gives a clean light-background copy with source URLs.
 
-Nothing is saved between sessions, so closing the tab starts a fresh run. The page makes no network requests at all.
+Answers to the question bank are saved in this browser's local storage — never sent anywhere — so **Drill** knows what you got wrong. Three separate keys are used: `ai103.progress.v1` (answers and notes), `ai103.exam.v1` (a live exam snapshot), and `ai103.prefs.v1` (theme and text size). Only progress is exported or imported; exam snapshots and preferences never leave the device. Clearing site data or switching machines loses progress; use **Export progress** / **Import** on Progress or Drill to carry it across — **Merge import** combines a file with what this browser already has instead of replacing it (totals are summed, scheduling follows the most recently answered record). Two tabs stay in step: a save in one refreshes the others (if both write at the same moment, the later write wins). The page makes no network requests at all.
 
-| Mode | What it does |
+| Destination | What it does |
 |---|---|
-| **Practice** | instant feedback, explanation and Microsoft source after each answer; filter by domain |
-| **Exam** | 51 questions drawn at the real domain weights, 120-minute countdown, score plus a per-domain breakdown at the end |
-| **Case study** | three scenarios with requirements R1–R5 and five linked questions, scored together |
+| **Progress** | weighted exam readiness, questions seen, due count, domain bars, weakest skills, local backup controls, and reading preferences |
+| **Practice** | instant feedback, explanation and Microsoft source after each answer; filter by domain, skill, free-text search, or only the questions whose latest answer was wrong. Filters and position survive a mode switch |
+| **Exam** | 51 questions drawn at the real domain weights (14 / 17 / 7 / 7 / 6), an absolute 120-minute countdown, and a score plus per-domain breakdown at the end. The snapshot is saved on every answer, flag, and jump, so closing the app and reopening resumes the same paper — or, if the deadline passed, finalises it and reports “time expired while you were away”. Abandoning is explicit |
+| **Case study** | three scenarios with requirements R1–R5 and five linked questions, scored together, with your best score kept per case. Partial picks survive case and mode switches |
+| **Drill** | only questions you have already answered and are due today, scheduled 1 / 3 / 7 / 21 days after each correct answer; a miss comes back once more before the set ends. An active drill shows **Resume drill (n left)** and a separate **End drill**. The home screen also ranks your eight weakest skills and starts practice on any of them |
 
-On a wrong answer, all three modes show an **Optional: copy re-learn prompt** button. It copies a prompt containing your answer, the correct answer with full text, the explanation and the Microsoft source; paste it into any AI agent for a plain-English, ELI5 and worked-scenario walkthrough.
+On a wrong answer, Practice, Drill, exam review and case-study feedback show a **Copy re-learn prompt** button. It copies a prompt containing your answer, the correct answer with full text, the explanation and the Microsoft source; paste it into any AI agent for a plain-English, ELI5 and worked-scenario walkthrough.
+
+**Export mistakes (.md)** on Progress or Drill writes a printable Markdown notebook of every question whose *latest* answer was wrong — stem, options, your pick, the answer, the explanation, your own note if you wrote one, and the source. **Reset history** in the feedback panel clears one question's attempts, wrongs, box, due date, and last-correct flag, keeps your note, and removes the question from Drill. A record that holds only a note (attempts = 0) is not counted as tracked, due, or correct.
 
 ### Troubleshooting
 
 | Symptom | Fix |
 |---|---|
 | Double-click opens Notepad or VS Code | Right-click → *Open with* → Chrome / Edge / Firefox, or drag the file into a browser window |
-| The copy button opens a "Copy the prompt manually" dialog | The browser denied clipboard access. The text is already selected — press `Ctrl+C` (or `Cmd+C`), then Close. The clipboard works normally when the page is served over `http://` instead of opened from disk |
+| The copy button opens a "Copy the re-learn prompt" dialog | The browser denied clipboard access. The text is already selected — press `Ctrl+C` (or `Cmd+C`), then Done. The clipboard works normally when the page is served over `http://` instead of opened from disk |
 | Nothing responds to clicks | JavaScript is disabled; enable it for local files |
 | Layout looks broken | Browsers older than ~2022 are unsupported; use a current Chrome, Edge, Firefox or Safari |
 
