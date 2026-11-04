@@ -3362,3 +3362,25 @@ test("the page registers the worker only on a secure origin, and the CSP and man
   assert.equal(manifest.start_url, "/quiz");
   assert.ok(readFileSync(path.join(dir, manifest.icons[0].src.slice(1)), "utf8").startsWith("<svg"));
 });
+
+test("Reading suggests the weakest domain's unread chapter, then pack order, and goes quiet when all are read", async () => {
+  const app = load();
+  assert.equal(app.run("readNext().chapter.id"), "02-foundry-platform", "no history: pack order");
+  assert.match(app.run("progressView()"), /0 of 12 chapters read[\s\S]*Read next: <strong>02 — /);
+  assert.ok(!/Your weakest domain/.test(app.run("readingPanel()")), "no answers, so no weakest-domain claim");
+  // Make every domain but vision solid: vision becomes the weakest, so 05 comes first.
+  const now = Date.now();
+  const questions = Object.fromEntries(app.json("QUESTIONS").filter(q => q.domain !== "vision").map(q => [q.id, { box: 2, due: now + 1e9, attempts: 1, wrongs: 0, lastPicked: [], lastAnswered: now, lastCorrect: true }]));
+  app.run(`saved.questions = ${JSON.stringify(questions)}`);
+  assert.equal(app.run("readNext().chapter.id"), "05-computer-vision");
+  assert.match(app.run("readingPanel()"), /Your weakest domain is Computer vision\. Read next/);
+  app.run("toggleRead('05-computer-vision', true)");
+  assert.notEqual(app.run("readNext().chapter.id"), "05-computer-vision");
+  assert.equal(app.run("readNext().chapter.id"), "02-foundry-platform", "next weakest tied at zero gap goes in pack order");
+  for (const c of app.json("DATA.chapters")) app.run(`toggleRead('${c.id}', true)`);
+  assert.equal(app.run("readNext()"), null);
+  assert.match(app.run("readingPanel()"), /12 of 12 chapters read[\s\S]*Every chapter is read/);
+  app.run("setMode('progress')");
+  await app.click({ act: "study-open", id: "08-decision-tables" });
+  assert.equal(app.run("S.mode"), "study");
+});

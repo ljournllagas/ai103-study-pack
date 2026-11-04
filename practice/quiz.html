@@ -2956,6 +2956,7 @@ function progressView(){
         ${troublePanel()}
         ${coveragePanel()}
         ${notesPanel()}
+        ${readingPanel()}
         ${labsPanel()}
         ${saved.exams.length ? examHistoryPanel() : ''}
         ${recurringMissesPanel()}
@@ -4032,6 +4033,29 @@ function studyView(){
 /* Case-study questions carry no domain, so they get no chapter link. */
 const DOMAIN_CHAPTER = { plan: '02-foundry-platform', genai: '03-generative-ai-apps', vision: '05-computer-vision', text: '06-language-speech', info: '07-information-extraction' };
 const AGENT_SKILLS = new Set(['Agents', 'Orchestration', 'Memory', 'Tools']);
+const DOMAIN_CHAPTERS = { plan: ['02-foundry-platform'], genai: ['03-generative-ai-apps', '04-agents'], vision: ['05-computer-vision'], text: ['06-language-speech'], info: ['07-information-extraction'] };
+/* The unread chapter to read next: the weakest domain's first (lowest solid share; all equal means pack order),
+   then the rest in pack order. Null when every chapter is read. */
+function readNext(){
+  const weakest = readiness().map((d, i) => ({ d, i })).sort((a, b) => a.d.solid / a.d.total - b.d.solid / b.d.total || a.i - b.i);
+  for (const { d } of weakest){
+    const id = DOMAIN_CHAPTERS[d.id].find(id => !saved.read[id]);
+    if (id) return { chapter: DATA.chapters.find(c => c.id === id), domain: d };
+  }
+  const rest = DATA.chapters.find(c => !saved.read[c.id]);
+  return rest ? { chapter: rest, domain: null } : null;
+}
+function readingPanel(){
+  const done = DATA.chapters.filter(c => saved.read[c.id]).length;
+  const next = readNext();
+  return `<div class="panel">
+    <div class="row between"><h2 style="margin:0">Reading</h2><span class="small muted">${done} of ${DATA.chapters.length} chapters read</span></div>
+    ${next
+      ? `<p class="small muted" style="margin:10px 0 8px">${next.domain && trackedCount() ? 'Your weakest domain is ' + esc(next.domain.label) + '. ' : ''}Read next: <strong>${esc(next.chapter.title)}</strong></p>
+         <button class="btn" type="button" data-act="study-open" data-id="${next.chapter.id}" style="width:100%">Open chapter</button>`
+      : '<p class="small muted" style="margin:10px 0 0">Every chapter is read. Keep the quiz and recall cards fresh.</p>'}
+  </div>`;
+}
 function chapterFor(q){
   const id = q.domain === 'genai' && AGENT_SKILLS.has(q.skill) ? '04-agents' : DOMAIN_CHAPTER[q.domain];
   return DATA.chapters.find(c => c.id === id) || null;
