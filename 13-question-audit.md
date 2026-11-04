@@ -237,7 +237,7 @@ Honesty about the boundary is part of the audit.
 
 Because of the first three rows, the honest statement is:
 
-> **46 of the 48 topics identified across the six sources are covered. The two exceptions — forced tool use and idempotency — were removed during the independent audit because no Microsoft page documents them well enough to survive a 10/10 correctness bar (see §7.4).** Coverage is thin (1-2 questions) on several of the rest — index projections, agentic retrieval, search analyzers, streaming, preview governance, fine-tuning methods, inpainting, and Voice Live — while the deep topics are covered many times over.
+> **46 of the 48 topics identified across the six sources are covered (47 of 48 since §14 restored forced tool use). The two exceptions — forced tool use and idempotency — were removed during the independent audit because no Microsoft page documents them well enough to survive a 10/10 correctness bar (see §7.4).** Coverage is thin (1-2 questions) on several of the rest — index projections, agentic retrieval, search analyzers, streaming, preview governance, fine-tuning methods, inpainting, and Voice Live — while the deep topics are covered many times over.
 
 ---
 
@@ -588,7 +588,7 @@ Five more original single-answer Information extraction questions were added (`p
 
 Five original questions were added to the Generative AI and agents domain (`practice/q-extra7.json`, `GEN-48` to `GEN-52`) from the Foundry function-calling page: forcing a specific function with a named `tool_choice` object, `tool_choice` set to none, the system-message fix for calls to undefined functions, the system-message fix for guessed parameters, and least privilege for a function that queries a database. The bank is now 180 questions and 195 items.
 
-This reopens a topic §3 left out. The 46 of 48 topics note records forced tool use as removed because no Microsoft page documented it well enough; the current function-calling page states it directly ("To force the model to call a specific function, set `tool_choice` to a named tool object"). Idempotency is still unsourced and still not covered.
+This reopens a topic §5 left out. Its "46 of the 48 topics" statement records forced tool use as removed because no Microsoft page documented it well enough (§7.4); the current function-calling page states it directly ("To force the model to call a specific function, set `tool_choice` to a named tool object"). Idempotency is still unsourced and still not covered.
 
 - Each is marked `"late": true` in its JSON, so `build-quiz.mjs` balances it on its own sequence (blocks of four, each letter once, in id order) rather than the shared one. That lets a question join a middle domain without reordering any existing question's options. Compared with the previous build, none of the 175 existing bank questions and none of the 15 case-study questions changed options.
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 195 quotes on 88 live pages.
