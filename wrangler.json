@@ -6,5 +6,12 @@
     "directory": "./practice",
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ai103-sync",
+      "database_id": "e6d55818-0dbd-4aaa-8755-92f0728267fd"
+    }
+  ]
 }

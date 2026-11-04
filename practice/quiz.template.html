@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark light" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="description" content="Offline AI-103 study desk: practice, timed exam simulation, case studies, and spaced-repetition drill. Progress stays on this device." />
 <title>AI-103 Study Desk</title>
 <script>
@@ -339,6 +339,7 @@ const DRAW = { plan: 14, genai: 17, vision: 7, text: 7, info: 6 };
 const KEY_PROGRESS = 'ai103.progress.v1';
 const KEY_EXAM = 'ai103.exam.v1';       // live exam snapshot only
 const KEY_PREFS = 'ai103.prefs.v1';     // device preferences only
+const KEY_SYNC = 'ai103.sync.v1';       // cloud sync code only
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -568,9 +569,235 @@ function sanitizeExams(list){
 }
 
 function saveProgress(){
+  progressRev++;   // includes in-memory changes that could not be persisted (quota, blocked storage)
   try { localStorage.setItem(KEY_PROGRESS, JSON.stringify(saved)); storageOk = true; progressOk = true; }
   catch (_) { storageOk = false; progressOk = false; }
   paintNav();
+  queueCloudUpload();
+}
+
+/* ---------- optional cloud sync: Cloudflare D1, the code is the key ---------- */
+const SYNC_RE = /^AI103(-[A-Z0-9]{4}){4}$/;
+let cloud = { code: '', lastAt: 0, state: 'idle', error: '' };
+let cloudTimer = 0;
+let cloudGen = 0;
+let cloudChain = Promise.resolve();
+let progressRev = 0;
+function applyCloudRaw(raw){
+  const next = { code: '', lastAt: 0, state: 'idle', error: '' };
+  if (raw != null && raw !== ''){
+    let p;
+    try { p = JSON.parse(raw) || {}; } catch (_) { return false; }
+    if (typeof p.code === 'string' && SYNC_RE.test(p.code.toUpperCase())) next.code = p.code.toUpperCase();
+    if (Number.isFinite(p.lastAt)) next.lastAt = p.lastAt;
+  }
+  cloud = next;
+  cloudGen++;
+  clearTimeout(cloudTimer);
+  return true;
+}
+try { applyCloudRaw(localStorage.getItem(KEY_SYNC)); } catch (_) {}
+function saveCloud(){
+  try { localStorage.setItem(KEY_SYNC, JSON.stringify({ code: cloud.code, lastAt: cloud.lastAt })); }
+  catch (_) { storageOk = false; }
+}
+/* One upload or pull at a time: a slow response can never land after a newer one. */
+function cloudEnqueue(task){
+  const run = cloudChain.then(task, task);
+  cloudChain = run.catch(() => {});
+  return run;
+}
+/* 80 bits from crypto. A code is a bearer secret: whoever knows it can read or replace the record. */
+function makeSyncCode(){
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  if (typeof crypto === 'undefined' || !crypto.getRandomValues) return '';
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  let out = 'AI103';
+  for (let i = 0; i < 16; i++){
+    if (i % 4 === 0) out += '-';
+    out += alphabet[bytes[i] % alphabet.length];
+  }
+  return out;
+}
+function cloudLabel(){
+  if (!cloud.code) return 'Cloud sync off';
+  if (cloud.state === 'saving') return 'Saving to cloud…';
+  if (cloud.state === 'conflict') return 'Cloud copy changed elsewhere';
+  if (cloud.state === 'error') return 'Cloud sync failed';
+  if (cloud.lastAt) return 'Synced ' + new Date(cloud.lastAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return 'Not uploaded yet';
+}
+function paintCloudStatus(){
+  const el = $('#cloudStatus');
+  if (el) el.textContent = cloudLabel();
+}
+async function cloudRequest(method, body, { code = cloud.code, baseUpdatedAt = 0 } = {}){
+  if (!code) throw new Error('no_code');
+  const headers = { authorization: 'Bearer ' + code };
+  if (method === 'PUT'){
+    headers['x-base-updated-at'] = String(baseUpdatedAt || 0);
+    headers['content-type'] = 'application/json';
+  }
+  const res = await fetch('/api/progress', {
+    method,
+    headers,
+    body: body == null ? undefined : JSON.stringify(body)
+  });
+  let data = {};
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+function cloudUpload(opts = {}){
+  const code = cloud.code, gen = cloudGen;
+  if (!code) return Promise.resolve(false);
+  return cloudEnqueue(async () => {
+    if (cloud.code !== code || cloudGen !== gen) return false;
+    return cloudUploadNow(code, gen, opts);
+  });
+}
+async function cloudUploadNow(code, gen, { silent = false } = {}){
+  cloud.state = 'saving';
+  paintCloudStatus();
+  try {
+    const data = await cloudRequest('PUT', saved, { code, baseUpdatedAt: cloud.lastAt });
+    if (cloudGen !== gen || cloud.code !== code) return false;
+    cloud.lastAt = data.updatedAt || Date.now();
+    cloud.state = 'synced';
+    cloud.error = '';
+    saveCloud();
+    paintCloudStatus();
+    if (!silent){
+      S.status = 'Progress uploaded to the cloud.';
+      S.statusKind = '';
+      render();
+      announce(S.status);
+    }
+    return true;
+  } catch (e) {
+    if (cloudGen !== gen || cloud.code !== code) return false;
+    if (e.message === 'conflict'){
+      cloud.state = 'conflict';
+      cloud.error = 'conflict';
+      S.status = 'The cloud copy changed on another device. Pull & replace before uploading again.';
+    } else {
+      cloud.state = 'error';
+      cloud.error = e.message || 'network';
+      S.status = 'Cloud sync failed (' + cloud.error + '). Progress is still saved on this device.';
+    }
+    saveCloud();
+    paintCloudStatus();
+    if (!silent){
+      S.statusKind = 'bad';
+      render();
+      announce(S.status);
+    }
+    return false;
+  }
+}
+function cloudDownload(){
+  const code = cloud.code, gen = cloudGen, rev = progressRev;
+  if (!code) return Promise.resolve(false);
+  return cloudEnqueue(async () => {
+    if (cloud.code !== code || cloudGen !== gen) return false;
+    if (progressRev !== rev){
+      S.status = 'Progress changed while the pull was queued. Pull again to replace it.';
+      S.statusKind = 'bad';
+      render();
+      announce(S.status);
+      return false;
+    }
+    return cloudDownloadNow(code, gen, rev);
+  });
+}
+async function cloudDownloadNow(code, gen, rev){
+  cloud.state = 'saving';
+  paintCloudStatus();
+  try {
+    const data = await cloudRequest('GET', null, { code });
+    if (cloudGen !== gen || cloud.code !== code) return false;
+    if (progressRev !== rev){
+      cloud.state = 'idle';
+      S.status = 'Progress changed while the cloud copy was loading. Pull again to replace it.';
+      S.statusKind = 'bad';
+      paintCloudStatus();
+      render();
+      announce(S.status);
+      return false;
+    }
+    const incoming = sanitizeProgress(data.payload);
+    if (!incoming) throw new Error('bad_payload');
+    // Replace, not additive merge: pulling the same copy twice must be idempotent.
+    saved = incoming;
+    try { localStorage.setItem(KEY_PROGRESS, JSON.stringify(saved)); storageOk = true; progressOk = true; }
+    catch (_) { storageOk = false; progressOk = false; }
+    cloud.lastAt = data.updatedAt || Date.now();
+    cloud.state = 'synced';
+    cloud.error = '';
+    saveCloud();
+    paintNav();
+    paintCloudStatus();
+    S.status = 'Replaced local progress with the cloud copy. You now have ' + importSummary() + '.';
+    S.statusKind = '';
+    render();
+    announce(S.status);
+    return true;
+  } catch (e) {
+    if (cloudGen !== gen || cloud.code !== code) return false;
+    if (e.message === 'not_found'){
+      cloud.state = 'idle';
+      S.status = 'No cloud copy yet. Upload this device first.';
+      S.statusKind = '';
+    } else {
+      cloud.state = 'error';
+      cloud.error = e.message || 'network';
+      S.status = 'Cloud pull failed (' + cloud.error + '). Local progress is unchanged.';
+      S.statusKind = 'bad';
+    }
+    saveCloud();
+    paintCloudStatus();
+    render();
+    announce(S.status);
+    return false;
+  }
+}
+function queueCloudUpload(){
+  if (!cloud.code) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => { cloudUpload({ silent: true }); }, 1500);
+}
+function cloudUseCode(value){
+  const code = String(value || '').trim().toUpperCase();
+  if (!SYNC_RE.test(code)){
+    S.status = 'That is not a valid sync code. It looks like AI103-XXXX-XXXX-XXXX-XXXX.';
+    S.statusKind = 'bad';
+    pendingFocus = '#cloudCode';
+    render();
+    announce(S.status);
+    return false;
+  }
+  cloud.code = code;
+  cloud.lastAt = 0;
+  cloud.state = 'idle';
+  cloud.error = '';
+  cloudGen++;
+  clearTimeout(cloudTimer);
+  saveCloud();
+  S.status = 'Sync code saved. Pull the cloud copy or upload this device.';
+  S.statusKind = '';
+  render();
+  announce(S.status);
+  return true;
+}
+function cloudForget(){
+  applyCloudRaw(null);
+  cloudGen++;
+  saveCloud();
+  S.status = 'Sync code removed from this device. The cloud copy is untouched.';
+  S.statusKind = '';
+  render();
+  announce(S.status);
 }
 function fromToday(days){
   const d = new Date();
@@ -857,6 +1084,14 @@ function weightedReadiness(){
 if (window.addEventListener){
   /* Another tab wrote progress: adopt it, but never clobber a field being typed in. */
   window.addEventListener('storage', e => {
+    if (e.key === KEY_SYNC){
+      if (!applyCloudRaw(e.newValue)) return;
+      const active = document.activeElement;
+      if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return;
+      render();
+      announce('Cloud sync code changed in another tab.');
+      return;
+    }
     if (e.key === KEY_EXAM){
       // A finished or abandoned attempt in another tab removes the snapshot; end this copy
       // without recording the same attempt twice.
@@ -886,6 +1121,7 @@ if (window.addEventListener){
     try { next = sanitizeProgress(JSON.parse(e.newValue)); } catch (_) { return; }
     if (!next) return;
     saved = next;
+    progressRev++;
     paintNav();
     const active = document.activeElement;
     const tag = active && active.tagName;
@@ -2399,7 +2635,7 @@ function backupPanel(){
       <h3 style="margin:0">Local data</h3>
       <span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Saved on this device' : 'Storage blocked'}</span>
     </div>
-    <p class="small muted" style="margin:10px 0">Progress, notes, card and exam history, your exam date and labs live in this browser only. Exam snapshots and theme choices are kept separately and are never exported.</p>
+    <p class="small muted" style="margin:10px 0">Progress, notes, card and exam history, your exam date and labs live in this browser only unless you turn on Cloud sync below. Exam snapshots and theme choices are kept separately and are never exported.</p>
     <div class="row">
       <button class="btn sm" type="button" data-act="export-progress">Export progress</button>
       <button class="btn sm" type="button" data-act="export-mistakes">Export mistakes (.md)</button>
@@ -2407,6 +2643,30 @@ function backupPanel(){
       <button class="btn sm" type="button" data-act="merge">Merge import</button>
       <button class="btn sm danger" type="button" data-act="reset-all">Reset</button>
     </div>
+  </div>`;
+}
+function cloudPanel(){
+  return `<div class="panel">
+    <div class="row between">
+      <h3 style="margin:0">Cloud sync</h3>
+      <span class="badge ${cloud.code ? (cloud.state === 'error' ? 'bad' : 'good') : ''}" id="cloudStatus">${esc(cloudLabel())}</span>
+    </div>
+    <p class="small muted" style="margin:10px 0">Optional. Save this device's progress to the app's Cloudflare D1 database, then pull it on another device. The code is the only key: anyone who has it can read or replace this progress.</p>
+    ${cloud.code ? `<div class="row between small" style="margin:8px 0"><span>Sync code</span><code>${esc(cloud.code)}</code></div>
+      <div class="row">
+        <button class="btn sm" type="button" data-act="cloud-copy">Copy code</button>
+        <button class="btn sm" type="button" data-act="cloud-upload">Upload this device</button>
+        <button class="btn sm" type="button" data-act="cloud-download">Pull &amp; replace</button>
+        <button class="btn sm ghost" type="button" data-act="cloud-forget">Forget code</button>
+      </div>` : `<div class="row"><button class="btn sm" type="button" data-act="cloud-new">Create sync code</button></div>`}
+    <label style="display:block;margin-top:12px">
+      <span class="fieldlabel">Use a code from another device</span>
+      <div class="row" style="gap:8px">
+        <input class="field" id="cloudCode" type="text" placeholder="AI103-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" style="flex:1" />
+        <button class="btn sm" type="button" data-act="cloud-use">Use code</button>
+      </div>
+    </label>
+    <p class="tiny muted" style="margin:8px 0 0">Every feature still works without a code; local storage remains the source of truth. Exam snapshots and preferences are never uploaded.</p>
   </div>`;
 }
 function prefsPanel(){
@@ -2497,6 +2757,7 @@ function progressView(){
           <button class="btn primary" type="button" style="width:100%;margin-top:8px" ${next.act ? `data-act="${next.act}"` : `data-act="go" data-mode="${next.mode}"`}>${esc(next.label)}</button>
         </div>
         ${backupPanel()}
+        ${cloudPanel()}
         ${prefsPanel()}
       </aside>
     </div>`;
@@ -3225,6 +3486,7 @@ function drillHome(){
           <div class="row between small" style="margin-top:6px"><span>Set cap</span><b>25 questions</b></div>
         </div>
         ${backupPanel()}
+        ${cloudPanel()}
       </aside>
     </div>`;
 }
@@ -3982,6 +4244,59 @@ app.addEventListener('click', async e => {
     const st = planState();
     if (st.mode !== 'plan') return;
     practiseIds(shuffle(unseenQuestions()).slice(0, st.q.target - st.q.done).map(q => q.id));
+    return;
+  }
+  if (act === 'cloud-new'){
+    const code = makeSyncCode();
+    if (!code){
+      S.status = 'This browser cannot generate a secure sync code. Use Export progress instead.';
+      S.statusKind = 'bad';
+      render();
+      announce(S.status);
+      return;
+    }
+    cloud.code = code;
+    cloud.lastAt = 0;
+    cloud.state = 'idle';
+    cloud.error = '';
+    saveCloud();
+    S.status = 'Sync code created. Write it down: ' + code;
+    S.statusKind = '';
+    render();
+    announce(S.status);
+    return;
+  }
+  if (act === 'cloud-copy'){
+    if (!cloud.code) return;
+    const ok = await copyText(cloud.code);
+    if (!ok){ showCopyFallback(cloud.code); return; }
+    S.status = 'Sync code copied.';
+    render();
+    announce(S.status);
+    return;
+  }
+  if (act === 'cloud-upload'){ await cloudUpload(); return; }
+  if (act === 'cloud-download'){
+    const ok = await ask({
+      title: 'Replace local progress with the cloud copy?',
+      text: 'The cloud copy replaces answers, notes, recall cards, exam history, exam date and labs on this device. Upload this device first if it has changes you want to keep.',
+      ok: 'Replace with cloud'
+    });
+    if (ok) await cloudDownload();
+    return;
+  }
+  if (act === 'cloud-use'){
+    const field = $('#cloudCode');
+    cloudUseCode(field && field.value);
+    return;
+  }
+  if (act === 'cloud-forget'){
+    const ok = await ask({
+      title: 'Forget the sync code?',
+      text: 'The cloud copy stays in the database. This device stops syncing until you enter a code again.',
+      ok: 'Forget code'
+    });
+    if (ok) cloudForget();
     return;
   }
   if (act === 'export-progress'){ exportProgress(); return; }

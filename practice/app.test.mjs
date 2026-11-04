@@ -8,6 +8,7 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import vm from "node:vm";
+import { webcrypto } from "node:crypto";
 import { parseCards, parseFinalWeek, parseTraps, parseLabs } from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
 import worker from "../cloudflare/worker.mjs";
@@ -26,7 +27,7 @@ const stubEl = () => ({
 });
 
 /* A fresh app per test. `store` seeds localStorage; `run` evaluates inside the app's scope. */
-function load(store = {}) {
+function load(store = {}, opts = {}) {
   const data = new Map(Object.entries(store));
   const els = new Map();
   const docListeners = {};
@@ -46,12 +47,17 @@ function load(store = {}) {
     document,
     localStorage: {
       getItem: k => (data.has(k) ? data.get(k) : null),
-      setItem: (k, v) => data.set(k, String(v)),
+      setItem: (k, v) => {
+        if (opts.failProgressWrite && k === "ai103.progress.v1") throw new Error("quota");
+        data.set(k, String(v));
+      },
       removeItem: k => data.delete(k),
     },
     navigator: {},
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     console, Blob: class {}, URL: { createObjectURL: () => "", revokeObjectURL() {} },
+    crypto: webcrypto,
+    fetch: opts.fetch ?? (async () => { throw new Error("fetch not stubbed"); }),
   };
   const winListeners = {};
   sandbox.window = {
@@ -1999,7 +2005,10 @@ test("the Cloudflare config serves practice as assets and the worker sends / to 
   assert.equal(cfg.assets.binding, "ASSETS");
   assert.equal(cfg.assets.html_handling, "auto-trailing-slash");
   assert.equal(path.resolve(root, cfg.assets.directory), dir);
+  assert.equal(cfg.d1_databases[0].binding, "DB");
+  assert.equal(cfg.d1_databases[0].database_name, "ai103-sync");
   assert.match(readFileSync(path.join(root, cfg.main), "utf8"), /export default/);
+  assert.match(html, /connect-src 'self'/);
 
   const seen = [];
   const env = { ASSETS: { fetch: async req => { seen.push(req.url); return new Response("asset", { status: 200 }); } } };
@@ -2010,6 +2019,242 @@ test("the Cloudflare config serves practice as assets and the worker sends / to 
   const asset = await worker.fetch(new Request("https://study.example/quiz"), env);
   assert.equal(await asset.text(), "asset");
   assert.deepEqual(seen, ["https://study.example/quiz"]);
+});
+
+/* ---------- optional cloud sync: D1 API and client ---------- */
+
+function fakeD1(){
+  const rows = new Map();
+  return {
+    rows,
+    prepare(sql){
+      let args = [];
+      return {
+        bind(...a){ args = a; return this; },
+        async first(){
+          if (!sql.trim().startsWith("SELECT")) throw new Error("unexpected first");
+          const row = rows.get(args[0]);
+          return row ? { payload: row.payload, updated_at: row.updatedAt } : null;
+        },
+        async run(){
+          if (sql.includes("INSERT OR IGNORE")){
+            if (rows.has(args[0])) return { meta: { changes: 0 } };
+            rows.set(args[0], { payload: args[1], updatedAt: args[2] });
+            return { meta: { changes: 1 } };
+          }
+          if (sql.trim().startsWith("UPDATE")){
+            const [payload, updatedAt, code, base] = args;
+            const row = rows.get(code);
+            if (!row || row.updatedAt !== base) return { meta: { changes: 0 } };
+            rows.set(code, { payload, updatedAt });
+            return { meta: { changes: 1 } };
+          }
+          throw new Error("unexpected run");
+        }
+      };
+    }
+  };
+}
+
+test("the D1 API stores and returns a progress record by bearer code", async () => {
+  const db = fakeD1();
+  const env = { DB: db, ASSETS: { fetch: async () => new Response("asset") } };
+  const code = "AI103-ABCD-EFGH-JKLM-NPQR";
+  const payload = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} };
+  const url = "https://study.example/api/progress";
+
+  const put = await worker.fetch(new Request(url, {
+    method: "PUT",
+    headers: { authorization: "Bearer " + code, "content-type": "application/json" },
+    body: JSON.stringify(payload)
+  }), env);
+  assert.equal(put.status, 200);
+  const putBody = await put.json();
+  assert.equal(typeof putBody.updatedAt, "number");
+
+  const get = await worker.fetch(new Request(url, { headers: { authorization: "Bearer " + code } }), env);
+  assert.equal(get.status, 200);
+  assert.deepEqual((await get.json()).payload, payload);
+
+  const stale = await worker.fetch(new Request(url, {
+    method: "PUT",
+    headers: { authorization: "Bearer " + code, "content-type": "application/json" },
+    body: JSON.stringify(payload)
+  }), env);
+  assert.equal(stale.status, 409, "a second base-0 write cannot overwrite");
+  assert.equal((await stale.json()).error, "conflict");
+
+  const fresh = await worker.fetch(new Request(url, {
+    method: "PUT",
+    headers: {
+      authorization: "Bearer " + code,
+      "content-type": "application/json",
+      "x-base-updated-at": String(putBody.updatedAt)
+    },
+    body: JSON.stringify({ ...payload, plan: { examDate: "2026-12-01" } })
+  }), env);
+  assert.equal(fresh.status, 200, "the current base updates the record");
+
+  const missing = await worker.fetch(new Request(url, { headers: { authorization: "Bearer AI103-ZZZZ-ZZZZ-ZZZZ-ZZZZ" } }), env);
+  assert.equal(missing.status, 404);
+});
+
+test("the D1 API rejects malformed codes, payloads, and oversized bodies", async () => {
+  const env = { DB: fakeD1(), ASSETS: { fetch: async () => new Response("asset") } };
+  const url = "https://study.example/api/progress";
+  const auth = { authorization: "Bearer AI103-ABCD-EFGH-JKLM-NPQR" };
+
+  assert.equal((await worker.fetch(new Request(url), env)).status, 400, "no code");
+  assert.equal((await worker.fetch(new Request(url, { headers: { authorization: "Bearer nope" } }), env)).status, 400, "bad code");
+  assert.equal((await worker.fetch(new Request(url, { headers: { authorization: "AI103-ABCD-EFGH-JKLM-NPQR" } }), env)).status, 400, "Bearer is required");
+  assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: { ...auth, "x-base-updated-at": "-1" }, body: "{}" }), env)).status, 400, "bad base");
+  assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: auth, body: "{" }), env)).status, 400, "bad JSON");
+  assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: auth, body: JSON.stringify({ v: 1 }) }), env)).status, 400, "bad shape");
+  assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: auth, body: "x".repeat(513 * 1024) }), env)).status, 413, "oversized");
+  assert.equal((await worker.fetch(new Request(url, { method: "DELETE", headers: auth }), env)).status, 405, "wrong method");
+  assert.equal((await worker.fetch(new Request(url, { headers: auth }), { ASSETS: env.ASSETS })).status, 503, "no binding");
+  assert.deepEqual(await (await worker.fetch(new Request("https://study.example/api/health"), env)).json(), { ok: true, database: true });
+});
+
+test("cloud sync uploads with CAS and a pull replaces idempotently", async () => {
+  const calls = [];
+  let remote = null;
+  const fetchStub = async (url, init = {}) => {
+    const method = init.method || "GET";
+    const headers = init.headers || {};
+    calls.push({ method, auth: headers.authorization, base: headers["x-base-updated-at"], body: init.body });
+    if (method === "PUT"){
+      remote = { payload: JSON.parse(init.body), updatedAt: 1700000000000 };
+      return new Response(JSON.stringify({ updatedAt: remote.updatedAt }), { status: 200 });
+    }
+    if (!remote) return new Response(JSON.stringify({ error: "not_found" }), { status: 404 });
+    return new Response(JSON.stringify(remote), { status: 200 });
+  };
+
+  const a = load({}, { fetch: fetchStub });
+  const code = a.run("makeSyncCode()");
+  assert.match(code, /^AI103(-[A-Z0-9]{4}){4}$/);
+  assert.equal(new Set(Array.from({ length: 10 }, () => a.run("makeSyncCode()"))).size, 10, "codes are random");
+  a.run(`cloud.code = ${JSON.stringify(code)}; saveCloud()`);
+
+  const qid = a.json("QUESTIONS[0].id");
+  a.run(`recordAnswer(${JSON.stringify(qid)}, QUESTIONS[0].answer, true)`);
+  assert.equal(await a.run("cloudUpload()"), true);
+  const put = calls.filter(c => c.method === "PUT").pop();
+  assert.equal(put.auth, "Bearer " + code);
+  assert.equal(put.base, "0");
+  assert.equal(JSON.parse(put.body).questions[qid].attempts, 1);
+
+  const b = load({ "ai103.sync.v1": JSON.stringify({ code, lastAt: 0 }) }, { fetch: fetchStub });
+  const other = b.json("QUESTIONS[1].id");
+  b.run(`recordAnswer(${JSON.stringify(other)}, QUESTIONS[1].answer, true)`);
+  assert.equal(await b.run("cloudDownload()"), true);
+  assert.deepEqual(b.json("Object.keys(saved.questions)"), [qid], "pull replaces local progress");
+  assert.match(b.run("S.status"), /Replaced local progress/);
+
+  assert.equal(await b.run("cloudDownload()"), true);
+  assert.equal(b.json(`saved.questions[${JSON.stringify(qid)}].attempts`), 1, "a second pull does not duplicate history");
+  assert.equal(b.run("cloud.lastAt"), 1700000000000);
+});
+
+test("a pull that resolves after a code change is discarded", async () => {
+  const codeA = "AI103-AAAA-AAAA-AAAA-AAAA";
+  const codeB = "AI103-BBBB-BBBB-BBBB-BBBB";
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const app = load({}, { fetch: async () => gate });
+  app.run(`cloud.code = ${JSON.stringify(codeA)}; saveCloud()`);
+
+  const qid = app.json("QUESTIONS[0].id");
+  const before = app.json("saved.questions");
+  const pull = app.run("cloudDownload()");
+  app.run(`cloudUseCode(${JSON.stringify(codeB)})`);
+  const remote = {
+    v: 1,
+    questions: {
+      [qid]: { box: 0, due: 1, attempts: 9, wrongs: 9, lastPicked: [], lastAnswered: 1, lastCorrect: false, lastGuessed: false, note: "" }
+    },
+    cases: {}, cards: {}, exams: [], plan: {}, labs: {}
+  };
+  release(new Response(JSON.stringify({ payload: remote, updatedAt: 5 }), { status: 200 }));
+
+  assert.equal(await pull, false, "the old response is ignored");
+  assert.deepEqual(app.json("saved.questions"), before);
+  assert.equal(app.run("cloud.code"), codeB);
+});
+
+test("a pull is discarded if local progress changes while it loads", async () => {  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const app = load({}, { fetch: async () => gate });
+  app.run("cloud.code = 'AI103-DDDD-DDDD-DDDD-DDDD'; saveCloud()");
+
+  const qid = app.json("QUESTIONS[0].id");
+  const pull = app.run("cloudDownload()");
+  app.run(`recordAnswer(${JSON.stringify(qid)}, QUESTIONS[0].answer, true)`);
+
+  const remoteQ = app.json("QUESTIONS[1].id");
+  const remote = {
+    v: 1,
+    questions: {
+      [remoteQ]: { box: 0, due: 1, attempts: 9, wrongs: 9, lastPicked: [], lastAnswered: 1, lastCorrect: false, lastGuessed: false, note: "" }
+    },
+    cases: {}, cards: {}, exams: [], plan: {}, labs: {}
+  };
+  release(new Response(JSON.stringify({ payload: remote, updatedAt: 9 }), { status: 200 }));
+
+  assert.equal(await pull, false, "the cloud copy does not overwrite newer local work");
+  assert.ok(app.json("Object.keys(saved.questions)").includes(qid));
+  assert.ok(!app.json("Object.keys(saved.questions)").includes(remoteQ));
+  assert.match(app.run("S.status"), /Progress changed while/);
+});
+
+test("the pull guard also covers in-memory work that could not be saved", async () => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const app = load({}, { fetch: async () => gate, failProgressWrite: true });
+  app.run("cloud.code = 'AI103-EEEE-EEEE-EEEE-EEEE'; saveCloud()");
+
+  const qid = app.json("QUESTIONS[0].id");
+  const pull = app.run("cloudDownload()");
+  app.run(`recordAnswer(${JSON.stringify(qid)}, QUESTIONS[0].answer, true)`);
+  release(new Response(JSON.stringify({
+    payload: { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} },
+    updatedAt: 9
+  }), { status: 200 }));
+
+  assert.equal(await pull, false);
+  assert.ok(app.json("Object.keys(saved.questions)").includes(qid), "in-memory work survives");
+  assert.equal(app.run("storageOk"), false, "the write really did fail");
+});
+
+test("a sync code change in another tab is adopted and can be forgotten", () => {
+  const app = load();
+  app.winFire("storage", {
+    key: "ai103.sync.v1",
+    newValue: JSON.stringify({ code: "AI103-CCCC-CCCC-CCCC-CCCC", lastAt: 42 })
+  });
+  assert.equal(app.run("cloud.code"), "AI103-CCCC-CCCC-CCCC-CCCC");
+  assert.equal(app.run("cloud.lastAt"), 42);
+
+  app.winFire("storage", { key: "ai103.sync.v1", newValue: null });
+  assert.equal(app.run("cloud.code"), "");
+});
+
+test("the cloud panel is opt-in, shows the code, and rejects a bad code", () => {
+  const app = load();
+  const off = app.run("cloudPanel()");
+  assert.match(off, /Create sync code/);
+  assert.match(off, /anyone who has it can read or replace/i);
+  assert.match(app.html(), /Cloud sync/);
+
+  app.run("cloud.code = 'AI103-ABCD-EFGH-JKLM-NPQR'; saveCloud()");
+  const on = app.run("cloudPanel()");
+  assert.match(on, /AI103-ABCD-EFGH-JKLM-NPQR/);
+  assert.match(on, /Pull &amp; replace/);
+  assert.equal(app.run("cloudUseCode('bad')"), false);
+  assert.match(app.run("S.status"), /not a valid sync code/);
+  assert.equal(app.run("cloudUseCode('ai103-abcd-efgh-jklm-npqr')"), true);
+  assert.equal(app.run("cloud.code"), "AI103-ABCD-EFGH-JKLM-NPQR");
 });
 
 /* ---------- exam skill breakdown ---------- */

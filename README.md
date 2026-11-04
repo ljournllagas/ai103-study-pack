@@ -160,17 +160,18 @@ Every individual question cites its own exact page in the `source` field of `pra
 
 ## Run the quiz app
 
-**No install, no server, no internet.** Questions, styling and scoring all live inside one self-contained file.
+**No install, no account, no build step.** Questions, styling and scoring all live inside one self-contained file. Every feature works offline; cloud sync is an optional extra.
 
 1. Open the `practice` folder.
 2. Double-click **`quiz.html`** — or right-click it, choose *Open with*, and pick a browser.
 3. Pick a destination at the top: **Progress**, **Practice**, **Exam**, **Case study**, **Drill**, or **Cheat sheet**. Keys `1`–`4` select an option, `Enter` submits and advances, `F` flags the current exam question, `G` marks a Practice or Drill answer as a guess before you submit it, `Escape` closes dialogs. **Theme** and **Text size** follow your device until you choose otherwise. Printing the current screen gives a clean light-background copy with source URLs.
 
-Answers to the question bank are saved in this browser's local storage — never sent anywhere — so **Drill** knows what you got wrong. Three separate keys are used: `ai103.progress.v1` (answers, notes, recall card history and your newest 20 exam attempts, plus your exam date and lab checklist), `ai103.exam.v1` (a live exam snapshot), and `ai103.prefs.v1` (theme and text size). Only progress is exported or imported; exam snapshots and preferences never leave the device. Clearing site data or switching machines loses progress; use **Export progress** / **Import** on Progress or Drill to carry it across — **Merge import** combines a file with what this browser already has instead of replacing it (totals are summed, scheduling follows the most recently answered record). Two tabs stay in step: a save in one refreshes the others (if both write at the same moment, the later write wins). The page makes no network requests at all.
+Answers to the question bank are saved in this browser's local storage — never sent anywhere — so **Drill** knows what you got wrong. Four separate keys are used: `ai103.progress.v1` (answers, notes, recall card history and your newest 20 exam attempts, plus your exam date and lab checklist), `ai103.exam.v1` (a live exam snapshot), and `ai103.prefs.v1` (theme and text size), and `ai103.sync.v1` (the optional cloud sync code). Only progress is exported, imported or uploaded; exam snapshots and preferences never leave the device. Clearing site data or switching machines loses progress; use **Export progress** / **Import** on Progress or Drill to carry it across — **Merge import** combines a file with what this browser already has instead of replacing it (totals are summed, scheduling follows the most recently answered record). Two tabs stay in step: a save in one refreshes the others (if both write at the same moment, the later write wins). Without a sync code the page makes no network requests; with one it talks only to its own Worker on the same origin.
 
 | Destination | What it does |
 |---|---|
 | **Progress** | weighted exam readiness, questions seen, due count, domain bars, weakest skills, **Trouble spots** (questions missed at least twice and not yet made solid, with a one-click practice set), **Blueprint coverage** (skills never tried, per-domain coverage, and a 20-question gap set that the recommended next step uses until every question is seen), **Your notes** (the 10 most recent notes, a practice set from all of them, and **Export notes (.md)**), **Skills you keep missing** across finished exams, local backup controls, and reading preferences. Set your **exam date** and **Today's plan** gives a fixed daily target of new questions and recall cards so everything is seen by day −7, then shows that day's row of the final-week plan in `12-exam-day.md`, naming your weakest domains, their pages and their labs on the days that ask for them. **Hands-on labs** is a checklist of the 12 labs in `11-labs.md` with each one's exam link and the date you did it |
+| **Progress → Cloud sync** | optional cross-device progress in **Cloudflare D1**. Create an 80-bit code, upload this device, then enter the same code on another device and **Pull & replace** to adopt the cloud copy. The code is a bearer secret: anyone who has it can read or replace that progress. While a code is set, local saves upload automatically 1.5 seconds later using compare-and-swap; if another device wrote first, the upload stops with a conflict and asks you to pull instead of overwriting. Exam snapshots and preferences are never uploaded |
 | **Practice** | instant feedback, explanation and Microsoft source after each answer; filter by domain, skill, free-text search (question, id, skill, note, or code), only the questions whose latest answer was wrong (**My mistakes**), only those you got right by marking **I'm guessing** (**My guesses**), only questions missed at least twice and not yet solid (**Trouble spots**), or only the 16 **Code reading** questions. **Quick 10** turns the current filters into a capped ten-question scored set. **Pace (90 s)** shows a timer on each question, warns once at 90 seconds, and lists the slow ones in the summary. Filters and position survive a mode switch |
 | **Exam** | 51 questions drawn at the real domain weights (14 / 17 / 7 / 7 / 6), an absolute 120-minute countdown, and a score plus per-domain breakdown at the end. A live **Pace** badge says whether your answer rate is ahead of or behind the 141-second-per-question budget, with seconds left per unanswered question. Results add **Skills behind the misses**, the weakest eight skills with a link to practise each one, and **Flagged for review**, the questions you flagged and still answered correctly, with **Practise flagged**. The snapshot is saved on every answer, flag, and jump, so closing the app and reopening resumes the same paper — or, if the deadline passed, finalises it and reports “time expired while you were away”. Abandoning is explicit. The last question leads to the question map, with your unanswered and flagged counts and **Finish exam**. The results screen shows the change since your previous attempt, overall and per domain. **Past attempts** on Exam and Progress keeps each finished paper's per-domain scores, with **Practise n missed** on each row |
 | **Case study** | three scenarios with requirements R1–R5 and five linked questions, scored together, with your best score kept per case. Partial picks survive case and mode switches |
@@ -184,16 +185,22 @@ On a wrong answer, Practice, Drill, exam review and case-study feedback show a *
 
 ### Deploy on Cloudflare (free)
 
-The app is static — no server, database, or secret. `wrangler.json` serves `practice/` as Workers static assets, and `cloudflare/worker.mjs` redirects `/` to `/quiz`; the free Workers plan is enough, and static asset requests are not billed.
+The app is a Worker that serves static assets and one small JSON API over **Cloudflare D1**. The free Workers and D1 plans are enough; static asset requests are not billed. `wrangler.json` serves `practice/` as assets and binds the `ai103-sync` database as `DB`. `cloudflare/worker.mjs` redirects `/` to `/quiz`, serves `/api/progress` (GET/PUT, bearer sync code), and leaves every other path to the assets layer. The question bank, cards and scoring stay inlined, so studying needs no database.
 
 ```powershell
 npx wrangler login     # first run only
+npx wrangler d1 create ai103-sync
+# Put the printed database_id into wrangler.json (binding DB). The repo already
+# contains the id for the deployed database.
+npx wrangler d1 execute ai103-sync --remote --file=cloudflare/schema.sql
 npx wrangler deploy
 ```
 
-Open the URL it prints. Cloudflare Pages works too: connect the repository, leave the build command empty, set the output directory to `practice`, and open the printed URL with `/quiz.html` on the end — Pages has no root redirect.
+Open the URL it prints. Cloudflare Pages works for the static app too, but Pages has no root redirect and no Worker API, so cloud sync needs Workers.
 
-Progress stays in each browser's local storage, so a phone and a laptop keep separate histories; use **Export progress** / **Import** to move between them. The page itself still makes no network requests.
+Progress stays in each browser's local storage unless you create a **sync code** on Progress or Drill. The same code on a phone and a laptop gives both devices one cloud copy; **Pull & replace** adopts the cloud copy on the current device, so pulling twice is idempotent rather than doubling your history. Uploads are compare-and-swap: if another device wrote after your last pull, you get a conflict and must pull before uploading instead of silently overwriting newer progress. The code is the only credential — treat it like a password. Without a code the page makes no network requests.
+
+The API is deliberately small: `GET /api/progress` returns the stored document, `PUT /api/progress` replaces it, both require `Authorization: Bearer AI103-XXXX-XXXX-XXXX-XXXX`. Records are capped at 512 KB and the route rejects a malformed code, JSON or payload shape. `GET /api/health` reports whether the D1 binding is present.
 
 ### Troubleshooting
 
