@@ -1,0 +1,10 @@
+{
+  "name": "ai103-study-pack",
+  "main": "cloudflare/worker.mjs",
+  "compatibility_date": "2026-11-04",
+  "assets": {
+    "directory": "./practice",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash"
+  }
+}

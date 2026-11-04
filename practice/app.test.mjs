@@ -10,6 +10,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { parseCards, parseFinalWeek, parseTraps, parseLabs } from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
+import worker from "../cloudflare/worker.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(path.join(dir, "quiz.html"), "utf8");
@@ -1979,4 +1980,26 @@ test("the notes button uses every note, and equal timestamps sort by id", async 
   const tieIds = tie.json("QUESTIONS.slice(3, 5).map(q => q.id)").sort();
   tie.run(`saved.questions = Object.fromEntries(${JSON.stringify(tieIds)}.map((id, i) => [id, { attempts: 1, wrongs: 0, box: 0, due: 0, lastAnswered: 300, lastCorrect: true, lastGuessed: false, note: 'tie-' + i }]))`);
   assert.deepEqual(tie.json("notesList().map(x => x.q.id)"), tieIds);
+});
+
+/* ---------- Cloudflare deployment ---------- */
+
+test("the Cloudflare config serves practice as assets and the worker sends / to /quiz", async () => {
+  const root = path.join(dir, "..");
+  const cfg = JSON.parse(readFileSync(path.join(root, "wrangler.json"), "utf8"));
+  assert.equal(cfg.main, "cloudflare/worker.mjs");
+  assert.equal(cfg.assets.binding, "ASSETS");
+  assert.equal(cfg.assets.html_handling, "auto-trailing-slash");
+  assert.equal(path.resolve(root, cfg.assets.directory), dir);
+  assert.match(readFileSync(path.join(root, cfg.main), "utf8"), /export default/);
+
+  const seen = [];
+  const env = { ASSETS: { fetch: async req => { seen.push(req.url); return new Response("asset", { status: 200 }); } } };
+  const redirect = await worker.fetch(new Request("https://study.example/?x=1"), env);
+  assert.equal(redirect.status, 302);
+  assert.equal(redirect.headers.get("location"), "https://study.example/quiz?x=1");
+
+  const asset = await worker.fetch(new Request("https://study.example/quiz"), env);
+  assert.equal(await asset.text(), "asset");
+  assert.deepEqual(seen, ["https://study.example/quiz"]);
 });

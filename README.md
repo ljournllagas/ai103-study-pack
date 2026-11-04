@@ -181,6 +181,19 @@ On a wrong answer, Practice, Drill, exam review and case-study feedback show a *
 
 **Export mistakes (.md)** on Progress or Drill writes a printable Markdown notebook of every question whose *latest* answer was wrong — stem, options, your pick, the answer, the explanation, your own note if you wrote one, and the source. **Reset history** in the feedback panel clears one question's attempts, wrongs, box, due date, and last-correct flag, keeps your note, and removes the question from Drill. A record that holds only a note (attempts = 0) is not counted as tracked, due, or correct.
 
+### Deploy on Cloudflare (free)
+
+The app is static — no server, database, or secret. `wrangler.json` serves `practice/` as Workers static assets, and `cloudflare/worker.mjs` redirects `/` to `/quiz`; the free Workers plan is enough, and static asset requests are not billed.
+
+```powershell
+npx wrangler login     # first run only
+npx wrangler deploy
+```
+
+Open the URL it prints. Cloudflare Pages works too: connect the repository, leave the build command empty, set the output directory to `practice`, and open the printed URL with `/quiz.html` on the end — Pages has no root redirect.
+
+Progress stays in each browser's local storage, so a phone and a laptop keep separate histories; use **Export progress** / **Import** to move between them. The page itself still makes no network requests.
+
 ### Troubleshooting
 
 | Symptom | Fix |
