@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { parseCards, parseFinalWeek, parseTraps, parseLabs } from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
+import { renderMarkdown, chapterTitle } from "./markdown.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -302,7 +303,20 @@ if (!template.includes("/*__DATA__*/")) {
   process.exit(1);
 }
 // Escaped and via a replacer: no data value can close the script tag or trigger $-patterns.
-const html = template.replace("/*__DATA__*/", () => JSON.stringify(payload).replace(/</g, "\\u003c"));
+// Chapters are inlined in the page only; questions.json stays the question/card data.
+const chapterFiles = (await readdir(path.join(dir, ".."))).filter(f => /^\d{2}-.*\.md$/.test(f) && !f.startsWith("13-")).sort();
+const chapterSet = new Set(chapterFiles);
+const chapters = [];
+for (const f of chapterFiles) {
+  const md = await readFile(path.join(dir, "..", f), "utf8");
+  chapters.push({ id: f.replace(/\.md$/, ""), title: chapterTitle(md), html: renderMarkdown(md, chapterSet) });
+}
+if (chapters.length !== 12 || chapters.some(c => !c.title || !c.html)) {
+  console.error(`VALIDATION FAILED
+ - expected 12 non-empty chapters, got ${chapters.length}`);
+  process.exit(1);
+}
+const html = template.replace("/*__DATA__*/", () => JSON.stringify({ ...payload, chapters }).replace(/</g, "\\u003c"));
 await writeFile(path.join(dir, "quiz.html"), html, "utf8");
 
 /* ---------- report ---------- */

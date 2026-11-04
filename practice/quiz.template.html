@@ -140,6 +140,16 @@ try {
   code{font-family:Consolas,ui-monospace,monospace;font-size:.92em}
   .code{margin:0 0 18px;max-width:var(--reading);overflow-x:auto;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-family:Consolas,ui-monospace,monospace;font-size:calc(13.5px * var(--ts));line-height:1.55;white-space:pre;tab-size:4}
   .code code{font-size:inherit}
+  .prose{max-width:var(--reading);font-size:calc(16px * var(--ts));line-height:1.65;overflow-wrap:anywhere}
+  .prose h2{font-size:1.35em;margin:1.8em 0 .5em}.prose h3{font-size:1.15em;margin:1.5em 0 .4em}.prose h4{font-size:1em;margin:1.3em 0 .3em}
+  .prose p,.prose ul,.prose ol,.prose blockquote,.prose pre{margin:.7em 0}
+  .prose pre{overflow-x:auto;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:.85em;line-height:1.55;tab-size:4}
+  .prose blockquote{border-left:4px solid var(--accent);background:var(--surface-2);padding:10px 14px;border-radius:0 10px 10px 0}
+  .prose .tablewrap{overflow-x:auto;margin:.9em 0}
+  .prose table{border-collapse:collapse;font-size:.92em}
+  .prose th,.prose td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+  .prose th{background:var(--surface-2)}
+  .prose hr{border:0;border-top:1px solid var(--border);margin:1.6em 0}
   details .code{margin:10px 0 4px;font-size:calc(12.5px * var(--ts))}
   .notewrap{display:block;margin-top:14px}
   .notewrap textarea{min-height:84px;resize:vertical;width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:calc(14px * var(--ts));line-height:1.5}
@@ -275,6 +285,7 @@ try {
       <button class="navbtn" type="button" data-mode="case">Case study</button>
       <button class="navbtn" type="button" data-mode="drill">Drill <span class="badge" id="drillBadge" hidden>0</span></button>
       <button class="navbtn" type="button" data-mode="cheat">Cheat sheet</button>
+      <button class="navbtn" type="button" data-mode="study">Study</button>
     </nav>
     <div class="prefs">
       <button class="themebtn" type="button" id="themeBtn">Theme: System</button>
@@ -444,7 +455,7 @@ applyPrefs();
 
 /* ---------- progress: local only, never leaves the browser ---------- */
 
-let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} };
+let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {} };
 let progressError = '';
 try {
   const raw = localStorage.getItem(KEY_PROGRESS);
@@ -510,7 +521,13 @@ function sanitizeProgress(p){
       lastAnswered: Number(r.lastAnswered) || 0
     };
   }
-  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams), plan: sanitizePlan(p.plan), labs: sanitizeLabs(p.labs) };
+  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams), plan: sanitizePlan(p.plan), labs: sanitizeLabs(p.labs), read: sanitizeRead(p.read) };
+}
+function sanitizeRead(src){
+  const out = {};
+  if (!src || typeof src !== 'object') return out;
+  for (const c of DATA.chapters) if (isDateKey(src[c.id])) out[c.id] = src[c.id];
+  return out;
 }
 function sanitizeLabs(src){
   const out = {};
@@ -1306,6 +1323,7 @@ const S = {
   recallSection: 'all',
   cheatSection: 'all',
   cheatSearch: '',
+  study: null,        // open chapter id, or null for the chapter list
   caseId: CASES[0].id,
   casePicks: {},      // caseId -> { qid: [optionIndex] }
   caseScored: {}      // caseId -> true
@@ -2216,11 +2234,15 @@ function exportNotes(){
   announce(S.status);
 }
 function mergeProgress(base, incoming){
-  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} };
+  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {} };
   // A lab done in both keeps the earlier date; YYYY-MM-DD strings compare in date order.
   for (const lab of DATA.labs){
     const dates = [base.labs && base.labs[lab.id], incoming.labs && incoming.labs[lab.id]].filter(Boolean).sort();
     if (dates.length) out.labs[lab.id] = dates[0];
+  }
+  for (const c of DATA.chapters){
+    const dates = [base.read && base.read[c.id], incoming.read && incoming.read[c.id]].filter(Boolean).sort();
+    if (dates.length) out.read[c.id] = dates[0];
   }
   // The incoming date wins unless it has passed and the current one has not; the day snapshot is retaken locally.
   const mine = base.plan && base.plan.examDate, theirs = incoming.plan && incoming.plan.examDate;
@@ -3922,6 +3944,48 @@ function cheatView(){
     </div>`).join('') : `<div class="panel" style="margin-top:16px"><h2>No rows match</h2><p class="muted">Try a shorter term or another section.</p><button class="btn" type="button" data-act="cheat-clear">Clear search</button></div>`}`;
 }
 
+/* ---------- Study: the pack's chapters, rendered at build time, with a read tick per chapter ---------- */
+
+function studyView(){
+  const i = DATA.chapters.findIndex(c => c.id === S.study);
+  const done = DATA.chapters.filter(c => saved.read[c.id]).length;
+  if (i < 0){
+    return pageHead('Study', 'Read the pack in the app.',
+        'The twelve chapters of the study pack, offline with the rest of the app. Tick a chapter when you have read it.') +
+      `<div class="panel">
+        <div class="row between"><h2 style="margin:0">Chapters</h2><span class="small muted">${done} of ${DATA.chapters.length} read</span></div>
+        <ul class="rows" style="margin-top:8px">
+          ${DATA.chapters.map(c => `<li class="rowcard">
+            <div class="rowcard-main"><button class="linkbtn" type="button" data-act="study-open" data-id="${c.id}" style="font-weight:600;text-align:left">${esc(c.title)}</button></div>
+            <div class="rowcard-value small">${saved.read[c.id] ? 'Read ' + esc(saved.read[c.id]) : ''}</div>
+          </li>`).join('')}
+        </ul>
+      </div>`;
+  }
+  const c = DATA.chapters[i], prev = DATA.chapters[i - 1], next = DATA.chapters[i + 1];
+  return pageHead('Study', c.title, '') +
+    `<div class="panel">
+      <div class="row between">
+        <button class="btn ghost" type="button" data-act="study-open" data-id="">All chapters</button>
+        <label class="row" style="gap:8px;flex-wrap:nowrap"><input type="checkbox" data-read="${c.id}" id="read-${c.id}"${saved.read[c.id] ? ' checked' : ''} style="width:20px;height:20px;margin:0" /> <span>Mark as read${saved.read[c.id] ? ' · ' + esc(saved.read[c.id]) : ''}</span></label>
+      </div>
+      <div class="prose">${c.html}</div>
+      <div class="row between" style="margin-top:20px">
+        ${prev ? `<button class="btn ghost" type="button" data-act="study-open" data-id="${prev.id}">← ${esc(prev.title)}</button>` : '<span></span>'}
+        ${next ? `<button class="btn" type="button" data-act="study-open" data-id="${next.id}">${esc(next.title)} →</button>` : ''}
+      </div>
+    </div>`;
+}
+function toggleRead(id, done){
+  if (!DATA.chapters.some(c => c.id === id)) return;
+  if (done) saved.read[id] = todayKey();
+  else delete saved.read[id];
+  saveProgress();
+  pendingFocus = '#read-' + id;
+  render();
+  announce('Chapter ' + (done ? 'marked read.' : 'marked unread.'));
+}
+
 function paintNav(){
   const due = drillDue().length;
   const current = S.mode === 'recall' ? 'drill' : S.mode;   // Recall lives inside the Drill destination
@@ -3948,6 +4012,7 @@ function render(){
   else if (S.mode === 'drill') html += drillView();
   else if (S.mode === 'recall') html += recallView();
   else if (S.mode === 'cheat') html += cheatView();
+  else if (S.mode === 'study') html += studyView();
   app.innerHTML = html;
   if (S.mode === 'practice') paceBegin();
   if (S.mode === 'exam' && S.exam && !S.exam.finished) paintClock();
@@ -4005,7 +4070,7 @@ function toggleLab(id, done){
   announce('Lab ' + id.slice(4) + (done ? ' marked done.' : ' marked not done.'));
 }
 function resetAllProgress(){
-  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} };
+  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {} };
   saveProgress();
   clearExamSnapshot();
   stopClock();
@@ -4288,6 +4353,15 @@ app.addEventListener('click', async e => {
   }
   if (act === 'open-recall'){ openRecallHome(); return; }
   if (act === 'open-cheat'){ setMode('cheat'); return; }
+  if (act === 'study-open'){
+    e.preventDefault();
+    S.study = el.dataset.id || null;
+    S.mode = 'study';
+    pendingFocus = '#pageHeading';
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
   if (act === 'cheat-section'){
     S.cheatSection = el.dataset.value;
     pendingFocus = '[data-act="cheat-section"][data-value="' + S.cheatSection + '"]';
@@ -4577,6 +4651,7 @@ app.addEventListener('input', e => {
 });
 app.addEventListener('change', e => {
   const el = e.target;
+  if (el.dataset && el.dataset.read){ toggleRead(el.dataset.read, el.checked); return; }
   if (el.dataset && el.dataset.lab){ toggleLab(el.dataset.lab, el.checked); return; }
   if (el.id === 'skillFilter'){
     S.filters.skill = el.value;

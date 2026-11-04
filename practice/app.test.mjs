@@ -12,6 +12,7 @@ import { webcrypto } from "node:crypto";
 import { parseCards, parseFinalWeek, parseTraps, parseLabs } from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
 import worker from "../cloudflare/worker.mjs";
+import { renderMarkdown } from "./markdown.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(path.join(dir, "quiz.html"), "utf8");
@@ -87,7 +88,7 @@ function load(store = {}, opts = {}) {
     async click(dataset) {
       const el = { dataset, disabled: false };
       for (const fn of document.querySelector("#app").listeners.click ?? []) {
-        await fn({ target: { closest: () => el }, detail: 0 });
+        await fn({ target: { closest: () => el }, detail: 0, preventDefault() {} });
       }
     },
     // A real input event through the #app listener, for a field with the given id.
@@ -1613,7 +1614,7 @@ test("corrupt saved progress starts clean, keeps a copy, and is not reported as 
   const app = load({ "ai103.progress.v1": raw });
 
   assert.equal(app.run("storageOk"), true);
-  assert.deepEqual(app.json("saved"), { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} });
+  assert.deepEqual(app.json("saved"), { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {} });
   assert.equal(app.store.get("ai103.progress.v1.corrupt"), raw);
   assert.match(app.run("storageBanner()"), /could not be read/);
   assert.doesNotMatch(app.run("storageBanner()"), /blocks local storage/);
@@ -3200,3 +3201,65 @@ test("cheat search waits for IME composition to finish before rerendering", asyn
   assert.match(app.html(), /Showing \d+ of 197 rows for “429”/);
 });
 
+
+/* ---------- study chapters ---------- */
+
+test("markdown renders what the chapters use and escapes everything else", () => {
+  const html = renderMarkdown([
+    "# Title", "", "## Head", "", "Plain **bold** and `a<b` and [Learn](https://learn.microsoft.com/x) and [bad](javascript:alert(1)).",
+    "", "- [ ] todo", "- item", "  - nested", "", "| A | B |", "|---|---|", "| 1 \\| 2 | <script>x</script> |", "",
+    "> quote", "", "```python", "x = '<y>'", "```", "", "See `04-agents.md` and `99-none.md`.", ""
+  ].join("\n"), new Set(["04-agents.md"]));
+  assert.ok(!html.includes("<h1"), "the lone # is the page title");
+  assert.match(html, /<h2>Head<\/h2>/);
+  assert.match(html, /<strong>bold<\/strong>/);
+  assert.match(html, /<code>a&lt;b<\/code>/);
+  assert.match(html, /<a href="https:\/\/learn\.microsoft\.com\/x" target="_blank" rel="noopener noreferrer">Learn<\/a>/);
+  assert.ok(!/href="javascript/.test(html), "only https links");
+  assert.match(html, /<li>☐ todo<\/li>/);
+  assert.match(html, /<li>item<ul><li>nested<\/li><\/ul><\/li>/);
+  assert.match(html, /<td>1 \| 2<\/td><td>&lt;script&gt;x&lt;\/script&gt;<\/td>/);
+  assert.match(html, /<blockquote>quote<\/blockquote>/);
+  assert.match(html, /<pre><code>x = &#39;&lt;y&gt;&#39;<\/code><\/pre>/);
+  assert.match(html, /data-act="study-open" data-id="04-agents"/);
+  assert.match(html, /<code>99-none\.md<\/code>/);
+  assert.ok(!html.includes("<script"), "no raw HTML survives");
+});
+
+test("every study chapter renders, and a chapter is only listed once it is in the page", () => {
+  const app = load();
+  const chapters = app.json("DATA.chapters");
+  assert.equal(chapters.length, 12);
+  assert.deepEqual(chapters.map(c => c.id).slice(0, 2), ["01-exam-blueprint", "02-foundry-platform"]);
+  for (const c of chapters) {
+    assert.ok(c.title && c.html.length > 1000, c.id);
+    assert.ok(!c.html.includes("<script"), c.id);
+  }
+  assert.ok(!chapters.some(c => c.id.startsWith("13-")), "the audit is not study material");
+});
+
+test("Study lists chapters, opens one, and the read tick saves, merges, resets and stays out of readiness", async () => {
+  const app = load();
+  app.run("setMode('study')");
+  assert.match(app.html(), /0 of 12 read/);
+  await app.click({ act: "study-open", id: "04-agents" });
+  assert.equal(app.run("S.study"), "04-agents");
+  assert.match(app.html(), /Mark as read[\s\S]*class="prose"/);
+  const before = app.json("[weightedReadiness(), nextAction()]");
+  app.run("toggleRead('04-agents', true)");
+  assert.match(app.html(), /checked/);
+  assert.equal(JSON.parse(app.store.get("ai103.progress.v1")).read["04-agents"], app.run("todayKey()"));
+  assert.deepEqual(app.json("[weightedReadiness(), nextAction()]"), before);
+  await app.click({ act: "study-open", id: "" });
+  assert.match(app.html(), /1 of 12 read/);
+  assert.deepEqual(app.json("sanitizeProgress({ v: 1, questions: {}, read: { '02-foundry-platform': '2026-10-01', '99-x': '2026-10-01', '03-generative-ai-apps': 'soon' } }).read"), { "02-foundry-platform": "2026-10-01" });
+  assert.deepEqual(app.json("sanitizeProgress({ v: 1, questions: {} }).read"), {});
+  const merged = app.json(`mergeProgress(
+    { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: { '02-foundry-platform': '2026-10-05' } },
+    { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: { '02-foundry-platform': '2026-10-02', '03-generative-ai-apps': '2026-10-03' } }).read`);
+  assert.deepEqual(merged, { "02-foundry-platform": "2026-10-02", "03-generative-ai-apps": "2026-10-03" });
+  app.run("resetAllProgress()");
+  assert.deepEqual(app.json("saved.read"), {});
+  app.run("toggleRead('nope', true)");
+  assert.deepEqual(app.json("saved.read"), {});
+});
