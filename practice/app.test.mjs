@@ -2366,3 +2366,101 @@ test("Drill shows the next future due date and ignores past dues", () => {
   assert.equal(app.run("nextDue()"), null);
   assert.match(app.html(), /Next due<\/span><b>—<\/b>/);
 });
+
+/* ---------- trouble spots: repeat misses ---------- */
+
+function seedTrouble(app){
+  const ids = app.json("QUESTIONS.slice(0, 6).map(q => q.id)");
+  const base = over => ({ box: 0, due: Date.now() + 86400000, attempts: 2, wrongs: 0, lastPicked: [], lastAnswered: 1, lastCorrect: false, lastGuessed: false, note: '', ...over });
+  app.run(`saved.questions = {
+    [${JSON.stringify(ids[0])}]: ${JSON.stringify(base({ box: 1, attempts: 5, wrongs: 3, lastAnswered: 300 }))},
+    [${JSON.stringify(ids[1])}]: ${JSON.stringify(base({ box: 2, attempts: 4, wrongs: 2, lastAnswered: 400 }))},
+    [${JSON.stringify(ids[2])}]: ${JSON.stringify(base({ box: 0, attempts: 2, wrongs: 1 }))},
+    [${JSON.stringify(ids[3])}]: ${JSON.stringify(base({ box: 0, attempts: 3, wrongs: 2, lastAnswered: 100 }))},
+    [${JSON.stringify(ids[4])}]: ${JSON.stringify(base({ attempts: 0, wrongs: 2 }))}
+  }`);
+  return ids;
+}
+
+test("trouble spots are questions missed at least twice and not yet solid", () => {
+  const app = load();
+  const ids = seedTrouble(app);
+  assert.deepEqual(app.json("troubleList().map(x => x.q.id)"), [ids[0], ids[3]]);
+  assert.equal(app.run("troubleCount()"), 2);
+
+  app.run(`saved.questions[${JSON.stringify(ids[0])}].box = 2`);
+  assert.deepEqual(app.json("troubleList().map(x => x.q.id)"), [ids[3]], "two correct answers in a row retire a question");
+
+  app.run("saved.questions = {}");
+  assert.equal(app.run("troubleCount()"), 0);
+});
+
+test("Progress shows trouble spots and recommends them over coverage gaps", () => {
+  const app = load();
+  seedTrouble(app);
+  app.run("render()");
+  assert.match(app.html(), /Trouble spots/);
+  assert.match(app.html(), /Practise 2 trouble spots/);
+
+  const next = app.json("nextAction()");
+  assert.equal(next.act, "trouble-set");
+  assert.match(next.title, /2 repeat misses/);
+});
+
+test("the trouble panel shows at most five rows and names the rest", () => {
+  const app = load();
+  const ids = app.json("QUESTIONS.slice(0, 6).map(q => q.id)");
+  const records = Object.fromEntries(ids.map((id, i) => [id, {
+    box: 0, due: Date.now() + 86400000, attempts: 4, wrongs: 2 + i,
+    lastPicked: [], lastAnswered: i + 1, lastCorrect: false, lastGuessed: false, note: ''
+  }]));
+  app.run(`saved.questions = ${JSON.stringify(records)}`);
+  const panel = app.run("troublePanel()");
+  assert.equal((panel.match(/data-act="practise-missed"/g) || []).length, 5);
+  assert.match(panel, /Showing the 5 most-missed of 6/);
+});
+
+test("live work and due reviews outrank trouble spots", () => {
+  const app = load();
+  const ids = seedTrouble(app);
+
+  app.run(`saved.questions[${JSON.stringify(ids[4])}] = { box: 0, due: 0, attempts: 1, wrongs: 0, lastPicked: [], lastAnswered: 1, lastCorrect: false, lastGuessed: false, note: '' }`);
+  assert.equal(app.json("nextAction()").mode, "drill", "a due review comes first");
+
+  app.run(`saved.questions[${JSON.stringify(ids[4])}].due = Date.now() + 86400000; S.practice = { queue: [QUESTIONS[0]], idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false }`);
+  assert.equal(app.json("nextAction()").mode, "practice", "a live practice set comes first");
+
+  app.run("S.practice = null; S.exam = { finished: false }");
+  assert.equal(app.json("nextAction()").mode, "exam", "a live exam comes first");
+});
+
+test("the Trouble spots filter combines with domain and clears", async () => {
+  const app = load();
+  const ids = seedTrouble(app);
+  const dom = app.json("QUESTIONS[0].domain");
+
+  app.run("S.filters.trouble = true; buildPracticeSet()");
+  assert.deepEqual(app.json("S.practice.queue.map(q => q.id)").sort(), [ids[0], ids[3]].sort());
+
+  const expected = app.json(`[${JSON.stringify(ids[0])}, ${JSON.stringify(ids[3])}].filter(id => QUESTION_BY_ID.get(id).domain === ${JSON.stringify(dom)})`);
+  app.run(`S.filters.domain = ${JSON.stringify(dom)}; buildPracticeSet()`);
+  assert.deepEqual(app.json("S.practice.queue.map(q => q.id)").sort(), expected.sort());
+
+  app.run("S.filters.domain = 'all'; S.filters.trouble = true; setMode('practice')");
+  assert.match(app.html(), /Trouble spots \(2\)/);
+  assert.match(app.html(), /trouble spots/);
+  await app.click({ act: "trouble" });
+  assert.equal(app.run("S.filters.trouble"), false);
+  assert.equal(app.run("S.practice.queue.length"), app.json("QUESTIONS.length"));
+});
+
+test("Practise trouble spots starts a one-off set of exactly those questions", async () => {
+  const app = load();
+  const ids = seedTrouble(app);
+  app.run("render()");
+  await app.click({ act: "trouble-set" });
+  assert.deepEqual(app.json("S.practice.queue.map(q => q.id)").sort(), [ids[0], ids[3]].sort());
+  assert.match(app.run("S.status"), /Trouble spots: 2 questions/);
+  assert.equal(app.run("S.filters.trouble"), false, "the one-off set clears the filter");
+});
+

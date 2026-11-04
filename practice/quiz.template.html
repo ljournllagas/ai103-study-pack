@@ -724,6 +724,16 @@ function guessCount(){
     return hasHistory(r) && r.lastGuessed === true;
   }).length;
 }
+/* A trouble spot is a question missed at least twice that has not become solid since.
+   Two consecutive right answers (box >= 2) retire it, so the list shrinks as knowledge sticks. */
+const TROUBLE_WRONGS = 2;
+function troubleList(){
+  return QUESTIONS
+    .map(q => ({ q, r: saved.questions[q.id] }))
+    .filter(x => hasHistory(x.r) && x.r.wrongs >= TROUBLE_WRONGS && x.r.box < 2)
+    .sort((a, b) => b.r.wrongs - a.r.wrongs || (b.r.lastAnswered || 0) - (a.r.lastAnswered || 0) || a.q.id.localeCompare(b.q.id));
+}
+function troubleCount(){ return troubleList().length; }
 /* Most recent answer first; a note written before any answer sorts last. */
 function notesList(){
   return QUESTIONS
@@ -891,7 +901,7 @@ const S = {
   mode: 'progress',
   status: '',
   statusKind: '',
-  filters: { domain: 'all', skill: 'all', mistakes: false, guesses: false, code: false, search: '' },
+  filters: { domain: 'all', skill: 'all', mistakes: false, guesses: false, trouble: false, code: false, search: '' },
   practice: null,     // { queue, idx, picked, guessed, submitted, answers, finished }
   exam: null,         // { queue, picks, flags, recorded, dwell, idx, endsAt, enteredAt, finished, view, expiredAway, milestones }
   drill: null,        // { queue, idx, picked, guessed, submitted, answers, requeued, firstTry, firstPick, firstGuessed, finished }
@@ -1335,6 +1345,10 @@ function filteredPool(){
       return hasHistory(r) && r.lastGuessed === true;
     });
   }
+  if (S.filters.trouble){
+    const ids = new Set(troubleList().map(x => x.q.id));
+    pool = pool.filter(q => ids.has(q.id));
+  }
   if (S.filters.code) pool = pool.filter(q => q.code);
   const term = S.filters.search.trim().toLowerCase();
   if (term){
@@ -1683,7 +1697,7 @@ function advance(){
 function practiseIds(ids){
   const set = ids.map(id => QUESTION_BY_ID.get(id)).filter(Boolean);
   if (!set.length) return;
-  S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, code: false, search: '' };
+  S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, trouble: false, code: false, search: '' };
   pacePause();
   S.practice = { queue: shuffle(set), idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false };
   S.mode = 'practice';
@@ -1706,7 +1720,7 @@ function startQuickSet(n = 10){
   announce(S.status);
 }
 function startSkill(domain, skill){
-  S.filters = { domain, skill, mistakes: false, guesses: false, code: false, search: '' };
+  S.filters = { domain, skill, mistakes: false, guesses: false, trouble: false, code: false, search: '' };
   S.practice = null;
   ensurePractice();
   S.mode = 'practice';
@@ -2141,6 +2155,29 @@ function weakSkillsPanel(){
     <p class="small muted" style="margin:10px 0 0">Choose a skill to start a filtered practice set.</p>
   </div>`;
 }
+function troublePanel(){
+  const rows = troubleList();
+  if (!rows.length) return '';
+  const shown = rows.slice(0, 5);
+  return `<div class="panel">
+    <div class="row between">
+      <h2 style="margin:0">Trouble spots</h2>
+      <span class="badge bad">${rows.length}</span>
+    </div>
+    <p class="small muted" style="margin:8px 0 0">Missed at least twice and not yet solid. Two correct answers in a row retire a question.</p>
+    <ul class="rows" style="margin-top:8px">
+      ${shown.map(({ q, r }) => `<li class="rowcard">
+        <div class="rowcard-main">
+          <button class="linkbtn" type="button" data-act="practise-missed" data-ids="${esc(q.id)}">${esc(q.id)}</button>
+          <div class="rowcard-meta">${esc(domainLabelOf(q.domain))} · ${esc(q.skill)} · missed ${r.wrongs} of ${r.attempts}</div>
+        </div>
+        <div class="rowcard-value">${r.wrongs}×</div>
+      </li>`).join('')}
+    </ul>
+    ${rows.length > shown.length ? `<p class="small muted" style="margin:8px 0 0">Showing the 5 most-missed of ${rows.length}.</p>` : ''}
+    <button class="btn primary" type="button" style="width:100%;margin-top:12px" data-act="trouble-set">Practise ${rows.length} trouble spot${rows.length === 1 ? '' : 's'}</button>
+  </div>`;
+}
 function recurringMisses(){
   const order = Object.fromEntries(DOMAINS.map((d, i) => [d.id, i]));
   const map = new Map();
@@ -2441,6 +2478,7 @@ function progressView(){
       <div class="maincol">
         ${domainPanel}
         ${weakSkillsPanel()}
+        ${troublePanel()}
         ${coveragePanel()}
         ${notesPanel()}
         ${labsPanel()}
@@ -2512,6 +2550,15 @@ function nextAction(){
       mode: 'practice'
     };
   }
+  const trouble = troubleCount();
+  if (trouble){
+    return {
+      title: 'Fix ' + trouble + ' repeat miss' + (trouble === 1 ? '' : 'es'),
+      copy: 'Questions you have missed at least twice and have not made solid yet. These are the highest-yield questions in the bank.',
+      label: 'Practise ' + trouble + ' trouble spot' + (trouble === 1 ? '' : 's'),
+      act: 'trouble-set'
+    };
+  }
   const gaps = gapQueue();
   if (gaps.length){
     const skills = new Set(gaps.map(q => q.domain + '|' + q.skill)).size;
@@ -2551,12 +2598,14 @@ function practiceView(){
   const active = [];
   if (S.filters.mistakes) active.push('my mistakes');
   if (S.filters.guesses) active.push('my guesses');
+  if (S.filters.trouble) active.push('trouble spots');
   if (S.filters.code) active.push('code reading');
   if (S.filters.domain !== 'all') active.push(domainLabelOf(S.filters.domain));
   if (S.filters.skill !== 'all') active.push('skill: ' + S.filters.skill);
   if (S.filters.search.trim()) active.push('search: “' + S.filters.search.trim() + '”');
   const mcount = mistakeCount();
   const gcount = guessCount();
+  const tcount = troubleCount();
 
   const filterPanel = `<div class="panel">
     <div class="filters">
@@ -2564,6 +2613,8 @@ function practiceView(){
         aria-pressed="${S.filters.mistakes}"${!mcount && !S.filters.mistakes ? ' disabled' : ''}>My mistakes (${mcount})</button>
       <button class="chip ${S.filters.guesses ? 'active' : ''}" type="button" data-act="guesses"
         aria-pressed="${S.filters.guesses}"${!gcount && !S.filters.guesses ? ' disabled' : ''}>My guesses (${gcount})</button>
+      <button class="chip ${S.filters.trouble ? 'active' : ''}" type="button" data-act="trouble"
+        aria-pressed="${S.filters.trouble}"${!tcount && !S.filters.trouble ? ' disabled' : ''}>Trouble spots (${tcount})</button>
       <button class="chip ${S.filters.code ? 'active' : ''}" type="button" data-act="code"
         aria-pressed="${S.filters.code}">Code reading (${CODE_COUNT})</button>
       <button class="chip ${S.pace ? 'active' : ''}" type="button" data-act="pace" aria-pressed="${S.pace}">Pace (90 s)</button>
@@ -3516,6 +3567,14 @@ app.addEventListener('click', async e => {
     render();
     return;
   }
+  if (act === 'trouble'){
+    S.filters.trouble = !S.filters.trouble;
+    buildPracticeSet();
+    S.mode = 'practice';
+    pendingFocus = '#search';
+    render();
+    return;
+  }
   if (act === 'pace'){
     if (S.pace) pacePause();
     S.pace = !S.pace;
@@ -3534,7 +3593,7 @@ app.addEventListener('click', async e => {
     return;
   }
   if (act === 'clear-filters'){
-    S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, code: false, search: '' };
+    S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, trouble: false, code: false, search: '' };
     buildPracticeSet();
     S.mode = 'practice';
     pendingFocus = '#search';
@@ -3706,6 +3765,18 @@ app.addEventListener('click', async e => {
     if (!queue.length) return;
     practiseIds(queue.map(q => q.id));
     S.status = 'Gap set: ' + queue.length + ' question' + (queue.length === 1 ? '' : 's') + ' from your least-covered skills.';
+    S.statusKind = '';
+    pendingFocus = '#qHeading';
+    render();
+    window.scrollTo(0, 0);
+    announce(S.status);
+    return;
+  }
+  if (act === 'trouble-set'){
+    const ids = troubleList().map(x => x.q.id);
+    if (!ids.length) return;
+    practiseIds(ids);
+    S.status = 'Trouble spots: ' + ids.length + ' question' + (ids.length === 1 ? '' : 's') + ' you have missed at least twice.';
     S.statusKind = '';
     pendingFocus = '#qHeading';
     render();
