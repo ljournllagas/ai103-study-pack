@@ -3433,3 +3433,18 @@ test("a chapter opens with an outline of its sections, and a jump keeps the chap
   await app.click({ act: "study-open", id: "04-agents", head: "h-2" });
   assert.equal(app.run("S.study"), "04-agents");
 });
+
+test("chapters show a reading-time estimate, and Reading totals the unread minutes", () => {
+  const app = load();
+  const mins = app.json("DATA.chapters.map(c => chapterMinutes(c))");
+  assert.equal(mins.length, 12);
+  assert.ok(mins.every(m => Number.isInteger(m) && m >= 1 && m < 90), JSON.stringify(mins));
+  const words = app.json("DATA.chapters.map(c => plain(c.html).split(' ').length)");
+  assert.ok(words.every((w, i) => mins[i] === Math.max(1, Math.round(w / 200))));
+  app.run("setMode('study')");
+  assert.equal((app.html().match(/About \d+ min</g) || []).length, 12);
+  const total = mins.reduce((a, b) => a + b, 0);
+  assert.match(app.run("readingPanel()"), new RegExp(`${total} min for everything unread`));
+  app.run("toggleRead('02-foundry-platform', true)");
+  assert.match(app.run("readingPanel()"), new RegExp(`${total - mins[1]} min for everything unread`));
+});

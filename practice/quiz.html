@@ -3984,6 +3984,12 @@ function studyHits(term){
     return [{ sec, snippet: (from ? '…' : '') + sec.text.slice(from, at + t.length + 90) + (at + t.length + 90 < sec.text.length ? '…' : '') }];
   });
 }
+/* shortcut: every word counts, tables and code included, at a flat 200 wpm; tune if the estimates feel off. */
+const chapterMinutesCache = new Map();
+function chapterMinutes(c){
+  if (!chapterMinutesCache.has(c.id)) chapterMinutesCache.set(c.id, Math.max(1, Math.round(plain(c.html).split(' ').length / 200)));
+  return chapterMinutesCache.get(c.id);
+}
 /* "On this page": the chapter's h2 headings, each reopening the chapter at that heading through study-open. */
 function chapterOutline(c){
   const heads = [...c.html.matchAll(/<h2 id="(h-\d+)">(.*?)<\/h2>/g)];
@@ -4018,7 +4024,8 @@ function studyView(){
         <div class="row between"><h2 style="margin:0">Chapters</h2><span class="small muted">${done} of ${DATA.chapters.length} read</span></div>
         <ul class="rows" style="margin-top:8px">
           ${DATA.chapters.map(c => `<li class="rowcard">
-            <div class="rowcard-main"><button class="linkbtn" type="button" data-act="study-open" data-id="${c.id}" style="font-weight:600;text-align:left">${esc(c.title)}</button></div>
+            <div class="rowcard-main"><button class="linkbtn" type="button" data-act="study-open" data-id="${c.id}" style="font-weight:600;text-align:left">${esc(c.title)}</button>
+              <div class="rowcard-meta" style="margin:2px 0 0 4px">About ${chapterMinutes(c)} min</div></div>
             <div class="rowcard-value small">${saved.read[c.id] ? 'Read ' + esc(saved.read[c.id]) : ''}</div>
           </li>`).join('')}
         </ul>
@@ -4061,6 +4068,7 @@ function readingPanel(){
     <div class="row between"><h2 style="margin:0">Reading</h2><span class="small muted">${done} of ${DATA.chapters.length} chapters read</span></div>
     ${next
       ? `<p class="small muted" style="margin:10px 0 8px">${next.domain && trackedCount() ? 'Your weakest domain is ' + esc(next.domain.label) + '. ' : ''}Read next: <strong>${esc(next.chapter.title)}</strong></p>
+         <p class="small muted" style="margin:0 0 8px">About ${chapterMinutes(next.chapter)} min for this chapter, ${DATA.chapters.filter(c => !saved.read[c.id]).reduce((n, c) => n + chapterMinutes(c), 0)} min for everything unread.</p>
          <button class="btn" type="button" data-act="study-open" data-id="${next.chapter.id}" style="width:100%">Open chapter</button>`
       : '<p class="small muted" style="margin:10px 0 0">Every chapter is read. Keep the quiz and recall cards fresh.</p>'}
   </div>`;
