@@ -1,777 +1,2614 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark" data-text="normal">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>AI-103 Practice Quiz</title>
+<meta name="color-scheme" content="dark light" />
+<meta name="description" content="Offline AI-103 study desk: practice, timed exam simulation, case studies, and spaced-repetition drill. Progress stays on this device." />
+<title>AI-103 Study Desk</title>
+<script>
+/* Resolve the stored preference before first paint so the theme does not flash. */
+try {
+  const p = JSON.parse(localStorage.getItem('ai103.prefs.v1') || '{}') || {};
+  const choice = ['system', 'dark', 'light'].includes(p.theme) ? p.theme : 'system';
+  const dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = choice === 'system' ? (dark ? 'dark' : 'light') : choice;
+  document.documentElement.dataset.text = p.text === 'large' ? 'large' : 'normal';
+} catch (_) { /* defaults: dark, normal */ }
+</script>
 <style>
   :root{
-    --bg:#0f1720; --panel:#16222e; --panel2:#1d2c3a; --line:#2a3d4f;
-    --text:#e8eef5; --muted:#93a7ba; --accent:#4ea8de; --ok:#3ddc97;
-    --bad:#ff6b6b; --warn:#ffd166; --radius:14px;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px;
+    --space-6:24px; --space-8:32px; --space-10:40px; --space-12:48px;
+    --radius-sm:8px; --radius-md:12px; --radius-lg:16px; --radius-pill:999px;
+    --content:1120px; --reading:72ch; --ease:cubic-bezier(.2,.7,.2,1); --fast:140ms; --normal:220ms;
+    --ts:1;
+    font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-synthesis:none; text-rendering:optimizeLegibility;
   }
+  html[data-theme="dark"]{
+    --bg:#10151d; --surface:#171f2a; --surface-2:#202b39; --surface-3:#273445; --border:#354457;
+    --text:#f1f5f9; --muted:#b1bdca; --subtle:#8493a5; --accent:#8db9ff; --accent-ink:#0b1c34;
+    --success:#79d5a6; --success-bg:#142c25; --danger:#ff9a9a; --danger-bg:#351e23;
+    --warning:#f2c879; --warning-bg:#332a1b; --focus:#f5c96b; --shadow:0 12px 36px #0005;
+  }
+  html[data-theme="light"]{
+    --bg:#f4f6f9; --surface:#ffffff; --surface-2:#edf1f6; --surface-3:#e4eaf2; --border:#c7d0dc;
+    --text:#172232; --muted:#455468; --subtle:#64748b; --accent:#175db5; --accent-ink:#ffffff;
+    --success:#176b43; --success-bg:#e3f4eb; --danger:#a32b37; --danger-bg:#fbeaec;
+    --warning:#805400; --warning-bg:#fff4d8; --focus:#9a5b00; --shadow:0 12px 36px #15243a18;
+  }
+  html[data-text="large"]{ --ts:1.12; }
   *{box-sizing:border-box}
-  body{
-    margin:0; background:radial-gradient(1200px 600px at 20% -10%, #1b3348 0%, var(--bg) 60%);
-    color:var(--text); font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;
-    min-height:100vh;
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:15px;line-height:1.55;min-height:100vh}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;appearance:none;border-radius:var(--radius-sm)}
+  a{color:var(--accent)}
+  h1{font-size:clamp(26px,3vw,36px);line-height:1.15;letter-spacing:-.035em;margin:5px 0 8px}
+  h2{font-size:22px;line-height:1.25;letter-spacing:-.02em;margin:0 0 14px}
+  h3{font-size:16px;line-height:1.3;margin:0 0 8px}
+  p{margin:0 0 10px}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+  /* Headings receive focus for screen-reader context, not as controls. */
+  h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus,h3[tabindex="-1"]:focus,#main:focus{outline:none}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .skip{position:absolute;left:-999px;top:8px;background:var(--surface);padding:10px;z-index:30;border:1px solid var(--border);border-radius:var(--radius-sm)}
+  .skip:focus{left:8px}
+  .topbar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+  .topbar-inner{max-width:1440px;margin:auto;padding:12px 24px;display:flex;align-items:center;gap:18px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.02em;white-space:nowrap}
+  .brandmark{width:30px;height:30px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:900}
+  .topnav{display:flex;gap:5px;margin-left:18px;flex:1;overflow:auto;scrollbar-width:thin}
+  .navbtn,.themebtn{border:1px solid transparent;background:transparent;color:var(--muted);padding:8px 12px;border-radius:9px;white-space:nowrap;min-height:40px}
+  .navbtn[aria-current="page"]{background:var(--surface-2);color:var(--text);border-color:var(--border);font-weight:650}
+  .navbtn .badge{margin-left:6px}
+  .prefs{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .themebtn{border-color:var(--border);color:var(--text);font-size:13px}
+  .container{max-width:var(--content);margin:0 auto;padding:28px 24px 60px}
+  .eyebrow{font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--subtle);margin:0}
+  .lead{color:var(--muted);max-width:var(--reading);margin:0 0 24px}
+  .muted{color:var(--muted)}
+  .subtle{color:var(--subtle)}
+  .small{font-size:13px;line-height:1.5}
+  .tiny{font-size:11px;line-height:1.4}
+  .mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:22px;align-items:start}
+  .maincol{min-width:0}
+  .sidecol{display:grid;gap:14px;min-width:0}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:22px;min-width:0}
+  .panel.soft{background:var(--surface-2)}
+  .maincol>.panel+.panel,.sidecol>.panel+.panel{margin-top:16px}
+  .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .between{justify-content:space-between}
+  .end{justify-content:flex-end}
+  .pill,.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);padding:4px 9px;border-radius:var(--radius-pill);font-size:12px;font-weight:650;color:var(--muted);white-space:nowrap}
+  .badge.accent{background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
+  .badge.good{background:var(--success-bg);color:var(--success);border-color:color-mix(in srgb,var(--success) 35%,var(--border))}
+  .badge.warn{background:var(--warning-bg);color:var(--warning);border-color:color-mix(in srgb,var(--warning) 35%,var(--border))}
+  .badge.bad{background:var(--danger-bg);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,var(--border))}
+  .btn{border:1px solid var(--border);background:var(--surface-2);color:var(--text);padding:10px 15px;border-radius:10px;font-weight:650;min-height:42px;text-align:center}
+  .btn:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--border))}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.ghost{background:transparent}
+  .btn.danger{background:var(--danger-bg);color:var(--danger);border-color:var(--danger)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.sm{padding:6px 10px;min-height:32px;font-size:13px}
+  .linkbtn{border:0;background:none;color:var(--accent);padding:4px;font-weight:650;font-size:inherit}
+  .linkbtn:hover{text-decoration:underline}
+  .progress{height:8px;border-radius:var(--radius-pill);background:var(--surface-3);overflow:hidden}
+  .progress>span{height:100%;display:block;background:var(--accent);border-radius:inherit;transition:width var(--normal) var(--ease)}
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .stat{padding:15px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;min-width:0}
+  .stat strong{font-size:25px;line-height:1.2;display:block;font-variant-numeric:tabular-nums}
+  .stat span{font-size:12px;color:var(--muted);display:block;overflow-wrap:anywhere}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+  .chip{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:7px 11px;border-radius:var(--radius-pill);font-size:13px;min-height:34px}
+  .chip.active{background:color-mix(in srgb,var(--accent) 15%,var(--surface));color:var(--accent);border-color:var(--accent);font-weight:650}
+  .chip:disabled{opacity:.5;cursor:not-allowed}
+  .field{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:11px 12px;min-height:42px}
+  .fieldlabel{font-size:12px;font-weight:700;color:var(--muted);display:block;margin:0 0 6px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .question-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 16px}
+  .question-text{font-size:calc(18px * var(--ts));line-height:1.65;max-width:var(--reading);margin:0 0 18px;overflow-wrap:anywhere}
+  .options{display:grid;gap:9px;margin:0 0 4px}
+  .option{display:flex;flex-wrap:wrap;min-width:0;gap:12px;align-items:flex-start;text-align:left;width:100%;padding:13px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);line-height:1.5;font-size:calc(15px * var(--ts))}
+  .option .opt-text{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+  .option .letter{width:27px;height:27px;flex:0 0 27px;border:1px solid var(--border);border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:750;color:var(--muted)}
+  .option:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--border))}
+  .option.selected{border:2px solid var(--accent);padding:12px 13px;background:color-mix(in srgb,var(--accent) 9%,var(--surface-2))}
+  .option.selected .letter{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .option.correct{border-color:var(--success);background:var(--success-bg)}
+  .option.incorrect{border-color:var(--danger);background:var(--danger-bg)}
+  .option.correct .letter{color:var(--success);border-color:var(--success)}
+  .option.incorrect .letter{color:var(--danger);border-color:var(--danger)}
+  .option:disabled{opacity:1;cursor:default}
+  .opt-tag{margin-left:auto;flex:0 0 auto;font-size:11.5px;font-weight:750;padding:2px 8px;border-radius:var(--radius-pill);border:1px solid currentColor;background:var(--surface)}
+  .opt-tag.good{color:var(--success)}
+  .opt-tag.bad{color:var(--danger)}
+  .feedback{border-left:4px solid var(--success);background:var(--success-bg);padding:16px;border-radius:0 12px 12px 0;margin-top:18px;max-width:var(--reading)}
+  .feedback.error{border-color:var(--danger);background:var(--danger-bg)}
+  .feedback .fb-title{margin:0 0 8px;font-size:15px;letter-spacing:.02em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .feedback p{font-size:calc(15px * var(--ts));line-height:1.6}
+  .feedback .source{font-size:13px}
+  .notewrap{display:block;margin-top:14px}
+  .notewrap textarea{min-height:84px;resize:vertical;width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:calc(14px * var(--ts));line-height:1.5}
+  .notecount{display:block;margin-top:4px;font-size:11.5px;color:var(--muted);text-align:right}
+  .actionbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
+  .actionbar .actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+  .timerblock{border:1px solid var(--border);background:var(--surface-2);border-radius:12px;padding:12px 18px;min-width:172px}
+  .timer{font-size:24px;font-weight:760;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:1.2}
+  .timer.warning{color:var(--warning)}
+  .timer.critical{color:var(--danger)}
+  .timerblock .tiny{margin-top:2px;display:block}
+  .grid51{display:grid;grid-template-columns:repeat(9,minmax(34px,1fr));gap:7px}
+  .jump{aspect-ratio:1;min-height:42px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);border-radius:8px;font-size:12.5px;font-weight:700;position:relative;display:grid;place-items:center}
+  .jump.done{background:var(--success-bg);color:var(--success);border-color:var(--success)}
+  .jump.current{outline:2px solid var(--accent);outline-offset:2px;color:var(--accent);background:var(--surface-3)}
+  .jump .jump-mark{position:absolute;left:4px;top:2px;font-size:9px;line-height:1}
+  .jump.flagged::after{content:"";position:absolute;width:7px;height:7px;border-radius:1px;background:var(--warning);right:4px;top:4px;border:1px solid var(--bg)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;font-size:12.5px;color:var(--muted)}
+  .legend b{font-weight:700;color:var(--text)}
+  .domainbar{display:grid;grid-template-columns:190px 1fr 52px;gap:12px;align-items:center;margin:13px 0}
+  .domainbar .domain-label{font-size:13.5px;overflow-wrap:anywhere}
+  .domainbar .progress{height:9px}
+  .domainbar b{text-align:right;font-variant-numeric:tabular-nums}
+  .rows{list-style:none;margin:0;padding:0}
+  .rowcard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--border)}
+  .rowcard:last-child{border-bottom:0}
+  .rowcard .rowcard-main{min-width:0}
+  .rowcard .rowcard-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+  .rowcard .rowcard-value{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+  .rowcard .progress{grid-column:1/-1;margin-top:6px}
+  .callout{padding:12px 14px;border:1px solid var(--border);border-radius:11px;background:var(--surface-2);color:var(--muted);font-size:13px;max-width:var(--reading)}
+  .callout.warn{background:var(--warning-bg);color:var(--warning);border-color:color-mix(in srgb,var(--warning) 40%,var(--border))}
+  .callout.bad{background:var(--danger-bg);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,var(--border))}
+  .status{margin:0 0 18px;padding:11px 14px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border);font-size:13.5px}
+  .status.warn{background:var(--warning-bg);border-color:color-mix(in srgb,var(--warning) 40%,var(--border));color:var(--warning)}
+  .status.bad{background:var(--danger-bg);border-color:color-mix(in srgb,var(--danger) 40%,var(--border));color:var(--danger)}
+  .empty{padding:8px 0 0}
+  .empty .row{margin-top:12px}
+  .case-req{display:grid;grid-template-columns:38px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:14.5px}
+  .case-req:last-child{border-bottom:0}
+  .case-req b{color:var(--accent)}
+  .scoreline{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:8px 0 4px}
+  .scoreline strong{font-size:44px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .review{margin-top:18px}
+  details{border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--surface-2);max-width:var(--reading)}
+  summary{cursor:pointer;font-size:14px;line-height:1.45}
+  summary strong{font-variant-numeric:tabular-nums}
+  details p{font-size:13.5px;margin:10px 0 4px}
+  details .ans{font-size:13px;color:var(--muted)}
+  .footer{max-width:var(--content);margin:38px auto 0;padding:18px 24px 24px;border-top:1px solid var(--border);color:var(--subtle);font-size:12px;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}
+  .footer .linkbtn{font-size:12px}
+  dialog{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);color:var(--text);padding:0;max-width:540px;width:calc(100% - 32px);box-shadow:var(--shadow)}
+  dialog::backdrop{background:#0009}
+  .dlg{padding:24px}
+  .dlg h2{margin:12px 0 8px}
+  .dlg .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
+  .dlg textarea{width:100%;min-height:240px;font-family:Consolas,ui-monospace,monospace;font-size:12.5px;line-height:1.5;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+  .iconbtn{border:1px solid var(--border);background:transparent;color:var(--muted);width:34px;height:34px;border-radius:9px;font-size:15px}
+  .pagehead{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-bottom:18px}
+  @media (max-width:1024px){ .layout{grid-template-columns:1fr} .sidecol{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (max-width:800px){
+    .topbar-inner{padding:10px 14px;flex-wrap:wrap;gap:8px}
+    .brand{flex:1}
+    .topnav{order:3;flex:0 0 100%;width:100%;margin:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:2px;scrollbar-width:none;-ms-overflow-style:none}
+    .topnav::-webkit-scrollbar{display:none}
+    .container{padding:20px 16px 70px}
+    .sidecol{grid-template-columns:1fr}
+    .question-text{font-size:calc(17px * var(--ts))}
+    .grid51{grid-template-columns:repeat(7,minmax(30px,1fr))}
+    .domainbar{grid-template-columns:1fr 52px}
+    .domainbar .domain-label{grid-column:1/-1;margin-bottom:-8px}
+    .domainbar .progress{grid-column:1}
   }
-  .wrap{max-width:900px;margin:0 auto;padding:28px 20px 80px}
-  header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:22px}
-  h1{font-size:20px;margin:0;letter-spacing:.2px}
-  h1 span{color:var(--accent)}
-  .modes{display:flex;gap:6px;background:var(--panel);padding:5px;border-radius:999px;border:1px solid var(--line)}
-  .modes button{
-    background:transparent;border:0;color:var(--muted);padding:7px 16px;border-radius:999px;
-    cursor:pointer;font:inherit;font-size:14px
+  @media (max-width:560px){ #textBtn{display:none} }
+  @media (max-width:480px){
+    .container{padding:16px 12px 60px}
+    .panel{padding:16px}
+    .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    .stat{padding:11px}
+    .stat strong{font-size:21px}
+    .question-text{font-size:calc(16px * var(--ts));line-height:1.62}
+    .grid51{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+    .jump{min-height:38px}
+    .two{grid-template-columns:1fr}
+    .navbtn{padding:7px 10px;font-size:12.5px}
+    .actionbar{align-items:stretch;flex-direction:column}
+    .actionbar .actions{width:100%;margin-left:0;flex-direction:column}
+    .actionbar .btn{width:100%}
+    .pagehead{flex-direction:column}
+    .timerblock{width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
   }
-  .modes button.on{background:var(--accent);color:#07131d;font-weight:600}
-  .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin-bottom:10px}
-  .track{height:4px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-bottom:22px}
-  .track i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--ok));width:0;transition:width .25s}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
-  .chip{
-    background:var(--panel2);border:1px solid var(--line);color:var(--muted);
-    padding:6px 12px;border-radius:999px;cursor:pointer;font-size:13px
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
   }
-  .chip.on{border-color:var(--accent);color:var(--accent);background:#12293a}
-  .meta{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
-  .badge{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--accent);
-    border:1px solid #2b5470;background:#12293a;padding:3px 9px;border-radius:6px}
-  .skill{font-size:12px;color:var(--muted)}
-  .stem{font-size:18px;line-height:1.5;margin:6px 0 20px;white-space:pre-wrap}
-  .opts{display:grid;gap:10px}
-  .opt{
-    display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;
-    background:var(--panel2);border:1px solid var(--line);color:var(--text);
-    padding:13px 15px;border-radius:10px;cursor:pointer;font:inherit;line-height:1.45
+  @media (forced-colors:active){
+    .option,.chip,.btn,.panel,.badge,.field,.jump,.stat,.progress{border:1px solid ButtonBorder}
+    .option.selected,.jump.current{outline:3px solid Highlight;outline-offset:2px}
+    .opt-tag{border-style:dashed}
   }
-  .opt:hover{border-color:#3d5a73}
-  .opt .k{
-    flex:0 0 24px;height:24px;border-radius:6px;background:#0e1a24;border:1px solid var(--line);
-    display:grid;place-items:center;font-size:12px;color:var(--muted)
+  @media print{
+    html[data-theme]{
+      --bg:#fff;--surface:#fff;--surface-2:#f6f7f9;--surface-3:#e6e8eb;--border:#999;--text:#111;--muted:#333;
+      --subtle:#555;--accent:#111;--accent-ink:#fff;--success:#111;--success-bg:#eef;--danger:#111;--danger-bg:#eee;
+      --warning:#111;--warning-bg:#eee;--focus:#111;--shadow:none;
+    }
+    body{background:#fff;color:#111;font-size:11pt}
+    .topbar,.prefs,.skip,.filters,.actionbar,.btn,.linkbtn,.iconbtn,.sidecol,.status .linkbtn{display:none!important}
+    .container{max-width:none;padding:0}
+    .layout{display:block}
+    .panel{break-inside:avoid;box-shadow:none;border:1px solid var(--border);padding:14px;margin-bottom:12px}
+    .option{background:#fff!important;color:#111!important;border:1px solid #666}
+    .option.correct{border:2px solid #111}
+    .option.incorrect{border:2px dashed #111}
+    .feedback{border-left:4px solid #111;background:#f4f4f4}
+    .footer{display:block}
+    a[href]::after{content:" (" attr(href) ")";font-size:9pt;word-break:break-all}
   }
-  .opt.sel{border-color:var(--accent);background:#132c3e}
-  .opt.sel .k{background:var(--accent);color:#07131d;border-color:var(--accent);font-weight:700}
-  .opt.right{border-color:var(--ok);background:#10322a}
-  .opt.right .k{background:var(--ok);color:#062116;border-color:var(--ok)}
-  .opt.wrong{border-color:var(--bad);background:#341a1c}
-  .opt.wrong .k{background:var(--bad);color:#2a0b0c;border-color:var(--bad)}
-  .fb{margin-top:18px;padding:16px;border-radius:10px;border:1px solid var(--line);background:#101b25}
-  .fb.good{border-color:#256b52}
-  .fb.bad{border-color:#7a3236}
-  .fb h3{margin:0 0 8px;font-size:14px;letter-spacing:.3px;text-transform:uppercase}
-  .fb.good h3{color:var(--ok)} .fb.bad h3{color:var(--bad)}
-  .fb p{margin:0 0 8px;color:#cfe0ee}
-  .fb a{color:var(--accent);font-size:13px;text-decoration:none}
-  .fb a:hover{text-decoration:underline}
-  .fb .tools{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
-  .copybtn{
-    background:transparent;border:1px solid #35506a;color:#9ec7e8;border-radius:8px;
-    padding:7px 12px;font:inherit;font-size:12.5px;cursor:pointer
-  }
-  .copybtn:hover{border-color:var(--accent);color:var(--accent)}
-  .copybtn.done{border-color:var(--ok);color:var(--ok)}
-  .copyhint{font-size:11.5px;color:var(--muted)}
-  .row{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:20px;flex-wrap:wrap}
-  .btn{
-    background:var(--accent);color:#07131d;border:0;border-radius:10px;padding:11px 22px;
-    font:inherit;font-weight:600;cursor:pointer
-  }
-  .btn:disabled{opacity:.35;cursor:not-allowed}
-  .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);font-weight:500}
-  .hint{color:var(--muted);font-size:12px}
-  .nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
-  .nav b{
-    width:26px;height:26px;border-radius:7px;background:var(--panel2);border:1px solid var(--line);
-    display:grid;place-items:center;font-size:11px;font-weight:500;color:var(--muted);cursor:pointer
-  }
-  .nav b.done{background:#123244;border-color:#2b5470;color:var(--text)}
-  .nav b.cur{outline:2px solid var(--accent);outline-offset:1px}
-  .timer{font-variant-numeric:tabular-nums;font-weight:600;color:var(--warn)}
-  .results h2{margin:0 0 6px;font-size:26px}
-  .big{font-size:52px;font-weight:700;line-height:1;margin:14px 0 4px}
-  .pass{color:var(--ok)} .fail{color:var(--bad)}
-  table{width:100%;border-collapse:collapse;margin-top:18px;font-size:14px}
-  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
-  th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
-  .mini{height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;min-width:80px}
-  .mini i{display:block;height:100%;background:var(--accent)}
-  .review{margin-top:22px}
-  .review details{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--panel2)}
-  .review summary{cursor:pointer;font-size:14px}
-  .review p{font-size:13.5px;color:#cfe0ee;margin:10px 0 4px}
-  .review .ans{font-size:13px;color:var(--muted)}
-  footer{margin-top:26px;color:var(--muted);font-size:12px;text-align:center}
-  @media (max-width:560px){ .stem{font-size:16px} .card{padding:18px} .big{font-size:40px} }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>AI-103 <span>Practice Quiz</span></h1>
-    <div class="modes">
-      <button id="m-practice" class="on">Practice</button>
-      <button id="m-exam">Exam</button>
-      <button id="m-case">Case study</button>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="brandmark" aria-hidden="true">A</span><span>AI-103 <span class="muted">Study Desk</span></span></div>
+    <nav class="topnav" aria-label="Main navigation" id="nav">
+      <button class="navbtn" type="button" data-mode="progress">Progress</button>
+      <button class="navbtn" type="button" data-mode="practice">Practice</button>
+      <button class="navbtn" type="button" data-mode="exam">Exam</button>
+      <button class="navbtn" type="button" data-mode="case">Case study</button>
+      <button class="navbtn" type="button" data-mode="drill">Drill <span class="badge" id="drillBadge" hidden>0</span></button>
+    </nav>
+    <div class="prefs">
+      <button class="themebtn" type="button" id="themeBtn">Theme: System</button>
+      <button class="themebtn" type="button" id="textBtn">Text: Default</button>
     </div>
-  </header>
+  </div>
+</header>
+<main id="main" class="container" tabindex="-1">
+  <p id="srStatus" class="sr-only" aria-live="polite"></p>
+  <p id="srAlert" class="sr-only" aria-live="assertive"></p>
   <div id="app"></div>
-  <footer>Original questions aligned to the April 2026 AI-103 skills outline. Not exam content.</footer>
-</div>
+</main>
+<footer class="footer">
+  <span>Original questions aligned to the April 2026 AI-103 skills outline. Not exam content.</span>
+  <span>Offline-first · Progress stays on this device · <button class="linkbtn" type="button" id="printBtn">Print this screen</button></span>
+</footer>
+
+<dialog id="askDlg" aria-labelledby="askTitle" aria-describedby="askText">
+  <div class="dlg">
+    <span class="badge warn">Confirm</span>
+    <h2 id="askTitle"></h2>
+    <p id="askText" class="muted"></p>
+    <div class="actions">
+      <button class="btn" type="button" id="askCancel">Cancel</button>
+      <button class="btn danger" type="button" id="askOk"></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="copyDlg" aria-labelledby="copyTitle">
+  <div class="dlg">
+    <div class="row between">
+      <h2 id="copyTitle" style="margin:0">Copy the re-learn prompt</h2>
+      <button class="iconbtn" type="button" data-close-copy aria-label="Close dialog">✕</button>
+    </div>
+    <p class="small muted" style="margin-top:10px">Clipboard access is unavailable here. The text is already selected — press Ctrl+C (Cmd+C on Mac), or right-click and copy.</p>
+    <textarea id="copyText" readonly spellcheck="false" aria-label="Re-learn prompt text"></textarea>
+    <div class="actions">
+      <button class="btn primary" type="button" data-close-copy>Done</button>
+    </div>
+  </div>
+</dialog>
 
 <script>
 const DATA = /*__DATA__*/;
 const DOMAINS = DATA.domains;
 const QUESTIONS = DATA.questions;
+const CASES = DATA.cases;
+const QUESTION_BY_ID = new Map(QUESTIONS.map(q => [q.id, q]));
 const EXAM_SIZE = 51;
+const EXAM_MINUTES = 120;
+const PASS_MARK = 70;
+const BOX_DAYS = [0, 1, 3, 7, 21];   // box index = consecutive correct answers
+const DRAW = { plan: 14, genai: 17, vision: 7, text: 7, info: 6 };
 
-const state = {
-  mode: 'practice',
-  domain: 'all',
-  queue: [],
-  idx: 0,
-  picked: [],
-  submitted: false,
-  answers: {},       // id -> {picked, correct}
-  finished: false,
-  endsAt: 0,
-  timer: null,
-  caseIdx: 0,
-  casePicked: {},    // qid -> [optionIndex]
-  caseSubmitted: false
-};
+const KEY_PROGRESS = 'ai103.progress.v1';
+const KEY_EXAM = 'ai103.exam.v1';       // live exam snapshot only
+const KEY_PREFS = 'ai103.prefs.v1';     // device preferences only
 
-const app = document.getElementById('app');
-const $ = (s, r = document) => r.querySelector(s);
+const $ = (sel, root = document) => root.querySelector(sel);
+const app = $('#app');
+const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function shuffle(a){
-  const x = a.slice();
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function shuffle(list){
+  const x = list.slice();
   for (let i = x.length - 1; i > 0; i--){
     const j = Math.floor(Math.random() * (i + 1));
     [x[i], x[j]] = [x[j], x[i]];
   }
   return x;
 }
-
-function byDomain(list, d){ return list.filter(q => q.domain === d); }
-
-function buildPractice(){
-  const pool = state.domain === 'all' ? QUESTIONS : byDomain(QUESTIONS, state.domain);
-  state.queue = shuffle(pool);
-  state.idx = 0; state.picked = []; state.submitted = false;
-  state.answers = {}; state.finished = false;
-  render();
-}
-
-function buildExam(){
-  const weights = {
-    plan: 14, genai: 17, vision: 7, text: 7, info: 6
-  };
-  let picked = [];
-  for (const [d, n] of Object.entries(weights)){
-    const pool = shuffle(byDomain(QUESTIONS, d));
-    picked = picked.concat(pool.slice(0, Math.min(n, pool.length)));
-  }
-  state.queue = shuffle(picked);
-  state.idx = 0; state.picked = []; state.submitted = false;
-  state.answers = {}; state.finished = false;
-  state.endsAt = Date.now() + 120 * 60 * 1000;
-  if (state.timer) clearInterval(state.timer);
-  state.timer = setInterval(tick, 1000);
-  render();
-}
-
-function tick(){
-  if (state.finished || state.mode !== 'exam') return;
-  const left = state.endsAt - Date.now();
-  if (left <= 0){ clearInterval(state.timer); finishExam(); return; }
-  const el = $('#clock');
-  if (el) el.textContent = fmt(left);
-}
-
-function fmt(ms){
-  const s = Math.max(0, Math.floor(ms / 1000));
-  const m = Math.floor(s / 60);
-  return String(m).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
-}
-
+function byDomain(list, id){ return list.filter(q => q.domain === id); }
+function letter(i){ return String.fromCharCode(65 + i); }
+function domainLabelOf(id){ return (DOMAINS.find(d => d.id === id) || {}).label || id; }
 function sameSet(a, b){
   if (a.length !== b.length) return false;
-  const x = a.slice().sort(), y = b.slice().sort();
+  const x = a.slice().sort((p, q) => p - q), y = b.slice().sort((p, q) => p - q);
   return x.every((v, i) => v === y[i]);
 }
-
-/* ---------- copy a re-learn prompt for another AI agent ---------- */
-
-function domainLabelOf(id){
-  return (DOMAINS.find(d => d.id === id) || {}).label || id;
+function fmtClock(ms){
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
+}
+function daysUntil(due){
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return Math.max(0, Math.round((due - d.getTime()) / 86400000));
+}
+function announce(text){
+  const el = $('#srStatus');
+  if (el) el.textContent = text;
+}
+function alertSr(text){
+  const el = $('#srAlert');
+  if (el) el.textContent = text;
+}
+function reveal(el){
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > window.innerHeight){
+    el.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+  }
 }
 
-function buildLearnPrompt(q, picked, context, background){
-  const L = i => String.fromCharCode(65 + i);
-  const opts = q.options.map((o, i) => `${L(i)}. ${o}`).join("\n");
-  const mine = picked && picked.length
-    ? picked.map(i => `${L(i)}. ${q.options[i]}`).join("\n")
-    : "no answer selected";
-  const right = q.answer.map(i => `${L(i)}. ${q.options[i]}`).join("\n");
-  const where = context || domainLabelOf(q.domain) || "case study";
+/* ---------- preferences: device-local, never exported ---------- */
 
-  const lines = [
-    "You are helping me study for Microsoft Exam AI-103 (Developing AI Apps and Agents on Azure).",
-    "I got this practice question wrong. Teach me the mistake - do not just restate the answer.",
-    "",
-    `QUESTION (${q.id} - ${where} - ${q.skill || "general"})`,
-    q.stem,
-    "",
-    "OPTIONS",
-    opts,
-    "",
-    "MY ANSWER (marked wrong):",
-    mine,
-    "",
-    "CORRECT ANSWER:",
-    right,
-    "",
-    "OFFICIAL EXPLANATION (from my study pack, sourced from Microsoft Learn):",
-    q.explanation,
-    "",
-    `MICROSOFT SOURCE: ${q.source}`,
-    "",
-    "ANSWER IN THIS EXACT ORDER, using these headings:",
-    "",
-    "1. WHY MY ANSWER IS WRONG",
-    "   Quote the option I chose, then explain what that option is actually for, so I can see why it does not fit this question."
-  ];
-  if (background){
-    const at = lines.indexOf("OPTIONS");
-    if (at > -1){
-      lines.splice(at, 0,
-        "CASE STUDY CONTEXT (the scenario and requirements this question refers to):",
-        background.trim(),
-        "");
+let storageOk = true;
+const DEFAULT_PREFS = { v: 1, theme: 'system', text: 'normal' };
+let prefs = { ...DEFAULT_PREFS };
+
+try {
+  const raw = localStorage.getItem(KEY_PREFS);
+  if (raw){
+    const p = JSON.parse(raw) || {};
+    prefs = {
+      v: 1,
+      theme: ['system', 'dark', 'light'].includes(p.theme) ? p.theme : 'system',
+      text: p.text === 'large' ? 'large' : 'normal'
+    };
+  }
+} catch (_) { storageOk = false; }
+
+const systemDark = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+function resolvedTheme(){
+  if (prefs.theme === 'system') return systemDark && systemDark.matches ? 'dark' : 'light';
+  return prefs.theme;
+}
+function applyPrefs(){
+  document.documentElement.dataset.theme = resolvedTheme();
+  document.documentElement.dataset.text = prefs.text;
+  const t = $('#themeBtn'), x = $('#textBtn');
+  if (t){
+    t.textContent = 'Theme: ' + prefs.theme[0].toUpperCase() + prefs.theme.slice(1);
+    const next = prefs.theme === 'system' ? 'dark' : prefs.theme === 'dark' ? 'light' : 'system';
+    t.setAttribute('aria-label', 'Theme: ' + prefs.theme + '. Activate for ' + next + '.');
+  }
+  if (x){
+    x.textContent = 'Text: ' + (prefs.text === 'large' ? 'Larger' : 'Default');
+    x.setAttribute('aria-pressed', String(prefs.text === 'large'));
+  }
+  const pt = $('#prefTheme');
+  if (pt) pt.value = prefs.theme;
+  const px = $('#prefText');
+  if (px) px.value = prefs.text;
+}
+function savePrefs(){
+  try { localStorage.setItem(KEY_PREFS, JSON.stringify(prefs)); }
+  catch (_) { storageOk = false; }
+}
+if (systemDark && systemDark.addEventListener){
+  systemDark.addEventListener('change', () => { if (prefs.theme === 'system') applyPrefs(); });
+}
+applyPrefs();
+
+/* ---------- progress: local only, never leaves the browser ---------- */
+
+let saved = { v: 1, questions: {}, cases: {} };
+try {
+  const raw = localStorage.getItem(KEY_PROGRESS);
+  if (raw) saved = sanitizeProgress(JSON.parse(raw)) || saved;
+} catch (_) { storageOk = false; }
+
+function sanitizeProgress(p){
+  if (!p || p.v !== 1 || !p.questions || typeof p.questions !== 'object') return null;
+  const out = {};
+  for (const [id, r] of Object.entries(p.questions)){
+    if (id === '__proto__' || id === 'constructor' || id === 'prototype') continue;
+    if (!QUESTION_BY_ID.has(id)) continue;
+    if (!r || typeof r !== 'object' || !Number.isFinite(r.due)) continue;
+    const attempts = Math.max(0, Math.floor(Number(r.attempts) || 0));
+    const wrongs = Math.min(attempts, Math.max(0, Math.floor(Number(r.wrongs) || 0)));
+    out[id] = {
+      box: Math.max(0, Math.min(BOX_DAYS.length - 1, Math.floor(Number(r.box) || 0))),
+      due: Number(r.due),
+      attempts,
+      wrongs,
+      lastPicked: Array.isArray(r.lastPicked) ? r.lastPicked.filter(Number.isInteger) : [],
+      lastAnswered: Number(r.lastAnswered) || 0,
+      // null = written before lastCorrect existed, so "wrong" is unknown, not false
+      lastCorrect: r.lastCorrect === true ? true : r.lastCorrect === false ? false : null,
+      note: typeof r.note === 'string' ? r.note.trim().slice(0, 500) : ''
+    };
+  }
+  const cases = {};
+  const srcCases = p.cases && typeof p.cases === 'object' ? p.cases : {};
+  for (const [id, c] of Object.entries(srcCases)){
+    if (id === '__proto__' || id === 'constructor' || id === 'prototype') continue;
+    if (!c || typeof c !== 'object') continue;
+    const known = CASES.find(x => x.id === id);
+    if (!known) continue;
+    const score = n => Math.max(0, Math.min(known.questions.length, Math.floor(Number(n) || 0)));
+    cases[id] = {
+      best: score(c.best),
+      last: score(c.last),
+      attempts: Math.max(0, Math.min(9999, Math.floor(Number(c.attempts) || 0)))
+    };
+  }
+  return { v: 1, questions: out, cases };
+}
+
+function saveProgress(){
+  try { localStorage.setItem(KEY_PROGRESS, JSON.stringify(saved)); storageOk = true; }
+  catch (_) { storageOk = false; }
+  paintNav();
+}
+function fromToday(days){
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + days);
+  return d.getTime();
+}
+function recordAnswer(qid, picked, correct){
+  const r = saved.questions[qid] ||
+    (saved.questions[qid] = { box: 0, due: 0, attempts: 0, wrongs: 0, lastPicked: [], lastAnswered: 0, lastCorrect: null, note: '' });
+  r.attempts++;
+  r.lastPicked = picked.slice();
+  r.lastAnswered = Date.now();
+  r.lastCorrect = correct;
+  if (correct){
+    r.box = Math.min(r.box + 1, BOX_DAYS.length - 1);
+    r.due = fromToday(BOX_DAYS[r.box]);
+  } else {
+    r.wrongs++;
+    r.box = 0;
+    r.due = Date.now();
+  }
+  saveProgress();
+}
+function recordCase(caseId, correct){
+  const prev = saved.cases[caseId] || { best: 0, last: 0, attempts: 0 };
+  saved.cases[caseId] = { best: Math.max(prev.best, correct), last: correct, attempts: prev.attempts + 1 };
+  saveProgress();
+}
+function saveNote(qid, value){
+  const note = String(value).trim().slice(0, 500);
+  const r = saved.questions[qid];
+  if (r){
+    if (r.note === note) return;
+    r.note = note;
+    // Deleting a note is separate from Reset history; a note-only record left empty is dropped.
+    if (r.attempts === 0 && !r.note) delete saved.questions[qid];
+  } else {
+    if (!note) return;
+    saved.questions[qid] = {
+      box: 0, due: 0, attempts: 0, wrongs: 0, lastPicked: [], lastAnswered: 0, lastCorrect: null, note
+    };
+  }
+  saveProgress();
+}
+/* Reset history clears the exact existing schema fields, keeps the note, and
+   removes the question from Drill. A record with no note left is dropped. */
+function resetHistory(qid){
+  const r = saved.questions[qid];
+  if (!r) return;
+  r.attempts = 0;
+  r.wrongs = 0;
+  r.box = 0;
+  r.due = 0;
+  r.lastCorrect = null;
+  r.lastPicked = [];
+  r.lastAnswered = 0;
+  if (!r.note) delete saved.questions[qid];
+  saveProgress();
+  if (S.drill && !S.drill.finished){
+    const before = S.drill.queue.length;
+    S.drill.queue = S.drill.queue.filter(q => q.id !== qid);
+    if (S.drill.queue.length !== before && S.drill.idx >= S.drill.queue.length){
+      S.drill.idx = Math.max(0, S.drill.queue.length - 1);
+    }
+    if (!S.drill.queue.length) S.drill.finished = true;
+  }
+}
+
+function hasHistory(r){ return !!r && r.attempts > 0; }
+function trackedCount(){ return Object.values(saved.questions).filter(hasHistory).length; }
+function solidCount(){ return Object.values(saved.questions).filter(r => hasHistory(r) && r.box >= 2).length; }
+function drillDue(){
+  const now = Date.now();
+  return QUESTIONS.filter(q => {
+    const r = saved.questions[q.id];
+    return hasHistory(r) && r.due <= now;
+  });
+}
+function mistakeCount(){
+  return QUESTIONS.filter(q => {
+    const r = saved.questions[q.id];
+    return hasHistory(r) && r.lastCorrect === false;
+  }).length;
+}
+function lifetimeAccuracy(domain){
+  let attempts = 0, wrongs = 0;
+  for (const q of QUESTIONS){
+    if (q.domain !== domain) continue;
+    const r = saved.questions[q.id];
+    if (!hasHistory(r)) continue;
+    attempts += r.attempts;
+    wrongs += r.wrongs;
+  }
+  return attempts ? Math.round(((attempts - wrongs) / attempts) * 100) : null;
+}
+/* Skill rows are keyed by domain+skill because four skill names span two domains. */
+function skillStats(){
+  const map = new Map();
+  for (const q of QUESTIONS){
+    const r = saved.questions[q.id];
+    if (!hasHistory(r)) continue;
+    const key = q.domain + '|' + q.skill;
+    const s = map.get(key) || { domain: q.domain, skill: q.skill, attempts: 0, wrongs: 0 };
+    s.attempts += r.attempts;
+    s.wrongs += r.wrongs;
+    map.set(key, s);
+  }
+  return [...map.values()]
+    .filter(s => s.attempts >= 2)
+    .map(s => Object.assign(s, { acc: Math.round(((s.attempts - s.wrongs) / s.attempts) * 100) }))
+    .sort((a, b) => a.acc - b.acc || b.attempts - a.attempts)
+    .slice(0, 8);
+}
+/* Official exam weights are ranges like "25–30%"; use the midpoint. */
+function weightPct(d){
+  const m = String(d.weight).match(/(\d+)\D+(\d+)/);
+  return m ? (Number(m[1]) + Number(m[2])) / 2 : 0;
+}
+function readiness(){
+  const now = Date.now();
+  return DOMAINS.map(d => {
+    const qs = byDomain(QUESTIONS, d.id);
+    let seen = 0, solid = 0, due = 0;
+    for (const q of qs){
+      const r = saved.questions[q.id];
+      if (!hasHistory(r)) continue;
+      seen++;
+      if (r.box >= 2) solid++;
+      if (r.due <= now) due++;
+    }
+    return { id: d.id, label: d.label, total: qs.length, seen, solid, due, w: weightPct(d) };
+  });
+}
+function weightedReadiness(){
+  const rows = readiness();
+  const wsum = rows.reduce((n, d) => n + d.w, 0) || 1;
+  const solid = Math.round(rows.reduce((n, d) => n + d.w * (d.solid / d.total), 0) / wsum * 100);
+  const seen = Math.round(rows.reduce((n, d) => n + d.w * (d.seen / d.total), 0) / wsum * 100);
+  return { rows, solid, seen };
+}
+
+if (window.addEventListener){
+  /* Another tab wrote progress: adopt it, but never clobber a field being typed in. */
+  window.addEventListener('storage', e => {
+    if (e.key !== KEY_PROGRESS || !e.newValue) return;
+    let next = null;
+    try { next = sanitizeProgress(JSON.parse(e.newValue)); } catch (_) { return; }
+    if (!next) return;
+    saved = next;
+    paintNav();
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
+    render();
+  });
+}
+
+/* ---------- session state: one object per mode, so switching never discards ---------- */
+
+const S = {
+  mode: 'progress',
+  status: '',
+  statusKind: '',
+  filters: { domain: 'all', skill: 'all', mistakes: false, search: '' },
+  practice: null,     // { queue, idx, picked, submitted, answers, finished }
+  exam: null,         // { queue, picks, flags, recorded, dwell, idx, endsAt, enteredAt, finished, view, expiredAway, milestones }
+  drill: null,        // { queue, idx, picked, submitted, answers, requeued, firstTry, firstPick, finished }
+  drillAtHome: false, // Drill tab lands on its home so Resume/End are explicit
+  caseId: CASES[0].id,
+  casePicks: {},      // caseId -> { qid: [optionIndex] }
+  caseScored: {}      // caseId -> true
+};
+let pendingFocus = null;
+let noteTimer = 0;
+let clockHandle = null;
+
+/* ---------- exam snapshot: ai103.exam.v1, absolute deadline ---------- */
+
+function clearExamSnapshot(){
+  try { localStorage.removeItem(KEY_EXAM); }
+  catch (_) { storageOk = false; }
+}
+function saveExam(){
+  const ex = S.exam;
+  if (!ex || ex.finished) return;
+  const payload = {
+    v: 1,
+    ids: ex.queue.map(q => q.id),
+    picks: ex.picks,
+    flags: ex.flags,
+    idx: ex.idx,
+    recorded: ex.recorded,
+    dwell: ex.dwell,
+    endsAt: ex.endsAt
+  };
+  try { localStorage.setItem(KEY_EXAM, JSON.stringify(payload)); storageOk = true; }
+  catch (_) { storageOk = false; }
+  paintNav();
+}
+function loadExamSnapshot(){
+  let raw;
+  try { raw = localStorage.getItem(KEY_EXAM); }
+  catch (_) { storageOk = false; return null; }
+  if (!raw) return null;
+  let p;
+  try { p = JSON.parse(raw); } catch (_) { clearExamSnapshot(); return null; }
+  if (!p || p.v !== 1 || !Array.isArray(p.ids) || !Number.isFinite(p.endsAt) || !p.ids.length){
+    clearExamSnapshot();
+    return null;
+  }
+  const queue = p.ids.map(id => QUESTION_BY_ID.get(id)).filter(Boolean);
+  if (queue.length !== p.ids.length){ clearExamSnapshot(); return null; }
+
+  const picks = {}, flags = {}, recorded = {};
+  for (const q of queue){
+    const pick = p.picks ? p.picks[q.id] : null;
+    if (Array.isArray(pick) && pick.length &&
+        pick.every(i => Number.isInteger(i) && i >= 0 && i < q.options.length)){
+      picks[q.id] = pick.slice().sort((a, b) => a - b);
+    }
+    if (p.flags && p.flags[q.id]) flags[q.id] = true;
+    if (p.recorded && p.recorded[q.id]) recorded[q.id] = 1;
+  }
+  const dwell = {};
+  for (const [id, v] of Object.entries(p.dwell || {})){
+    if (!DOMAINS.some(d => d.id === id) || !v) continue;
+    dwell[id] = { s: Math.max(0, Number(v.s) || 0), n: Math.max(0, Number(v.n) || 0) };
+  }
+  return {
+    queue,
+    picks,
+    flags,
+    recorded,
+    dwell,
+    idx: Math.min(Math.max(0, Math.floor(Number(p.idx) || 0)), queue.length - 1),
+    endsAt: p.endsAt,
+    enteredAt: 0,
+    finished: false,
+    view: 'question',
+    expiredAway: false,
+    milestones: {}
+  };
+}
+function startClock(){
+  stopClock();
+  clockHandle = setInterval(tick, 1000);
+}
+function stopClock(){
+  if (clockHandle){ clearInterval(clockHandle); clockHandle = null; }
+}
+function tick(){
+  const ex = S.exam;
+  if (!ex || ex.finished){ stopClock(); return; }
+  const left = ex.endsAt - Date.now();
+  if (left <= 0){ finishExam({ expiredAway: false }); return; }
+  paintClock();
+  if (left <= 10 * 60000 && !ex.milestones['10']){ ex.milestones['10'] = 1; announce('10 minutes remaining.'); }
+  if (left <= 5 * 60000 && !ex.milestones['5']){ ex.milestones['5'] = 1; announce('5 minutes remaining.'); }
+}
+function clockState(left){
+  if (left <= 0) return { cls: 'critical', label: 'Time expired' };
+  if (left <= 5 * 60000) return { cls: 'critical', label: 'Critical · under 5 minutes' };
+  if (left <= 10 * 60000) return { cls: 'warning', label: 'Warning · under 10 minutes' };
+  return { cls: '', label: 'Time remaining' };
+}
+function paintClock(){
+  const ex = S.exam;
+  const el = $('#clock');
+  if (!ex || !el) return;
+  const left = ex.endsAt - Date.now();
+  const state = clockState(left);
+  el.textContent = fmtClock(left);
+  el.className = 'timer ' + state.cls;
+  const label = $('#clockLabel');
+  if (label) label.textContent = state.label;
+}
+
+/* ---------- exam lifecycle ---------- */
+
+function drawExam(){
+  let picked = [];
+  for (const [id, n] of Object.entries(DRAW)){
+    picked = picked.concat(shuffle(byDomain(QUESTIONS, id)).slice(0, Math.min(n, byDomain(QUESTIONS, id).length)));
+  }
+  return shuffle(picked).slice(0, EXAM_SIZE);
+}
+function beginDwell(){
+  const ex = S.exam;
+  if (!ex || ex.finished || ex.enteredAt) return;
+  ex.enteredAt = Date.now();
+}
+function pauseDwell(){
+  const ex = S.exam;
+  if (!ex || ex.finished || !ex.enteredAt) return;
+  const q = ex.queue[ex.idx];
+  if (q){
+    const d = ex.dwell[q.domain] || (ex.dwell[q.domain] = { s: 0, n: 0 });
+    d.s += Math.min(600, (Date.now() - ex.enteredAt) / 1000);
+    d.n++;
+  }
+  ex.enteredAt = 0;
+}
+function syncExamProgress(){
+  const ex = S.exam;
+  if (!ex || ex.finished) return;
+  const q = ex.queue[ex.idx];
+  const picked = q ? (ex.picks[q.id] || []) : [];
+  if (!q || !picked.length || ex.recorded[q.id]) return;
+  ex.recorded[q.id] = 1;   // recorded set: a resumed attempt cannot double-count
+  recordAnswer(q.id, picked.slice(), sameSet(picked, q.answer));
+}
+function examResult(){
+  const ex = S.exam;
+  let correct = 0, answered = 0;
+  for (const q of ex.queue){
+    const picked = ex.picks[q.id] || [];
+    if (picked.length) answered++;
+    if (picked.length && sameSet(picked, q.answer)) correct++;
+  }
+  const total = ex.queue.length;
+  return {
+    total,
+    correct,
+    answered,
+    unanswered: total - answered,
+    pct: total ? Math.round(correct / total * 100) : 0,
+    flagged: Object.keys(ex.flags).length,
+    expiredAway: !!ex.expiredAway
+  };
+}
+function startExam(){
+  S.exam = {
+    queue: drawExam(),
+    picks: {},
+    flags: {},
+    recorded: {},
+    dwell: {},
+    idx: 0,
+    endsAt: Date.now() + EXAM_MINUTES * 60000,
+    enteredAt: Date.now(),
+    finished: false,
+    view: 'question',
+    expiredAway: false,
+    milestones: {}
+  };
+  S.mode = 'exam';
+  S.status = '';
+  saveExam();
+  startClock();
+  pendingFocus = '#qHeading';
+  render();
+  window.scrollTo(0, 0);
+  announce('Exam started. ' + S.exam.queue.length + ' questions, ' + EXAM_MINUTES + ' minutes.');
+}
+function finishExam({ expiredAway = false } = {}){
+  const ex = S.exam;
+  if (!ex || ex.finished) return;
+  pauseDwell();
+  ex.finished = true;
+  ex.expiredAway = expiredAway;
+  ex.view = 'results';
+  stopClock();
+  clearExamSnapshot();
+  S.mode = 'exam';
+  S.status = expiredAway ? 'time expired while you were away' : '';
+  S.statusKind = expiredAway ? 'warn' : '';
+  const r = examResult();
+  pendingFocus = '#resultHeading';
+  render();
+  window.scrollTo(0, 0);
+  announce('Exam finished. ' + r.pct + ' percent. ' + r.correct + ' of ' + r.total + ' correct.' +
+    (expiredAway ? ' time expired while you were away.' : ''));
+}
+async function abandonExam(){
+  if (!S.exam) return;
+  const ok = await ask({
+    title: 'Abandon exam?',
+    text: 'Ends this attempt now and clears the saved exam from this device. Your practice history stays.',
+    ok: 'Abandon exam'
+  });
+  if (!ok) return;
+  pauseDwell();
+  stopClock();
+  clearExamSnapshot();
+  S.exam = null;
+  S.mode = 'exam';
+  S.status = 'Exam abandoned. The saved exam snapshot was cleared.';
+  render();
+  window.scrollTo(0, 0);
+  announce('Exam abandoned.');
+}
+
+/* ---------- practice queue ---------- */
+
+function filteredPool(){
+  let pool = S.filters.domain === 'all' ? QUESTIONS : byDomain(QUESTIONS, S.filters.domain);
+  if (S.filters.skill !== 'all') pool = pool.filter(q => q.skill === S.filters.skill);
+  if (S.filters.mistakes){
+    pool = pool.filter(q => {
+      const r = saved.questions[q.id];
+      return hasHistory(r) && r.lastCorrect === false;
+    });
+  }
+  const term = S.filters.search.trim().toLowerCase();
+  if (term){
+    pool = pool.filter(q =>
+      (q.stem + ' ' + q.id + ' ' + q.skill + ' ' + q.options.join(' ')).toLowerCase().includes(term));
+  }
+  return pool;
+}
+function buildPracticeSet(){
+  S.practice = {
+    queue: shuffle(filteredPool()),
+    idx: 0,
+    picked: [],
+    submitted: false,
+    answers: {},
+    finished: false
+  };
+}
+function ensurePractice(){
+  if (!S.practice) buildPracticeSet();
+}
+function currentQuestion(){
+  if (S.mode === 'exam' && S.exam) return S.exam.queue[S.exam.idx];
+  if (S.mode === 'drill' && S.drill) return S.drill.queue[S.drill.idx];
+  if (S.mode === 'practice' && S.practice) return S.practice.queue[S.practice.idx];
+  return null;
+}
+
+/* ---------- drill ---------- */
+
+function startDrill(){
+  const order = Object.fromEntries(DOMAINS.map((d, i) => [d.id, i]));
+  const pool = drillDue()
+    .sort((a, b) => {
+      const ra = saved.questions[a.id], rb = saved.questions[b.id];
+      return rb.wrongs - ra.wrongs || order[a.domain] - order[b.domain] || a.id.localeCompare(b.id);
+    })
+    .slice(0, 25);
+  if (!pool.length){
+    S.status = 'Nothing is due today. Drill unlocks again on its own schedule.';
+    render();
+    return;
+  }
+  S.drill = {
+    queue: pool,
+    idx: 0,
+    picked: [],
+    submitted: false,
+    answers: {},
+    requeued: {},
+    firstTry: {},
+    firstPick: {},
+    finished: false
+  };
+  S.drillAtHome = false;
+  S.mode = 'drill';
+  S.status = '';
+  pendingFocus = '#qHeading';
+  render();
+  window.scrollTo(0, 0);
+  announce('Drill started with ' + pool.length + ' questions.');
+}
+function endDrill(){
+  S.drill = null;
+  S.drillAtHome = false;
+  S.mode = 'drill';
+  S.status = 'Drill ended. Due questions stay due.';
+  render();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- shared question actions ---------- */
+
+function togglePick(i, refocus = true){
+  if (S.mode === 'exam'){
+    const ex = S.exam;
+    const q = currentQuestion();
+    if (!ex || !q) return;
+    const cur = ex.picks[q.id] || [];
+    if (q.type === 'multi'){
+      const next = cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i].sort((a, b) => a - b);
+      if (next.length) ex.picks[q.id] = next;
+      else delete ex.picks[q.id];
+    } else {
+      ex.picks[q.id] = [i];
+    }
+    syncExamProgress();
+    saveExam();
+    if (refocus) pendingFocus = '[data-act="pick"][data-i="' + i + '"]';
+    render();
+    return;
+  }
+  const sess = S.mode === 'drill' ? S.drill : S.practice;
+  const q = currentQuestion();
+  if (!sess || !q || sess.submitted) return;
+  if (q.type === 'multi'){
+    sess.picked = sess.picked.includes(i) ? sess.picked.filter(x => x !== i) : [...sess.picked, i];
+  } else {
+    sess.picked = [i];
+  }
+  if (refocus) pendingFocus = '[data-act="pick"][data-i="' + i + '"]';
+  render();
+}
+function submitAnswer(){
+  const sess = S.mode === 'drill' ? S.drill : S.practice;
+  const q = currentQuestion();
+  if (!sess || !q || sess.submitted || !sess.picked.length) return;
+  sess.submitted = true;
+  const correct = sameSet(sess.picked, q.answer);
+  sess.answers[q.id] = { picked: sess.picked.slice(), correct };
+  recordAnswer(q.id, sess.picked.slice(), correct);
+  if (S.mode === 'drill'){
+    if (!(q.id in sess.firstTry)){ sess.firstTry[q.id] = correct; sess.firstPick[q.id] = sess.picked.slice(); }
+    // one recall of a missed question before the set ends
+    if (!correct && !sess.requeued[q.id]){
+      sess.requeued[q.id] = 1;
+      sess.queue.push(q);
     }
   }
-  if (q.type === "multi"){
-    lines.push("   If part of my selection was right, say which part was right and where it broke down.");
+  const partial = q.type === 'multi' && !correct && sess.picked.some(i => q.answer.includes(i));
+  announce((correct ? 'Correct. ' : partial ? 'Partially correct. ' : 'Incorrect. ') +
+    'Correct answer ' + q.answer.map(letter).join(', ') + '.');
+  pendingFocus = '#fbHeading';
+  render();
+  reveal($('#fbHeading'));
+}
+function advance(){
+  const sess = S.mode === 'drill' ? S.drill : S.practice;
+  if (!sess) return;
+  if (sess.idx < sess.queue.length - 1){
+    sess.idx++;
+    sess.picked = [];
+    sess.submitted = false;
+    pendingFocus = '#qHeading';
+    render();
+    reveal($('#qHeading'));
+    announce('Question ' + (sess.idx + 1) + ' of ' + sess.queue.length + '.');
+  } else {
+    sess.finished = true;
+    S.status = '';
+    pendingFocus = '#summaryHeading';
+    render();
+    window.scrollTo(0, 0);
   }
-  lines.push(
-    "",
-    "2. WHY THE CORRECT ANSWER IS RIGHT",
-    "   Give the underlying rule in one sentence, then show how this question satisfies that rule.",
-    "",
-    "3. IN PLAIN ENGLISH",
-    "   Explain it to someone with no Azure background at all. No jargon. If a technical term is unavoidable, define it in the same sentence.",
-    "",
-    "4. LIKE I'M FIVE",
-    "   Three sentences maximum, using an everyday analogy (post office, library, restaurant, traffic).",
-    "",
-    "5. A SIMPLE SCENARIO",
-    "   Invent a short, realistic situation with people's names and some numbers, where this rule is what decides between my answer and the correct one. Three to five sentences.",
-    "",
-    "6. MEMORY HOOK",
-    "   One line that separates the two answers, so I do not confuse them again.",
-    "",
-    "7. CHECK ME",
-    "   Ask me one new question on the same rule and stop. Do not reveal its answer until I reply.",
-    "",
-    "Rules: be concrete, no praise, no filler. Keep sections 1-5 under 350 words. If the official explanation looks wrong or outdated next to the Microsoft source, say so instead of inventing a justification."
-  );
-  return lines.join("\n");
+}
+function practiseIds(ids){
+  const set = ids.map(id => QUESTION_BY_ID.get(id)).filter(Boolean);
+  if (!set.length) return;
+  S.filters = { domain: 'all', skill: 'all', mistakes: false, search: '' };
+  S.practice = { queue: shuffle(set), idx: 0, picked: [], submitted: false, answers: {}, finished: false };
+  S.mode = 'practice';
+  S.status = '';
+  pendingFocus = '#qHeading';
+  render();
+  window.scrollTo(0, 0);
+}
+function startSkill(domain, skill){
+  S.filters = { domain, skill, mistakes: false, search: '' };
+  S.practice = null;
+  ensurePractice();
+  S.mode = 'practice';
+  S.status = '';
+  pendingFocus = '#qHeading';
+  render();
+  window.scrollTo(0, 0);
 }
 
+/* ---------- export / import: progress key only ---------- */
+
+function download(name, text, type){
+  const blob = new Blob([text], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exportProgress(){
+  // ai103.progress.v1 only: exam snapshots and preferences are never exported
+  download('ai103-progress-' + new Date().toISOString().slice(0, 10) + '.json',
+    JSON.stringify(saved, null, 1), 'application/json');
+  S.status = 'Progress exported. Exam snapshots and device preferences are not included.';
+  render();
+  announce(S.status);
+}
+function exportMistakes(){
+  const misses = QUESTIONS.filter(q => hasHistory(saved.questions[q.id]) && saved.questions[q.id].lastCorrect === false);
+  if (!misses.length){
+    S.status = 'No mistakes to export. Every answered question is currently right.';
+    render();
+    announce(S.status);
+    return;
+  }
+  const lines = [
+    '# AI-103 — mistakes to review',
+    '',
+    'Generated ' + new Date().toISOString().slice(0, 10) + ' from saved quiz progress. ' +
+      misses.length + ' question(s) whose latest answer was wrong.',
+    ''
+  ];
+  for (const d of DOMAINS){
+    const set = misses.filter(q => q.domain === d.id);
+    if (!set.length) continue;
+    lines.push('## ' + d.label, '');
+    for (const q of set){
+      const r = saved.questions[q.id];
+      lines.push('### ' + q.id + ' · ' + q.skill, '', q.stem, '');
+      q.options.forEach((o, i) => lines.push('- **' + letter(i) + '.** ' + o));
+      lines.push('',
+        '**Correct:** ' + q.answer.map(letter).join(', ') +
+        '  ·  **You picked:** ' + (r.lastPicked.length ? r.lastPicked.map(letter).join(', ') : '—'),
+        '', q.explanation, '');
+      if (r.note) lines.push('**My note:** ' + r.note, '');
+      lines.push('[Microsoft source](' + q.source + ')', '');
+    }
+  }
+  download('ai103-mistakes-' + new Date().toISOString().slice(0, 10) + '.md', lines.join('\n'), 'text/markdown');
+  S.status = 'Mistakes exported as Markdown.';
+  render();
+  announce(S.status);
+}
+function mergeProgress(base, incoming){
+  const out = { v: 1, questions: {}, cases: {} };
+  const ids = new Set([...Object.keys(base.questions), ...Object.keys(incoming.questions)]);
+  for (const id of ids){
+    const a = base.questions[id], b = incoming.questions[id];
+    if (!a || !b){ out.questions[id] = a || b; continue; }
+    const newer = (b.lastAnswered || 0) >= (a.lastAnswered || 0) ? b : a;
+    out.questions[id] = {
+      box: newer.box,
+      due: newer.due,
+      attempts: a.attempts + b.attempts,
+      wrongs: a.wrongs + b.wrongs,
+      lastPicked: newer.lastPicked,
+      lastAnswered: Math.max(a.lastAnswered, b.lastAnswered),
+      lastCorrect: newer.lastCorrect,
+      note: newer.note || a.note || b.note || ''
+    };
+  }
+  const caseIds = new Set([...Object.keys(base.cases), ...Object.keys(incoming.cases)]);
+  for (const id of caseIds){
+    const a = base.cases[id], b = incoming.cases[id];
+    if (!a || !b){ out.cases[id] = a || b; continue; }
+    out.cases[id] = {
+      best: Math.max(a.best, b.best),
+      last: (b.attempts || 0) >= (a.attempts || 0) ? b.last : a.last,
+      attempts: a.attempts + b.attempts
+    };
+  }
+  return out;
+}
+function importProgress(file, mode){
+  file.text().then(txt => {
+    let parsed;
+    try { parsed = JSON.parse(txt); }
+    catch (_) { S.status = 'That file is not JSON. Your progress is unchanged.'; render(); alertSr(S.status); return; }
+    const clean = sanitizeProgress(parsed);
+    if (!clean){
+      S.status = 'This is not an AI-103 progress file, or it was written by a newer version. Your progress is unchanged.';
+      render();
+      alertSr(S.status);
+      return;
+    }
+    if (mode === 'merge'){
+      const before = trackedCount();
+      saved = mergeProgress(saved, clean);
+      saveProgress();
+      S.status = 'Merged ' + trackedCount() + ' tracked question(s) (' + before + ' before).';
+    } else {
+      const before = trackedCount();
+      saved = clean;
+      saveProgress();
+      S.status = 'Imported ' + trackedCount() + ' tracked question(s) (' + before + ' before).';
+    }
+    render();
+    window.scrollTo(0, 0);
+    announce(S.status);
+  }).catch(() => {
+    S.status = 'Could not read that file. Your progress is unchanged.';
+    render();
+    alertSr(S.status);
+  });
+}
+function pickFile(mode){
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = 'application/json,.json';
+  inp.onchange = () => { if (inp.files[0]) importProgress(inp.files[0], mode); };
+  inp.click();
+}
+
+/* ---------- copy a re-learn prompt ---------- */
+
+function buildLearnPrompt(q, picked, context, background){
+  const opts = q.options.map((o, i) => letter(i) + '. ' + o).join('\n');
+  const mine = picked && picked.length
+    ? picked.map(i => letter(i) + '. ' + q.options[i]).join('\n')
+    : 'no answer selected';
+  const right = q.answer.map(i => letter(i) + '. ' + q.options[i]).join('\n');
+  const where = context || domainLabelOf(q.domain) || 'case study';
+  const lines = [
+    'You are helping me study for Microsoft Exam AI-103 (Developing AI Apps and Agents on Azure).',
+    'I got this practice question wrong. Teach me the mistake - do not just restate the answer.',
+    '',
+    'QUESTION (' + q.id + ' - ' + where + ' - ' + (q.skill || 'general') + ')',
+    q.stem,
+    '',
+    'OPTIONS',
+    opts,
+    '',
+    'MY ANSWER (marked wrong):',
+    mine,
+    '',
+    'CORRECT ANSWER:',
+    right,
+    '',
+    'OFFICIAL EXPLANATION (from my study pack, sourced from Microsoft Learn):',
+    q.explanation,
+    '',
+    'MICROSOFT SOURCE: ' + q.source,
+    '',
+    'ANSWER IN THIS EXACT ORDER, using these headings:',
+    '',
+    '1. WHY MY ANSWER IS WRONG',
+    '   Quote the option I chose, then explain what that option is actually for, so I can see why it does not fit this question.'
+  ];
+  if (background){
+    const at = lines.indexOf('OPTIONS');
+    if (at > -1){
+      lines.splice(at, 0,
+        'CASE STUDY CONTEXT (the scenario and requirements this question refers to):',
+        background.trim(),
+        '');
+    }
+  }
+  if (q.type === 'multi'){
+    lines.push('   If part of my selection was right, say which part was right and where it broke down.');
+  }
+  lines.push(
+    '',
+    '2. WHY THE CORRECT ANSWER IS RIGHT',
+    '   Give the underlying rule in one sentence, then show how this question satisfies that rule.',
+    '',
+    '3. IN PLAIN ENGLISH',
+    '   Explain it to someone with no Azure background at all. No jargon. If a technical term is unavoidable, define it in the same sentence.',
+    '',
+    "4. LIKE I'M FIVE",
+    '   Three sentences maximum, using an everyday analogy (post office, library, restaurant, traffic).',
+    '',
+    '5. A SIMPLE SCENARIO',
+    '   Invent a short, realistic situation with people\'s names and some numbers, where this rule is what decides between my answer and the correct one. Three to five sentences.',
+    '',
+    '6. MEMORY HOOK',
+    '   One line that separates the two answers, so I do not confuse them again.',
+    '',
+    '7. CHECK ME',
+    '   Ask me one new question on the same rule and stop. Do not reveal its answer until I reply.',
+    '',
+    'Rules: be concrete, no praise, no filler. Keep sections 1-5 under 350 words. If the official explanation looks wrong or outdated next to the Microsoft source, say so instead of inventing a justification.'
+  );
+  return lines.join('\n');
+}
 async function copyText(text){
   try {
-    if (navigator.clipboard && window.isSecureContext !== false) {
+    if (navigator.clipboard && window.isSecureContext !== false){
       await navigator.clipboard.writeText(text);
       return true;
     }
   } catch (_) { /* fall through to the legacy path */ }
   try {
-    const ta = document.createElement("textarea");
+    const ta = document.createElement('textarea');
     ta.value = text;
-    ta.setAttribute("readonly", "");
-    ta.style.position = "fixed";
-    ta.style.top = "-1000px";
-    ta.style.opacity = "0";
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
     document.body.appendChild(ta);
     ta.select();
     ta.setSelectionRange(0, text.length);
-    const ok = document.execCommand("copy");
+    const ok = document.execCommand('copy');
     ta.remove();
     return ok;
-  } catch (_) {
-    return false;
-  }
+  } catch (_) { return false; }
 }
-
 function showCopyFallback(text){
-  const old = document.getElementById("copyFallback");
-  if (old) old.remove();
-  const wrap = document.createElement("div");
-  wrap.id = "copyFallback";
-  wrap.style.cssText = "position:fixed;inset:0;background:rgba(11,20,28,.85);display:grid;place-items:center;z-index:50;padding:20px";
-  wrap.innerHTML = [
-    '<div style="max-width:760px;width:100%;background:#16222e;border:1px solid #2a3d4f;border-radius:14px;padding:18px">',
-    '<h3 style="margin:0 0 6px;font-size:15px">Copy the prompt manually</h3>',
-    '<p style="margin:0 0 10px;color:#93a7ba;font-size:13px">The browser blocked clipboard access. The text below is already selected - press Ctrl+C (Cmd+C on Mac), or right-click and copy.</p>',
-    '<textarea id="copyFallbackText" spellcheck="false" style="width:100%;height:260px;background:#0f1720;color:#e8eef5;border:1px solid #2a3d4f;border-radius:8px;padding:10px;font:13px/1.45 Consolas,monospace"></textarea>',
-    '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">',
-    '<button class="copybtn" id="copyFallbackClose">Close</button>',
-    "</div></div>"
-  ].join("");
-  document.body.appendChild(wrap);
-  const ta = wrap.querySelector("#copyFallbackText");
+  const dlg = $('#copyDlg');
+  const ta = $('#copyText');
   ta.value = text;
+  dlg.showModal();
   ta.focus();
   ta.select();
-  wrap.querySelector("#copyFallbackClose").onclick = () => wrap.remove();
-  wrap.addEventListener("click", e => { if (e.target === wrap) wrap.remove(); });
-  document.addEventListener("keydown", function esc(e){
-    if (e.key === "Escape"){ wrap.remove(); document.removeEventListener("keydown", esc); }
-  });
 }
 
-function wireCopy(root, resolver){
-  root.querySelectorAll("[data-copy]").forEach(btn => {
-    if (btn.dataset.wired) return;
-    btn.dataset.wired = "1";
-    btn.onclick = async () => {
-      const q = resolver(btn.dataset.copy);
-      if (!q) return;
-      const picked = btn.dataset.picked
-        ? btn.dataset.picked.split(",").filter(Boolean).map(Number)
-        : [];
-      const text = buildLearnPrompt(q, picked, btn.dataset.context || "", btn.dataset.background || "");
-      const ok = await copyText(text);
-      if (!ok){ showCopyFallback(text); return; }
-      const old = btn.textContent;
-      btn.textContent = "Copied - paste it into your AI agent";
-      btn.classList.add("done");
-      setTimeout(() => { btn.textContent = old; btn.classList.remove("done"); }, 2200);
+/* ---------- dialog ---------- */
+
+function ask({ title, text, ok }){
+  return new Promise(resolve => {
+    const dlg = $('#askDlg');
+    $('#askTitle').textContent = title;
+    $('#askText').textContent = text;
+    $('#askOk').textContent = ok;
+    let settled = false;
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      if (dlg.open) dlg.close();
+      resolve(value);
     };
+    $('#askOk').onclick = () => finish(true);
+    $('#askCancel').onclick = () => finish(false);
+    dlg.showModal();
   });
 }
 
-function current(){ return state.queue[state.idx]; }
+/* ---------- helpers shared by views ---------- */
 
-function submit(){
-  const q = current();
-  if (!q || state.picked.length === 0) return;
-  state.submitted = true;
-  state.answers[q.id] = { picked: state.picked.slice(), correct: sameSet(state.picked, q.answer) };
-  render();
-}
-
-function next(){
-  const q = current();
-  if (state.mode === 'exam' && q && state.picked.length){
-    state.answers[q.id] = { picked: state.picked.slice(), correct: sameSet(state.picked, q.answer) };
-  }
-  if (state.idx < state.queue.length - 1){
-    state.idx++;
-    state.picked = state.answers[current().id]?.picked || [];
-    state.submitted = false;
-    render();
-  } else if (state.mode === 'exam'){
-    finishExam();
-  } else {
-    renderSummary();
-  }
-}
-
-function finishExam(){
-  if (state.timer) clearInterval(state.timer);
-  state.finished = true;
-  render();
-}
-
-/* ---------- rendering ---------- */
-
-function render(){
-  if (state.mode === 'case') return renderCase();
-  if (state.finished) return renderResults();
-
-  const q = current();
-  const total = state.queue.length;
-  const answered = Object.keys(state.answers).length;
-  const progress = total ? (state.idx / total) * 100 : 0;
-
-  const head = `
-    <div class="bar">
-      <span>${state.mode === 'exam' ? 'Exam mode' : 'Practice mode'} · question ${state.idx + 1} of ${total}</span>
-      <span>${state.mode === 'exam'
-        ? `answered ${answered}/${total} · <span class="timer" id="clock">${fmt(state.endsAt - Date.now())}</span>`
-        : `answered ${answered}`}</span>
+function pageHead(eyebrow, title, lead, extra = ''){
+  return `<div class="pagehead">
+    <div>
+      <p class="eyebrow">${esc(eyebrow)}</p>
+      <h1 id="pageHeading" tabindex="-1">${esc(title)}</h1>
+      ${lead ? `<p class="lead">${lead}</p>` : ''}
     </div>
-    <div class="track"><i style="width:${progress}%"></i></div>`;
-
-  const chips = state.mode === 'practice' ? `
-    <div class="chips">
-      ${['all', ...DOMAINS.map(d => d.id)].map(id => {
-        const label = id === 'all' ? 'All domains' : DOMAINS.find(d => d.id === id).label;
-        return `<button class="chip ${state.domain === id ? 'on' : ''}" data-domain="${id}">${label}</button>`;
-      }).join('')}
-    </div>` : '';
-
-  if (!q){
-    app.innerHTML = head + `<div class="card"><p>No questions available for this filter.</p></div>`;
-    return;
-  }
-
-  const multi = q.type === 'multi';
-  const showFb = state.submitted && state.mode === 'practice';
-  const res = state.answers[q.id];
+    ${extra}
+  </div>`;
+}
+function progressLine(text, pct){
+  return `<div class="row between small muted" style="margin-bottom:9px">
+      <span>${text}</span><span>${Math.round(pct)}%</span>
+    </div>
+    <div class="progress" role="progressbar" aria-label="Question progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}">
+      <span style="width:${Math.max(0, Math.min(100, pct))}%"></span>
+    </div>`;
+}
+function optionRows(q, picked, { feedback = false, disabled = false, act = 'pick' } = {}){
   const correctSet = new Set(q.answer);
-
-  const opts = q.options.map((text, i) => {
-    let cls = 'opt';
-    if (state.picked.includes(i)) cls += ' sel';
-    if (showFb){
-      if (correctSet.has(i)) cls = 'opt right';
-      else if (state.picked.includes(i)) cls = 'opt wrong';
-    }
-    const key = multi ? '☐' : String.fromCharCode(65 + i);
-    return `<button class="${cls}" data-opt="${i}">
-      <span class="k">${key}</span><span>${esc(text)}</span></button>`;
-  }).join('');
-
-  const feedback = showFb ? `
-    <div class="fb ${res && res.correct ? 'good' : 'bad'}">
-      <h3>${res && res.correct ? 'Correct' : 'Incorrect'}</h3>
-      <p><strong>Answer:</strong> ${q.answer.map(i => String.fromCharCode(65 + i)).join(', ')}</p>
-      <p>${esc(q.explanation)}</p>
-      ${q.source ? `<a href="${q.source}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
-      ${!(res && res.correct) ? `<div class="tools">
-        <button class="copybtn" data-copy="${q.id}" data-picked="${((res && res.picked) || []).join(',')}">Optional: copy re-learn prompt</button>
-        <span class="copyhint">paste into any AI agent to re-learn this mistake</span>
-      </div>` : ''}
-    </div>` : '';
-
-  const domainLabel = DOMAINS.find(d => d.id === q.domain)?.label || q.domain;
-
-  const controls = `
-    <div class="row">
-      <span class="hint">${multi ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · Enter to ${state.submitted ? 'continue' : 'submit'}</span>
-      <span>
-        ${state.mode === 'practice' && !state.submitted
-          ? `<button class="btn" id="submit" ${state.picked.length ? '' : 'disabled'}>Submit</button>`
-          : `<button class="btn" id="next">${state.idx === total - 1 ? (state.mode === 'exam' ? 'Finish exam' : 'See summary') : 'Next'}</button>`}
-      </span>
-    </div>`;
-
-  const nav = state.mode === 'exam' ? `<div class="nav">${
-    state.queue.map((qq, i) => {
-      const done = !!state.answers[qq.id];
-      return `<b class="${done ? 'done' : ''} ${i === state.idx ? 'cur' : ''}" data-jump="${i}" title="${esc(qq.id)}">${i + 1}</b>`;
-    }).join('')
-  }</div>` : '';
-
-  app.innerHTML = head + chips + `
-    <div class="card">
-      <div class="meta">
-        <span class="badge">${esc(domainLabel)}</span>
-        <span class="skill">${esc(q.id)} · ${esc(q.skill || '')}</span>
-      </div>
-      <div class="stem">${esc(q.stem)}</div>
-      <div class="opts">${opts}</div>
-      ${feedback}
-      ${controls}
-      ${nav}
-    </div>`;
-
-  bind();
-}
-
-function renderSummary(){
-  const total = state.queue.length;
-  const correct = Object.values(state.answers).filter(a => a.correct).length;
-  const pct = total ? Math.round((correct / total) * 100) : 0;
-  app.innerHTML = `
-    <div class="card results">
-      <h2>Practice set complete</h2>
-      <div class="big ${pct >= 70 ? 'pass' : 'fail'}">${pct}%</div>
-      <p>${correct} correct out of ${total}.</p>
-      <div class="row"><button class="btn" id="again">New set</button></div>
-    </div>`;
-  $('#again').onclick = buildPractice;
-}
-
-function renderResults(){
-  const answers = Object.entries(state.answers);
-  const total = state.queue.length;
-  const correct = answers.filter(([, a]) => a.correct).length;
-  const pct = total ? Math.round((correct / total) * 100) : 0;
-
-  const rows = DOMAINS.map(d => {
-    const qs = state.queue.filter(q => q.domain === d.id);
-    if (!qs.length) return '';
-    const c = qs.filter(q => state.answers[q.id] && state.answers[q.id].correct).length;
-    const p = Math.round((c / qs.length) * 100);
-    return `<tr>
-      <td>${d.label}</td><td>${c}/${qs.length}</td>
-      <td><div class="mini"><i style="width:${p}%"></i></div></td>
-      <td>${p}%</td></tr>`;
-  }).join('');
-
-  const review = state.queue
-    .filter(q => !state.answers[q.id] || !state.answers[q.id].correct)
-    .map(q => {
-      const a = state.answers[q.id];
-      const yours = a ? a.picked.map(i => String.fromCharCode(65 + i)).join(', ') || '—' : 'not answered';
-      const right = q.answer.map(i => String.fromCharCode(65 + i)).join(', ');
-      return `<details>
-        <summary><strong>${esc(q.id)}</strong> · ${esc(q.stem.slice(0, 110))}${q.stem.length > 110 ? '…' : ''}</summary>
-        <p class="ans">Your answer: ${yours} · Correct: ${right}</p>
-        <p>${esc(q.explanation)}</p>
-        ${q.source ? `<a href="${q.source}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
-        <div class="tools">
-          <button class="copybtn" data-copy="${q.id}" data-picked="${a ? a.picked.join(',') : ''}">Optional: copy re-learn prompt</button>
-          <span class="copyhint">paste into any AI agent to re-learn this mistake</span>
-        </div>
-      </details>`;
-    }).join('');
-
-  app.innerHTML = `
-    <div class="card results">
-      <h2>${pct >= 70 ? 'Pass' : 'Below the pass mark'}</h2>
-      <div class="big ${pct >= 70 ? 'pass' : 'fail'}">${pct}%</div>
-      <p>${correct} correct out of ${total} · exam pass mark is 70%.</p>
-      <table>
-        <thead><tr><th>Domain</th><th>Score</th><th></th><th></th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-      <div class="review">
-        <h3 style="font-size:15px;margin:22px 0 10px">Review ${state.queue.length - correct} missed question(s)</h3>
-        ${review || '<p>Nothing missed. Run the exam mode again with a fresh draw.</p>'}
-      </div>
-      <div class="row">
-        <button class="btn" id="again">New exam</button>
-        <button class="btn ghost" id="toPractice">Switch to practice</button>
-      </div>
-    </div>`;
-  $('#again').onclick = buildExam;
-  $('#toPractice').onclick = () => { setMode('practice'); };
-  wireCopy(app, id => DATA.questions.find(x => x.id === id));
-}
-
-function paintSelection(){
-  app.querySelectorAll('[data-opt]').forEach(el => {
-    const i = Number(el.dataset.opt);
-    el.classList.toggle('sel', state.picked.includes(i));
-    const k = el.querySelector('.k');
-    const q = current();
-    if (k && q) k.textContent = q.type === 'multi' ? '☐' : String.fromCharCode(65 + i);
-  });
-  const b = $('#submit');
-  if (b) b.disabled = state.picked.length === 0;
-}
-
-function toggle(i){
-  if (state.submitted) return;
-  const q = current();
-  if (q.type === 'multi'){
-    state.picked = state.picked.includes(i)
-      ? state.picked.filter(x => x !== i)
-      : [...state.picked, i];
-  } else {
-    state.picked = [i];
-  }
-  paintSelection();
-}
-
-function bind(){
-  app.querySelectorAll('[data-opt]').forEach(el => {
-    el.onclick = () => toggle(Number(el.dataset.opt));
-  });
-  app.querySelectorAll('[data-domain]').forEach(el => {
-    el.onclick = () => { state.domain = el.dataset.domain; buildPractice(); };
-  });
-  app.querySelectorAll('[data-jump]').forEach(el => {
-    el.onclick = () => {
-      const cur = current();
-      if (state.mode === 'exam' && cur && state.picked.length){
-        state.answers[cur.id] = { picked: state.picked.slice(), correct: sameSet(state.picked, cur.answer) };
+  return q.options.map((text, i) => {
+    const isPicked = picked.includes(i);
+    const isCorrect = correctSet.has(i);
+    let cls = 'option';
+    let tag = '';
+    if (feedback){
+      if (isCorrect){
+        cls += ' correct';
+        tag = '<span class="opt-tag good">✓ Correct answer</span>';
+      } else if (isPicked){
+        cls += ' incorrect';
+        tag = '<span class="opt-tag bad">✕ Your answer</span>';
       }
-      state.idx = Number(el.dataset.jump);
-      state.picked = state.answers[current().id]?.picked || [];
-      state.submitted = false;
-      render();
+    } else if (isPicked){
+      cls += ' selected';
+    }
+    const box = q.type === 'multi' ? (isPicked ? '☒' : '☐') : letter(i);
+    return `<button class="${cls}" type="button" data-act="${act}" data-i="${i}"${act === 'case-pick' ? ` data-q="${q.id}"` : ''}
+      aria-pressed="${isPicked}"${disabled ? ' disabled' : ''}>
+      <span class="letter" aria-hidden="true">${box}</span>
+      <span class="opt-text">${esc(text)}</span>
+      ${tag}
+    </button>`;
+  }).join('');
+}
+function noteBlock(q, rec){
+  return `<label class="notewrap">
+    <span class="fieldlabel">Your note</span>
+    <textarea data-note="${q.id}" maxlength="500" placeholder="Why did you miss it? What should you remember?">${esc((rec && rec.note) || '')}</textarea>
+    <span class="notecount">${((rec && rec.note) || '').length}/500</span>
+  </label>`;
+}
+function reviewDetails(items){
+  return items.map(({ q, picked }) => `<details>
+    <summary><strong>${esc(q.id)}</strong> · ${esc(q.stem.slice(0, 110))}${q.stem.length > 110 ? '…' : ''}</summary>
+    <p class="ans">Your answer: ${picked && picked.length ? picked.map(letter).join(', ') : 'not answered'} · Correct: ${q.answer.map(letter).join(', ')}</p>
+    <p>${esc(q.explanation)}</p>
+    ${q.source ? `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
+    <div class="row" style="margin-top:10px">
+      <button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-picked="${(picked || []).join(',')}">Copy re-learn prompt</button>
+    </div>
+  </details>`).join('');
+}
+function weakSkillsPanel(){
+  const rows = skillStats();
+  if (!rows.length){
+    return `<div class="panel">
+      <h2>Skills to revisit</h2>
+      <div class="empty">
+        <p class="muted">Answer a question twice in a skill before it appears here. Two attempts is the minimum honest signal.</p>
+        <div class="row"><button class="btn" type="button" data-act="go" data-mode="practice">Start practice</button></div>
+      </div>
+    </div>`;
+  }
+  return `<div class="panel">
+    <div class="row between">
+      <h2 style="margin:0">Skills to revisit</h2>
+      <span class="small muted">All-time · practice + exams</span>
+    </div>
+    <ul class="rows" style="margin-top:8px">
+      ${rows.map(s => `<li class="rowcard">
+        <div class="rowcard-main">
+          <button class="linkbtn" type="button" data-act="skill" data-domain="${s.domain}" data-skill="${esc(s.skill)}">${esc(s.skill)}</button>
+          <div class="rowcard-meta">${esc(domainLabelOf(s.domain))} · ${s.attempts} seen · ${s.wrongs} wrong</div>
+        </div>
+        <div class="rowcard-value">${s.acc}%</div>
+        <div class="progress" role="progressbar" aria-label="${esc(s.skill)} accuracy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.acc}"><span style="width:${s.acc}%"></span></div>
+      </li>`).join('')}
+    </ul>
+    <p class="small muted" style="margin:10px 0 0">Choose a skill to start a filtered practice set.</p>
+  </div>`;
+}
+function backupPanel(){
+  return `<div class="panel">
+    <div class="row between">
+      <h3 style="margin:0">Local data</h3>
+      <span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Saved on this device' : 'Storage blocked'}</span>
+    </div>
+    <p class="small muted" style="margin:10px 0">Progress and notes live in this browser only. Exam snapshots and theme choices are kept separately and are never exported.</p>
+    <div class="row">
+      <button class="btn sm" type="button" data-act="export-progress">Export progress</button>
+      <button class="btn sm" type="button" data-act="export-mistakes">Export mistakes (.md)</button>
+      <button class="btn sm" type="button" data-act="import">Import</button>
+      <button class="btn sm" type="button" data-act="merge">Merge import</button>
+      <button class="btn sm danger" type="button" data-act="reset-all">Reset</button>
+    </div>
+  </div>`;
+}
+function prefsPanel(){
+  return `<div class="panel">
+    <h3>Reading preferences</h3>
+    <label>
+      <span class="fieldlabel">Theme</span>
+      <select class="field" id="prefTheme">
+        <option value="system"${prefs.theme === 'system' ? ' selected' : ''}>System (follow this device)</option>
+        <option value="dark"${prefs.theme === 'dark' ? ' selected' : ''}>Dark</option>
+        <option value="light"${prefs.theme === 'light' ? ' selected' : ''}>Light</option>
+      </select>
+    </label>
+    <label style="display:block;margin-top:12px">
+      <span class="fieldlabel">Text size</span>
+      <select class="field" id="prefText">
+        <option value="normal"${prefs.text === 'normal' ? ' selected' : ''}>Default</option>
+        <option value="large"${prefs.text === 'large' ? ' selected' : ''}>Larger</option>
+      </select>
+    </label>
+    <p class="tiny muted" style="margin:8px 0 0">Device-local only. Progress import never overwrites these choices.</p>
+  </div>`;
+}
+function storageBanner(){
+  return storageOk ? '' :
+    `<p class="status bad" role="alert">This browser blocks local storage, so progress lives only in this tab. Export it before closing. Preferences use defaults for this session.</p>`;
+}
+
+/* ---------- Progress view ---------- */
+
+function progressView(){
+  const { rows, solid } = weightedReadiness();
+  const due = drillDue().length;
+  const tracked = trackedCount();
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const next = nextAction();
+
+  const domainPanel = `<div class="panel">
+    <div class="row between">
+      <h2 style="margin:0">Domain readiness</h2>
+      <span class="badge accent">Weighted by exam range</span>
+    </div>
+    <div style="margin-top:12px">
+      ${rows.map(d => `<div class="domainbar">
+        <span class="domain-label">${esc(d.label)}</span>
+        <div class="progress" role="progressbar" aria-label="${esc(d.label)} solid" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(d.solid / d.total * 100)}"><span style="width:${Math.round(d.solid / d.total * 100)}%"></span></div>
+        <b>${Math.round(d.solid / d.total * 100)}%</b>
+      </div>`).join('')}
+    </div>
+    <p class="small muted" style="margin:12px 0 0">Solid = answered correctly twice in a row. This is a study indicator, not a predicted exam score.</p>
+  </div>`;
+
+  return `<div class="pagehead">
+      <div>
+        <p class="eyebrow">Your study overview · local device</p>
+        <h1>${tracked ? greeting + '. Keep building confidence.' : 'Know what to study next.'}</h1>
+        <p class="lead">A clear view of what you know, what needs work, and the next useful study action.</p>
+      </div>
+    </div>
+    ${storageBanner()}
+    <div class="stats">
+      <div class="stat"><strong>${solid}%</strong><span>Exam readiness · weighted</span></div>
+      <div class="stat"><strong>${rows.reduce((n, d) => n + d.seen, 0)}/${QUESTIONS.length}</strong><span>Questions seen</span></div>
+      <div class="stat"><strong>${due}</strong><span>Due to review today</span></div>
+    </div>
+    <div class="layout" style="margin-top:18px">
+      <div class="maincol">
+        ${domainPanel}
+        ${weakSkillsPanel()}
+      </div>
+      <aside class="sidecol">
+        <div class="panel">
+          <p class="eyebrow">Recommended next step</p>
+          <h2 style="margin:8px 0 6px">${esc(next.title)}</h2>
+          <p class="small muted">${esc(next.copy)}</p>
+          <button class="btn primary" type="button" style="width:100%;margin-top:8px" data-act="go" data-mode="${next.mode}">${esc(next.label)}</button>
+        </div>
+        ${backupPanel()}
+        ${prefsPanel()}
+      </aside>
+    </div>`;
+}
+function nextAction(){
+  const due = drillDue().length;
+  if (S.drill && !S.drill.finished){
+    return {
+      title: 'Continue your drill',
+      copy: 'Your drill queue is exactly where you left it.',
+      label: 'Resume drill (' + Math.max(0, S.drill.queue.length - S.drill.idx) + ' left)',
+      mode: 'drill'
     };
-  });
-  const s = $('#submit'); if (s) s.onclick = submit;
-  const n = $('#next'); if (n) n.onclick = next;
-  wireCopy(app, id => DATA.questions.find(x => x.id === id));
+  }
+  if (due){
+    return {
+      title: 'Review ' + due + ' due question' + (due === 1 ? '' : 's'),
+      copy: 'Bring back the concepts that are ready for another pass. A set is capped at 25.',
+      label: 'Start drill (' + Math.min(due, 25) + ')',
+      mode: 'drill'
+    };
+  }
+  if (S.exam && !S.exam.finished){
+    return {
+      title: 'Resume your exam',
+      copy: 'The deadline is absolute and keeps running while the app is closed.',
+      label: 'Resume exam',
+      mode: 'exam'
+    };
+  }
+  if (S.practice && !S.practice.finished && S.practice.queue.length){
+    return {
+      title: 'Continue practice',
+      copy: 'Your queue, filters, and position are kept.',
+      label: 'Resume practice',
+      mode: 'practice'
+    };
+  }
+  if (!trackedCount()){
+    return {
+      title: 'Start with one small set',
+      copy: 'Answer a few questions and readiness, weakest skills, and Drill start working.',
+      label: 'Start practice',
+      mode: 'practice'
+    };
+  }
+  return {
+    title: 'Keep the streak of work honest',
+    copy: 'Practise a weak skill, or run a timed simulation when you feel ready.',
+    label: 'Start practice',
+    mode: 'practice'
+  };
 }
 
-function setMode(mode){
-  state.mode = mode;
-  document.getElementById('m-practice').classList.toggle('on', mode === 'practice');
-  document.getElementById('m-exam').classList.toggle('on', mode === 'exam');
-  document.getElementById('m-case').classList.toggle('on', mode === 'case');
-  if (mode === 'exam') buildExam();
-  else if (mode === 'case') { state.casePicked = {}; state.caseSubmitted = false; renderCase(); }
-  else buildPractice();
+/* ---------- Practice view ---------- */
+
+function practiceView(){
+  ensurePractice();
+  const sess = S.practice;
+  if (sess.finished) return practiceSummary(sess);
+  const pool = filteredPool();
+  const skillNames = S.filters.domain === 'all'
+    ? [...new Set(QUESTIONS.map(q => q.skill))].sort()
+    : [...new Set(byDomain(QUESTIONS, S.filters.domain).map(q => q.skill))].sort();
+  const active = [];
+  if (S.filters.mistakes) active.push('my mistakes');
+  if (S.filters.domain !== 'all') active.push(domainLabelOf(S.filters.domain));
+  if (S.filters.skill !== 'all') active.push('skill: ' + S.filters.skill);
+  if (S.filters.search.trim()) active.push('search: “' + S.filters.search.trim() + '”');
+  const mcount = mistakeCount();
+
+  const filterPanel = `<div class="panel">
+    <div class="filters">
+      <button class="chip ${S.filters.mistakes ? 'active' : ''}" type="button" data-act="mistakes"
+        aria-pressed="${S.filters.mistakes}"${!mcount && !S.filters.mistakes ? ' disabled' : ''}>My mistakes (${mcount})</button>
+      ${['all', ...DOMAINS.map(d => d.id)].map(id => {
+        const label = id === 'all' ? 'All domains' : domainLabelOf(id);
+        return `<button class="chip ${S.filters.domain === id ? 'active' : ''}" type="button" data-act="domain" data-value="${id}" aria-pressed="${S.filters.domain === id}">${esc(label)}</button>`;
+      }).join('')}
+    </div>
+    <div class="two">
+      <label>
+        <span class="fieldlabel">Skill (${skillNames.length})</span>
+        <select class="field" id="skillFilter">
+          <option value="all">All skills in this domain</option>
+          ${skillNames.map(s => `<option value="${esc(s)}"${S.filters.skill === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}
+        </select>
+      </label>
+      <label>
+        <span class="fieldlabel">Search questions</span>
+        <input class="field" id="search" type="search" value="${esc(S.filters.search)}" placeholder="Question text, id, or skill" />
+      </label>
+    </div>
+    <p class="small muted" style="margin:14px 0 0">
+      Showing ${pool.length} question${pool.length === 1 ? '' : 's'}
+      ${active.length ? ' · ' + esc(active.join(' · ')) : ''}
+      ${active.length ? ' · <button class="linkbtn" type="button" data-act="clear-filters">Clear all</button>' : ''}
+    </p>
+  </div>`;
+
+  if (!sess.queue.length){
+    return pageHead('Practice', 'Learn one concept at a time.',
+        'Your filters and position are kept when you switch modes.') +
+      filterPanel +
+      `<div class="panel" style="margin-top:16px">
+        <h2>No questions match this filter</h2>
+        <p class="muted">Nothing in the bank matches the current domain, skill, mistake, and search combination.</p>
+        <div class="row"><button class="btn" type="button" data-act="clear-filters">Clear all filters</button></div>
+      </div>`;
+  }
+
+  const q = sess.queue[sess.idx];
+  const answered = Object.keys(sess.answers).length;
+  const pct = (sess.idx / sess.queue.length) * 100;
+  const rec = saved.questions[q.id];
+  const multi = q.type === 'multi';
+
+  return pageHead('Practice · question ' + (sess.idx + 1) + ' of ' + sess.queue.length,
+      'Learn one concept at a time.',
+      'Your filters and position are kept when you switch modes.') +
+    filterPanel +
+    `<div class="panel" style="margin-top:16px">
+      ${progressLine('Practice mode · question ' + (sess.idx + 1) + ' of ' + sess.queue.length, pct)}
+      <div class="question-meta">
+        <span class="badge accent">${esc(domainLabelOf(q.domain))}</span>
+        <span class="badge">${esc(q.id)}</span>
+        <span class="small muted">${esc(q.skill || '')}${hasHistory(rec) ? ' · seen ' + rec.attempts + '× · missed ' + rec.wrongs + '×' : ''}</span>
+      </div>
+      <h2 id="qHeading" class="question-text" tabindex="-1">${esc(q.stem)}</h2>
+      <p class="small muted">${multi ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · Enter to ${sess.submitted ? 'continue' : 'submit'}</p>
+      <div class="options" role="group" aria-labelledby="qHeading">
+        ${optionRows(q, sess.picked, { feedback: sess.submitted, disabled: sess.submitted })}
+      </div>
+      ${sess.submitted ? practiceFeedback(q, sess, rec) : ''}
+      <div class="actionbar">
+        <span class="hint small muted">Your selection is kept locally.</span>
+        <div class="actions">
+          <button class="btn ghost" type="button" data-act="start-over">Start over</button>
+          ${sess.submitted
+            ? `<button class="btn primary" type="button" data-act="next">${sess.idx === sess.queue.length - 1 ? 'See summary' : 'Next'}</button>`
+            : `<button class="btn primary" type="button" data-act="submit"${sess.picked.length ? '' : ' disabled'}>Submit answer</button>`}
+        </div>
+      </div>
+    </div>`;
+}
+function practiceFeedback(q, sess, rec){
+  const res = sess.answers[q.id];
+  const correct = !!res && res.correct;
+  const partial = q.type === 'multi' && !correct && res && res.picked.some(i => q.answer.includes(i));
+  const label = correct ? 'Correct' : partial ? 'Partially correct' : 'Incorrect';
+  const badge = correct ? 'good' : 'bad';
+  return `<div class="feedback${correct ? '' : ' error'}" role="group" aria-labelledby="fbHeading">
+    <h3 class="fb-title" id="fbHeading" tabindex="-1">
+      <span class="badge ${badge}">${correct ? '✓' : '✕'} ${label}</span>
+      <span>Answer: ${q.answer.map(letter).join(', ')}</span>
+    </h3>
+    <p>${esc(q.explanation)}</p>
+    ${q.source ? `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
+    ${noteBlock(q, rec)}
+    <div class="row" style="margin-top:14px">
+      ${!correct ? `<button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-picked="${((res && res.picked) || []).join(',')}">Copy re-learn prompt</button>` : ''}
+      <button class="btn sm ghost" type="button" data-act="reset-history" data-q="${q.id}">Reset history</button>
+    </div>
+  </div>`;
+}
+function practiceSummary(sess){
+  const total = sess.queue.length;
+  const correct = Object.values(sess.answers).filter(a => a.correct).length;
+  const pct = total ? Math.round(correct / total * 100) : 0;
+  const missed = sess.queue
+    .filter(q => !sess.answers[q.id] || !sess.answers[q.id].correct)
+    .map(q => ({ q, picked: sess.answers[q.id] ? sess.answers[q.id].picked : [] }));
+  return `<div class="pagehead">
+      <div>
+        <p class="eyebrow">Practice · set complete</p>
+        <h1 id="summaryHeading" tabindex="-1">${pct >= PASS_MARK ? 'Good work. Here is what it tells you.' : 'Here is what to take from this set.'}</h1>
+        <p class="lead">An honest breakdown of this set and the next useful action.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="scoreline">
+        <strong>${pct}%</strong>
+        <span class="muted">${correct} correct of ${total}${missed.length ? ' · ' + missed.length + ' to review' : ''}</span>
+      </div>
+      <p class="small muted">This describes this set only. It is not a predicted exam score.</p>
+      <div class="row" style="margin-top:16px">
+        <button class="btn primary" type="button" data-act="new-set">New set</button>
+        ${missed.length ? `<button class="btn" type="button" data-act="practise-missed">Practise ${missed.length} missed</button>` : ''}
+        <button class="btn ghost" type="button" data-act="go" data-mode="progress">Back to Progress</button>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>${missed.length ? 'Questions to review' : 'Nothing missed'}</h2>
+      ${missed.length ? reviewDetails(missed) : '<p class="muted">Every question in this set was answered correctly.</p>'}
+    </div>`;
 }
 
-/* ---------- case study mode ---------- */
+/* ---------- Exam views ---------- */
 
-function caseScore(){
-  const c = DATA.cases[state.caseIdx];
+function examView(){
+  const ex = S.exam;
+  if (!ex) return examHome();
+  if (ex.finished) return examResults(ex);
+  if (ex.view === 'grid') return examGrid(ex);
+  return examQuestion(ex);
+}
+function examHome(){
+  return pageHead('Exam simulation', 'Sit a clean 51-question simulation.',
+      '51 questions · 120 minutes · 70% to pass. The draw follows the real domain weights.') +
+    `<div class="panel">
+      <div class="row between" style="align-items:flex-start">
+        <div>
+          <h2 style="margin-bottom:6px">New exam</h2>
+          <p class="muted" style="max-width:52ch">A fresh paper of 51 questions drawn at 14 / 17 / 7 / 7 / 6 by domain. The clock is absolute and does not pause while the app is closed.</p>
+          <p class="small muted">Your practice progress and notes are not affected. Exam answers are saved to it as you go, once per question.</p>
+        </div>
+        <span class="badge accent">Timed</span>
+      </div>
+      <div class="row" style="margin-top:18px">
+        <button class="btn primary" type="button" data-act="start-exam">Start new exam</button>
+      </div>
+      <div class="callout" style="margin-top:16px">Only answer, flag, and jump actions save the snapshot. Finishing or abandoning clears it.</div>
+    </div>`;
+}
+function examQuestion(ex){
+  const q = ex.queue[ex.idx];
+  const picked = ex.picks[q.id] || [];
+  const answered = Object.keys(ex.picks).length;
+  const flagged = Object.keys(ex.flags).length;
+  const left = ex.endsAt - Date.now();
+  const state = clockState(left);
+
+  return pageHead('Exam simulation · question ' + (ex.idx + 1) + ' of ' + ex.queue.length,
+      'Stay focused on the question.',
+      '51 questions · 120 minutes · 70% to pass',
+      `<div class="timerblock" id="clockPanel" aria-live="off">
+        <span class="tiny muted" id="clockLabel">${esc(state.label)}</span>
+        <div class="timer ${state.cls}" id="clock">${fmtClock(left)}</div>
+      </div>`) +
+    `<div class="layout">
+      <div class="maincol">
+        <div class="panel">
+          <div class="row between">
+            <div class="question-meta" style="margin:0">
+              <span class="badge accent">${esc(domainLabelOf(q.domain))}</span>
+              <span class="badge">${esc(q.id)}</span>
+              <span class="small muted">Question ${ex.idx + 1} / ${ex.queue.length}</span>
+            </div>
+            <span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Saved' : 'Not saved'}</span>
+          </div>
+          <h2 id="qHeading" class="question-text" style="margin-top:18px" tabindex="-1">${esc(q.stem)}</h2>
+          <p class="small muted">${q.type === 'multi' ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · F to flag</p>
+          <div class="options" role="group" aria-labelledby="qHeading">
+            ${optionRows(q, picked)}
+          </div>
+          <div class="actionbar">
+            <button class="btn" type="button" data-act="prev"${ex.idx === 0 ? ' disabled' : ''}>← Previous</button>
+            <div class="actions">
+              <button class="btn" type="button" data-act="flag" aria-pressed="${!!ex.flags[q.id]}">${ex.flags[q.id] ? '⚑ Flagged' : '⚐ Flag for review'}</button>
+              <button class="btn primary" type="button" data-act="next">${ex.idx === ex.queue.length - 1 ? 'Finish exam' : 'Save & next →'}</button>
+            </div>
+          </div>
+        </div>
+        <div class="callout" style="margin-top:14px">Exam answers are saved after every answer, flag, and jump. Leaving the page does not pause the deadline.</div>
+      </div>
+      <aside class="sidecol">
+        <div class="panel">
+          <div class="row between"><h3 style="margin:0">Exam status</h3><span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Saved' : 'Not saved'}</span></div>
+          <div class="stats" style="grid-template-columns:1fr 1fr;margin-top:12px">
+            <div class="stat"><strong>${answered}/${ex.queue.length}</strong><span>Answered</span></div>
+            <div class="stat"><strong>${flagged}</strong><span>Flagged</span></div>
+          </div>
+          <p class="small muted" style="margin:12px 0 0">The deadline is absolute. If it passes while the app is closed, the attempt is finalised on return and unanswered questions count wrong.</p>
+          <button class="btn" type="button" style="width:100%;margin-top:12px" data-act="grid">Open question grid</button>
+        </div>
+        <div class="panel">
+          <h3>Session controls</h3>
+          <button class="btn danger" type="button" style="width:100%" data-act="abandon-exam">Abandon exam</button>
+          <p class="tiny muted" style="margin:8px 0 0">Abandoning clears the saved exam snapshot after confirmation.</p>
+        </div>
+      </aside>
+    </div>`;
+}
+function examGrid(ex){
+  const answered = Object.keys(ex.picks).length;
+  const flagged = Object.keys(ex.flags).length;
+  return pageHead('Exam navigation', 'Question map',
+      'Jump to any question. Shape and text state carry the meaning, not colour alone.') +
+    `<div class="layout">
+      <div class="maincol">
+        <div class="panel">
+          <div class="row between">
+            <h2 id="gridHeading" style="margin:0" tabindex="-1">All questions</h2>
+            <span class="small muted">${answered} answered · ${flagged} flagged</span>
+          </div>
+          <div class="grid51" style="margin-top:16px">
+            ${ex.queue.map((q, i) => {
+              const done = !!(ex.picks[q.id] && ex.picks[q.id].length);
+              const flag = !!ex.flags[q.id];
+              return `<button class="jump${done ? ' done' : ''}${flag ? ' flagged' : ''}${i === ex.idx ? ' current' : ''}"
+                type="button" data-act="jump" data-i="${i}"
+                aria-label="Question ${i + 1}${done ? ', answered' : ', not answered'}${flag ? ', flagged' : ''}${i === ex.idx ? ', current' : ''}"
+                ${i === ex.idx ? 'aria-current="true"' : ''}>
+                ${done ? '<span class="jump-mark" aria-hidden="true">✓</span>' : ''}${i + 1}
+              </button>`;
+            }).join('')}
+          </div>
+          <div class="legend">
+            <span>○ <b>Not answered</b></span>
+            <span>✓ <b>Answered</b></span>
+            <span>▣ <b>Current</b></span>
+            <span>⚑ <b>Flagged</b></span>
+          </div>
+        </div>
+      </div>
+      <aside class="sidecol">
+        <div class="panel">
+          <h3>Exam progress</h3>
+          <div class="stats" style="grid-template-columns:1fr 1fr">
+            <div class="stat"><strong>${Math.round(answered / ex.queue.length * 100)}%</strong><span>Answered</span></div>
+            <div class="stat"><strong>${fmtClock(ex.endsAt - Date.now()).slice(0, 5)}</strong><span>Time left (h:mm)</span></div>
+          </div>
+          <div class="callout" style="margin-top:12px">Flagged questions keep a corner mark and stay distinguishable in grayscale.</div>
+          <button class="btn primary" type="button" style="width:100%;margin-top:14px" data-act="grid">Return to current question</button>
+          <button class="btn danger" type="button" style="width:100%;margin-top:8px" data-act="abandon-exam">Abandon exam</button>
+        </div>
+      </aside>
+    </div>`;
+}
+function examResults(ex){
+  const r = examResult();
+  const pass = r.pct >= PASS_MARK;
+  const domainRows = DOMAINS.map(d => {
+    const qs = ex.queue.filter(q => q.domain === d.id);
+    if (!qs.length) return '';
+    const c = qs.filter(q => {
+      const picked = ex.picks[q.id] || [];
+      return picked.length && sameSet(picked, q.answer);
+    }).length;
+    const p = Math.round(c / qs.length * 100);
+    const all = lifetimeAccuracy(d.id);
+    return `<div class="domainbar">
+      <span class="domain-label">${esc(d.label)}<br><span class="tiny muted">${c}/${qs.length} · all-time ${all == null ? '—' : all + '%'}</span></span>
+      <div class="progress" role="progressbar" aria-label="${esc(d.label)} score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><span style="width:${p}%"></span></div>
+      <b>${p}%</b>
+    </div>`;
+  }).join('');
+
+  const dwellRows = DOMAINS
+    .map(d => Object.assign({ label: d.label }, ex.dwell[d.id] || { s: 0, n: 0 }))
+    .filter(x => x.n > 0);
+  const dwellSecs = dwellRows.reduce((n, x) => n + x.s, 0);
+  const dwellN = dwellRows.reduce((n, x) => n + x.n, 0);
+  const slow = dwellRows.slice().sort((a, b) => (b.s / b.n) - (a.s / a.n))[0];
+  const pacing = dwellN
+    ? `<p class="small muted">Pacing: ${Math.round(dwellSecs / dwellN)}s per question${slow ? ' · slowest domain: ' + esc(slow.label) + ' (' + Math.round(slow.s / slow.n) + 's)' : ''} · exam budget is 141s per question.</p>`
+    : '';
+
+  const missed = ex.queue
+    .filter(q => {
+      const picked = ex.picks[q.id] || [];
+      return !picked.length || !sameSet(picked, q.answer);
+    })
+    .map(q => ({ q, picked: ex.picks[q.id] || [] }));
+
+  return `<div class="pagehead">
+      <div>
+        <p class="eyebrow">Exam results · completed</p>
+        <h1 id="resultHeading" tabindex="-1">${pass ? 'Good work. Here is what the attempt tells you.' : 'Here is what this attempt tells you.'}</h1>
+        <p class="lead">An honest breakdown of this attempt and the next best study action.</p>
+      </div>
+    </div>
+    ${storageBanner()}
+    <div class="panel">
+      <div class="row between" style="align-items:flex-start">
+        <div>
+          <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'PASS' : 'Below the pass mark'}</span>
+          <div class="scoreline"><strong>${r.pct}%</strong><span class="muted">${r.correct} correct of ${r.total} · pass mark ${PASS_MARK}%</span></div>
+          <p class="small muted">${r.unanswered ? r.unanswered + ' unanswered question(s) counted wrong. ' : ''}${r.flagged} question(s) flagged for review.</p>
+        </div>
+        <div class="callout" style="max-width:300px">This result describes this attempt only. It is not a prediction of your official exam score.</div>
+      </div>
+    </div>
+    <div class="layout" style="margin-top:18px">
+      <div class="maincol">
+        <div class="panel">
+          <h2>Performance by domain</h2>
+          ${domainRows}
+          ${pacing}
+        </div>
+        <div class="panel">
+          <h2>Questions to review</h2>
+          ${missed.length ? reviewDetails(missed) : '<p class="muted">Nothing missed. Every question in this attempt was answered correctly.</p>'}
+        </div>
+      </div>
+      <aside class="sidecol">
+        <div class="panel">
+          <p class="eyebrow">Next action</p>
+          <h2 style="margin:8px 0 6px">${missed.length ? 'Practise what you missed' : 'Keep the result in perspective'}</h2>
+          <p class="small muted">${missed.length ? 'A focused practice set on the exact questions from this attempt.' : 'One strong attempt is a snapshot, not a guarantee. Run another paper when you are ready.'}</p>
+          ${missed.length ? `<button class="btn primary" type="button" style="width:100%;margin-top:8px" data-act="practise-missed" data-ids="${missed.map(m => m.q.id).join(',')}">Practise ${missed.length} missed</button>` : ''}
+          <button class="btn" type="button" style="width:100%;margin-top:8px" data-act="new-exam">New exam</button>
+          <button class="btn ghost" type="button" style="width:100%;margin-top:8px" data-act="go" data-mode="practice">Switch to practice</button>
+        </div>
+      </aside>
+    </div>`;
+}
+
+/* ---------- Case study view ---------- */
+
+function caseScore(caseId){
+  const c = CASES.find(x => x.id === caseId);
+  const picks = S.casePicks[caseId] || {};
   let correct = 0;
   for (const q of c.questions){
-    if (sameSet(state.casePicked[q.id] || [], q.answer)) correct++;
+    if (sameSet(picks[q.id] || [], q.answer)) correct++;
   }
   return { correct, total: c.questions.length };
 }
+function caseView(){
+  const c = CASES.find(x => x.id === S.caseId) || CASES[0];
+  const picks = S.casePicks[c.id] || (S.casePicks[c.id] = {});
+  const scored = !!S.caseScored[c.id];
+  const answered = Object.values(picks).filter(p => p && p.length).length;
+  const best = saved.cases[c.id];
+  const score = scored ? caseScore(c.id) : null;
 
-function paintCase(){
-  const c = DATA.cases[state.caseIdx];
-  for (const q of c.questions){
-    const picked = state.casePicked[q.id] || [];
-    document.querySelectorAll('[data-cq="' + q.id + '"]').forEach(el => {
-      const i = Number(el.dataset.co);
-      el.classList.toggle('sel', picked.includes(i));
-    });
-  }
-  const b = document.getElementById('scoreCase');
-  if (b) b.disabled = Object.keys(state.casePicked).length === 0;
-  const a = document.getElementById('caseAnswered');
-  const done = Object.keys(state.casePicked).length;
-  if (a) a.textContent = done + '/' + c.questions.length + ' answered';
-  const bar = document.getElementById('caseBar');
-  if (bar) bar.style.width = (done / c.questions.length) * 100 + '%';
-}
+  const switcher = `<div class="filters" style="margin:0">
+    ${CASES.map((cc, i) => {
+      const b = saved.cases[cc.id];
+      const tag = b ? ' · ' + b.best + '/' + cc.questions.length : '';
+      return `<button class="chip ${cc.id === c.id ? 'active' : ''}" type="button" data-act="case" data-id="${cc.id}"
+        aria-pressed="${cc.id === c.id}">${esc(cc.title)}${tag}</button>`;
+    }).join('')}
+  </div>`;
 
-function renderCase(){
-  const c = DATA.cases[state.caseIdx];
-  const scored = state.caseSubmitted ? caseScore() : null;
-  const answered = Object.keys(state.casePicked).length;
-
-  const switcher = DATA.cases.map((cc, i) =>
-    `<button class="chip ${i === state.caseIdx ? 'on' : ''}" data-case="${i}">${esc(cc.title)}</button>`
-  ).join('');
-
-  const head = `
-    <div class="bar">
-      <span>Case study · ${esc(c.title)}</span>
-      <span>${scored ? `<strong class="${scored.correct === scored.total ? 'pass' : 'fail'}">${scored.correct}/${scored.total}</strong>` : `<span id="caseAnswered">${answered}/${c.questions.length} answered</span>`}</span>
-    </div>
-    <div class="track"><i id="caseBar" style="width:${(answered / c.questions.length) * 100}%"></i></div>`;
-
-  const scenario = `
-    <div class="card">
-      <div class="meta">
-        <span class="badge">Scenario</span>
-        <span class="skill">${esc(c.id)}</span>
-      </div>
-      <h2 style="margin:0 0 10px;font-size:21px">${esc(c.title)}</h2>
-      <p style="color:#cfe0ee;margin:0 0 16px">${esc(c.background)}</p>
-      <h3 style="font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 8px">Requirements</h3>
-      <ul style="margin:0 0 18px;padding-left:20px;color:#cfe0ee;font-size:14.5px">
-        ${c.requirements.map(r => `<li style="margin-bottom:6px">${esc(r)}</li>`).join('')}
-      </ul>
-      <div class="chips" style="margin:0">${switcher}</div>
-    </div>`;
-
-  const qs = c.questions.map((q, qi) => {
-    const picked = state.casePicked[q.id] || [];
-    const opts = q.options.map((o, i) => {
-      let cls = 'opt';
-      if (state.caseSubmitted){
-        if (q.answer.includes(i)) cls = 'opt right';
-        else if (picked.includes(i)) cls = 'opt wrong';
-      } else if (picked.includes(i)) cls = 'opt sel';
-      return `<button class="${cls}" data-cq="${q.id}" data-co="${i}">
-        <span class="k">${String.fromCharCode(65 + i)}</span><span>${esc(o)}</span></button>`;
-    }).join('');
+  const cards = c.questions.map((q, qi) => {
+    const picked = picks[q.id] || [];
     const ok = sameSet(picked, q.answer);
-    const fb = state.caseSubmitted ? `
-      <div class="fb ${ok ? 'good' : 'bad'}" style="margin-top:14px">
-        <h3>${ok ? 'Correct' : 'Incorrect'}</h3>
-        <p><strong>Answer:</strong> ${q.answer.map(i => String.fromCharCode(65 + i)).join(', ')}</p>
-        <p>${esc(q.explanation)}</p>
-        ${q.source ? `<a href="${q.source}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
-        ${!ok ? `<div class="tools">
-          <button class="copybtn" data-copy="${q.id}" data-context="${esc(c.title)}" data-background="${esc(c.background + '\n\nRequirements:\n' + c.requirements.join('\n'))}" data-picked="${picked.join(',')}">Optional: copy re-learn prompt</button>
-          <span class="copyhint">paste into any AI agent to re-learn this mistake</span>
-        </div>` : ''}
-      </div>` : '';
-    return `
-      <div class="card" style="margin-top:14px">
-        <div class="meta"><span class="badge">Q${qi + 1}</span><span class="skill">${esc(q.id)}</span></div>
-        <div class="stem" style="font-size:16.5px">${esc(q.stem)}</div>
-        <div class="opts">${opts}</div>
-        ${fb}
-      </div>`;
+    const feedback = scored ? `<div class="feedback${ok ? '' : ' error'}">
+      <h3 class="fb-title"><span class="badge ${ok ? 'good' : 'bad'}">${ok ? '✓ Correct' : '✕ Incorrect'}</span><span>Answer: ${q.answer.map(letter).join(', ')}</span></h3>
+      <p>${esc(q.explanation)}</p>
+      ${q.source ? `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
+      ${!ok ? `<div class="row" style="margin-top:12px">
+        <button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-context="${esc(c.title)}"
+          data-background="${esc(c.background + '\n\nRequirements:\n' + c.requirements.join('\n'))}"
+          data-picked="${picked.join(',')}">Copy re-learn prompt</button>
+      </div>` : ''}
+    </div>` : '';
+    return `<div class="panel" style="margin-top:14px">
+      <div class="question-meta" style="margin-top:0">
+        <span class="badge accent">Question ${qi + 1}</span>
+        <span class="badge">${esc(q.id)}</span>
+        <span class="badge ${picked.length ? 'good' : ''}">${picked.length ? 'Answered' : 'Unanswered'}</span>
+      </div>
+      <h3 id="cq-${qi}" class="question-text" style="font-size:calc(16.5px * var(--ts));margin-bottom:14px">${esc(q.stem)}</h3>
+      <div class="options" role="group" aria-labelledby="cq-${qi}">
+        ${optionRows(q, picked, { feedback: scored, disabled: scored, act: 'case-pick' })}
+      </div>
+      ${feedback}
+    </div>`;
   }).join('');
 
-  const actions = state.caseSubmitted
-    ? `<button class="btn" id="resetCase">Retry this case study</button>
-       <button class="btn ghost" id="nextCase">Next case study</button>`
-    : `<button class="btn" id="scoreCase" ${answered ? '' : 'disabled'}>Score case study</button>
-       <span class="hint">Answer all five, then score. The real exam locks a case study once you leave it.</span>`;
+  const actions = scored
+    ? `<button class="btn" type="button" data-act="retry-case">Retry this case study</button>
+       <button class="btn ghost" type="button" data-act="next-case">Next case study</button>`
+    : `<button class="btn primary" type="button" data-act="score-case"${answered ? '' : ' disabled'}>Score case study</button>
+       <span class="small muted" style="flex:1 1 220px">Answer at least one question, then score. The real exam locks a case study once you leave it.</span>`;
 
-  app.innerHTML = head + scenario + qs + `<div class="row" style="margin-top:18px">${actions}</div>`;
-
-  app.querySelectorAll('[data-case]').forEach(el => {
-    el.onclick = () => {
-      state.caseIdx = Number(el.dataset.case);
-      state.casePicked = {};
-      state.caseSubmitted = false;
-      renderCase();
-    };
-  });
-  app.querySelectorAll('[data-cq]').forEach(el => {
-    el.onclick = () => {
-      if (state.caseSubmitted) return;
-      const qid = el.dataset.cq;
-      const i = Number(el.dataset.co);
-      const q = c.questions.find(x => x.id === qid);
-      const cur = state.casePicked[qid] || [];
-      state.casePicked[qid] = q.type === 'multi'
-        ? (cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i])
-        : [i];
-      paintCase();
-    };
-  });
-  const sc = document.getElementById('scoreCase');
-  if (sc) sc.onclick = () => { state.caseSubmitted = true; renderCase(); };
-  const rs = document.getElementById('resetCase');
-  if (rs) rs.onclick = () => { state.casePicked = {}; state.caseSubmitted = false; renderCase(); };
-  const nc = document.getElementById('nextCase');
-  if (nc) nc.onclick = () => {
-    state.caseIdx = (state.caseIdx + 1) % DATA.cases.length;
-    state.casePicked = {};
-    state.caseSubmitted = false;
-    renderCase();
-  };
-  wireCopy(app, id => c.questions.find(x => x.id === id));
+  return pageHead('Case study · ' + c.title,
+      c.title,
+      (best ? 'Best score: ' + best.best + '/' + c.questions.length + ' · ' : '') + 'Scenario and five linked questions',
+      `<div class="timerblock"><span class="tiny muted">Answered</span><div class="timer">${answered}/${c.questions.length}</div></div>`) +
+    `<div class="panel">
+      <h2>Scenario</h2>
+      <p class="prose" style="max-width:var(--reading);color:var(--muted)">${esc(c.background)}</p>
+      <h3 style="margin-top:16px">Requirements</h3>
+      ${c.requirements.map((r, i) => {
+        const text = String(r).replace(/^R\d+\s*[—–-]\s*/, '');
+        return `<div class="case-req"><b>R${i + 1}</b><span>${esc(text)}</span></div>`;
+      }).join('')}
+      <div style="margin-top:16px">${switcher}</div>
+    </div>
+    <div class="row between" style="margin-top:18px">
+      <h2 style="margin:0">${scored ? 'Result' : 'Linked questions'}</h2>
+      ${score ? `<span class="badge ${score.correct === score.total ? 'good' : 'bad'}">${score.correct}/${score.total} correct</span>` : ''}
+    </div>
+    ${cards}
+    <div class="actionbar" style="margin-top:18px">${actions}</div>`;
 }
+/* ---------- Drill views ---------- */
 
-function esc(s){
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function drillView(){
+  if (!S.drill) return drillHome();
+  if (S.drill.finished) return drillSummary();
+  if (S.drillAtHome) return drillHome();
+  return drillQuestion();
 }
+function drillHome(){
+  const due = drillDue();
+  const tracked = trackedCount();
+  const solid = solidCount();
+  const active = S.drill && !S.drill.finished ? S.drill : null;
+  const left = active ? Math.max(0, active.queue.length - active.idx) : 0;
+  const spread = DOMAINS.map(d => ({ label: d.label, n: due.filter(q => q.domain === d.id).length }));
+  const max = Math.max(1, ...spread.map(x => x.n));
 
-document.getElementById('m-practice').onclick = () => setMode('practice');
-document.getElementById('m-exam').onclick = () => setMode('exam');
-document.getElementById('m-case').onclick = () => setMode('case');
+  return pageHead('Drill · spaced repetition', 'Review what is due.',
+      'A small, focused set built from questions you have already answered.') +
+    `${storageBanner()}
+    <div class="stats">
+      <div class="stat"><strong>${due.length}</strong><span>Due today</span></div>
+      <div class="stat"><strong>${tracked}</strong><span>Tracked questions</span></div>
+      <div class="stat"><strong>${solid}</strong><span>Solid questions</span></div>
+    </div>
+    <div class="layout" style="margin-top:18px">
+      <div class="maincol">
+        <div class="panel">
+          <div class="row between">
+            <h2 style="margin:0">Due by domain</h2>
+            <span class="badge">Max 25 per set</span>
+          </div>
+          <div style="margin-top:12px">
+            ${spread.map(x => `<div class="domainbar">
+              <span class="domain-label">${esc(x.label)}</span>
+              <div class="progress" role="progressbar" aria-label="${esc(x.label)} due" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${x.n}"><span style="width:${Math.round(x.n / max * 100)}%"></span></div>
+              <b>${x.n || '—'}</b>
+            </div>`).join('')}
+          </div>
+          <div class="row" style="margin-top:16px">
+            ${active
+              ? `<button class="btn primary" type="button" data-act="resume-drill">Resume drill (${left} left)</button>
+                 <button class="btn ghost" type="button" data-act="end-drill">End drill</button>`
+              : `<button class="btn primary" type="button" data-act="start-drill"${due.length ? '' : ' disabled'}>${due.length ? 'Start drill (' + Math.min(due.length, 25) + ')' : 'Nothing due today'}</button>`}
+          </div>
+          ${!tracked ? '<p class="small muted" style="margin:12px 0 0">No answers tracked yet. Do a practice set or an exam first — the drill is built only from questions you have already answered.</p>' : ''}
+          ${tracked && !due.length ? '<p class="small muted" style="margin:12px 0 0">Every tracked question is scheduled for later. Drill unlocks again on its own schedule.</p>' : ''}
+        </div>
+        ${weakSkillsPanel()}
+      </div>
+      <aside class="sidecol">
+        <div class="panel">
+          <h3>Drill schedule</h3>
+          <p class="small muted">Correct answers move through 1 / 3 / 7 / 21-day intervals. A missed question returns once later in the same set.</p>
+          <div class="row between small"><span>Next interval</span><b>1 day</b></div>
+          <div class="row between small" style="margin-top:6px"><span>Set cap</span><b>25 questions</b></div>
+        </div>
+        ${backupPanel()}
+      </aside>
+    </div>`;
+}
+function drillQuestion(){
+  const sess = S.drill;
+  const q = sess.queue[sess.idx];
+  const rec = saved.questions[q.id];
+  const pct = (sess.idx / sess.queue.length) * 100;
+  const dueLine = rec && rec.due > Date.now()
+    ? 'Next due in ' + daysUntil(rec.due) + ' day(s).'
+    : 'Due now — a miss comes back once more in this set.';
 
-document.addEventListener('keydown', e => {
-  if (state.finished || state.mode === 'case') return;
-  const q = current(); if (!q) return;
-  if (/^[1-9]$/.test(e.key)){
-    const i = Number(e.key) - 1;
-    if (i < q.options.length) toggle(i);
+  return pageHead('Drill · question ' + (sess.idx + 1) + ' of ' + sess.queue.length,
+      'Recall it without the cues.',
+      'Due-only set, capped at 25. A missed question returns once later in this set.') +
+    `<div class="panel">
+      ${progressLine('Drill · question ' + (sess.idx + 1) + ' of ' + sess.queue.length, pct)}
+      <div class="question-meta">
+        <span class="badge accent">${esc(domainLabelOf(q.domain))}</span>
+        <span class="badge">${esc(q.id)}</span>
+        <span class="small muted">${esc(q.skill || '')}${hasHistory(rec) ? ' · seen ' + rec.attempts + '× · missed ' + rec.wrongs + '×' : ''}</span>
+      </div>
+      <h2 id="qHeading" class="question-text" tabindex="-1">${esc(q.stem)}</h2>
+      <p class="small muted">${q.type === 'multi' ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · Enter to ${sess.submitted ? 'continue' : 'submit'}</p>
+      <div class="options" role="group" aria-labelledby="qHeading">
+        ${optionRows(q, sess.picked, { feedback: sess.submitted, disabled: sess.submitted })}
+      </div>
+      ${sess.submitted ? `${practiceFeedback(q, sess, rec)}<p class="small muted">${esc(dueLine)}</p>` : ''}
+      <div class="actionbar">
+        <span class="small muted">Ending the drill is explicit; switching modes keeps it.</span>
+        <div class="actions">
+          <button class="btn ghost" type="button" data-act="end-drill">End drill</button>
+          ${sess.submitted
+            ? `<button class="btn primary" type="button" data-act="next">${sess.idx === sess.queue.length - 1 ? 'See summary' : 'Next'}</button>`
+            : `<button class="btn primary" type="button" data-act="submit"${sess.picked.length ? '' : ' disabled'}>Submit answer</button>`}
+        </div>
+      </div>
+    </div>`;
+}
+function drillSummary(){
+  const sess = S.drill;
+  const ids = Object.keys(sess.firstTry);
+  const correct = ids.filter(id => sess.firstTry[id]).length;
+  const pct = ids.length ? Math.round(correct / ids.length * 100) : 0;
+  const stillDue = drillDue().length;
+  const missed = [];
+  const seen = new Set();
+  for (const q of sess.queue){
+    if (sess.firstTry[q.id] === false && !seen.has(q.id)){
+      seen.add(q.id);
+      missed.push({ q, picked: sess.firstPick[q.id] || [] });
+    }
   }
-  if (e.key === 'Enter'){
-    if (state.mode === 'practice' && !state.submitted && state.picked.length) submit();
-    else if (state.submitted || state.mode === 'exam') next();
+  return `<div class="pagehead">
+      <div>
+        <p class="eyebrow">Drill · set complete</p>
+        <h1 id="summaryHeading" tabindex="-1">${pct >= PASS_MARK ? 'Good work. Here is what held.' : 'Here is what needs another pass.'}</h1>
+        <p class="lead">First-try accuracy is the honest signal; a requeued question is shown separately.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="scoreline"><strong>${pct}%</strong><span class="muted">${correct} of ${ids.length} right on the first try · ${stillDue} question(s) still due.</span></div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn primary" type="button" data-act="new-drill"${stillDue ? '' : ' disabled'}>New set</button>
+        <button class="btn ghost" type="button" data-act="drill-home">Drill home</button>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>${missed.length ? 'Missed on the first try' : 'Nothing missed on the first try'}</h2>
+      ${missed.length ? reviewDetails(missed) : '<p class="muted">Every question in this set was right the first time.</p>'}
+    </div>`;
+}
+
+/* ---------- render ---------- */
+
+function paintNav(){
+  const due = drillDue().length;
+  document.querySelectorAll('.navbtn[data-mode]').forEach(b => {
+    if (b.dataset.mode === S.mode) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  const badge = $('#drillBadge');
+  if (badge){
+    badge.textContent = String(due);
+    badge.hidden = !due;
+  }
+}
+function render(){
+  paintNav();
+  let html = '';
+  if (S.status) html += `<p class="status${S.statusKind ? ' ' + S.statusKind : ''}">${esc(S.status)}</p>`;
+  if (S.mode === 'progress') html += progressView();
+  else if (S.mode === 'practice') html += practiceView();
+  else if (S.mode === 'exam') html += examView();
+  else if (S.mode === 'case') html += caseView();
+  else if (S.mode === 'drill') html += drillView();
+  app.innerHTML = html;
+  if (S.mode === 'exam' && S.exam && !S.exam.finished) paintClock();
+  if (pendingFocus){
+    const el = $(pendingFocus);
+    pendingFocus = null;
+    if (el){ el.focus(); reveal(el); }
+  }
+}
+function setMode(mode){
+  if (S.mode === 'exam' && mode !== 'exam') pauseDwell();
+  S.mode = mode;
+  S.status = '';
+  S.statusKind = '';
+  if (mode === 'practice') ensurePractice();
+  if (mode === 'drill' && S.drill && !S.drill.finished) S.drillAtHome = true;
+  if (mode === 'exam' && S.exam && !S.exam.finished) beginDwell();
+  pendingFocus = '#pageHeading';
+  render();
+  window.scrollTo(0, 0);
+  announce(mode === 'progress' ? 'Progress' : mode === 'case' ? 'Case study' : mode.charAt(0).toUpperCase() + mode.slice(1));
+}
+
+/* ---------- events ---------- */
+
+function findQuestion(id){
+  return QUESTION_BY_ID.get(id) || CASES.flatMap(c => c.questions).find(q => q.id === id);
+}
+function findCaseOfQuestion(id){
+  return CASES.find(c => c.questions.some(q => q.id === id));
+}
+
+app.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const act = el.dataset.act;
+  const viaPointer = e.detail > 0;
+
+  if (act === 'domain'){
+    S.filters.domain = el.dataset.value;
+    S.filters.skill = 'all';
+    buildPracticeSet();
+    S.mode = 'practice';
+    pendingFocus = '#skillFilter';
+    render();
+    return;
+  }
+  if (act === 'mistakes'){
+    S.filters.mistakes = !S.filters.mistakes;
+    buildPracticeSet();
+    S.mode = 'practice';
+    render();
+    return;
+  }
+  if (act === 'clear-filters'){
+    S.filters = { domain: 'all', skill: 'all', mistakes: false, search: '' };
+    buildPracticeSet();
+    S.mode = 'practice';
+    pendingFocus = '#search';
+    render();
+    return;
+  }
+  if (act === 'pick'){ togglePick(Number(el.dataset.i), !viaPointer); return; }
+  if (act === 'submit'){ submitAnswer(); return; }
+  if (act === 'next'){
+    if (S.mode === 'exam'){
+      const ex = S.exam;
+      if (!ex) return;
+      syncExamProgress();
+      pauseDwell();
+      if (ex.idx < ex.queue.length - 1){
+        ex.idx++;
+        saveExam();
+        beginDwell();
+        pendingFocus = '#qHeading';
+        render();
+        reveal($('#qHeading'));
+        announce('Question ' + (ex.idx + 1) + ' of ' + ex.queue.length + '.');
+      } else {
+        finishExam({ expiredAway: false });
+      }
+      return;
+    }
+    advance();
+    return;
+  }
+  if (act === 'prev'){
+    const ex = S.exam;
+    if (!ex || ex.idx === 0) return;
+    syncExamProgress();
+    pauseDwell();
+    ex.idx--;
+    saveExam();
+    beginDwell();
+    pendingFocus = '#qHeading';
+    render();
+    reveal($('#qHeading'));
+    return;
+  }
+  if (act === 'flag'){
+    const ex = S.exam;
+    const q = currentQuestion();
+    if (!ex || !q) return;
+    if (ex.flags[q.id]) delete ex.flags[q.id];
+    else ex.flags[q.id] = true;
+    saveExam();
+    pendingFocus = '[data-act="flag"]';
+    render();
+    return;
+  }
+  if (act === 'grid'){
+    if (!S.exam) return;
+    pauseDwell();
+    saveExam();
+    S.exam.view = S.exam.view === 'grid' ? 'question' : 'grid';
+    if (S.exam.view === 'question') beginDwell();
+    pendingFocus = S.exam.view === 'grid' ? '#gridHeading' : '#qHeading';
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (act === 'jump'){
+    const ex = S.exam;
+    if (!ex) return;
+    const i = Number(el.dataset.i);
+    if (!Number.isInteger(i) || i < 0 || i >= ex.queue.length) return;
+    syncExamProgress();
+    pauseDwell();
+    ex.idx = i;
+    ex.view = 'question';
+    saveExam();
+    beginDwell();
+    pendingFocus = '#qHeading';
+    render();
+    announce('Question ' + (i + 1) + ' of ' + ex.queue.length + '.');
+    return;
+  }
+  if (act === 'start-exam'){ startExam(); return; }
+  if (act === 'new-exam'){
+    const ok = await ask({
+      title: 'Start a new exam?',
+      text: 'This clears the shown result and starts a fresh 51-question draw with a new 120-minute clock.',
+      ok: 'New exam'
+    });
+    if (ok) startExam();
+    return;
+  }
+  if (act === 'abandon-exam'){ abandonExam(); return; }
+  if (act === 'start-drill'){ startDrill(); return; }
+  if (act === 'resume-drill'){
+    S.drillAtHome = false;
+    S.mode = 'drill';
+    S.status = '';
+    pendingFocus = '#qHeading';
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (act === 'end-drill'){ endDrill(); return; }
+  if (act === 'new-drill'){
+    const ok = await ask({
+      title: 'Start a new set?',
+      text: 'Replaces this completed drill set with a fresh draw from the questions due today.',
+      ok: 'New set'
+    });
+    if (ok){ S.drill = null; startDrill(); }
+    return;
+  }
+  if (act === 'drill-home'){ S.drill = null; S.drillAtHome = false; render(); window.scrollTo(0, 0); return; }
+  if (act === 'new-set'){
+    const ok = await ask({
+      title: 'Start a new set?',
+      text: 'Replaces this completed set with a fresh draw from the same filters.',
+      ok: 'New set'
+    });
+    if (ok){ buildPracticeSet(); render(); window.scrollTo(0, 0); }
+    return;
+  }
+  if (act === 'start-over'){
+    const sess = S.practice;
+    if (!sess) return;
+    const ok = await ask({
+      title: 'Start over?',
+      text: 'Clears the answers in this set and returns to question 1. The questions stay the same.',
+      ok: 'Start over'
+    });
+    if (ok){
+      sess.idx = 0;
+      sess.picked = [];
+      sess.submitted = false;
+      sess.answers = {};
+      sess.finished = false;
+      pendingFocus = '#qHeading';
+      render();
+      window.scrollTo(0, 0);
+    }
+    return;
+  }
+  if (act === 'practise-missed'){
+    const ids = el.dataset.ids ? el.dataset.ids.split(',') : [];
+    if (ids.length){ practiseIds(ids); return; }
+    const sess = S.practice;
+    if (!sess) return;
+    practiseIds(sess.queue.filter(q => !sess.answers[q.id] || !sess.answers[q.id].correct).map(q => q.id));
+    return;
+  }
+  if (act === 'reset-history'){
+    const qid = el.dataset.q;
+    if (!qid) return;
+    const ok = await ask({
+      title: 'Reset history?',
+      text: 'Resets your answer history and Drill schedule. Your note is kept.',
+      ok: 'Reset history'
+    });
+    if (!ok) return;
+    resetHistory(qid);
+    S.status = 'History reset. Your note is kept.';
+    render();
+    announce(S.status);
+    return;
+  }
+  if (act === 'copy'){
+    const q = findQuestion(el.dataset.q);
+    if (!q) return;
+    const picked = el.dataset.picked ? el.dataset.picked.split(',').filter(Boolean).map(Number) : [];
+    const text = buildLearnPrompt(q, picked, el.dataset.context || '', el.dataset.background || '');
+    const ok = await copyText(text);
+    if (!ok){ showCopyFallback(text); return; }
+    const old = el.textContent;
+    el.textContent = 'Copied — paste it into your AI agent';
+    setTimeout(() => { el.textContent = old; }, 2200);
+    announce('Re-learn prompt copied to the clipboard.');
+    return;
+  }
+  if (act === 'skill'){ startSkill(el.dataset.domain, el.dataset.skill); return; }
+  if (act === 'go'){
+    if (el.dataset.mode === 'drill'){
+      if (S.drill && !S.drill.finished){
+        S.drillAtHome = false;
+        S.mode = 'drill';
+        S.status = '';
+        pendingFocus = '#qHeading';
+        render();
+        window.scrollTo(0, 0);
+      } else {
+        startDrill();
+      }
+      return;
+    }
+    setMode(el.dataset.mode);
+    return;
+  }
+  if (act === 'case'){
+    S.caseId = el.dataset.id;
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (act === 'case-pick'){
+    const caseId = S.caseId;
+    if (S.caseScored[caseId]) return;
+    const picks = S.casePicks[caseId] || (S.casePicks[caseId] = {});
+    const q = CASES.find(c => c.id === caseId).questions.find(x => x.id === el.dataset.q);
+    if (!q) return;
+    const i = Number(el.dataset.i);
+    const cur = picks[q.id] || [];
+    picks[q.id] = q.type === 'multi'
+      ? (cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i].sort((a, b) => a - b))
+      : [i];
+    render();
+    return;
+  }
+  if (act === 'score-case'){
+    const caseId = S.caseId;
+    const picks = S.casePicks[caseId] || {};
+    const answered = Object.values(picks).filter(p => p && p.length).length;
+    if (!answered || S.caseScored[caseId]) return;
+    S.caseScored[caseId] = true;
+    const score = caseScore(caseId);
+    recordCase(caseId, score.correct);
+    S.status = 'Case study scored. ' + score.correct + ' of ' + score.total + ' correct.';
+    render();
+    window.scrollTo(0, 0);
+    announce(S.status);
+    return;
+  }
+  if (act === 'retry-case'){
+    const ok = await ask({
+      title: 'Retry this case study?',
+      text: 'Clears your answers and the score for this case study so you can attempt it again. Your best score is kept.',
+      ok: 'Retry case'
+    });
+    if (!ok) return;
+    S.casePicks[S.caseId] = {};
+    S.caseScored[S.caseId] = false;
+    S.status = '';
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (act === 'next-case'){
+    const i = CASES.findIndex(c => c.id === S.caseId);
+    S.caseId = CASES[(i + 1) % CASES.length].id;
+    S.status = '';
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (act === 'export-progress'){ exportProgress(); return; }
+  if (act === 'export-mistakes'){ exportMistakes(); return; }
+  if (act === 'import'){ pickFile('replace'); return; }
+  if (act === 'merge'){ pickFile('merge'); return; }
+  if (act === 'reset-all'){
+    const ok = await ask({
+      title: 'Reset all progress?',
+      text: 'Deletes every saved answer, note, and Drill schedule on this device. Export a backup first if you need it. This cannot be undone.',
+      ok: 'Reset'
+    });
+    if (!ok) return;
+    saved = { v: 1, questions: {}, cases: {} };
+    saveProgress();
+    S.practice = null;
+    S.drill = null;
+    S.casePicks = {};
+    S.caseScored = {};
+    S.status = 'Progress cleared.';
+    render();
+    announce(S.status);
+    return;
   }
 });
 
-setMode('practice');
+app.addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'search'){
+    S.filters.search = el.value;
+    buildPracticeSet();
+    S.mode = 'practice';
+    const pos = el.selectionStart;
+    render();
+    const fresh = $('#search');
+    if (fresh){
+      fresh.focus();
+      fresh.setSelectionRange(pos, pos);
+    }
+    return;
+  }
+  if (el.matches('[data-note]')){
+    const wrap = el.closest('.notewrap');
+    const count = wrap && wrap.querySelector('.notecount');
+    if (count) count.textContent = el.value.length + '/500';
+    clearTimeout(noteTimer);
+    const qid = el.dataset.note;
+    noteTimer = setTimeout(() => saveNote(qid, el.value), 300);
+  }
+});
+app.addEventListener('change', e => {
+  const el = e.target;
+  if (el.id === 'skillFilter'){
+    S.filters.skill = el.value;
+    buildPracticeSet();
+    S.mode = 'practice';
+    pendingFocus = '#skillFilter';
+    render();
+    return;
+  }
+  if (el.id === 'prefTheme'){
+    prefs.theme = ['system', 'dark', 'light'].includes(el.value) ? el.value : 'system';
+    applyPrefs();
+    savePrefs();
+    announce('Theme: ' + prefs.theme + '.');
+    return;
+  }
+  if (el.id === 'prefText'){
+    prefs.text = el.value === 'large' ? 'large' : 'normal';
+    applyPrefs();
+    savePrefs();
+    announce('Text size: ' + (prefs.text === 'large' ? 'larger' : 'default') + '.');
+  }
+});
+
+document.querySelectorAll('.navbtn[data-mode]').forEach(b => {
+  b.addEventListener('click', () => setMode(b.dataset.mode));
+});
+
+$('#themeBtn').addEventListener('click', () => {
+  prefs.theme = prefs.theme === 'system' ? 'dark' : prefs.theme === 'dark' ? 'light' : 'system';
+  applyPrefs();
+  savePrefs();
+  announce('Theme: ' + prefs.theme + '.');
+});
+$('#textBtn').addEventListener('click', () => {
+  prefs.text = prefs.text === 'large' ? 'normal' : 'large';
+  applyPrefs();
+  savePrefs();
+  announce('Text size: ' + (prefs.text === 'large' ? 'larger' : 'default') + '.');
+});
+$('#printBtn').addEventListener('click', () => window.print());
+document.querySelectorAll('[data-close-copy]').forEach(b => {
+  b.addEventListener('click', () => $('#copyDlg').close());
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const askDlg = $('#askDlg');
+  if (askDlg.open){ e.preventDefault(); $('#askCancel').click(); return; }
+  const copyDlg = $('#copyDlg');
+  if (copyDlg.open){ e.preventDefault(); copyDlg.close(); }
+});
+document.addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]')) return;
+  const t = e.target;
+  if (t && (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+  if (S.mode !== 'practice' && S.mode !== 'drill' && S.mode !== 'exam') return;
+  const q = currentQuestion();
+  if (!q) return;
+  if (e.key === 'Escape' && S.mode === 'exam' && S.exam && S.exam.view === 'grid'){
+    S.exam.view = 'question';
+    beginDwell();
+    pendingFocus = '#qHeading';
+    render();
+    return;
+  }
+  if (/^[1-9]$/.test(e.key)){
+    if (S.mode === 'exam' || (S.mode === 'practice' && !S.practice.submitted) || (S.mode === 'drill' && !S.drill.submitted)){
+      const i = Number(e.key) - 1;
+      if (i < q.options.length) togglePick(i, true);
+    }
+    return;
+  }
+  if ((e.key === 'f' || e.key === 'F') && S.mode === 'exam'){
+    const ex = S.exam;
+    if (ex.flags[q.id]) delete ex.flags[q.id];
+    else ex.flags[q.id] = true;
+    saveExam();
+    render();
+    return;
+  }
+  if (e.key === 'Enter'){
+    const sess = S.mode === 'drill' ? S.drill : S.practice;
+    if (S.mode === 'exam'){
+      e.preventDefault();
+      syncExamProgress();
+      pauseDwell();
+      const ex = S.exam;
+      if (ex.idx < ex.queue.length - 1){ ex.idx++; saveExam(); beginDwell(); pendingFocus = '#qHeading'; render(); }
+      else finishExam({ expiredAway: false });
+      return;
+    }
+    if (sess && !sess.submitted && sess.picked.length){ e.preventDefault(); submitAnswer(); return; }
+    if (sess && sess.submitted){ e.preventDefault(); advance(); }
+  }
+});
+
+/* Leaving the page during a live exam warns first. */
+window.addEventListener('beforeunload', e => {
+  if (S.exam && !S.exam.finished){
+    e.preventDefault();
+    e.returnValue = '';
+    return '';
+  }
+});
+/* Dwell pauses while the app is closed or hidden; the exam deadline does not. */
+document.addEventListener('visibilitychange', () => {
+  if (!S.exam || S.exam.finished) return;
+  if (document.hidden){
+    pauseDwell();
+    saveExam();
+  } else if (S.mode === 'exam'){
+    beginDwell();
+    paintClock();
+  }
+});
+
+/* ---------- boot ---------- */
+
+(function boot(){
+  const snapshot = loadExamSnapshot();
+  if (snapshot){
+    S.exam = snapshot;
+    if (snapshot.endsAt <= Date.now()){
+      // Deadline passed while the app was closed: finalise, count unanswered wrong.
+      finishExam({ expiredAway: true });
+    } else {
+      S.mode = 'exam';
+      beginDwell();
+      startClock();
+      render();
+      announce('Exam resumed. ' + fmtClock(snapshot.endsAt - Date.now()) + ' remaining.');
+    }
+    return;
+  }
+  S.mode = 'progress';
+  render();
+})();
 </script>
 </body>
 </html>
