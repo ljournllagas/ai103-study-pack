@@ -2085,3 +2085,45 @@ test("the recommended next step is the gap set until every question is seen", as
   assert.equal(many.label, "Practise 4 gap questions");
   assert.match(many.copy, /^4 questions from 1 skill you have not fully covered\./);
 });
+
+/* ---------- flagged review ---------- */
+
+test("results review flagged questions that were answered correctly", async () => {
+  const app = load();
+  app.run("startExam()");
+  app.run(`const q0 = S.exam.queue[0], q1 = S.exam.queue[1];
+    S.exam.picks = { [q0.id]: q0.answer, [q1.id]: [q1.options.findIndex((_, i) => !q1.answer.includes(i))] };
+    S.exam.flags = { [q0.id]: true, [q1.id]: true };
+    S.exam.idx = 2;`);
+  const ids = app.json("S.exam.queue.slice(0, 2).map(q => q.id)");
+  app.run("finishExam()");
+
+  const html = app.html();
+  assert.match(html, /Flagged for review/);
+  assert.match(html, /Flagged · correct/);
+  assert.match(html, /Practise flagged \(1\)/);
+  const panel = html.slice(html.indexOf("Flagged for review"), html.indexOf("Past attempts"));
+  const missedPanel = html.slice(html.indexOf("Questions to review"), html.indexOf("Flagged for review"));
+  assert.match(panel, /You flagged these during the exam and answered them correctly\. They are still worth a second look\./);
+  assert.match(panel, /data-act="practise-missed" data-ids="/);
+  assert.match(panel, new RegExp(ids[0]), "the flagged correct question is listed");
+  assert.doesNotMatch(panel, new RegExp(ids[1]), "a flagged miss stays in Questions to review only");
+  assert.match(missedPanel, new RegExp(ids[1]), "the flagged miss is still in Questions to review");
+  assert.doesNotMatch(panel, /Copy re-learn prompt/, "a correct answer gets no wrong-answer prompt");
+
+  await app.click({ act: "practise-missed", ids: ids[0] });
+  assert.equal(app.run("S.mode"), "practice");
+  assert.deepEqual(app.json("S.practice.queue.map(q => q.id)"), [ids[0]]);
+
+  const empty = load();
+  empty.run("startExam(); finishExam()");
+  assert.doesNotMatch(empty.html(), /Flagged for review/);
+});
+
+test("review details can carry a tag and omit the re-learn prompt", () => {
+  const app = load();
+  const html = app.run("reviewDetails([{ q: QUESTIONS[0], picked: [0], tag: 'Flagged · correct', copy: false }])");
+  assert.match(html, /<span class="badge accent">Flagged · correct<\/span>/);
+  assert.doesNotMatch(html, /Copy re-learn prompt/);
+  assert.match(app.run("reviewDetails([{ q: QUESTIONS[0], picked: [] }])"), /Copy re-learn prompt/);
+});

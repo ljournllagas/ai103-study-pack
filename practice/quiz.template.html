@@ -2043,16 +2043,16 @@ function codeBlock(q){
   return `<pre class="code" tabindex="0" role="region" aria-label="Code (${esc(q.lang)})"><code>${esc(q.code)}</code></pre>`;
 }
 function reviewDetails(items){
-  return items.map(({ q, picked }) => `<details>
-    <summary><strong>${esc(q.id)}</strong> · ${esc(q.stem.slice(0, 110))}${q.stem.length > 110 ? '…' : ''}</summary>
+  return items.map(({ q, picked, tag, copy = true }) => `<details>
+    <summary>${tag ? `<span class="badge accent">${esc(tag)}</span> ` : ''}<strong>${esc(q.id)}</strong> · ${esc(q.stem.slice(0, 110))}${q.stem.length > 110 ? '…' : ''}</summary>
     ${codeBlock(q)}
     <p class="ans"><strong>Your answer</strong><br>${picked && picked.length ? optionLines(q, picked) : 'Not answered'}</p>
     <p class="ans"><strong>Correct</strong><br>${optionLines(q, q.answer)}</p>
     <p>${esc(q.explanation)}</p>
     ${q.source ? `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
-    <div class="row" style="margin-top:10px">
+    ${copy ? `<div class="row" style="margin-top:10px">
       <button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-picked="${(picked || []).join(',')}">Copy re-learn prompt</button>
-    </div>
+    </div>` : ''}
   </details>`).join('');
 }
 function weakSkillsPanel(){
@@ -2864,6 +2864,20 @@ function examResults(ex){
       return !picked.length || !sameSet(picked, q.answer);
     })
     .map(q => ({ q, picked: ex.picks[q.id] || [] }));
+  // A flagged miss is already in the missed list; only the "unsure but right" ones are new here.
+  const missedIds = new Set(missed.map(m => m.q.id));
+  const flagged = ex.queue
+    .filter(q => ex.flags[q.id] && !missedIds.has(q.id))
+    .map(q => ({ q, picked: ex.picks[q.id] || [], tag: 'Flagged · correct', copy: false }));
+  const flaggedPanel = flagged.length ? `<div class="panel">
+    <div class="row between">
+      <h2 style="margin:0">Flagged for review</h2>
+      <span class="small muted">${flagged.length} question${flagged.length === 1 ? '' : 's'}</span>
+    </div>
+    <p class="small muted" style="margin:8px 0 0">You flagged these during the exam and answered them correctly. They are still worth a second look.</p>
+    ${reviewDetails(flagged)}
+    <button class="btn" type="button" style="margin-top:12px" data-act="practise-missed" data-ids="${flagged.map(f => f.q.id).join(',')}">Practise flagged (${flagged.length})</button>
+  </div>` : '';
 
   return `<div class="pagehead">
       <div>
@@ -2895,6 +2909,7 @@ function examResults(ex){
           <h2>Questions to review</h2>
           ${missed.length ? reviewDetails(missed) : '<p class="muted">Nothing missed. Every question in this attempt was answered correctly.</p>'}
         </div>
+        ${flaggedPanel}
         ${examHistoryPanel()}
       </div>
       <aside class="sidecol">
