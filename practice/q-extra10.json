@@ -1,0 +1,135 @@
+[
+  {
+    "id": "PLAN-39",
+    "domain": "plan",
+    "skill": "Quota",
+    "type": "single",
+    "late": true,
+    "stem": "A subscription has a quota of 240,000 TPM for a model in one region. Which allocation is possible?",
+    "options": [
+      "Two deployments of 120,000 TPM each, in the same or in different resources in that region",
+      "Only one deployment per resource, each of 240,000 TPM",
+      "One 240,000 TPM deployment in every resource, giving 240,000 TPM per resource",
+      "Three deployments of 100,000 TPM each in that region"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Quota is assigned to the subscription per region, per model and per deployment type, in tokens per minute. You can create any number of deployments, in one or several resources, as long as their TPM adds up to within the quota for that region. The old limit of one deployment of the same model per resource has been removed.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota"
+  },
+  {
+    "id": "PLAN-40",
+    "domain": "plan",
+    "skill": "Quota",
+    "type": "single",
+    "late": true,
+    "stem": "A team has assigned all of its quota for a model in a region to existing deployments and cannot create another deployment of that model there. What are the documented ways to proceed?",
+    "options": [
+      "Reduce the TPM assigned to other deployments of the same model, or request and be approved for a quota increase in that region",
+      "Create a second resource in the same subscription and region, which carries its own fresh quota",
+      "Wait for the monthly billing cycle, when the quota resets",
+      "Assign the Cognitive Services Usages Reader role to the deployment's identity"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Once the quota limit is reached, a new deployment of that model needs TPM freed by lowering the TPM assigned to other deployments of the same model, or an approved quota increase for the desired region. Quota is assigned to the subscription per region and model, so an extra resource in the same subscription and region does not add any.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota"
+  },
+  {
+    "id": "PLAN-41",
+    "domain": "plan",
+    "skill": "Rate limits",
+    "type": "single",
+    "late": true,
+    "stem": "A standard deployment returns 429 errors although its configured quota has not changed, and the x-ratelimit-limit-tokens response header is lower than the deployment's configured TPM. What is the most likely cause and the recommended response?",
+    "options": [
+      "A temporary reduction of the effective rate limit on the shared pool; retry with the retry-after-ms backoff, and consider provisioned throughput for consistent capacity",
+      "The quota was permanently reduced; request a quota increase immediately",
+      "The deployment's max_tokens is too high; lower it to restore the limit",
+      "The API key expired; rotate the key"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Standard (pay-as-you-go) deployments share a resource pool, and when demand nears capacity the system can temporarily reduce a deployment's effective rate limit, visible as a lower x-ratelimit-limit-tokens than the configured TPM. The guidance is to retry with the retry-after-ms delay, and to consider provisioned throughput for consistent capacity. Many customers wrongly treat capacity 429s as quota problems and request increases.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota"
+  },
+  {
+    "id": "PLAN-42",
+    "domain": "plan",
+    "skill": "Rate limits",
+    "type": "single",
+    "late": true,
+    "stem": "A deployment with a 600 RPM limit receives only 400 requests in a minute, yet some requests get 429 responses. They arrive in bursts. What explains this?",
+    "options": [
+      "RPM is evaluated over short windows of about 1 or 10 seconds, so a burst can exceed the per-window share even if the minute total is below the limit",
+      "RPM is only enforced once the full minute has elapsed, so the 429s are a fault",
+      "The token limit counts the configured max_tokens of every request",
+      "Quota resets on the hour, so requests in the first minute are always throttled"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "RPM limits expect requests to be spread evenly over the minute. Azure OpenAI evaluates the request rate over a small period, typically 1 or 10 seconds, so a 600 RPM deployment rate-limits when more than 10 requests arrive in a 1-second period. The documentation advises avoiding sharp spikes and ramping traffic up gradually.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota"
+  },
+  {
+    "id": "PLAN-43",
+    "domain": "plan",
+    "skill": "Rate limits",
+    "type": "single",
+    "late": true,
+    "stem": "A team lowers max_tokens from 4,096 to 512 to relieve TPM pressure, though their answers average about 300 tokens. What is the effect on rate-limit consumption?",
+    "options": [
+      "None to speak of: rate-limit calculations use actual input and generated tokens, not the configured maximum",
+      "A large saving, because the full maximum is reserved against TPM for every request",
+      "A saving only for the first request in each minute",
+      "It doubles the RPM limit"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Token rate-limit calculations use the actual input and generated tokens, and setting a higher output-token limit does not reserve that number of tokens against the TPM limit. Shorter prompts and answers that really are shorter reduce TPM use, not a lower cap that is never reached.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota"
+  },
+  {
+    "id": "PLAN-44",
+    "domain": "plan",
+    "skill": "Quota",
+    "type": "single",
+    "late": true,
+    "stem": "A resource was deleted through the REST API with deployments still attached, and the team cannot assign that quota to a new deployment. Why, and what frees it?",
+    "options": [
+      "The allocation stays unavailable for 48 hours until the deleted resource is purged; purging it frees the quota immediately",
+      "Quota is lost permanently and needs a support ticket",
+      "The quota returns after 15 minutes without any action",
+      "Quota can only be freed by deleting the subscription"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "In the portal, deletion is blocked while deployments exist, so deleting them first frees quota. Deleting through the REST API or other programmatic methods bypasses that check, and the quota allocation stays unavailable for 48 hours until the resource is purged. Triggering a purge of the deleted resource frees it immediately.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota"
+  },
+  {
+    "id": "PLAN-45",
+    "domain": "plan",
+    "skill": "Quota",
+    "type": "single",
+    "late": true,
+    "stem": "Before scaling a model deployment, a team wants to know in which locations deployable capacity for that model is available. Which Azure Resource Manager API answers this?",
+    "options": [
+      "The Model Capacities API, queried by model name, version and format",
+      "The Usages API, queried by location",
+      "The Role Assignments API for the subscription",
+      "The Metrics API for the deployment"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The Model Capacities API returns the available deployment capacity for a specific model across locations and deployment types. The Usages API instead gives a ledger of consumption against limit for every quota line in one region.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota"
+  }
+]

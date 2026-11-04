@@ -1792,7 +1792,8 @@ test("Progress shows blueprint coverage, per-domain counts and the gap button", 
   assert.match(html, /data-act="skill"/);
   assert.match(html, /<button class="chip" type="button" data-act="skill" data-domain="plan" data-skill="Architecture">Architecture \(2\)<\/button>/);
   assert.match(html, /aria-label="Skills practised" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"/);
-  assert.match(html, /Plan and manage<\/span>\s*<span class="muted">0\/18 skills · 0\/38 questions/);
+  const planSkills = new Set(bank.filter(q => q.domain === "plan").map(q => q.skill)).size;
+  assert.match(html, new RegExp(`Plan and manage</span>\\s*<span class="muted">0/${planSkills} skills · 0/${byDomainCount("plan")} questions`));
 
   app.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true)");
   const after = app.run("progressView()");

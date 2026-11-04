@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**193 questions.** Plan and manage: 38 · Generative AI and agents: 54 · Computer vision: 27 · Text analysis and speech: 29 · Information extraction: 45
+**200 questions.** Plan and manage: 45 · Generative AI and agents: 54 · Computer vision: 27 · Text analysis and speech: 29 · Information extraction: 45
 
 Answer key convention: one letter = single answer, several = select all that apply.
 
@@ -585,6 +585,111 @@ A web app calls a model deployment directly and grounds its answers in pages fet
 Annotate the indirect attacks and enable spotlighting: annotate records each detection without stopping the request, which is exactly a review-then-decide process, and spotlighting marks retrieved third-party text as lower trust so the model can separate it from system instructions. Both fit here because the app calls a model directly; annotate without blocking and spotlighting aren't applicable to agents. User prompt attack detection covers text the user typed rather than content pulled from a page, and protected material detection targets copyrighted output.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview)
+
+### PLAN-39 · Quota
+
+A subscription has a quota of 240,000 TPM for a model in one region. Which allocation is possible?
+
+- **A.** Two deployments of 120,000 TPM each, in the same or in different resources in that region
+- **B.** Only one deployment per resource, each of 240,000 TPM
+- **C.** Three deployments of 100,000 TPM each in that region
+- **D.** One 240,000 TPM deployment in every resource, giving 240,000 TPM per resource
+
+**Answer:** A
+
+Quota is assigned to the subscription per region, per model and per deployment type, in tokens per minute. You can create any number of deployments, in one or several resources, as long as their TPM adds up to within the quota for that region. The old limit of one deployment of the same model per resource has been removed.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota)
+
+### PLAN-40 · Quota
+
+A team has assigned all of its quota for a model in a region to existing deployments and cannot create another deployment of that model there. What are the documented ways to proceed?
+
+- **A.** Wait for the monthly billing cycle, when the quota resets
+- **B.** Reduce the TPM assigned to other deployments of the same model, or request and be approved for a quota increase in that region
+- **C.** Assign the Cognitive Services Usages Reader role to the deployment's identity
+- **D.** Create a second resource in the same subscription and region, which carries its own fresh quota
+
+**Answer:** B
+
+Once the quota limit is reached, a new deployment of that model needs TPM freed by lowering the TPM assigned to other deployments of the same model, or an approved quota increase for the desired region. Quota is assigned to the subscription per region and model, so an extra resource in the same subscription and region does not add any.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota)
+
+### PLAN-41 · Rate limits
+
+A standard deployment returns 429 errors although its configured quota has not changed, and the x-ratelimit-limit-tokens response header is lower than the deployment's configured TPM. What is the most likely cause and the recommended response?
+
+- **A.** The API key expired; rotate the key
+- **B.** The deployment's max_tokens is too high; lower it to restore the limit
+- **C.** The quota was permanently reduced; request a quota increase immediately
+- **D.** A temporary reduction of the effective rate limit on the shared pool; retry with the retry-after-ms backoff, and consider provisioned throughput for consistent capacity
+
+**Answer:** D
+
+Standard (pay-as-you-go) deployments share a resource pool, and when demand nears capacity the system can temporarily reduce a deployment's effective rate limit, visible as a lower x-ratelimit-limit-tokens than the configured TPM. The guidance is to retry with the retry-after-ms delay, and to consider provisioned throughput for consistent capacity. Many customers wrongly treat capacity 429s as quota problems and request increases.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota)
+
+### PLAN-42 · Rate limits
+
+A deployment with a 600 RPM limit receives only 400 requests in a minute, yet some requests get 429 responses. They arrive in bursts. What explains this?
+
+- **A.** Quota resets on the hour, so requests in the first minute are always throttled
+- **B.** RPM is only enforced once the full minute has elapsed, so the 429s are a fault
+- **C.** RPM is evaluated over short windows of about 1 or 10 seconds, so a burst can exceed the per-window share even if the minute total is below the limit
+- **D.** The token limit counts the configured max_tokens of every request
+
+**Answer:** C
+
+RPM limits expect requests to be spread evenly over the minute. Azure OpenAI evaluates the request rate over a small period, typically 1 or 10 seconds, so a 600 RPM deployment rate-limits when more than 10 requests arrive in a 1-second period. The documentation advises avoiding sharp spikes and ramping traffic up gradually.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota)
+
+### PLAN-43 · Rate limits
+
+A team lowers max_tokens from 4,096 to 512 to relieve TPM pressure, though their answers average about 300 tokens. What is the effect on rate-limit consumption?
+
+- **A.** A large saving, because the full maximum is reserved against TPM for every request
+- **B.** None to speak of: rate-limit calculations use actual input and generated tokens, not the configured maximum
+- **C.** A saving only for the first request in each minute
+- **D.** It doubles the RPM limit
+
+**Answer:** B
+
+Token rate-limit calculations use the actual input and generated tokens, and setting a higher output-token limit does not reserve that number of tokens against the TPM limit. Shorter prompts and answers that really are shorter reduce TPM use, not a lower cap that is never reached.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota)
+
+### PLAN-44 · Quota
+
+A resource was deleted through the REST API with deployments still attached, and the team cannot assign that quota to a new deployment. Why, and what frees it?
+
+- **A.** The allocation stays unavailable for 48 hours until the deleted resource is purged; purging it frees the quota immediately
+- **B.** The quota returns after 15 minutes without any action
+- **C.** Quota is lost permanently and needs a support ticket
+- **D.** Quota can only be freed by deleting the subscription
+
+**Answer:** A
+
+In the portal, deletion is blocked while deployments exist, so deleting them first frees quota. Deleting through the REST API or other programmatic methods bypasses that check, and the quota allocation stays unavailable for 48 hours until the resource is purged. Triggering a purge of the deleted resource frees it immediately.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota)
+
+### PLAN-45 · Quota
+
+Before scaling a model deployment, a team wants to know in which locations deployable capacity for that model is available. Which Azure Resource Manager API answers this?
+
+- **A.** The Metrics API for the deployment
+- **B.** The Role Assignments API for the subscription
+- **C.** The Usages API, queried by location
+- **D.** The Model Capacities API, queried by model name, version and format
+
+**Answer:** D
+
+The Model Capacities API returns the available deployment capacity for a specific model across locations and deployment types. The Usages API instead gives a ledger of consumption against limit for every quota line in one region.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota)
 
 ## Generative AI and agents (30–35%)
 
@@ -1798,12 +1903,12 @@ The detail parameter is optional, and auto is the default: the model decides bet
 
 A team sets the image detail to low for a vision-enabled chat model. What limitation does Microsoft document for this setting?
 
-- **A.** It disables streaming of the response
-- **B.** It limits each request to a single image
-- **C.** It can reduce the accuracy of object and text recognition in the image
-- **D.** It makes the model ignore the system message
+- **A.** It can reduce the accuracy of object and text recognition in the image
+- **B.** It makes the model ignore the system message
+- **C.** It disables streaming of the response
+- **D.** It limits each request to a single image
 
-**Answer:** C
+**Answer:** A
 
 Analysing images at low resolution gives faster responses and uses fewer input tokens, but it could affect the accuracy of object and text recognition within the image. High detail works on detailed 512x512 segments for a more detailed interpretation, at a higher token cost.
 
@@ -1813,12 +1918,12 @@ Analysing images at low resolution gives faster responses and uses fewer input t
 
 A vision chat request passes an image URL that points to a blob in a storage account reachable only through a private endpoint in the team's virtual network. The image is not processed. What explains this?
 
-- **A.** The Vision service fetches images from Microsoft's managed infrastructure, not from inside the virtual network, so the URL must be publicly accessible
-- **B.** The detail parameter must be set to high for private storage
-- **C.** The model deployment must be moved into the same virtual network as the storage account
-- **D.** Private endpoints are supported only for PNG images
+- **A.** The model deployment must be moved into the same virtual network as the storage account
+- **B.** Private endpoints are supported only for PNG images
+- **C.** The Vision service fetches images from Microsoft's managed infrastructure, not from inside the virtual network, so the URL must be publicly accessible
+- **D.** The detail parameter must be set to high for private storage
 
-**Answer:** A
+**Answer:** C
 
 Image URLs must be publicly accessible. Private-endpoint, VNet-restricted and firewall-restricted URLs are not supported, even on a storage account in the same or a peered VNet, because the Vision service fetches the image from Microsoft's managed infrastructure and is unaware of the private endpoint.
 
@@ -1843,12 +1948,12 @@ When uploading images there is a limit of 10 images per chat request or call, wh
 
 An app sends an animated GIF to a vision-enabled chat model and asks what happens in the animation. What does the model actually analyse?
 
-- **A.** The middle frame of the animation
-- **B.** Every frame, in order
-- **C.** Nothing; GIF is not a supported format
-- **D.** Only the first frame of the GIF
+- **A.** Nothing; GIF is not a supported format
+- **B.** Only the first frame of the GIF
+- **C.** The middle frame of the animation
+- **D.** Every frame, in order
 
-**Answer:** D
+**Answer:** B
 
 Supported image formats include JPEG, PNG, GIF (first frame only) and WEBP, so for a GIF only the first frame is analysed and the rest of the animation is not seen.
 
@@ -2221,12 +2326,12 @@ The custom speech project ID is the value the project property expects, and the 
 
 A contact-centre team wants a real-time voice bot with low perceived latency and no code of their own to orchestrate speech recognition, a language model and text to speech. Which approach fits?
 
-- **A.** The Voice Live API, which combines speech recognition, generative AI and text to speech behind one interface
-- **B.** Azure Translator with a custom glossary
-- **C.** A Language service sentiment analysis call on each utterance
-- **D.** Batch transcription, then a chat model call, then a separate text-to-speech call, wired together by the team
+- **A.** Batch transcription, then a chat model call, then a separate text-to-speech call, wired together by the team
+- **B.** The Voice Live API, which combines speech recognition, generative AI and text to speech behind one interface
+- **C.** Azure Translator with a custom glossary
+- **D.** A Language service sentiment analysis call on each utterance
 
-**Answer:** A
+**Answer:** B
 
 The Voice Live API is a fully managed speech-to-speech solution that integrates speech recognition, generative AI and text to speech in one interface, so it removes the need to orchestrate those components manually. Chaining separate components yourself is the do-it-yourself route, which the documentation rates worse on engineering cost and perceived latency.
 
@@ -2236,12 +2341,12 @@ The Voice Live API is a fully managed speech-to-speech solution that integrates 
 
 A backend service must integrate with the Voice Live API for server-to-server audio streaming. How does the service connect?
 
-- **A.** By polling a REST endpoint for completed audio files
-- **B.** Over WebSockets, using real-time events largely compatible with the Azure OpenAI Realtime API
-- **C.** Through a gRPC stream defined by a Voice Live proto file
-- **D.** By uploading recordings to Blob Storage and waiting for an event
+- **A.** By uploading recordings to Blob Storage and waiting for an event
+- **B.** By polling a REST endpoint for completed audio files
+- **C.** Over WebSockets, using real-time events largely compatible with the Azure OpenAI Realtime API
+- **D.** Through a gRPC stream defined by a Voice Live proto file
 
-**Answer:** B
+**Answer:** C
 
 The Voice Live API is supported through WebSocket events: a backend or middle-tier service connects over WebSockets for server-to-server integration. Its supported events mostly match the Azure OpenAI Realtime API events, with some exceptions.
 
@@ -2251,12 +2356,12 @@ The Voice Live API is supported through WebSocket events: a backend or middle-ti
 
 Voice Live pricing is tiered as Pro, Standard and Lite. What decides which tier applies to a voice agent?
 
-- **A.** The number of locales enabled for speech to text
-- **B.** A tier the developer selects when creating the resource
-- **C.** Whether the agent uses an avatar
-- **D.** The generative AI model the agent uses
+- **A.** The generative AI model the agent uses
+- **B.** The number of locales enabled for speech to text
+- **C.** A tier the developer selects when creating the resource
+- **D.** Whether the agent uses an avatar
 
-**Answer:** D
+**Answer:** A
 
 You do not select a tier. You choose a generative AI model and the corresponding pricing applies. For example, gpt-realtime and gpt-4.1 are in the Pro category, gpt-4.1-mini is Standard, and gpt-4.1-nano is Lite.
 
@@ -2266,12 +2371,12 @@ You do not select a tier. You choose a generative AI model and the corresponding
 
 A voice agent played through a speakerphone keeps reacting to its own spoken responses as if the caller were talking. Which Voice Live feature addresses this?
 
-- **A.** Advanced end-of-turn detection
-- **B.** Noise suppression
-- **C.** Echo cancellation
-- **D.** A phrase list
+- **A.** A phrase list
+- **B.** Advanced end-of-turn detection
+- **C.** Noise suppression
+- **D.** Echo cancellation
 
-**Answer:** C
+**Answer:** D
 
 Echo cancellation prevents the agent from picking up its own responses. Noise suppression reduces environmental noise, end-of-turn detection allows natural pauses without ending the turn early, and a phrase list customises recognition of specific terms.
 
@@ -2281,12 +2386,12 @@ Echo cancellation prevents the agent from picking up its own responses. Noise su
 
 Callers often pause mid-sentence to think, and the voice agent starts answering before they have finished. Which Voice Live capability helps?
 
-- **A.** Echo cancellation
-- **B.** Advanced end-of-turn detection
-- **C.** Avatar integration
-- **D.** Custom voice
+- **A.** Avatar integration
+- **B.** Custom voice
+- **C.** Echo cancellation
+- **D.** Advanced end-of-turn detection
 
-**Answer:** B
+**Answer:** D
 
 Advanced end-of-turn detection allows natural pauses without prematurely concluding the interaction. Echo cancellation stops the agent hearing itself, custom voice changes how the agent sounds, and an avatar adds visuals.
 
@@ -2311,12 +2416,12 @@ Phrase lists and custom speech models customise recognition of the audio input, 
 
 A team plans a brand-aligned custom voice for its Voice Live agent and expects to enable it with a setting. What constraint applies to custom voice?
 
-- **A.** It is available to every Voice Live resource at no extra step
-- **B.** It requires a Phi model and cannot be used with GPT models
-- **C.** It is only available in the Lite pricing tier
-- **D.** Access is limited by eligibility and usage criteria, and must be requested through an intake form
+- **A.** It requires a Phi model and cannot be used with GPT models
+- **B.** It is only available in the Lite pricing tier
+- **C.** Access is limited by eligibility and usage criteria, and must be requested through an intake form
+- **D.** It is available to every Voice Live resource at no extra step
 
-**Answer:** D
+**Answer:** C
 
 Custom voice access is limited based on eligibility and usage criteria, with access requested through an intake form. Custom text-to-speech avatar access is limited in the same way. Training and hosting for custom voice are charged separately from the Voice Live rate.
 

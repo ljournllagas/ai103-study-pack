@@ -613,3 +613,16 @@ Six original questions were added to the Computer vision domain (`practice/q-ext
 - A separate reviewer fetched the page and judged each question: **4 of 6 OK, 1 fix, 1 rejected as a duplicate.** `VIS-20` first restated existing `VIS-05` (low detail for a cost-sensitive batch) and was retargeted to the default (`auto`, chosen from image size). `VIS-21` first claimed a documented fix that the page does not give, so it now asks only for the documented limitation of low detail. `VIS-25` gained "a small max_tokens" in the stem so the distractors cannot be argued.
 - **Known limit.** The page documents the Chat Completions API and vision-enabled chat models; limits such as 10 images per request may differ for newer models.
 
+## 17. Quota and rate-limit round (2026-11-05)
+
+Seven original questions were added to the Plan and manage domain (`practice/q-extra10.json`, `PLAN-39` to `PLAN-45`) from the Azure OpenAI quota page: how quota is scoped and split across deployments, what to do when it is used up, the temporary reduction of a standard deployment's rate limit, why bursts cause 429s below the per-minute total, that `max_tokens` does not reserve TPM, the 48-hour wait after deleting a resource through the API, and the Model Capacities API. The bank is now 200 questions and 215 items.
+
+- All seven are marked `"late": true`; compared with the previous build none of the 193 existing bank questions and none of the case-study questions changed options.
+- `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 215 quotes on 89 live pages.
+- A separate reviewer fetched the page and judged each question: **7 of 7 OK, none rejected.**
+- **Known limits.**
+  - `PLAN-40` overlaps conceptually with existing `PLAN-29` (free quota by reducing other deployments' TPM, or request an increase); `PLAN-29` adds the constraint that existing deployments must keep running. Both were kept.
+  - `PLAN-43` is the question most exposed to documentation drift: older Azure OpenAI guidance counted `max_tokens` towards the per-request estimate. The cited page (updated August 2026) says it does not.
+  - This page names the 429 header `retry-after-ms`, while `PLAN-05` and the recall card built from it say `Retry-After`, from the Foundry limits page. Neither was changed; check the header names against the current API reference before relying on either wording.
+- The tests that count the bank, and one that counted plan-domain skills, now read their numbers from `questions.json`.
+
