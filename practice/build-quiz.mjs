@@ -41,6 +41,7 @@ for (const file of qFiles) {
     if (typeof q.stem !== "string" || !q.stem.trim()) errors.push(`${q.id}: missing stem`);
     if (typeof q.skill !== "string" || !q.skill.trim()) errors.push(`${q.id}: missing skill`);
     if (!["single", "multi"].includes(q.type)) errors.push(`${q.id}: bad type ${q.type}`);
+    if (q.late !== undefined && q.late !== true) errors.push(`${q.id}: late, when present, must be true`);
     if (!Array.isArray(q.options) || q.options.length < 2) errors.push(`${q.id}: needs >= 2 options`);
     else if (!q.options.every(o => typeof o === "string" && o.trim())) errors.push(`${q.id}: every option must be non-empty text`);
     if (!Array.isArray(q.answer) || q.answer.length === 0) errors.push(`${q.id}: missing answer`);
@@ -122,12 +123,12 @@ const targets = (() => {
   return Array.from({ length: 8 }, () => base).flat();
 })();
 
-/* Code questions are skipped here and balanced on their own sequence below, so adding a code
-   question never moves anyone's options. Adding any other question still shifts the questions
+/* Code questions, and any question marked "late": true, are skipped here and balanced on their own
+   sequences below, so adding one never moves anyone's options. A late question may sit in any domain. Adding any other question still shifts the questions
    after it in this sequence, and saved picks and exam snapshots store option indices. */
 let n = 0;
 for (const q of questions) {
-  if (q.type !== "single" || q.code) continue;
+  if (q.type !== "single" || q.code || q.late) continue;
   const size = q.options.length;
   const want = targets[n] % size;
   const have = q.answer[0];
@@ -224,6 +225,25 @@ if (cardErrors.length || weekErrors.length || traps.errors.length || labErrors.l
   const codeQs = questions.filter(q => q.type === "single" && q.code).sort((a, b) => a.id.localeCompare(b.id));
   let block = [];
   codeQs.forEach((q, i) => {
+    if (i % 4 === 0) {
+      block = [0, 1, 2, 3];
+      for (let k = 3; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [block[k], block[j]] = [block[j], block[k]]; }
+    }
+    const size = q.options.length;
+    const want = block[i % 4] % size;
+    const shift = ((q.answer[0] - want) % size + size) % size;
+    if (shift) q.options = q.options.map((_, j) => q.options[(j + shift) % size]);
+    q.answer = [want];
+  });
+}
+
+/* Late questions: blocks of four in id order, each letter once per block, on their own seed. A later
+   late question appends to the sequence, so earlier ones never move. */
+{
+  const r = rng(seedFrom("late-balance-v1"));
+  const lateQs = questions.filter(q => q.type === "single" && q.late && !q.code).sort((a, b) => a.id.localeCompare(b.id));
+  let block = [];
+  lateQs.forEach((q, i) => {
     if (i % 4 === 0) {
       block = [0, 1, 2, 3];
       for (let k = 3; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [block[k], block[j]] = [block[j], block[k]]; }

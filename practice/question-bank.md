@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**175 questions.** Plan and manage: 38 · Generative AI and agents: 49 · Computer vision: 21 · Text analysis and speech: 22 · Information extraction: 45
+**180 questions.** Plan and manage: 38 · Generative AI and agents: 54 · Computer vision: 21 · Text analysis and speech: 22 · Information extraction: 45
 
 Answer key convention: one letter = single answer, several = select all that apply.
 
@@ -1369,6 +1369,81 @@ An agent must download diagnostic logs from an internal web application that exp
 Computer use is the tool for a user interface with no API: the model proposes actions such as clicking and typing from screenshots, and your application executes them, including the sign-in and download. Code Interpreter is the tool that runs Python over the saved files to compare timings. File search only retrieves passages from indexed documents, the Microsoft Fabric tool answers questions over Fabric data, and Bing grounding reaches only public web content.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use)
+
+### GEN-48 · Function calling
+
+With the Chat Completions API, an app defines a get_current_time function and must make the model call that function on every request instead of deciding for itself. What should the request set?
+
+- **A.** tool_choice set to "auto"
+- **B.** tool_choice set to "none"
+- **C.** Only a system message that says to always call the function
+- **D.** tool_choice set to a named tool object that names get_current_time
+
+**Answer:** D
+
+To force a call to a specific function you set tool_choice to a named tool object, for example a function object with the name get_current_time. The default, auto, lets the model decide on its own whether to call a function, and none forces a user-facing message. A system message is instruction text, not a setting that forces the call.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling)
+
+### GEN-49 · Function calling
+
+A Chat Completions request defines several tools but sets tool_choice to "none". What does the model do?
+
+- **A.** It decides on its own whether to call a function
+- **B.** It returns an error because tools and tool_choice conflict
+- **C.** It answers with a user-facing message and does not call a function
+- **D.** It calls the first function in the list
+
+**Answer:** C
+
+Setting tool_choice to none forces a user-facing message, so no function is called. The default, auto, is the setting where the model decides on its own whether to call a function and which one.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling)
+
+### GEN-50 · Function calling
+
+An agent's model sometimes emits calls to functions that were never defined in the request. Which documented mitigation should the team try first?
+
+- **A.** Add a system-message sentence such as "Only use the functions you have been provided with."
+- **B.** Raise the temperature so the model explores other options
+- **C.** Remove the descriptions from the function definitions
+- **D.** Execute every call and ignore the ones that fail
+
+**Answer:** A
+
+Models are trained to match the schemas you define, but they can still produce a call to a function you did not include. The documented fix is to add a sentence to the system message telling the model to use only the functions it was provided with. The other options are not documented mitigations.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling)
+
+### GEN-51 · Function calling
+
+A hotel-search assistant calls search_hotels with a guessed city whenever the user leaves the location out. What is the documented way to stop the guessing?
+
+- **A.** Make every parameter optional in the function schema
+- **B.** Instruct the model in the system message to ask for clarification instead of assuming values for function parameters
+- **C.** Fine-tune the model on the hotel catalogue
+- **D.** Switch tool_choice to "none" for all requests
+
+**Answer:** B
+
+To prevent assumptions about parameter values, the documentation says to instruct the model, in the system message, to ask clarifying questions when a request is ambiguous. The other options are not the documented approach.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling)
+
+### GEN-52 · Function calling
+
+A function the model can call queries a customer database. Which design follows Microsoft's least-privilege guidance for function calling?
+
+- **A.** Give the application owner rights so queries never fail
+- **B.** Let the model choose the database credentials per call
+- **C.** Give the application read-only access to the database
+- **D.** Rely on the function definition not exposing write operations
+
+**Answer:** C
+
+The guidance is to grant only the minimum access the function needs, so a function that queries a database should run with read-only access. It also warns against depending solely on excluding capabilities in the function definition as a security control.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling)
 
 ## Computer vision (10–15%)
 

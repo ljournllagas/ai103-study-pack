@@ -584,3 +584,14 @@ Five more original single-answer Information extraction questions were added (`p
 - A separate reviewer fetched the page and judged each question: **2 of 5 OK, 3 explanation-wording fixes, 0 rejected, no duplicates**, and the keyed answer was correct and unique in all five. The fixes removed three sentences that the cited page does not state (a semantic-ranker aside, the word "only" for query-time oversampling, and an inference about support at any size).
 - As in §12, no existing bank question's options or answer index moved. The tests that count the bank now read its size from `questions.json`, so adding questions no longer edits them.
 
+## 14. Function-calling round (2026-11-05)
+
+Five original questions were added to the Generative AI and agents domain (`practice/q-extra7.json`, `GEN-48` to `GEN-52`) from the Foundry function-calling page: forcing a specific function with a named `tool_choice` object, `tool_choice` set to none, the system-message fix for calls to undefined functions, the system-message fix for guessed parameters, and least privilege for a function that queries a database. The bank is now 180 questions and 195 items.
+
+This reopens a topic §3 left out. The 46 of 48 topics note records forced tool use as removed because no Microsoft page documented it well enough; the current function-calling page states it directly ("To force the model to call a specific function, set `tool_choice` to a named tool object"). Idempotency is still unsourced and still not covered.
+
+- Each is marked `"late": true` in its JSON, so `build-quiz.mjs` balances it on its own sequence (blocks of four, each letter once, in id order) rather than the shared one. That lets a question join a middle domain without reordering any existing question's options. Compared with the previous build, none of the 175 existing bank questions and none of the 15 case-study questions changed options.
+- `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 195 quotes on 88 live pages.
+- A separate reviewer fetched the page and judged each question: **5 of 5 OK, none rejected, no duplicates.**
+- **Known limit.** The page documents the Chat Completions API and says the Responses API uses a different request format. The stems name Chat Completions, so GEN-48 and GEN-49 stay accurate, but they do not test the Responses API's `tool_choice`, which the reviewer could not confirm from the docs.
+

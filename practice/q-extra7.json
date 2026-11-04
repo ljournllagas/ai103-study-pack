@@ -1,0 +1,97 @@
+[
+  {
+    "id": "GEN-48",
+    "domain": "genai",
+    "skill": "Function calling",
+    "type": "single",
+    "late": true,
+    "stem": "With the Chat Completions API, an app defines a get_current_time function and must make the model call that function on every request instead of deciding for itself. What should the request set?",
+    "options": [
+      "tool_choice set to a named tool object that names get_current_time",
+      "tool_choice set to \"auto\"",
+      "tool_choice set to \"none\"",
+      "Only a system message that says to always call the function"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "To force a call to a specific function you set tool_choice to a named tool object, for example a function object with the name get_current_time. The default, auto, lets the model decide on its own whether to call a function, and none forces a user-facing message. A system message is instruction text, not a setting that forces the call.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling"
+  },
+  {
+    "id": "GEN-49",
+    "domain": "genai",
+    "skill": "Function calling",
+    "type": "single",
+    "late": true,
+    "stem": "A Chat Completions request defines several tools but sets tool_choice to \"none\". What does the model do?",
+    "options": [
+      "It answers with a user-facing message and does not call a function",
+      "It calls the first function in the list",
+      "It decides on its own whether to call a function",
+      "It returns an error because tools and tool_choice conflict"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Setting tool_choice to none forces a user-facing message, so no function is called. The default, auto, is the setting where the model decides on its own whether to call a function and which one.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling"
+  },
+  {
+    "id": "GEN-50",
+    "domain": "genai",
+    "skill": "Function calling",
+    "type": "single",
+    "late": true,
+    "stem": "An agent's model sometimes emits calls to functions that were never defined in the request. Which documented mitigation should the team try first?",
+    "options": [
+      "Add a system-message sentence such as \"Only use the functions you have been provided with.\"",
+      "Raise the temperature so the model explores other options",
+      "Remove the descriptions from the function definitions",
+      "Execute every call and ignore the ones that fail"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Models are trained to match the schemas you define, but they can still produce a call to a function you did not include. The documented fix is to add a sentence to the system message telling the model to use only the functions it was provided with. The other options are not documented mitigations.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling"
+  },
+  {
+    "id": "GEN-51",
+    "domain": "genai",
+    "skill": "Function calling",
+    "type": "single",
+    "late": true,
+    "stem": "A hotel-search assistant calls search_hotels with a guessed city whenever the user leaves the location out. What is the documented way to stop the guessing?",
+    "options": [
+      "Instruct the model in the system message to ask for clarification instead of assuming values for function parameters",
+      "Make every parameter optional in the function schema",
+      "Switch tool_choice to \"none\" for all requests",
+      "Fine-tune the model on the hotel catalogue"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "To prevent assumptions about parameter values, the documentation says to instruct the model, in the system message, to ask clarifying questions when a request is ambiguous. The other options are not the documented approach.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling"
+  },
+  {
+    "id": "GEN-52",
+    "domain": "genai",
+    "skill": "Function calling",
+    "type": "single",
+    "late": true,
+    "stem": "A function the model can call queries a customer database. Which design follows Microsoft's least-privilege guidance for function calling?",
+    "options": [
+      "Give the application read-only access to the database",
+      "Rely on the function definition not exposing write operations",
+      "Give the application owner rights so queries never fail",
+      "Let the model choose the database credentials per call"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The guidance is to grant only the minimum access the function needs, so a function that queries a database should run with read-only access. It also warns against depending solely on excluding capabilities in the function definition as a security control.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling"
+  }
+]

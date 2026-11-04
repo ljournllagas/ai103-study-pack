@@ -188,5 +188,10 @@
   "INFO-35": "Only HNSW graphs allow rescoring.",
   "INFO-36": "if the query specifies a k of 5, and oversampling is 20, then the query effectively requests 100 documents for use in reranking",
   "INFO-37": "To use a new quantization configuration, you must create a new vector profile.",
-  "INFO-38": "It's particularly effective for embeddings with dimensions greater than 1024."
+  "INFO-38": "It's particularly effective for embeddings with dimensions greater than 1024.",
+  "GEN-48": "To force the model to call a specific function, set tool_choice to a named tool object",
+  "GEN-49": "To force a user-facing message, set",
+  "GEN-50": "If you find the model is generating function calls that weren't provided, try including a sentence in the system message that says",
+  "GEN-51": "In some cases, you want to instruct the model to ask clarifying questions to prevent making assumptions about what values to use with functions.",
+  "GEN-52": "you should only give your application read-only access to the database"
 }
