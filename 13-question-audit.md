@@ -556,4 +556,4 @@ Every one of the 159 items (144 bank + 15 case) was read in full, with its optio
 - CODE-12's download helper is deliberately opaque: the jobs REST sample downloads by generation ID, the `/videos` API by video ID.
 - `audit.mjs` now flags 18 items. The new flag, CODE-04, is a false positive: a distractor shares words with the sentence that rejects it, and the keyed answer's identifiers split into short tokens.
 
-**Index stability.** Code questions are balanced on their own seeded sequence, in id order, with every block of four using each letter once. Adding them moved none of the 159 existing items' options, checked against a pre-change snapshot, and later additions cannot move them.
+**Index stability.** Code questions are balanced on their own seeded sequence, in id order, with every block of four using each letter once. Adding them moved none of the 159 existing items' options, checked against a pre-change snapshot, and adding further code questions cannot move them. Adding a non-code question still shifts options of questions sorted after it in the main sequence; that predates this round.

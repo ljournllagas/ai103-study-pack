@@ -1424,3 +1424,35 @@ test("the lifetime path compares unrounded ratios and never calls a partial doma
   answer("PLAN-01", true);
   assert.match(app.run("planPanel()"), /Every domain you answered was fully right, from all your answers so far\./);
 });
+
+/* ---------- cross-feature fixes ---------- */
+
+test("Practise new questions is hidden while an exam is live", () => {
+  const app = load();
+  app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(20))} }`);
+  assert.match(app.run("planPanel()"), /data-act="plan-new"/);
+  app.run("startExam()");
+  assert.doesNotMatch(app.run("planPanel()"), /data-act="plan-new"/);
+});
+
+test("a typed exam date survives a re-render before it is saved", () => {
+  const app = load();
+  const el = { id: "planDate", value: dayKey(30), dataset: {}, matches: () => false };
+  for (const fn of app.run("document.querySelector('#app')").listeners.input ?? []) fn({ target: el });
+  assert.equal(app.run("S.planDraft"), dayKey(30));
+  app.run("toggleLab('lab-1', true)");
+  assert.match(app.run("planPanel()"), new RegExp('value="' + dayKey(30) + '"'));
+  app.run(`savePlanDate(${JSON.stringify(dayKey(30))})`);
+  assert.equal(app.run("S.planDraft"), null);
+});
+
+test("merge keeps an exam date that is still ahead over one that has passed", () => {
+  const app = load();
+  const plan = (a, b) => app.json(`mergeProgress(
+    { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: ${JSON.stringify(a)}, labs: {} },
+    { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: ${JSON.stringify(b)}, labs: {} }).plan`);
+  assert.deepEqual(plan({ examDate: dayKey(20) }, { examDate: dayKey(-30) }), { examDate: dayKey(20) }, "a passed incoming date does not win");
+  assert.deepEqual(plan({ examDate: dayKey(20) }, { examDate: dayKey(25) }), { examDate: dayKey(25) }, "both ahead: incoming wins");
+  assert.deepEqual(plan({ examDate: dayKey(-5) }, { examDate: dayKey(-30) }), { examDate: dayKey(-30) }, "both passed: incoming wins");
+  assert.deepEqual(plan({}, { examDate: dayKey(-3) }), { examDate: dayKey(-3) });
+});

@@ -107,8 +107,9 @@ const targets = (() => {
   return Array.from({ length: 8 }, () => base).flat();
 })();
 
-/* Code questions are skipped here and balanced on their own sequence below, so adding or
-   removing questions never moves anyone's options: saved picks and exam snapshots store indices. */
+/* Code questions are skipped here and balanced on their own sequence below, so adding a code
+   question never moves anyone's options. Adding any other question still shifts the questions
+   after it in this sequence, and saved picks and exam snapshots store option indices. */
 let n = 0;
 for (const q of questions) {
   if (q.type !== "single" || q.code) continue;

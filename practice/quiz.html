@@ -1592,8 +1592,9 @@ function mergeProgress(base, incoming){
     const dates = [base.labs && base.labs[lab.id], incoming.labs && incoming.labs[lab.id]].filter(Boolean).sort();
     if (dates.length) out.labs[lab.id] = dates[0];
   }
-  // The incoming date wins when it has one; the day snapshot is retaken locally.
-  const examDate = (incoming.plan && incoming.plan.examDate) || (base.plan && base.plan.examDate);
+  // The incoming date wins unless it has passed and the current one has not; the day snapshot is retaken locally.
+  const mine = base.plan && base.plan.examDate, theirs = incoming.plan && incoming.plan.examDate;
+  const examDate = theirs && mine && daysLeft(theirs) < 0 && daysLeft(mine) >= 0 ? mine : theirs || mine;
   if (examDate) out.plan = { examDate };
   const seenExams = new Set();
   out.exams = sanitizeExams([...base.exams, ...incoming.exams].filter(e => {
@@ -1982,7 +1983,7 @@ function planPanel(){
       ${line('New questions', st.q, 'Every question seen. Keep Drill due-free.')}
       ${line('New recall cards', st.c, 'Every recall card seen.')}
       ${row('Due reviews', st.due)}
-      ${more > 0 ? `<button class="btn" type="button" style="width:100%;margin-top:12px"  data-act="plan-new">Practise new questions</button>` : ''}`;
+      ${more > 0 && !(S.exam && !S.exam.finished) ? `<button class="btn" type="button" style="width:100%;margin-top:12px"  data-act="plan-new">Practise new questions</button>` : ''}`;
   }
   return `<div class="panel">
     <p class="eyebrow">Today's plan</p>
@@ -2031,7 +2032,7 @@ function backupPanel(){
       <h3 style="margin:0">Local data</h3>
       <span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Saved on this device' : 'Storage blocked'}</span>
     </div>
-    <p class="small muted" style="margin:10px 0">Progress and notes live in this browser only. Exam snapshots and theme choices are kept separately and are never exported.</p>
+    <p class="small muted" style="margin:10px 0">Progress, notes, card and exam history, your exam date and labs live in this browser only. Exam snapshots and theme choices are kept separately and are never exported.</p>
     <div class="row">
       <button class="btn sm" type="button" data-act="export-progress">Export progress</button>
       <button class="btn sm" type="button" data-act="export-mistakes">Export mistakes (.md)</button>
@@ -2907,6 +2908,7 @@ function recallSummary(){
   const pct = ids.length ? Math.round(correct / ids.length * 100) : 0;
   const missed = CARDS.filter(c => sess.firstTry[c.id] === false);
   const stillDue = cardStats(sess.section).due;
+  const canRenew = cardPool(sess.section).length > 0;
   return `<div class="pagehead">
       <div>
         <p class="eyebrow">Recall · ${esc(sectionLabel(sess.section))} · set complete</p>
@@ -2917,10 +2919,10 @@ function recallSummary(){
     <div class="panel">
       <div class="scoreline"><strong>${pct}%</strong><span class="muted">${correct} of ${ids.length} recalled on the first try · ${stillDue} card(s) still due.</span></div>
       <div class="row" style="margin-top:16px">
-        <button class="btn primary" type="button" data-act="new-recall"${cardPool(sess.section).length ? '' : ' disabled'}>New set</button>
+        <button class="btn primary" type="button" data-act="new-recall"${canRenew ? '' : ' disabled'}>New set</button>
         <button class="btn ghost" type="button" data-act="open-recall">Recall home</button>
       </div>
-      ${cardPool(sess.section).length ? '' : '<p class="small muted" style="margin:12px 0 0">New set unlocks when a card in this section is due.</p>'}
+      ${canRenew ? '' : '<p class="small muted" style="margin:12px 0 0">New set unlocks when a card in this section is due.</p>'}
     </div>
     <div class="panel" style="margin-top:16px">
       <h2>${missed.length ? 'Missed on the first try' : 'Nothing missed on the first try'}</h2>
@@ -3394,6 +3396,7 @@ app.addEventListener('submit', e => {
 });
 app.addEventListener('input', e => {
   const el = e.target;
+  if (el.id === 'planDate'){ S.planDraft = el.value; return; }   // kept across re-renders until saved
   if (el.id === 'search'){
     S.filters.search = el.value;
     buildPracticeSet();
