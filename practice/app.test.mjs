@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import vm from "node:vm";
 import { parseCards } from "./cards.mjs";
+import { validateCode } from "./validate-code.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(path.join(dir, "quiz.html"), "utf8");
@@ -678,7 +679,7 @@ test("My guesses filters, combines, and clears", () => {
   assert.equal(app.run("filteredPool().length"), 0, "both chips must match");
   app.run("buildPracticeSet()");
   const empty = app.run("practiceView()");
-  assert.match(empty, /mistake, guess, and search combination/);
+  assert.match(empty, /mistake, guess, code, and search combination/);
   assert.match(empty, /my mistakes · my guesses/);
   assert.match(empty, /aria-pressed="true">My guesses \(1\)/);
   app.run("practiseIds([QUESTIONS[1].id])");
@@ -795,4 +796,83 @@ test("the guess and mistake chips, Drill's toggle, and clearing work through rea
   over.run("S.practice.guessed = true; ask = async () => true");
   await over.click({ act: "start-over" });
   assert.equal(over.run("S.practice.guessed"), false, "start over clears it");
+});
+
+/* ---------- code-reading questions ---------- */
+
+test("validateCode accepts good shapes and rejects bad ones", () => {
+  assert.deepEqual(validateCode({ id: "A" }), []);
+  assert.deepEqual(validateCode({ id: "A", code: "x = 1", lang: "python" }), []);
+  assert.match(validateCode({ id: "A", code: "  ", lang: "python" }).join(), /non-empty/);
+  assert.match(validateCode({ id: "A", code: 5, lang: "python" }).join(), /non-empty/);
+  assert.match(validateCode({ id: "A", code: "x" }).join(), /lang must be/);
+  assert.match(validateCode({ id: "A", code: "x", lang: "ruby" }).join(), /lang must be/);
+  assert.match(validateCode({ id: "A", lang: "json" }).join(), /lang without code/);
+  assert.match(validateCode({ id: "C", code: "x", lang: "json" }, { caseStudy: true }).join(), /case-study/);
+  assert.deepEqual(validateCode({ id: "C" }, { caseStudy: true }), []);
+});
+
+test("the bank has 16 code questions, and existing options did not move", () => {
+  const app = load();
+  const code = app.json("QUESTIONS.filter(q => q.code)");
+  assert.deepEqual(code.map(q => q.id).sort(), Array.from({ length: 16 }, (_, i) => "CODE-" + String(i + 1).padStart(2, "0")));
+  for (const q of code) {
+    assert.equal(q.type, "single", q.id);
+    assert.equal(q.options.length, 4, q.id);
+    assert.ok(q.code.trim().length > 20, q.id);
+    assert.ok(["python", "json", "xml"].includes(q.lang), q.id);
+  }
+  assert.equal(app.run("QUESTIONS.length"), 160);
+  assert.deepEqual(app.json("QUESTION_BY_ID.get('PLAN-01').options"), ["Global Standard", "Data Zone Standard", "Standard", "Global Batch"]);
+  assert.deepEqual(app.json("QUESTION_BY_ID.get('PLAN-01').answer"), [1]);
+});
+
+test("code renders escaped in every view that shows a question", () => {
+  const app = load();
+  const block = app.run("codeBlock(QUESTION_BY_ID.get('CODE-15'))");
+  assert.match(block, /^<pre class="code" tabindex="0" role="region" aria-label="Code \(xml\)"><code>&lt;speak/);
+  assert.equal(app.run("codeBlock(QUESTION_BY_ID.get('PLAN-01'))"), "");
+
+  const q = "QUESTION_BY_ID.get('CODE-02')";
+  app.run(`S.mode = 'practice'; S.practice = { queue: [${q}], idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false }`);
+  assert.match(app.run("practiceView()"), /<\/h2>\s*<pre class="code"/);
+  app.run(`startExam(); S.exam.queue[0] = ${q}`);
+  assert.match(app.run("examQuestion(S.exam)"), /previous_response_id|responses\.create/);
+  app.run(`S.drill = { queue: [${q}], idx: 0, picked: [], guessed: false, submitted: false, answers: {}, requeued: {}, firstTry: {}, firstPick: {}, firstGuessed: {}, finished: false }`);
+  assert.match(app.run("drillQuestion()"), /class="code"/);
+  assert.match(app.run(`reviewDetails([{ q: ${q}, picked: [] }])`), /class="code"/);
+});
+
+test("code reaches the re-learn prompt, the bank markdown, and search", () => {
+  const app = load();
+  const prompt = app.run("buildLearnPrompt(QUESTION_BY_ID.get('CODE-07'), [1])");
+  assert.ok(prompt.indexOf("CODE (json)") > 0 && prompt.indexOf("CODE (json)") < prompt.indexOf("OPTIONS"));
+  assert.match(prompt, /"search": "\*"/);
+  const md = readFileSync(path.join(dir, "question-bank.md"), "utf8");
+  assert.match(md, /### CODE-07[^\n]*\n\n[^\n]+\n\n```json\n\{/);
+  app.run("S.filters.search = 'recognize_once'");
+  assert.deepEqual(app.json("filteredPool().map(q => q.id)"), ["CODE-14"]);
+});
+
+test("the Code reading chip filters, combines and clears", async () => {
+  const app = load();
+  app.run("S.mode = 'practice'; ensurePractice()");
+  assert.match(app.run("practiceView()"), /data-act="code"\s+aria-pressed="false">Code reading \(16\)/);
+  await app.click({ act: "code" });
+  assert.equal(app.run("S.practice.queue.length"), 16);
+  app.run("S.filters.domain = 'vision'");
+  assert.equal(app.run("filteredPool().length"), 2);
+  app.run("S.filters.mistakes = true; buildPracticeSet()");
+  assert.match(app.run("practiceView()"), /code reading/);
+  assert.match(app.run("practiceView()"), /mistake, guess, code, and search combination/);
+  await app.click({ act: "clear-filters" });
+  assert.equal(app.run("S.filters.code"), false);
+});
+
+test("the exam draw keeps the real domain weights", () => {
+  const app = load();
+  for (let i = 0; i < 20; i++) {
+    const counts = app.json("drawExam().reduce((m, q) => (m[q.domain] = (m[q.domain] || 0) + 1, m), {})");
+    assert.deepEqual(counts, { plan: 14, genai: 17, vision: 7, text: 7, info: 6 });
+  }
 });

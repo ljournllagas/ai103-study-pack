@@ -2,11 +2,33 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**144 questions.** Plan and manage: 37 · Generative AI and agents: 45 · Computer vision: 19 · Text analysis and speech: 20 · Information extraction: 23
+**160 questions.** Plan and manage: 38 · Generative AI and agents: 49 · Computer vision: 21 · Text analysis and speech: 22 · Information extraction: 30
 
 Answer key convention: one letter = single answer, several = select all that apply.
 
 ## Plan and manage (25–30%)
+
+### CODE-01 · Identity
+
+A security review says this app must stop relying on a stored key and use Microsoft Entra ID. Which change does that?
+
+```python
+client = OpenAI(
+    base_url="https://contoso.openai.azure.com/openai/v1/",
+    api_key=os.getenv("AZURE_OPENAI_API_KEY"),
+)
+```
+
+- **A.** Create a token provider with get_bearer_token_provider(DefaultAzureCredential(), "https://ai.azure.com/.default") and pass the token in api_key
+- **B.** Move the key into Key Vault and read it into AZURE_OPENAI_API_KEY at startup
+- **C.** Rename the variable to AZURE_OPENAI_TOKEN and regenerate the key
+- **D.** Delete api_key and add the subscription ID to base_url
+
+**Answer:** A
+
+Microsoft's Responses API samples show Entra ID as the recommended path: get_bearer_token_provider wraps DefaultAzureCredential with the https://ai.azure.com/.default scope, and the resulting token goes where the key used to go. Key Vault still leaves a key in use, renaming changes nothing, and a subscription ID is not a credential.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
 
 ### PLAN-01 · Deployment types
 
@@ -565,6 +587,113 @@ Annotate the indirect attacks and enable spotlighting: annotate records each det
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview)
 
 ## Generative AI and agents (30–35%)
+
+### CODE-02 · Responses API
+
+The second answer shows no awareness of the first turn. What is the smallest change that fixes it?
+
+```python
+first = client.responses.create(
+    model="MODEL_NAME",
+    input="What is reciprocal rank fusion?",
+)
+second = client.responses.create(
+    model="MODEL_NAME",
+    input="Give one worked example of it.",
+)
+```
+
+- **A.** Print first.output_text before making the second call
+- **B.** Add previous_response_id=first.id to the second call
+- **C.** Set the model of the second call to first.id
+- **D.** Send the second call through client.chat.completions.create with the same input
+
+**Answer:** B
+
+Turns are chained by passing the earlier response's ID to previous_response_id, so the service supplies the context. A response ID is not a model name, Chat Completions keeps no state between calls, and printing output changes nothing the service sees.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### CODE-03 · Structured output
+
+This function definition is meant to use structured outputs. Which rule does it break?
+
+```json
+{
+  "name": "get_weather",
+  "strict": true,
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "location": { "type": "string" },
+      "unit": { "type": "string", "enum": ["c", "f"] }
+    },
+    "required": ["location"],
+    "additionalProperties": false
+  }
+}
+```
+
+- **A.** The root object must use anyOf
+- **B.** Every field must be listed as required, so unit must be added to required
+- **C.** additionalProperties must be true so the model can add fields
+- **D.** Enum is not a supported type, so unit must become a plain string
+
+**Answer:** B
+
+Structured outputs require all fields or function parameters to be listed as required, and unit is not. Enum is on the supported list, additionalProperties false is what the page's own samples use, and the page says root objects can't be the anyOf type.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs)
+
+### CODE-04 · Function calling
+
+The function runs and prints a result, but the agent never gives a final answer. What is missing?
+
+```python
+response = openai.responses.create(
+    input=input_list,
+    conversation=conversation.id,
+)
+for item in response.output:
+    if item.type == "function_call":
+        result = get_order_status(**json.loads(item.arguments))
+        print(result)
+```
+
+- **A.** Replace print(result) with return result
+- **B.** Paste the function's source code into the agent's instructions
+- **C.** Set strict to true so the service runs get_order_status itself
+- **D.** Send a function_call_output item with item.call_id and the JSON result, then call responses.create again in the same conversation
+
+**Answer:** D
+
+The model only asks for the call: the application runs the function and must submit the output back, matched by call_id, so the agent can use it to complete its response. Strict mode changes schema adherence, not who runs the code, and neither instructions nor a local return reach the agent.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling)
+
+### CODE-05 · Tools
+
+With this tool attached, a run stops and returns an approval request. How does the application let the tool call go ahead?
+
+```python
+tool = MCPTool(
+    server_label="specs",
+    server_url="https://example.com/mcp",
+    require_approval="always",
+    project_connection_id=CONNECTION_NAME,
+)
+```
+
+- **A.** Wait, because the service approves the call by itself after a timeout
+- **B.** Call the MCP server directly and paste its output as a new user message
+- **C.** Send an mcp_approval_response with approve set and approval_request_id set to the request's id, in the same conversation
+- **D.** Change the tool's server_label so the request no longer matches
+
+**Answer:** C
+
+With require_approval set to always, the application reviews the requested server, tool and arguments, then continues by submitting an mcp_approval_response in the same conversation. Nothing approves by itself, and calling the server by hand or renaming the label bypasses the control rather than satisfying it.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol)
 
 ### GEN-01 · Model choice
 
@@ -1243,6 +1372,53 @@ Computer use is the tool for a user interface with no API: the model proposes ac
 
 ## Computer vision (10–15%)
 
+### CODE-11 · Inpainting
+
+This edit call replaces one object in a photo. In mask.png, which pixels mark the area the model should edit?
+
+```python
+files = {
+    "image": ("room.png", open("room.png", "rb"), "image/png"),
+    "mask": ("mask.png", open("mask.png", "rb"), "image/png"),
+}
+body = {"prompt": "replace the sofa with a green armchair", "n": 1}
+result = requests.post(edit_url, headers=headers, data=body, files=files)
+```
+
+- **A.** Fully opaque black pixels
+- **B.** Fully opaque white pixels
+- **C.** Fully transparent pixels (alpha of zero)
+- **D.** Any pixel that differs from the input image
+
+**Answer:** C
+
+The mask defines the area to edit using fully transparent pixels, with an alpha of zero. It must be a PNG with the same dimensions as the input image. Colour doesn't mark the area, and the mask isn't compared with the input.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e)
+
+### CODE-12 · Video generation
+
+This code tries to save a generated video straight after creating the job, and it doesn't work. What does it skip?
+
+```python
+job = requests.post(create_url, headers=headers, json=body).json()
+
+video = requests.get(download_url(job["id"]), headers=headers)
+with open("clip.mp4", "wb") as f:
+    f.write(video.content)
+```
+
+- **A.** Converting the job ID to base64
+- **B.** Sending the prompt again in the download request
+- **C.** Polling the job's status until it finishes, because video generation is asynchronous
+- **D.** A second deployment that handles downloads
+
+**Answer:** C
+
+Video generation is asynchronous: you create a job, poll for its status, and retrieve the video once it finishes. The job runs in the background, so a download immediately after creating it comes too soon. No second deployment, repeated prompt, or encoded ID is involved.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
+
 ### VIS-01 · Inpainting
 
 A gpt-image deployment is used to replace the background of a product photo, and a mask PNG is supplied. Which part of the mask is regenerated?
@@ -1529,6 +1705,52 @@ A custom analyzer carries its own field schema, so the same four fields come bac
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/tutorial/create-custom-analyzer)
 
 ## Text analysis and speech (10–15%)
+
+### CODE-14 · Speech to text
+
+This is run on a 40-minute recording and prints only the opening words. Why, and what should be used instead?
+
+```python
+audio = speechsdk.AudioConfig(filename="call-40min.wav")
+recognizer = speechsdk.SpeechRecognizer(speech_config=cfg, audio_config=audio)
+
+result = recognizer.recognize_once()
+print(result.text)
+```
+
+- **A.** A custom speech model is needed for recordings over 15 seconds
+- **B.** result.text holds only the first line, so read result.lines instead
+- **C.** WAV files are limited to 15 seconds, so convert the file to MP3
+- **D.** recognize_once is single-shot and stops after one utterance or at most 15 seconds, so use continuous recognition
+
+**Answer:** D
+
+Single-shot recognition recognizes a single utterance, ending at silence or after at most 15 seconds of audio. Continuous recognition is for when you want to control when recognition stops. The limit comes from the recognition mode, not the file format or the model.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-recognize-speech)
+
+### CODE-15 · Speech synthesis
+
+This sentence must be read more slowly, with the words and the voice unchanged. Which SSML element should wrap the text?
+
+```xml
+<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">
+  <voice name="en-US-AvaNeural">
+    Your appointment is at nine.
+  </voice>
+</speak>
+```
+
+- **A.** lang, with an xml:lang attribute
+- **B.** phoneme, with an alphabet attribute
+- **C.** break, with a time attribute
+- **D.** prosody, with a rate attribute
+
+**Answer:** D
+
+The prosody element specifies changes to pitch, contour, range, rate and volume, so rate is the control for speaking speed. break inserts a pause without changing the speaking rate, phoneme sets pronunciation, and lang switches language.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
 
 ### TXT-01 · Tool vs LLM
 
@@ -1831,6 +2053,199 @@ The custom speech project ID is the value the project property expects, and the 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-custom-speech-create-project)
 
 ## Information extraction (10–15%)
+
+### CODE-06 · Query modes
+
+What kind of query does this Azure AI Search request run?
+
+```json
+{
+  "search": "quiet hotel close to the station",
+  "vectorQueries": [
+    {
+      "kind": "vector",
+      "vector": [0.0194, 0.0040, -0.0078],
+      "fields": "DescriptionVector",
+      "k": 7
+    }
+  ],
+  "select": "HotelName, Description",
+  "top": 7
+}
+```
+
+- **A.** Hybrid: the keyword search and the vector query run in parallel and their results are merged
+- **B.** Semantic: any request with a vector uses the semantic ranker
+- **C.** Vector only: the search text is used as a filter on the vector results
+- **D.** Keyword only: the vector is used afterwards to rerank the keyword results
+
+**Answer:** A
+
+A hybrid query is a text query in search plus a vector query under vectorQueries. The keyword part executes in parallel with the vector part. Semantic ranking is a separate choice that needs queryType and a semantic configuration, neither of which appears here.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query)
+
+### CODE-07 · Semantic ranker
+
+This request returns results, but with no semantic ranking. Why?
+
+```json
+{
+  "search": "*",
+  "queryType": "semantic",
+  "semanticConfiguration": "my-semantic-config",
+  "captions": "extractive",
+  "top": 10
+}
+```
+
+- **A.** A semantic configuration must be named default
+- **B.** top must be set to 50 for the semantic ranker to run
+- **C.** The search text is *, and a wildcard or empty string means no semantic ranking is applied
+- **D.** Captions can only be requested together with answers
+
+**Answer:** C
+
+Semantic queries must be plain text and can't be empty: supplying * or an empty string results in no semantic ranking. Captions and answers are independent optional parameters, the semantic ranker accepts up to 50 results rather than requiring 50, and configurations can have any name.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/semantic-how-to-query-request)
+
+### CODE-08 · Vector index
+
+The pipeline will store 3,072-dimension embeddings from text-embedding-3-large in this index field. What should change?
+
+```json
+{
+  "name": "contentVector",
+  "type": "Collection(Edm.Single)",
+  "searchable": true,
+  "dimensions": 1536,
+  "vectorSearchProfile": "hnsw-profile"
+}
+```
+
+- **A.** Nothing: the service truncates longer vectors to fit the field
+- **B.** Set dimensions to 3072, so that it matches what the embedding model generates
+- **C.** Remove vectorSearchProfile, because it fixes the size at 1536
+- **D.** Change the field type to Edm.String
+
+**Answer:** B
+
+dimensions is the number of dimensions generated by the embedding model, and it has to match. A vector field needs a vector data type such as Collection(Edm.Single) and a vector profile, so changing the type or removing the profile breaks the field.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-create-index)
+
+### CODE-09 · Indexer mappings
+
+A skill in docs-skills writes the detected language to /document/language, but the language field in the index stays empty. What is the fix?
+
+```json
+{
+  "name": "docs-indexer",
+  "dataSourceName": "docs-blob",
+  "targetIndexName": "docs-index",
+  "skillsetName": "docs-skills",
+  "fieldMappings": [
+    {
+      "sourceFieldName": "/document/language",
+      "targetFieldName": "language"
+    }
+  ]
+}
+```
+
+- **A.** Add a knowledge store projection to the skillset
+- **B.** Move the mapping to outputFieldMappings, which sends in-memory enrichment nodes to index fields
+- **C.** Rename the index field to /document/language
+- **D.** Add a base64Encode mapping function to the entry in fieldMappings
+
+**Answer:** B
+
+Field mappings connect physical source fields to index fields. Skill output exists only in memory, and outputFieldMappings is what maps those nodes to fields in a search index. Encoding or renaming doesn't change which array is used, and a knowledge store is a separate destination.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings)
+
+### CODE-10 · Index fields
+
+This field holds each document's allowed group IDs, and queries must trim results to the caller's groups with a search.in filter. Which attribute must change?
+
+```json
+{
+  "name": "group_ids",
+  "type": "Collection(Edm.String)",
+  "searchable": false,
+  "filterable": false,
+  "retrievable": false
+}
+```
+
+- **A.** retrievable must be true
+- **B.** searchable must be true
+- **C.** filterable must be true
+- **D.** The type must be Edm.String
+
+**Answer:** C
+
+The security-trimming pattern filters on a Collection(Edm.String) field whose filterable attribute is true. Retrievable can stay false, so the IDs aren't returned in results, and the field doesn't need to be searchable.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search)
+
+### CODE-13 · Content Understanding
+
+Summary must be a short recap of a support call, written by the service. It doesn't appear word for word in the call. Which method should replace the blank?
+
+```json
+{
+  "baseAnalyzerId": "prebuilt-audio",
+  "fieldSchema": {
+    "fields": {
+      "Summary": { "type": "string", "method": "____" },
+      "Sentiment": {
+        "type": "string",
+        "method": "classify",
+        "enum": ["Positive", "Neutral", "Negative"]
+      }
+    }
+  }
+}
+```
+
+- **A.** translate
+- **B.** generate
+- **C.** extract
+- **D.** classify
+
+**Answer:** B
+
+Microsoft's call-center sample uses generate for Summary, because the value is composed by the model. classify chooses from an enum, as Sentiment does here, and extract pulls a value out of the content as it appears. translate isn't a field method.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/tutorial/create-custom-analyzer)
+
+### CODE-16 · Integrated vectorization
+
+This app sends a plain-text question and never calls an embedding model itself, yet the query runs against a vector field. What produces the query vector?
+
+```python
+results = search.search(
+    vector_queries=[VectorizableTextQuery(
+        text=question,
+        k_nearest_neighbors=5,
+        fields="contentVector",
+    )],
+    top=5,
+)
+```
+
+- **A.** The Python SDK, using a small embedding model bundled with the package
+- **B.** The semantic ranker, which turns the text into a vector before reranking
+- **C.** A vectorizer defined in the index and assigned to the field through a vector profile, which calls an embedding model at query time
+- **D.** The indexer, which runs again for each incoming query
+
+**Answer:** C
+
+A vectorizer is defined in a search index and assigned to vector fields through a vector profile. At query time it calls an embedding model to generate a vector from the query input. Indexers run at ingestion, and the semantic ranker reranks results rather than embedding queries.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-configure-vectorizer)
 
 ### INFO-01 · Query modes
 

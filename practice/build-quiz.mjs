@@ -2,6 +2,7 @@ import { readFile, writeFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { parseCards } from "./cards.mjs";
+import { validateCode } from "./validate-code.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -47,6 +48,7 @@ for (const file of qFiles) {
     if (!q.explanation || q.explanation.length < 40) errors.push(`${q.id}: explanation too short`);
     if (!q.source || !q.source.startsWith("https://learn.microsoft.com/"))
       errors.push(`${q.id}: source must be a learn.microsoft.com URL`);
+    errors.push(...validateCode(q));
 
     questions.push(q);
   }
@@ -105,9 +107,11 @@ const targets = (() => {
   return Array.from({ length: 8 }, () => base).flat();
 })();
 
+/* Code questions are balanced last, after the case studies, so adding them never moves
+   an existing question's options: saved picks and live exam snapshots store indices. */
 let n = 0;
 for (const q of questions) {
-  if (q.type !== "single") continue;
+  if (q.type !== "single" || q.code) continue;
   const size = q.options.length;
   const want = targets[n] % size;
   const have = q.answer[0];
@@ -143,6 +147,7 @@ let cases = [];
       }
       if (!q.explanation || q.explanation.length < 40) errors.push(`${q.id}: explanation too short`);
       if (!q.source?.startsWith("https://learn.microsoft.com/")) errors.push(`${q.id}: bad source`);
+      errors.push(...validateCode(q, { caseStudy: true }));
     }
   }
   if (errors.length) {
@@ -186,6 +191,16 @@ if (cardErrors.length) {
   process.exit(1);
 }
 
+for (const q of questions) {
+  if (q.type !== "single" || !q.code) continue;
+  const size = q.options.length;
+  const want = targets[n] % size;
+  const shift = ((q.answer[0] - want) % size + size) % size;
+  if (shift) q.options = q.options.map((_, j) => q.options[(j + shift) % size]);
+  q.answer = [want];
+  n++;
+}
+
 const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections };
 
 /* Post-transform guard: balancing must never leave an invalid answer index. */
@@ -218,6 +233,7 @@ for (const d of DOMAINS) {
   lines.push(`## ${d.label} (${d.weight})`, "");
   for (const q of set) {
     lines.push(`### ${q.id} · ${q.skill}`, "", q.stem, "");
+    if (q.code) lines.push("```" + q.lang, q.code, "```", "");
     q.options.forEach((o, i) => lines.push(`- **${letter(i)}.** ${o}`));
     lines.push("", `**Answer:** ${q.answer.map(letter).join(", ")}`, "", q.explanation, "", `[Microsoft source](${q.source})`, "");
   }

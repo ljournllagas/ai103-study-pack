@@ -134,6 +134,9 @@ try {
   .answer{border-left:4px solid var(--accent);background:var(--surface-2);padding:16px;border-radius:0 12px 12px 0;margin-top:18px;max-width:var(--reading)}
   .answer p{font-size:calc(16px * var(--ts));line-height:1.6;margin:0;overflow-wrap:anywhere}
   code{font-family:Consolas,ui-monospace,monospace;font-size:.92em}
+  .code{margin:0 0 18px;max-width:var(--reading);overflow-x:auto;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-family:Consolas,ui-monospace,monospace;font-size:calc(13.5px * var(--ts));line-height:1.55;white-space:pre;tab-size:4}
+  .code code{font-size:inherit}
+  details .code{margin:10px 0 4px;font-size:12.5px}
   .notewrap{display:block;margin-top:14px}
   .notewrap textarea{min-height:84px;resize:vertical;width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:calc(14px * var(--ts));line-height:1.5}
   .notecount{display:block;margin-top:4px;font-size:11.5px;color:var(--muted);text-align:right}
@@ -247,6 +250,7 @@ try {
     .option.correct{border:2px solid #111}
     .option.incorrect{border:2px dashed #111}
     .feedback{border-left:4px solid #111;background:#f4f4f4}
+    .code{white-space:pre-wrap;overflow:visible;border:1px solid #666}
     .footer{display:block}
     a[href]::after{content:" (" attr(href) ")";font-size:9pt;word-break:break-all}
   }
@@ -317,6 +321,7 @@ const CARD_IDS = new Set(CARDS.map(c => c.id));
 const RECALL_CAP = 20;
 const EXAM_HISTORY_CAP = 20;
 const QUESTION_BY_ID = new Map(QUESTIONS.map(q => [q.id, q]));
+const CODE_COUNT = QUESTIONS.filter(q => q.code).length;
 const EXAM_SIZE = 51;
 const EXAM_MINUTES = 120;
 const PASS_MARK = 70;
@@ -731,7 +736,7 @@ const S = {
   mode: 'progress',
   status: '',
   statusKind: '',
-  filters: { domain: 'all', skill: 'all', mistakes: false, guesses: false, search: '' },
+  filters: { domain: 'all', skill: 'all', mistakes: false, guesses: false, code: false, search: '' },
   practice: null,     // { queue, idx, picked, guessed, submitted, answers, finished }
   exam: null,         // { queue, picks, flags, recorded, dwell, idx, endsAt, enteredAt, finished, view, expiredAway, milestones }
   drill: null,        // { queue, idx, picked, guessed, submitted, answers, requeued, firstTry, firstPick, firstGuessed, finished }
@@ -1026,10 +1031,11 @@ function filteredPool(){
       return hasHistory(r) && r.lastGuessed === true;
     });
   }
+  if (S.filters.code) pool = pool.filter(q => q.code);
   const term = S.filters.search.trim().toLowerCase();
   if (term){
     pool = pool.filter(q =>
-      (q.stem + ' ' + q.id + ' ' + q.skill + ' ' + q.options.join(' ')).toLowerCase().includes(term));
+      (q.stem + ' ' + q.id + ' ' + q.skill + ' ' + q.options.join(' ') + ' ' + (q.code || '')).toLowerCase().includes(term));
   }
   return pool;
 }
@@ -1313,7 +1319,7 @@ function advance(){
 function practiseIds(ids){
   const set = ids.map(id => QUESTION_BY_ID.get(id)).filter(Boolean);
   if (!set.length) return;
-  S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, search: '' };
+  S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, code: false, search: '' };
   S.practice = { queue: shuffle(set), idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false };
   S.mode = 'practice';
   S.status = '';
@@ -1322,7 +1328,7 @@ function practiseIds(ids){
   window.scrollTo(0, 0);
 }
 function startSkill(domain, skill){
-  S.filters = { domain, skill, mistakes: false, guesses: false, search: '' };
+  S.filters = { domain, skill, mistakes: false, guesses: false, code: false, search: '' };
   S.practice = null;
   ensurePractice();
   S.mode = 'practice';
@@ -1372,6 +1378,7 @@ function exportMistakes(){
     for (const q of set){
       const r = saved.questions[q.id];
       lines.push('### ' + q.id + ' · ' + q.skill, '', q.stem, '');
+      if (q.code) lines.push('```' + q.lang, q.code, '```', '');
       q.options.forEach((o, i) => lines.push('- **' + letter(i) + '.** ' + o));
       lines.push('',
         '**Correct:** ' + q.answer.map(letter).join(', ') +
@@ -1494,6 +1501,7 @@ function buildLearnPrompt(q, picked, context, background){
     'QUESTION (' + q.id + ' - ' + where + ' - ' + (q.skill || 'general') + ')',
     q.stem,
     '',
+    ...(q.code ? ['CODE (' + q.lang + ')', q.code, ''] : []),
     'OPTIONS',
     opts,
     '',
@@ -1664,9 +1672,14 @@ function noteBlock(q, rec){
 function optionLines(q, indices){
   return indices.map(i => letter(i) + '. ' + esc(q.options[i])).join('<br>');
 }
+function codeBlock(q){
+  if (!q.code) return '';
+  return `<pre class="code" tabindex="0" role="region" aria-label="Code (${esc(q.lang)})"><code>${esc(q.code)}</code></pre>`;
+}
 function reviewDetails(items){
   return items.map(({ q, picked }) => `<details>
     <summary><strong>${esc(q.id)}</strong> · ${esc(q.stem.slice(0, 110))}${q.stem.length > 110 ? '…' : ''}</summary>
+    ${codeBlock(q)}
     <p class="ans"><strong>Your answer</strong><br>${picked && picked.length ? optionLines(q, picked) : 'Not answered'}</p>
     <p class="ans"><strong>Correct</strong><br>${optionLines(q, q.answer)}</p>
     <p>${esc(q.explanation)}</p>
@@ -1919,6 +1932,7 @@ function practiceView(){
   const active = [];
   if (S.filters.mistakes) active.push('my mistakes');
   if (S.filters.guesses) active.push('my guesses');
+  if (S.filters.code) active.push('code reading');
   if (S.filters.domain !== 'all') active.push(domainLabelOf(S.filters.domain));
   if (S.filters.skill !== 'all') active.push('skill: ' + S.filters.skill);
   if (S.filters.search.trim()) active.push('search: “' + S.filters.search.trim() + '”');
@@ -1931,6 +1945,8 @@ function practiceView(){
         aria-pressed="${S.filters.mistakes}"${!mcount && !S.filters.mistakes ? ' disabled' : ''}>My mistakes (${mcount})</button>
       <button class="chip ${S.filters.guesses ? 'active' : ''}" type="button" data-act="guesses"
         aria-pressed="${S.filters.guesses}"${!gcount && !S.filters.guesses ? ' disabled' : ''}>My guesses (${gcount})</button>
+      <button class="chip ${S.filters.code ? 'active' : ''}" type="button" data-act="code"
+        aria-pressed="${S.filters.code}">Code reading (${CODE_COUNT})</button>
       ${['all', ...DOMAINS.map(d => d.id)].map(id => {
         const label = id === 'all' ? 'All domains' : domainLabelOf(id);
         return `<button class="chip ${S.filters.domain === id ? 'active' : ''}" type="button" data-act="domain" data-value="${id}" aria-pressed="${S.filters.domain === id}">${esc(label)}</button>`;
@@ -1962,7 +1978,7 @@ function practiceView(){
       filterPanel +
       `<div class="panel" style="margin-top:16px">
         <h2>No questions match this filter</h2>
-        <p class="muted">Nothing in the bank matches the current domain, skill, mistake, guess, and search combination.</p>
+        <p class="muted">Nothing in the bank matches the current domain, skill, mistake, guess, code, and search combination.</p>
         <div class="row"><button class="btn" type="button" data-act="clear-filters">Clear all filters</button></div>
       </div>`;
   }
@@ -1985,6 +2001,7 @@ function practiceView(){
         <span class="small muted">${esc(q.skill || '')}${hasHistory(rec) ? ' · seen ' + rec.attempts + '× · missed ' + rec.wrongs + '×' : ''}</span>
       </div>
       <h2 id="qHeading" class="question-text" tabindex="-1">${esc(q.stem)}</h2>
+      ${codeBlock(q)}
       <p class="small muted">${multi ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · Enter to ${sess.submitted ? 'continue' : 'submit · G to mark a guess'}</p>
       <div class="options" role="group" aria-labelledby="qHeading">
         ${optionRows(q, sess.picked, { feedback: sess.submitted, disabled: sess.submitted })}
@@ -2115,6 +2132,7 @@ function examQuestion(ex){
             <span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Saved' : 'Not saved'}</span>
           </div>
           <h2 id="qHeading" class="question-text" style="margin-top:18px" tabindex="-1">${esc(q.stem)}</h2>
+      ${codeBlock(q)}
           <p class="small muted">${q.type === 'multi' ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · F to flag</p>
           <div class="options" role="group" aria-labelledby="qHeading">
             ${optionRows(q, picked)}
@@ -2443,6 +2461,7 @@ function drillQuestion(){
         <span class="small muted">${esc(q.skill || '')}${hasHistory(rec) ? ' · seen ' + rec.attempts + '× · missed ' + rec.wrongs + '×' : ''}</span>
       </div>
       <h2 id="qHeading" class="question-text" tabindex="-1">${esc(q.stem)}</h2>
+      ${codeBlock(q)}
       <p class="small muted">${q.type === 'multi' ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · Enter to ${sess.submitted ? 'continue' : 'submit · G to mark a guess'}</p>
       <div class="options" role="group" aria-labelledby="qHeading">
         ${optionRows(q, sess.picked, { feedback: sess.submitted, disabled: sess.submitted })}
@@ -2727,8 +2746,16 @@ app.addEventListener('click', async e => {
     render();
     return;
   }
+  if (act === 'code'){
+    S.filters.code = !S.filters.code;
+    buildPracticeSet();
+    S.mode = 'practice';
+    pendingFocus = '#search';
+    render();
+    return;
+  }
   if (act === 'clear-filters'){
-    S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, search: '' };
+    S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, code: false, search: '' };
     buildPracticeSet();
     S.mode = 'practice';
     pendingFocus = '#search';
