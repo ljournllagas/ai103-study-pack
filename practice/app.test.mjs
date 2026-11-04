@@ -166,8 +166,8 @@ test("merge sums counts and takes the schedule from the newer record; reset clea
   const app = load();
   const [a, b] = app.json("CARDS.slice(0, 2).map(c => c.id)");
   const merged = app.json(`mergeProgress(
-    { v: 1, questions: {}, cases: {}, cards: { ${JSON.stringify(a)}: { box: 1, due: 10, attempts: 2, wrongs: 1, lastAnswered: 100 } } },
-    { v: 1, questions: {}, cases: {}, cards: {
+    { v: 1, questions: {}, cases: {}, exams: [], cards: { ${JSON.stringify(a)}: { box: 1, due: 10, attempts: 2, wrongs: 1, lastAnswered: 100 } } },
+    { v: 1, questions: {}, cases: {}, exams: [], cards: {
       ${JSON.stringify(a)}: { box: 3, due: 20, attempts: 1, wrongs: 0, lastAnswered: 200 },
       ${JSON.stringify(b)}: { box: 2, due: 30, attempts: 1, wrongs: 0, lastAnswered: 50 } } })`);
   assert.deepEqual(merged.cards[a], { box: 3, due: 20, attempts: 3, wrongs: 1, lastAnswered: 200 });
@@ -243,4 +243,181 @@ test("recall keys only act on the visible card", () => {
   assert.equal(app.run("S.recall.idx"), 0, "Enter on a button leaves it to the button");
   app.run(key("2"));
   assert.equal(app.run("S.recall.idx"), 1);
+});
+
+/* ---------- exam history and review ---------- */
+
+function startExamWith(app, answers = {}) {
+  app.run("startExam()");
+  for (const [i, kind] of Object.entries(answers)) {
+    app.run(`(() => {
+      const q = S.exam.queue[${i}];
+      S.exam.picks[q.id] = ${kind === "right"} ? q.answer.slice() : [(q.answer[0] + 1) % q.options.length];
+    })()`);
+  }
+}
+
+test("finishing records one attempt with per-domain scores and missed ids", () => {
+  const app = load();
+  startExamWith(app, { 0: "right", 1: "wrong" });
+  app.run("finishExam()");
+  const list = app.json("saved.exams");
+  assert.equal(list.length, 1);
+  const e = list[0];
+  assert.equal(e.total, 51);
+  assert.equal(e.correct, 1);
+  assert.equal(e.answered, 2);
+  assert.equal(e.missed.length, 50);
+  assert.equal(e.expiredAway, false);
+  const sums = Object.values(e.domains).reduce((n, [c, t]) => [n[0] + c, n[1] + t], [0, 0]);
+  assert.deepEqual(sums, [1, 51]);
+  assert.deepEqual(e.domains.plan.slice(1), [14]);
+
+  app.run("finishExam()");
+  assert.equal(app.run("saved.exams.length"), 1, "a second finish adds nothing");
+  assert.match(app.run("examResults(S.exam)"), /Past attempts[\s\S]*1 attempt ·/, "results panel includes this attempt");
+});
+
+test("abandoning adds nothing, and an exam expired while away is marked", async () => {
+  const app = load();
+  startExamWith(app);
+  app.run("ask = async () => true");
+  await app.run("abandonExam()");
+  assert.equal(app.run("saved.exams.length"), 0);
+  startExamWith(app);
+  app.run("finishExam({ expiredAway: true })");
+  assert.equal(app.run("saved.exams[0].expiredAway"), true);
+  assert.match(app.run("examHistoryPanel()"), /time expired/);
+});
+
+test("history keeps the newest 20", () => {
+  const app = load();
+  startExamWith(app);
+  app.run("S.exam.finished = true; for (let i = 0; i < 25; i++) recordExam()");
+  assert.equal(app.run("saved.exams.length"), 20);
+});
+
+test("sanitize keeps valid attempts and tolerates hostile ones", () => {
+  const app = load();
+  const q = app.json("QUESTIONS[0].id");
+  const clean = app.json(`sanitizeProgress({ v: 1, questions: {}, exams: [
+    null, "x", 7,
+    { at: 1e300, total: 51, correct: 1 },
+    { at: 5, total: 0, correct: 0 },
+    { at: 5, total: 51, correct: 52 },
+    { at: 9, total: 51, correct: 10, answered: "lots", domains: null, missed: "no" },
+    { at: 3, total: 10, correct: 7, answered: 99, expiredAway: 1,
+      domains: { plan: [1, 2], genai: [3, 0], nope: [1, 1], text: "bad", vision: [5, 2] },
+      missed: [${JSON.stringify(q)}, "GONE-1"] }
+  ] })`);
+  assert.deepEqual(clean.exams, [
+    { at: 3, correct: 7, total: 10, answered: 10, domains: { plan: [1, 2] }, missed: [q], expiredAway: true },
+    { at: 9, correct: 10, total: 51, answered: 0, domains: {}, missed: [], expiredAway: false },
+  ]);
+  assert.deepEqual(app.json("sanitizeProgress({ v: 1, questions: {} }).exams"), []);
+  assert.deepEqual(app.json("sanitizeProgress({ v: 1, questions: {}, exams: 'x' }).exams"), []);
+  // A bad list must never cost the learner the rest of their progress.
+  const stored = load({ "ai103.progress.v1": JSON.stringify({ v: 1, questions: {}, cases: {}, exams: [null, { at: "x" }] }) });
+  assert.deepEqual(stored.json("saved.exams"), []);
+});
+
+test("merge unions attempts without doubling, and reset clears them", () => {
+  const app = load();
+  const a = { at: 1, correct: 5, total: 51, answered: 51, domains: {}, missed: [], expiredAway: false };
+  const b = { ...a, at: 2 };
+  const merged = app.json(`mergeProgress(
+    { v: 1, questions: {}, cases: {}, cards: {}, exams: ${JSON.stringify([a, b])} },
+    { v: 1, questions: {}, cases: {}, cards: {}, exams: ${JSON.stringify([{ ...b }, { ...a, at: 3 }])} })`);
+  assert.deepEqual(merged.exams.map(e => e.at), [1, 2, 3]);
+  app.run(`saved.exams = ${JSON.stringify([a])}; resetAllProgress()`);
+  assert.deepEqual(app.json("saved.exams"), []);
+});
+
+test("the history panel shows rows, totals and the no-prediction footer", () => {
+  const app = load();
+  assert.match(app.run("examHistoryPanel()"), /Finish a simulation/);
+  assert.doesNotMatch(app.run("examHistoryPanel()"), /Best|prediction/);
+  assert.doesNotMatch(app.run("progressView()"), /Past attempts/);
+  assert.match(app.run("examHome()"), /Past attempts/);
+
+  const q = app.json("QUESTIONS[0].id");
+  const at = i => new Date(2026, 0, i + 1, 9).getTime();
+  const list = Array.from({ length: 6 }, (_, i) => ({
+    at: at(i), correct: 30 + i, total: 50, answered: 50, domains: { plan: [7, 14] }, missed: i === 5 ? [q, "GONE"] : ["GONE"], expiredAway: false,
+  }));
+  list[5].correct = 35; // exactly 70%
+  app.run(`saved.exams = ${JSON.stringify(list)}`);
+  const html = app.run("examHistoryPanel()");
+  assert.match(html, /6 attempts · Best 70% · Latest 70%/);
+  assert.equal(html.match(/class="rowcard"/g).length, 5, "newest 5");
+  assert.ok(html.indexOf("2026-01-06") < html.indexOf("2026-01-05"), "newest first");
+  assert.ok(!html.includes("2026-01-01"), "oldest not listed");
+  assert.match(html, /Pass/);
+  assert.match(html, /Below pass/);
+  assert.match(html, /Plan and manage 50%/);
+  assert.match(html, /Practise 1 missed/);
+  assert.equal(html.match(/practise-missed/g).length, 1, "rows with no surviving id have no button");
+  assert.match(html, /not a prediction/);
+  assert.match(app.run("progressView()"), /Past attempts/);
+
+  app.run("S.exam = { finished: false }");
+  assert.doesNotMatch(app.run("examHistoryPanel()"), /practise-missed/, "no leaving a live exam from history");
+});
+
+test("review lists show full option text, and Not answered", () => {
+  const app = load();
+  const mk = (type, answer, picked) => `reviewDetails([{ q: { id: 'X', stem: 's', type: '${type}', options: ['alpha', 'beta <b>', 'gamma'], answer: ${answer}, explanation: 'e', source: '' }, picked: ${picked} }])`;
+  const html = app.run(mk("single", "[1]", "[0]"));
+  assert.match(html, /Your answer<\/strong><br>A\. alpha/);
+  assert.match(html, /Correct<\/strong><br>B\. beta &lt;b&gt;/);
+  assert.match(app.run(mk("single", "[1]", "[]")), /Not answered/);
+  assert.match(app.run(mk("multi", "[0,2]", "[1,2]")), /B\. beta &lt;b&gt;<br>C\. gamma[\s\S]*A\. alpha<br>C\. gamma/);
+});
+
+test("the last question leads to the grid, which holds Finish exam", () => {
+  const app = load();
+  startExamWith(app);
+  app.run("S.exam.idx = S.exam.queue.length - 1; S.exam.picks[S.exam.queue[S.exam.idx].id] = [0]");
+  assert.match(app.run("examQuestion(S.exam)"), /Review and finish/);
+  app.run("advanceExam()");
+  assert.equal(app.run("S.exam.view"), "grid");
+  assert.equal(app.run("S.exam.finished"), false);
+  assert.equal(app.run("S.exam.recorded[S.exam.queue[S.exam.idx].id]"), 1, "the last answer is recorded");
+  assert.equal(JSON.parse(app.store.get("ai103.exam.v1")).idx, 50);
+
+  const grid = app.run("examGrid(S.exam)");
+  assert.match(grid, /data-act="finish-exam"/);
+  assert.match(grid, /50 unanswered · 0 flagged · unanswered questions count wrong/);
+  assert.match(grid, /id="clock"/);
+  assert.doesNotMatch(grid, /Time left/);
+  app.run("S.exam.queue.forEach(q => { S.exam.picks[q.id] = [0]; })");
+  assert.match(app.run("examGrid(S.exam)"), /0 unanswered · 0 flagged</);
+});
+
+test("exam keys only act on the question view", () => {
+  const app = load();
+  startExamWith(app);
+  const key = (k, target = "null") => `(() => { let p = false; examKey({ key: ${JSON.stringify(k)}, target: ${target}, preventDefault() { p = true; } }); return p; })()`;
+  const picks = () => app.run("Object.keys(S.exam.picks).length");
+
+  app.run(key("1"));
+  assert.equal(picks(), 1, "picks on the question view");
+
+  const button = act => `{ tagName: 'BUTTON', dataset: { act: '${act}' } }`;
+  assert.equal(app.run(key("Enter", button("grid"))), false, "other buttons keep their own Enter");
+  assert.equal(app.run("S.exam.idx"), 0);
+  assert.equal(app.run(key("Enter", button("pick"))), true, "a focused option still advances");
+  assert.equal(app.run("S.exam.idx"), 1);
+
+  app.run("S.exam.view = 'grid'");
+  app.run(key("1"));
+  app.run(key("f"));
+  assert.equal(app.run(key("Enter", button("finish-exam"))), false, "Enter is left to the grid button");
+  assert.equal(picks(), 1);
+  assert.equal(app.run("Object.keys(S.exam.flags).length"), 0);
+
+  app.run("finishExam()");
+  const before = app.json("S.exam.picks");
+  app.run(key("2"));
+  assert.deepEqual(app.json("S.exam.picks"), before, "results cannot be changed by a key");
 });

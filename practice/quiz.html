@@ -315,6 +315,7 @@ const CARDS = DATA.cards;
 const CARD_SECTIONS = DATA.cardSections;
 const CARD_IDS = new Set(CARDS.map(c => c.id));
 const RECALL_CAP = 20;
+const EXAM_HISTORY_CAP = 20;
 const QUESTION_BY_ID = new Map(QUESTIONS.map(q => [q.id, q]));
 const EXAM_SIZE = 51;
 const EXAM_MINUTES = 120;
@@ -428,7 +429,7 @@ applyPrefs();
 
 /* ---------- progress: local only, never leaves the browser ---------- */
 
-let saved = { v: 1, questions: {}, cases: {}, cards: {} };
+let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [] };
 try {
   const raw = localStorage.getItem(KEY_PROGRESS);
   if (raw) saved = sanitizeProgress(JSON.parse(raw)) || saved;
@@ -484,7 +485,36 @@ function sanitizeProgress(p){
       lastAnswered: Number(r.lastAnswered) || 0
     };
   }
-  return { v: 1, questions: out, cases, cards };
+  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams) };
+}
+function sanitizeExams(list){
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const e of list){
+    if (!e || typeof e !== 'object') continue;
+    if (!Number.isFinite(e.at) || e.at < 0 || e.at > 8.64e15) continue;   // valid Date range
+    if (!Number.isInteger(e.total) || e.total <= 0) continue;
+    if (!Number.isInteger(e.correct) || e.correct < 0 || e.correct > e.total) continue;
+    const src = e.domains && typeof e.domains === 'object' ? e.domains : {};
+    const domains = {};
+    for (const d of DOMAINS){
+      const pair = src[d.id];
+      if (Array.isArray(pair) && pair.length === 2 && Number.isInteger(pair[0]) && Number.isInteger(pair[1]) &&
+          pair[1] > 0 && pair[0] >= 0 && pair[0] <= pair[1]){
+        domains[d.id] = [pair[0], pair[1]];
+      }
+    }
+    out.push({
+      at: e.at,
+      correct: e.correct,
+      total: e.total,
+      answered: Math.max(0, Math.min(e.total, Math.floor(Number(e.answered) || 0))),
+      domains,
+      missed: Array.isArray(e.missed) ? e.missed.filter(id => QUESTION_BY_ID.has(id)) : [],
+      expiredAway: !!e.expiredAway
+    });
+  }
+  return out.sort((a, b) => a.at - b.at).slice(-EXAM_HISTORY_CAP);
 }
 
 function saveProgress(){
@@ -527,6 +557,26 @@ function recordCard(id, gotIt){
     r.box = 0;
     r.due = Date.now();
   }
+  saveProgress();
+}
+function recordExam(){
+  const ex = S.exam;
+  const r = examResult();
+  const domains = {};
+  for (const d of DOMAINS){
+    const qs = ex.queue.filter(q => q.domain === d.id);
+    if (qs.length) domains[d.id] = [qs.filter(q => sameSet(ex.picks[q.id] || [], q.answer)).length, qs.length];
+  }
+  saved.exams.push({
+    at: Date.now(),
+    correct: r.correct,
+    total: r.total,
+    answered: r.answered,
+    domains,
+    missed: ex.queue.filter(q => !sameSet(ex.picks[q.id] || [], q.answer)).map(q => q.id),
+    expiredAway: r.expiredAway
+  });
+  if (saved.exams.length > EXAM_HISTORY_CAP) saved.exams.shift();
   saveProgress();
 }
 function recordCase(caseId, correct){
@@ -871,6 +921,7 @@ function finishExam({ expiredAway = false } = {}){
   ex.view = 'results';
   stopClock();
   clearExamSnapshot();
+  recordExam();
   S.mode = 'exam';
   S.status = expiredAway ? 'time expired while you were away' : '';
   S.statusKind = expiredAway ? 'warn' : '';
@@ -880,6 +931,51 @@ function finishExam({ expiredAway = false } = {}){
   window.scrollTo(0, 0);
   announce('Exam finished. ' + r.pct + ' percent. ' + r.correct + ' of ' + r.total + ' correct.' +
     (expiredAway ? ' time expired while you were away.' : ''));
+}
+function advanceExam(){
+  const ex = S.exam;
+  if (!ex || ex.finished) return;
+  syncExamProgress();
+  pauseDwell();
+  if (ex.idx < ex.queue.length - 1){
+    ex.idx++;
+    saveExam();
+    beginDwell();
+    pendingFocus = '#qHeading';
+    render();
+    reveal($('#qHeading'));
+    announce('Question ' + (ex.idx + 1) + ' of ' + ex.queue.length + '.');
+  } else {
+    ex.view = 'grid';
+    saveExam();
+    pendingFocus = '#gridHeading';
+    render();
+    window.scrollTo(0, 0);
+    announce('Review your answers, then finish the exam.');
+  }
+}
+function examKey(e){
+  const ex = S.exam;
+  if (!ex || ex.finished || ex.view !== 'question') return;
+  const q = ex.queue[ex.idx];
+  if (/^[1-9]$/.test(e.key)){
+    const i = Number(e.key) - 1;
+    if (i < q.options.length) togglePick(i, true);
+    return;
+  }
+  if (e.key === 'f' || e.key === 'F'){
+    if (ex.flags[q.id]) delete ex.flags[q.id];
+    else ex.flags[q.id] = true;
+    saveExam();
+    render();
+    return;
+  }
+  if (e.key === 'Enter'){
+    const t = e.target;
+    if (t && t.tagName === 'BUTTON' && t.dataset.act !== 'pick' && t.dataset.act !== 'next') return;
+    e.preventDefault();
+    advanceExam();
+  }
 }
 async function abandonExam(){
   if (!S.exam) return;
@@ -1243,7 +1339,14 @@ function exportMistakes(){
   announce(S.status);
 }
 function mergeProgress(base, incoming){
-  const out = { v: 1, questions: {}, cases: {}, cards: {} };
+  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [] };
+  const seenExams = new Set();
+  out.exams = sanitizeExams([...base.exams, ...incoming.exams].filter(e => {
+    const k = e.at + '|' + e.correct;
+    if (seenExams.has(k)) return false;
+    seenExams.add(k);
+    return true;
+  }));
   const cardIds = new Set([...Object.keys(base.cards), ...Object.keys(incoming.cards)]);
   for (const id of cardIds){
     const a = base.cards[id], b = incoming.cards[id];
@@ -1508,10 +1611,14 @@ function noteBlock(q, rec){
     <span class="notecount">${((rec && rec.note) || '').length}/500</span>
   </label>`;
 }
+function optionLines(q, indices){
+  return indices.map(i => letter(i) + '. ' + esc(q.options[i])).join('<br>');
+}
 function reviewDetails(items){
   return items.map(({ q, picked }) => `<details>
     <summary><strong>${esc(q.id)}</strong> · ${esc(q.stem.slice(0, 110))}${q.stem.length > 110 ? '…' : ''}</summary>
-    <p class="ans">Your answer: ${picked && picked.length ? picked.map(letter).join(', ') : 'not answered'} · Correct: ${q.answer.map(letter).join(', ')}</p>
+    <p class="ans"><strong>Your answer</strong><br>${picked && picked.length ? optionLines(q, picked) : 'Not answered'}</p>
+    <p class="ans"><strong>Correct</strong><br>${optionLines(q, q.answer)}</p>
     <p>${esc(q.explanation)}</p>
     ${q.source ? `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
     <div class="row" style="margin-top:10px">
@@ -1546,6 +1653,42 @@ function weakSkillsPanel(){
       </li>`).join('')}
     </ul>
     <p class="small muted" style="margin:10px 0 0">Choose a skill to start a filtered practice set.</p>
+  </div>`;
+}
+function examHistoryPanel(){
+  const list = saved.exams;
+  const pct = e => Math.round(e.correct / e.total * 100);
+  if (!list.length){
+    return `<div class="panel">
+      <h2>Past attempts</h2>
+      <p class="muted">Finish a simulation and it appears here, with per-domain scores.</p>
+    </div>`;
+  }
+  const live = S.exam && !S.exam.finished;
+  return `<div class="panel">
+    <div class="row between">
+      <h2 style="margin:0">Past attempts</h2>
+      <span class="small muted">${list.length} attempt${list.length === 1 ? '' : 's'}${list.length >= EXAM_HISTORY_CAP ? ' (newest ' + EXAM_HISTORY_CAP + ' kept)' : ''} · Best ${Math.max(...list.map(pct))}% · Latest ${pct(list[list.length - 1])}%</span>
+    </div>
+    <ul class="rows" style="margin-top:8px">
+      ${list.slice(-5).reverse().map(e => {
+        const ids = e.missed.filter(id => QUESTION_BY_ID.has(id));
+        const pass = pct(e) >= PASS_MARK;
+        return `<li class="rowcard">
+          <div class="rowcard-main">
+            <div class="row" style="gap:8px">
+              <span>${new Date(e.at).toLocaleDateString('en-CA')}</span>
+              <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'Pass' : 'Below pass'}</span>
+              ${e.expiredAway ? '<span class="badge warn">time expired</span>' : ''}
+            </div>
+            <div class="rowcard-meta" style="margin-top:4px">${DOMAINS.filter(d => e.domains[d.id]).map(d => esc(d.label) + ' ' + Math.round(e.domains[d.id][0] / e.domains[d.id][1] * 100) + '%').join(' · ')}</div>
+            ${ids.length && !live ? `<button class="btn sm" type="button" style="margin-top:8px" data-act="practise-missed" data-ids="${ids.join(',')}">Practise ${ids.length} missed</button>` : ''}
+          </div>
+          <div class="rowcard-value">${pct(e)}%</div>
+        </li>`;
+      }).join('')}
+    </ul>
+    <p class="small muted" style="margin:10px 0 0">Each attempt describes that attempt only. It is not a prediction of your official exam score.</p>
   </div>`;
 }
 function backupPanel(){
@@ -1632,6 +1775,7 @@ function progressView(){
       <div class="maincol">
         ${domainPanel}
         ${weakSkillsPanel()}
+        ${saved.exams.length ? examHistoryPanel() : ''}
       </div>
       <aside class="sidecol">
         <div class="panel">
@@ -1867,7 +2011,7 @@ function examView(){
 function examHome(){
   return pageHead('Exam simulation', 'Sit a clean 51-question simulation.',
       '51 questions · 120 minutes · 70% to pass. The draw follows the real domain weights.') +
-    `<div class="panel">
+    `<div class="maincol"><div class="panel">
       <div class="row between" style="align-items:flex-start">
         <div>
           <h2 style="margin-bottom:6px">New exam</h2>
@@ -1880,23 +2024,26 @@ function examHome(){
         <button class="btn primary" type="button" data-act="start-exam">Start new exam</button>
       </div>
       <div class="callout" style="margin-top:16px">Only answer, flag, and jump actions save the snapshot. Finishing or abandoning clears it.</div>
-    </div>`;
+    </div>${examHistoryPanel()}</div>`;
+}
+function examClockBlock(ex){
+  const left = ex.endsAt - Date.now();
+  const state = clockState(left);
+  return `<div class="timerblock" id="clockPanel" aria-live="off">
+    <span class="tiny muted" id="clockLabel">${esc(state.label)}</span>
+    <div class="timer ${state.cls}" id="clock">${fmtClock(left)}</div>
+  </div>`;
 }
 function examQuestion(ex){
   const q = ex.queue[ex.idx];
   const picked = ex.picks[q.id] || [];
   const answered = Object.keys(ex.picks).length;
   const flagged = Object.keys(ex.flags).length;
-  const left = ex.endsAt - Date.now();
-  const state = clockState(left);
 
   return pageHead('Exam simulation · question ' + (ex.idx + 1) + ' of ' + ex.queue.length,
       'Stay focused on the question.',
       '51 questions · 120 minutes · 70% to pass',
-      `<div class="timerblock" id="clockPanel" aria-live="off">
-        <span class="tiny muted" id="clockLabel">${esc(state.label)}</span>
-        <div class="timer ${state.cls}" id="clock">${fmtClock(left)}</div>
-      </div>`) +
+      examClockBlock(ex)) +
     `<div class="layout">
       <div class="maincol">
         <div class="panel">
@@ -1917,7 +2064,7 @@ function examQuestion(ex){
             <button class="btn" type="button" data-act="prev"${ex.idx === 0 ? ' disabled' : ''}>← Previous</button>
             <div class="actions">
               <button class="btn" type="button" data-act="flag" aria-pressed="${!!ex.flags[q.id]}">${ex.flags[q.id] ? '⚑ Flagged' : '⚐ Flag for review'}</button>
-              <button class="btn primary" type="button" data-act="next">${ex.idx === ex.queue.length - 1 ? 'Finish exam' : 'Save & next →'}</button>
+              <button class="btn primary" type="button" data-act="next">${ex.idx === ex.queue.length - 1 ? 'Review and finish' : 'Save & next →'}</button>
             </div>
           </div>
         </div>
@@ -1944,8 +2091,10 @@ function examQuestion(ex){
 function examGrid(ex){
   const answered = Object.keys(ex.picks).length;
   const flagged = Object.keys(ex.flags).length;
+  const unanswered = ex.queue.length - answered;
   return pageHead('Exam navigation', 'Question map',
-      'Jump to any question. Shape and text state carry the meaning, not colour alone.') +
+      'Jump to any question. Shape and text state carry the meaning, not colour alone.',
+      examClockBlock(ex)) +
     `<div class="layout">
       <div class="maincol">
         <div class="panel">
@@ -1965,6 +2114,10 @@ function examGrid(ex){
               </button>`;
             }).join('')}
           </div>
+          <div class="row between" style="margin-top:18px">
+            <span class="small muted">${unanswered} unanswered · ${flagged} flagged${unanswered ? ' · unanswered questions count wrong' : ''}</span>
+            <button class="btn primary" type="button" data-act="finish-exam">Finish exam</button>
+          </div>
           <div class="legend">
             <span>○ <b>Not answered</b></span>
             <span>✓ <b>Answered</b></span>
@@ -1978,10 +2131,10 @@ function examGrid(ex){
           <h3>Exam progress</h3>
           <div class="stats" style="grid-template-columns:1fr 1fr">
             <div class="stat"><strong>${Math.round(answered / ex.queue.length * 100)}%</strong><span>Answered</span></div>
-            <div class="stat"><strong>${fmtClock(ex.endsAt - Date.now()).slice(0, 5)}</strong><span>Time left (h:mm)</span></div>
+            <div class="stat"><strong>${flagged}</strong><span>Flagged</span></div>
           </div>
           <div class="callout" style="margin-top:12px">Flagged questions keep a corner mark and stay distinguishable in grayscale.</div>
-          <button class="btn primary" type="button" style="width:100%;margin-top:14px" data-act="grid">Return to current question</button>
+          <button class="btn" type="button" style="width:100%;margin-top:14px" data-act="grid">Return to current question</button>
           <button class="btn danger" type="button" style="width:100%;margin-top:8px" data-act="abandon-exam">Abandon exam</button>
         </div>
       </aside>
@@ -2052,6 +2205,7 @@ function examResults(ex){
           <h2>Questions to review</h2>
           ${missed.length ? reviewDetails(missed) : '<p class="muted">Nothing missed. Every question in this attempt was answered correctly.</p>'}
         </div>
+        ${examHistoryPanel()}
       </div>
       <aside class="sidecol">
         <div class="panel">
@@ -2462,7 +2616,7 @@ function setMode(mode){
 /* ---------- events ---------- */
 
 function resetAllProgress(){
-  saved = { v: 1, questions: {}, cases: {}, cards: {} };
+  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [] };
   saveProgress();
   S.practice = null;
   S.drill = null;
@@ -2512,24 +2666,7 @@ app.addEventListener('click', async e => {
   if (act === 'pick'){ togglePick(Number(el.dataset.i), !viaPointer); return; }
   if (act === 'submit'){ submitAnswer(); return; }
   if (act === 'next'){
-    if (S.mode === 'exam'){
-      const ex = S.exam;
-      if (!ex) return;
-      syncExamProgress();
-      pauseDwell();
-      if (ex.idx < ex.queue.length - 1){
-        ex.idx++;
-        saveExam();
-        beginDwell();
-        pendingFocus = '#qHeading';
-        render();
-        reveal($('#qHeading'));
-        announce('Question ' + (ex.idx + 1) + ' of ' + ex.queue.length + '.');
-      } else {
-        finishExam({ expiredAway: false });
-      }
-      return;
-    }
+    if (S.mode === 'exam'){ advanceExam(); return; }
     advance();
     return;
   }
@@ -2584,6 +2721,7 @@ app.addEventListener('click', async e => {
     announce('Question ' + (i + 1) + ' of ' + ex.queue.length + '.');
     return;
   }
+  if (act === 'finish-exam'){ finishExam({ expiredAway: false }); return; }
   if (act === 'start-exam'){ startExam(); return; }
   if (act === 'new-exam'){
     const ok = await ask({
@@ -2789,7 +2927,7 @@ app.addEventListener('click', async e => {
   if (act === 'reset-all'){
     const ok = await ask({
       title: 'Reset all progress?',
-      text: 'Deletes every saved answer, note, recall card history, and Drill schedule on this device. Export a backup first if you need it. This cannot be undone.',
+      text: 'Deletes every saved answer, note, recall card history, exam history, and Drill schedule on this device. Export a backup first if you need it. This cannot be undone.',
       ok: 'Reset'
     });
     if (!ok) return;
@@ -2892,32 +3030,16 @@ document.addEventListener('keydown', e => {
     render();
     return;
   }
+  if (S.mode === 'exam'){ examKey(e); return; }
   if (/^[1-9]$/.test(e.key)){
-    if (S.mode === 'exam' || (S.mode === 'practice' && !S.practice.submitted) || (S.mode === 'drill' && !S.drill.submitted)){
+    if ((S.mode === 'practice' && !S.practice.submitted) || (S.mode === 'drill' && !S.drill.submitted)){
       const i = Number(e.key) - 1;
       if (i < q.options.length) togglePick(i, true);
     }
     return;
   }
-  if ((e.key === 'f' || e.key === 'F') && S.mode === 'exam'){
-    const ex = S.exam;
-    if (ex.flags[q.id]) delete ex.flags[q.id];
-    else ex.flags[q.id] = true;
-    saveExam();
-    render();
-    return;
-  }
   if (e.key === 'Enter'){
     const sess = S.mode === 'drill' ? S.drill : S.practice;
-    if (S.mode === 'exam'){
-      e.preventDefault();
-      syncExamProgress();
-      pauseDwell();
-      const ex = S.exam;
-      if (ex.idx < ex.queue.length - 1){ ex.idx++; saveExam(); beginDwell(); pendingFocus = '#qHeading'; render(); }
-      else finishExam({ expiredAway: false });
-      return;
-    }
     if (sess && !sess.submitted && sess.picked.length){ e.preventDefault(); submitAnswer(); return; }
     if (sess && sess.submitted){ e.preventDefault(); advance(); }
   }
