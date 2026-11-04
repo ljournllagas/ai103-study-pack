@@ -2007,6 +2007,7 @@ test("the Cloudflare config serves practice as assets and the worker sends / to 
   assert.equal(path.resolve(root, cfg.assets.directory), dir);
   assert.equal(cfg.d1_databases[0].binding, "DB");
   assert.equal(cfg.d1_databases[0].database_name, "ai103-sync");
+  assert.equal(cfg.ratelimits[0].name, "WRITE_LIMIT", "the worker's write limiter is bound");
   assert.match(readFileSync(path.join(root, cfg.main), "utf8"), /export default/);
   assert.match(html, /connect-src 'self'/);
 
@@ -2059,10 +2060,25 @@ function fakeD1(){
           };
         },
         async run(){
+          if (sql.includes("WHERE code IN")){
+            const [cutoff, keep] = args;
+            for (let i = history.length - 1; i >= 0; i--){
+              const row = rows.get(history[i].code);
+              if (row && row.updatedAt < cutoff && history[i].code !== keep) history.splice(i, 1);
+            }
+            return { meta: { changes: 0 } };
+          }
+          if (sql.startsWith("DELETE FROM progress WHERE")){
+            const [cutoff, keep] = args;
+            for (const [c, row] of rows) if (row.updatedAt < cutoff && c !== keep) rows.delete(c);
+            return { meta: { changes: 0 } };
+          }
           if (sql.includes("INSERT INTO progress_history")){
             if (sql.includes("SELECT")){
-              const row = rows.get(args[0]);
-              if (!row || row.updatedAt !== args[1]) return { meta: { changes: 0 } };
+              const [code, base, force, , cutoff] = args;
+              const row = rows.get(code);
+              if (!row || row.updatedAt !== base) return { meta: { changes: 0 } };
+              if (!force && history.some(h => h.code === code && h.updatedAt > cutoff)) return { meta: { changes: 0 } };
               history.push({ id: nextId++, code: args[0], payload: row.payload, updatedAt: row.updatedAt });
               return { meta: { changes: 1 } };
             }
@@ -2084,7 +2100,7 @@ function fakeD1(){
             return { meta: { changes: 1 } };
           }
           if (sql.includes("INSERT OR IGNORE")){
-            if (rows.has(args[0])) return { meta: { changes: 0 } };
+            if (rows.has(args[0]) || rows.size >= args[3]) return { meta: { changes: 0 } };
             rows.set(args[0], { payload: args[1], updatedAt: args[2] });
             return { meta: { changes: 1 } };
           }
@@ -2181,7 +2197,7 @@ test("the D1 API rejects malformed codes, payloads, and oversized bodies", async
   assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: { ...auth, "x-base-updated-at": "-1" }, body: "{}" }), env)).status, 400, "bad base");
   assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: auth, body: "{" }), env)).status, 400, "bad JSON");
   assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: auth, body: JSON.stringify({ v: 1 }) }), env)).status, 400, "bad shape");
-  assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: auth, body: "x".repeat(513 * 1024) }), env)).status, 413, "oversized");
+  assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: auth, body: "x".repeat(321 * 1024) }), env)).status, 413, "oversized");
   assert.equal((await worker.fetch(new Request(url, { method: "DELETE", headers: auth }), env)).status, 405, "wrong method");
   assert.equal((await worker.fetch(new Request(url, { headers: auth }), { ASSETS: env.ASSETS })).status, 503, "no binding");
   assert.deepEqual(await (await worker.fetch(new Request("https://study.example/api/health"), env)).json(), { ok: true, database: true });
@@ -2378,7 +2394,7 @@ test("deleting one backup leaves the current progress and the other backup", asy
     const body = JSON.stringify({ v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: { i }, labs: {} });
     const res = await worker.fetch(new Request(url, {
       method: "PUT",
-      headers: { authorization: "Bearer " + code, "content-type": "application/json", "x-base-updated-at": String(base) },
+      headers: { authorization: "Bearer " + code, "content-type": "application/json", "x-base-updated-at": String(base), "x-backup": "1" },
       body
     }), env);
     assert.equal(res.status, 200);
@@ -2403,6 +2419,191 @@ test("deleting one backup leaves the current progress and the other backup", asy
   assert.deepEqual((await old.json()).payload.plan, { i: 0 }, "the surviving backup is still readable");
 });
 
+test("the largest realistic progress record fits the upload limit", async () => {
+  const app = load();
+  // 500-character notes of quotes and newlines, the characters JSON escaping doubles.
+  const note = '"\n'.repeat(250);
+  const payload = app.json(`(() => {
+    const now = Date.now(), note = ${JSON.stringify(note)};
+    const p = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: { examDate: '2026-12-01' }, labs: {} };
+    for (const q of QUESTIONS) p.questions[q.id] = { box: 4, due: now, attempts: 99999, wrongs: 99999, lastPicked: [0, 1, 2, 3, 4, 5], lastAnswered: now, lastCorrect: false, lastGuessed: true, note };
+    for (const id of CARD_IDS) p.cards[id] = { box: 4, due: now, attempts: 99999, wrongs: 99999, lastAnswered: now };
+    for (const c of CASES) p.cases[c.id] = { best: 99, last: 99, attempts: 9999 };
+    const domains = Object.fromEntries(DOMAINS.map(d => [d.id, [99, 99]]));
+    const missed = QUESTIONS.slice(0, EXAM_SIZE).map(q => q.id);
+    for (let i = 0; i < EXAM_HISTORY_CAP; i++) p.exams.push({ at: now + i, correct: 0, total: EXAM_SIZE, answered: EXAM_SIZE, domains, missed, expiredAway: true });
+    for (const lab of DATA.labs) p.labs[lab.id] = '2026-11-05';
+    return sanitizeProgress(p);
+  })()`);
+  const body = JSON.stringify(payload);
+  assert.equal(Object.keys(payload.questions).length, app.run("QUESTIONS.length"), "every question carries a note");
+  const env = { DB: fakeD1(), ASSETS: { fetch: async () => new Response("asset") } };
+  const res = await worker.fetch(new Request("https://study.example/api/progress", {
+    method: "PUT",
+    headers: { authorization: "Bearer AI103-SIZE-SIZE-SIZE-SIZE", "content-type": "application/json" },
+    body
+  }), env);
+  assert.equal(res.status, 200, "a full study record is accepted (" + body.length + " chars)");
+});
+
+test("autosaves archive at most hourly, but Keep and Restore always archive", async () => {
+  const db = fakeD1();
+  const env = { DB: db, ASSETS: { fetch: async () => new Response("asset") } };
+  const code = "AI103-HOUR-HOUR-HOUR-HOUR";
+  const url = "https://study.example/api/progress";
+  let base = 0;
+  const put = async (i, extra = {}) => {
+    const res = await worker.fetch(new Request(url, {
+      method: "PUT",
+      headers: { authorization: "Bearer " + code, "x-base-updated-at": String(base), ...extra },
+      body: JSON.stringify({ v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: { i }, labs: {} })
+    }), env);
+    assert.equal(res.status, 200);
+    base = (await res.json()).updatedAt;
+    await new Promise(resolve => setTimeout(resolve, 2));
+  };
+  for (let i = 0; i < 15; i++) await put(i);
+  assert.equal(db.history.length, 1, "a burst of autosaves leaves one backup, not ten");
+  await put(15, { "x-backup": "1" });
+  assert.equal(db.history.length, 2, "a forced write archives the copy it replaces");
+  assert.deepEqual(JSON.parse(db.history.at(-1).payload).plan, { i: 14 });
+});
+
+test("first uploads stop at the code cap with 507, existing codes keep working", async () => {
+  const db = fakeD1();
+  const env = { DB: db, ASSETS: { fetch: async () => new Response("asset") } };
+  const url = "https://study.example/api/progress";
+  const body = JSON.stringify({ v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} });
+  const now = Date.now();
+  for (let i = 0; i < 100; i++) db.rows.set("AI103-FULL-FULL-FULL-" + String(i).padStart(4, "0"), { payload: body, updatedAt: now });
+
+  const fresh = await worker.fetch(new Request(url, { method: "PUT", headers: { authorization: "Bearer AI103-NEWW-NEWW-NEWW-NEWW" }, body }), env);
+  assert.equal(fresh.status, 507);
+  assert.equal((await fresh.json()).error, "storage_full");
+  assert.equal(db.rows.size, 100);
+
+  const existing = await worker.fetch(new Request(url, {
+    method: "PUT",
+    headers: { authorization: "Bearer AI103-FULL-FULL-FULL-0000", "x-base-updated-at": String(now) },
+    body
+  }), env);
+  assert.equal(existing.status, 200, "codes already stored still update");
+
+  const stale = await worker.fetch(new Request(url, { method: "PUT", headers: { authorization: "Bearer AI103-FULL-FULL-FULL-0001" }, body }), env);
+  assert.equal(stale.status, 409, "a base-0 write to an existing code is still a conflict");
+});
+
+test("a new code reclaims slots from codes idle for 90 days, never its own", async () => {
+  const db = fakeD1();
+  const env = { DB: db, ASSETS: { fetch: async () => new Response("asset") } };
+  const url = "https://study.example/api/progress";
+  const body = JSON.stringify({ v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} });
+  const old = Date.now() - 91 * 24 * 60 * 60 * 1000;
+  for (let i = 0; i < 100; i++) db.rows.set("AI103-FULL-FULL-FULL-" + String(i).padStart(4, "0"), { payload: body, updatedAt: i < 2 ? old : Date.now() });
+  db.history.push({ id: 1, code: "AI103-FULL-FULL-FULL-0000", payload: body, updatedAt: old });
+
+  const own = await worker.fetch(new Request(url, { method: "PUT", headers: { authorization: "Bearer AI103-FULL-FULL-FULL-0001" }, body }), env);
+  assert.equal(own.status, 409, "an idle code's own base-0 write still conflicts instead of replacing it");
+  assert.ok(db.rows.has("AI103-FULL-FULL-FULL-0001"));
+
+  const fresh = await worker.fetch(new Request(url, { method: "PUT", headers: { authorization: "Bearer AI103-NEWW-NEWW-NEWW-NEWW" }, body }), env);
+  assert.equal(fresh.status, 200, "the idle slots make room");
+  assert.ok(!db.rows.has("AI103-FULL-FULL-FULL-0000") && !db.rows.has("AI103-FULL-FULL-FULL-0001"));
+  assert.equal(db.history.length, 0, "their backups go with them");
+  assert.ok(db.rows.has("AI103-FULL-FULL-FULL-0099"), "active codes stay");
+});
+
+test("writes over the per-IP limit get 429 and touch nothing", async () => {
+  const db = fakeD1();
+  const keys = [];
+  const env = {
+    DB: db,
+    ASSETS: { fetch: async () => new Response("asset") },
+    WRITE_LIMIT: { limit: async ({ key }) => { keys.push(key); return { success: false }; } }
+  };
+  const url = "https://study.example/api/progress";
+  const headers = { authorization: "Bearer AI103-RATE-RATE-RATE-RATE", "cf-connecting-ip": "203.0.113.9" };
+  const body = JSON.stringify({ v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} });
+
+  const put = await worker.fetch(new Request(url, { method: "PUT", headers, body }), env);
+  assert.equal(put.status, 429);
+  assert.equal((await put.json()).error, "rate_limited");
+  assert.equal(db.rows.size, 0, "nothing is written");
+
+  const del = await worker.fetch(new Request(url + "/history/1", { method: "DELETE", headers }), env);
+  assert.equal(del.status, 429, "deletes are limited too");
+  assert.deepEqual(keys, ["203.0.113.9", "203.0.113.9"], "the limit is keyed by client IP");
+
+  const get = await worker.fetch(new Request(url, { headers }), env);
+  assert.equal(get.status, 404, "reads are not limited");
+});
+
+test("a conflict offers Keep this device, survives a reload, and pauses autosave", async () => {
+  const code = "AI103-KEEP-KEEP-KEEP-KEEP";
+  const calls = [];
+  const backups = [];
+  let remoteAt = 500;
+  const fetchStub = async (url, init = {}) => {
+    const base = Number(init.headers["x-base-updated-at"]);
+    calls.push(base);
+    backups.push(init.headers["x-backup"]);
+    if (base !== remoteAt) return new Response(JSON.stringify({ error: "conflict", updatedAt: remoteAt }), { status: 409 });
+    remoteAt = 900;
+    return new Response(JSON.stringify({ updatedAt: remoteAt }), { status: 200 });
+  };
+  const app = load({ "ai103.sync.v1": JSON.stringify({ code, lastAt: 100 }) }, { fetch: fetchStub });
+  const qid = app.json("QUESTIONS[0].id");
+  app.run(`recordAnswer(${JSON.stringify(qid)}, QUESTIONS[0].answer, true)`);
+
+  assert.equal(await app.run("cloudUpload({ silent: true })"), false);
+  assert.equal(app.run("cloud.state"), "conflict");
+  assert.equal(app.run("cloud.remoteAt"), 500, "the server's updatedAt is kept from the 409");
+  assert.match(app.run("cloudPanel()"), /data-act="cloud-keep"/);
+  app.run("S.mode = 'practice'");
+  assert.match(app.run("cloudBanner()"), /Cloud sync is paused/, "other pages warn too");
+  app.run("S.mode = 'progress'");
+
+  const reloaded = load({ "ai103.sync.v1": app.store.get("ai103.sync.v1") }, { fetch: fetchStub });
+  assert.equal(reloaded.run("cloud.state"), "conflict", "a reload does not show Synced");
+  assert.match(reloaded.run("cloudLabel()"), /changed elsewhere/);
+
+  app.run("setTimeout = () => 42; cloudTimer = 0; queueCloudUpload()");
+  assert.equal(app.run("cloudTimer"), 0, "autosave does not queue while in conflict");
+
+  app.run("ask = async o => { globalThis.askText = o.text; return true; }");
+  await app.click({ act: "cloud-keep" });
+  assert.match(app.run("askText"), /This device has 1 tracked question/, "the dialog says what this device holds");
+  assert.equal(calls.at(-1), 500, "Keep sends the cloud copy's updatedAt as the base");
+  assert.equal(backups.at(-1), "1", "Keep forces a backup of the copy it replaces");
+  assert.equal(backups[0], undefined, "autosaves do not force one");
+  assert.equal(app.run("cloud.state"), "synced");
+  assert.equal(app.run("cloud.lastAt"), 900);
+  assert.equal(JSON.parse(app.store.get("ai103.sync.v1")).conflict, undefined, "the stored conflict is cleared");
+  app.run("queueCloudUpload()");
+  assert.equal(app.run("cloudTimer"), 42, "autosave resumes once resolved");
+});
+
+test("creating a sync code uploads this device straight away", async () => {
+  const puts = [];
+  const fetchStub = async (url, init = {}) => {
+    puts.push({ method: init.method, base: init.headers["x-base-updated-at"] });
+    return new Response(JSON.stringify({ updatedAt: 77 }), { status: 200 });
+  };
+  const app = load({}, { fetch: fetchStub });
+  await app.click({ act: "cloud-new" });
+  assert.match(app.run("cloud.code"), /^AI103(-[A-Z0-9]{4}){4}$/);
+  assert.deepEqual(puts, [{ method: "PUT", base: "0" }]);
+  assert.equal(app.run("cloud.lastAt"), 77);
+  assert.match(app.run("S.status"), /Sync code created/, "the code stays on screen to write down");
+});
+
+test("a full cloud says so plainly instead of a bare error code", async () => {
+  const app = load({}, { fetch: async () => new Response(JSON.stringify({ error: "storage_full" }), { status: 507 }) });
+  app.run("cloud.code = 'AI103-FULL-FULL-FULL-FULL'; saveCloud()");
+  assert.equal(await app.run("cloudUpload()"), false);
+  assert.match(app.run("S.status"), /Cloud sync is full.*Export progress/);
+});
+
 test("cloud history keeps only the ten newest versions", async () => {
   const db = fakeD1();
   const env = { DB: db, ASSETS: { fetch: async () => new Response("asset") } };
@@ -2417,7 +2618,8 @@ test("cloud history keeps only the ten newest versions", async () => {
       headers: {
         authorization: "Bearer " + code,
         "content-type": "application/json",
-        "x-base-updated-at": String(base)
+        "x-base-updated-at": String(base),
+        "x-backup": "1"
       },
       body
     }), env);

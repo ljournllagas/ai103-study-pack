@@ -1,5 +1,12 @@
 const CODE_RE = /^AI103(-[A-Z0-9]{4}){4}$/;
-const MAX_PAYLOAD = 512 * 1024;
+// A full record with every note maxed out and escape-heavy is ~218 KB (see app.test.mjs).
+const MAX_PAYLOAD = 320 * 1024;
+// Worst case 100 codes x 11 rows x 320 KB ≈ 350 MB, inside the free plan's 500 MB. Raise on a paid plan.
+const MAX_CODES = 100;
+// Codes unsynced this long are deleted (with backups) when a new code needs room; devices keep their copy.
+const IDLE_EXPIRY_MS = 90 * 24 * 60 * 60 * 1000;
+// Autosave writes every few seconds; archiving each one would push real backups out of the ten kept.
+const BACKUP_EVERY_MS = 60 * 60 * 1000;
 
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), {
   status,
@@ -17,6 +24,16 @@ function bearer(request){
   if (!match) return "";
   const code = match[1].toUpperCase();
   return CODE_RE.test(code) ? code : "";
+}
+
+// shortcut: per-IP only. One IP can still claim every MAX_CODES slot in minutes and hold them by
+// rewriting within IDLE_EXPIRY_MS; add auth or a per-IP cap on new codes if that happens.
+// No binding (local tests, `wrangler dev` without it) means no limit.
+async function rateLimited(request, env){
+  if (!env.WRITE_LIMIT) return false;
+  const key = request.headers.get("cf-connecting-ip") || "unknown";
+  const { success } = await env.WRITE_LIMIT.limit({ key });
+  return !success;
 }
 
 function validPayload(p){
@@ -52,6 +69,7 @@ async function historyVersion(request, env, rawId){
   const id = Number(rawId);
   if (!Number.isInteger(id) || id <= 0) return json({ error: "bad_id" }, 400);
   if (request.method === "DELETE"){
+    if (await rateLimited(request, env)) return json({ error: "rate_limited" }, 429, { "retry-after": "60" });
     try {
       const result = await env.DB.prepare(
         "DELETE FROM progress_history WHERE id = ? AND code = ?"
@@ -101,6 +119,7 @@ async function progress(request, env){
   if (request.method === "PUT"){
     const base = Number(request.headers.get("x-base-updated-at") || "0");
     if (!Number.isInteger(base) || base < 0) return json({ error: "bad_base" }, 400);
+    if (await rateLimited(request, env)) return json({ error: "rate_limited" }, 429, { "retry-after": "60" });
     const declared = Number(request.headers.get("content-length") || 0);
     if (declared > MAX_PAYLOAD) return json({ error: "too_large" }, 413);
 
@@ -115,18 +134,23 @@ async function progress(request, env){
     if (!validPayload(payload)) return json({ error: "bad_payload" }, 400);
 
     const now = Date.now();
+    // Keep and Restore send x-backup: 1 so the copy they replace is always archived.
+    const force = request.headers.get("x-backup") === "1" ? 1 : 0;
     try {
       // One transaction: archive the row about to be replaced, CAS write, prune to ten.
       // The archive runs first and selects only the current row at the client's base, so a
-      // stale 409 archives nothing and an insert (base 0) has no prior version.
+      // stale 409 archives nothing and an insert (base 0) has no prior version. Unforced
+      // writes archive at most once per BACKUP_EVERY_MS.
       const archive = env.DB.prepare(
         "INSERT INTO progress_history (code, payload, updated_at) " +
-        "SELECT code, payload, updated_at FROM progress WHERE code = ? AND updated_at = ?"
-      ).bind(code, base);
+        "SELECT code, payload, updated_at FROM progress WHERE code = ? AND updated_at = ? " +
+        "AND (? = 1 OR NOT EXISTS (SELECT 1 FROM progress_history WHERE code = ? AND updated_at > ?))"
+      ).bind(code, base, force, code, now - BACKUP_EVERY_MS);
       const write = base === 0
         ? env.DB.prepare(
-            "INSERT OR IGNORE INTO progress (code, payload, updated_at) VALUES (?, ?, ?)"
-          ).bind(code, text, now)
+            "INSERT OR IGNORE INTO progress (code, payload, updated_at) " +
+            "SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM progress) < ?"
+          ).bind(code, text, now, MAX_CODES)
         : env.DB.prepare(
             "UPDATE progress SET payload = ?, updated_at = ? WHERE code = ? AND updated_at = ?"
           ).bind(text, now, code, base);
@@ -134,12 +158,27 @@ async function progress(request, env){
         "DELETE FROM progress_history WHERE code = ? AND id NOT IN " +
         "(SELECT id FROM progress_history WHERE code = ? ORDER BY id DESC LIMIT 10)"
       ).bind(code, code);
-      const results = await env.DB.batch([archive, write, prune]);
-      const changes = (results && results[1] && results[1].meta && results[1].meta.changes) || 0;
+      const statements = [archive, write, prune];
+      if (base === 0){
+        // Free slots held by idle codes before the cap check. Never this code: its old copy must
+        // still produce a 409, not be silently replaced.
+        const cutoff = now - IDLE_EXPIRY_MS;
+        statements.unshift(
+          env.DB.prepare(
+            "DELETE FROM progress_history WHERE code IN (SELECT code FROM progress WHERE updated_at < ? AND code != ?)"
+          ).bind(cutoff, code),
+          env.DB.prepare("DELETE FROM progress WHERE updated_at < ? AND code != ?").bind(cutoff, code)
+        );
+      }
+      const results = await env.DB.batch(statements);
+      const written = results && results[statements.indexOf(write)];
+      const changes = (written && written.meta && written.meta.changes) || 0;
       if (!changes){
         const row = await env.DB.prepare(
           "SELECT updated_at FROM progress WHERE code = ?"
         ).bind(code).first();
+        // A first upload that found no row was refused by the code cap, not by a conflict.
+        if (!row && base === 0) return json({ error: "storage_full" }, 507);
         return json({ error: row ? "conflict" : "not_found", updatedAt: row ? row.updated_at : 0 }, 409);
       }
       return json({ updatedAt: now });

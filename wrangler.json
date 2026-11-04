@@ -13,5 +13,12 @@
       "database_name": "ai103-sync",
       "database_id": "e6d55818-0dbd-4aaa-8755-92f0728267fd"
     }
+  ],
+  "ratelimits": [
+    {
+      "name": "WRITE_LIMIT",
+      "namespace_id": "1001",
+      "simple": { "limit": 30, "period": 60 }
+    }
   ]
 }
