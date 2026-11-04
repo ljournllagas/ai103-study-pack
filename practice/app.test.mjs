@@ -3263,3 +3263,23 @@ test("Study lists chapters, opens one, and the read tick saves, merges, resets a
   app.run("toggleRead('nope', true)");
   assert.deepEqual(app.json("saved.read"), {});
 });
+
+test("explanations link to the chapter that teaches the domain, and case studies do not", async () => {
+  const app = load();
+  const title = id => app.json("DATA.chapters").find(c => c.id === id).title;
+  const pick = (domain, skill) => app.json(`QUESTIONS.find(q => q.domain === '${domain}'${skill ? ` && q.skill === '${skill}'` : ""})`);
+  const expected = { plan: "02-foundry-platform", vision: "05-computer-vision", text: "06-language-speech", info: "07-information-extraction" };
+  for (const [domain, id] of Object.entries(expected)) {
+    const q = pick(domain);
+    assert.equal(app.run(`chapterFor(QUESTIONS.find(q => q.id === '${q.id}')).id`), id, domain);
+  }
+  assert.equal(app.run(`chapterFor(QUESTIONS.find(q => q.domain === 'genai' && q.skill === 'Agents')).id`), "04-agents");
+  assert.equal(app.run(`chapterFor(QUESTIONS.find(q => q.domain === 'genai' && q.skill === 'RAG')).id`), "03-generative-ai-apps");
+  assert.equal(app.run("chapterFor({ domain: 'none', skill: 'x' })"), null);
+  assert.equal(app.run("chapterLink({ domain: 'none', skill: 'x' })"), "");
+  const q = pick("genai", "Agents");
+  const html = app.run(`reviewDetails([{ q: QUESTIONS.find(q => q.id === '${q.id}'), picked: [0] }])`);
+  assert.ok(html.includes(`data-act="study-open" data-id="04-agents">Study: ${title("04-agents")} →`));
+  await app.click({ act: "study-open", id: "04-agents" });
+  assert.equal(app.run("S.mode"), "study");
+});

@@ -2539,6 +2539,7 @@ function reviewDetails(items){
     <p class="ans"><strong>Correct</strong><br>${optionLines(q, q.answer)}</p>
     <p>${esc(q.explanation)}</p>
     ${q.source ? `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
+    ${chapterLink(q)}
     ${copy ? `<div class="row" style="margin-top:10px">
       <button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-picked="${(picked || []).join(',')}">Copy re-learn prompt</button>
     </div>` : ''}
@@ -3172,6 +3173,7 @@ function practiceFeedback(q, sess, rec){
     ${guessed && rec && rec.lastGuessed ? '<p><strong>You marked this as a guess. It comes back tomorrow and does not count as solid.</strong></p>' : ''}
     <p>${esc(q.explanation)}</p>
     ${q.source ? `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
+    ${chapterLink(q)}
     ${noteBlock(q, rec)}
     <div class="row" style="margin-top:14px">
       ${!correct ? `<button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-picked="${((res && res.picked) || []).join(',')}">Copy re-learn prompt</button>` : ''}
@@ -3976,6 +3978,17 @@ function studyView(){
       </div>
     </div>`;
 }
+/* Case-study questions carry no domain, so they get no chapter link. */
+const DOMAIN_CHAPTER = { plan: '02-foundry-platform', genai: '03-generative-ai-apps', vision: '05-computer-vision', text: '06-language-speech', info: '07-information-extraction' };
+const AGENT_SKILLS = new Set(['Agents', 'Orchestration', 'Memory', 'Tools']);
+function chapterFor(q){
+  const id = q.domain === 'genai' && AGENT_SKILLS.has(q.skill) ? '04-agents' : DOMAIN_CHAPTER[q.domain];
+  return DATA.chapters.find(c => c.id === id) || null;
+}
+function chapterLink(q){
+  const c = chapterFor(q);
+  return c ? `<button class="linkbtn small" type="button" data-act="study-open" data-id="${c.id}">Study: ${esc(c.title)} →</button>` : '';
+}
 function toggleRead(id, done){
   if (!DATA.chapters.some(c => c.id === id)) return;
   if (done) saved.read[id] = todayKey();
@@ -4355,6 +4368,8 @@ app.addEventListener('click', async e => {
   if (act === 'open-cheat'){ setMode('cheat'); return; }
   if (act === 'study-open'){
     e.preventDefault();
+    if (S.mode === 'exam') pauseDwell();
+    if (S.mode === 'practice') pacePause();
     S.study = el.dataset.id || null;
     S.mode = 'study';
     pendingFocus = '#pageHeading';
