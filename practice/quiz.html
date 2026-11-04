@@ -972,7 +972,7 @@ function examKey(e){
   }
   if (e.key === 'Enter'){
     const t = e.target;
-    if (t && t.tagName === 'BUTTON' && t.dataset.act !== 'pick' && t.dataset.act !== 'next') return;
+    if (t && (t.tagName === 'A' || (t.tagName === 'BUTTON' && t.dataset.act !== 'pick' && t.dataset.act !== 'next'))) return;
     e.preventDefault();
     advanceExam();
   }
@@ -1180,7 +1180,7 @@ function recallKey(e){
   const sess = S.recall;
   if (!sess || sess.finished || S.recallAtHome || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Enter' || e.key === ' '){
-    if (e.target && e.target.tagName === 'BUTTON') return;   // the focused button handles it
+    if (e.target && (e.target.tagName === 'BUTTON' || e.target.tagName === 'A')) return;   // the focused control handles it
     e.preventDefault();
     revealCard();
     return;

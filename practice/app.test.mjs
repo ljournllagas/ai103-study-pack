@@ -15,7 +15,9 @@ const script = html.slice(start, html.lastIndexOf("</script>"));
 
 const stubEl = () => ({
   dataset: {}, style: {}, textContent: "", innerHTML: "", hidden: false, open: false,
-  setAttribute() {}, removeAttribute() {}, addEventListener() {}, focus() {}, select() {},
+  listeners: {},
+  addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); },
+  setAttribute() {}, removeAttribute() {}, focus() {}, select() {},
   getBoundingClientRect: () => ({ top: 0, bottom: 0 }), scrollIntoView() {}, close() {}, showModal() {},
 });
 
@@ -23,11 +25,16 @@ const stubEl = () => ({
 function load(store = {}) {
   const data = new Map(Object.entries(store));
   const els = new Map();
+  const docListeners = {};
   const document = {
     documentElement: { dataset: {} },
-    querySelector: sel => { if (!els.has(sel)) els.set(sel, stubEl()); return els.get(sel); },
+    querySelector: sel => {
+      if (sel === "dialog[open]") return null;
+      if (!els.has(sel)) els.set(sel, stubEl());
+      return els.get(sel);
+    },
     querySelectorAll: () => [],
-    addEventListener() {},
+    addEventListener(type, fn) { (docListeners[type] ??= []).push(fn); },
     hidden: false,
     activeElement: null,
   };
@@ -51,6 +58,20 @@ function load(store = {}) {
     json: expr => JSON.parse(vm.runInContext(`JSON.stringify(${expr})`, ctx)),
     store: data,
     html: () => document.querySelector("#app").innerHTML,
+    // A real keydown through the app's listeners; returns whether the default was prevented.
+    key(key, target = null, mods = {}) {
+      let prevented = false;
+      const e = { key, target, ...mods, preventDefault() { prevented = true; } };
+      for (const fn of docListeners.keydown ?? []) fn(e);
+      return prevented;
+    },
+    // A real click through the #app listener, for an element with the given data attributes.
+    async click(dataset) {
+      const el = { dataset, disabled: false };
+      for (const fn of document.querySelector("#app").listeners.click ?? []) {
+        await fn({ target: { closest: () => el }, detail: 0 });
+      }
+    },
   };
 }
 
@@ -293,8 +314,9 @@ test("abandoning adds nothing, and an exam expired while away is marked", async 
 test("history keeps the newest 20", () => {
   const app = load();
   startExamWith(app);
-  app.run("S.exam.finished = true; for (let i = 0; i < 25; i++) recordExam()");
+  app.run("S.exam.finished = true; for (let i = 0; i < 25; i++) { recordExam(); saved.exams[saved.exams.length - 1].at = i; }");
   assert.equal(app.run("saved.exams.length"), 20);
+  assert.equal(app.run("saved.exams[0].at"), 5, "the oldest are the ones dropped");
 });
 
 test("sanitize keeps valid attempts and tolerates hostile ones", () => {
@@ -420,4 +442,68 @@ test("exam keys only act on the question view", () => {
   const before = app.json("S.exam.picks");
   app.run(key("2"));
   assert.deepEqual(app.json("S.exam.picks"), before, "results cannot be changed by a key");
+});
+
+test("a recorded attempt survives sanitize and reload unchanged", () => {
+  const app = load();
+  startExamWith(app, { 0: "right", 1: "wrong" });
+  app.run("finishExam()");
+  const recorded = app.json("saved.exams");
+  assert.deepEqual(app.json(`sanitizeExams(${JSON.stringify(recorded)})`), recorded);
+  const reloaded = load({ "ai103.progress.v1": app.store.get("ai103.progress.v1") });
+  assert.deepEqual(reloaded.json("saved.exams"), recorded);
+});
+
+test("the deadline finishes an exam once, in the app and on return", () => {
+  const app = load();
+  startExamWith(app);
+  app.run("S.exam.endsAt = Date.now() - 1; tick()");
+  assert.equal(app.run("S.exam.finished"), true);
+  assert.equal(app.run("saved.exams.length"), 1);
+  assert.equal(app.run("saved.exams[0].expiredAway"), false);
+
+  const q = app.json("QUESTIONS.slice(0, 51).map(q => q.id)");
+  const away = load({ "ai103.exam.v1": JSON.stringify({ v: 1, ids: q, picks: {}, flags: {}, idx: 0, recorded: {}, dwell: {}, endsAt: Date.now() - 1000 }) });
+  assert.equal(away.run("S.exam.finished"), true);
+  assert.equal(away.run("saved.exams[0].expiredAway"), true);
+  assert.match(away.run("S.status"), /time expired while you were away/);
+});
+
+test("the real key handler routes exam, grid and practice keys", () => {
+  const app = load();
+  startExamWith(app);
+  app.key("1");
+  assert.equal(app.run("Object.keys(S.exam.picks).length"), 1);
+  assert.equal(app.key("Enter"), true);
+  assert.equal(app.run("S.exam.idx"), 1);
+
+  app.run("S.exam.view = 'grid'");
+  app.key("2");
+  assert.equal(app.run("Object.keys(S.exam.picks).length"), 1, "digits ignored on the grid");
+  app.key("Escape");
+  assert.equal(app.run("S.exam.view"), "question", "Escape still leaves the grid");
+
+  const practice = load();
+  practice.run("S.mode = 'practice'; ensurePractice()");
+  practice.key("1");
+  assert.equal(practice.run("S.practice.picked.length"), 1);
+  practice.key("Enter");
+  assert.equal(practice.run("S.practice.submitted"), true);
+  practice.key("2");
+  assert.equal(practice.run("S.practice.picked.length"), 1, "digits ignored after submitting");
+  practice.key("Enter");
+  assert.equal(practice.run("S.practice.idx"), 1);
+});
+
+test("Enter on a link is left to the link", () => {
+  const link = { tagName: "A", dataset: {} };
+  const exam = load();
+  startExamWith(exam);
+  assert.equal(exam.key("Enter", link), false);
+  assert.equal(exam.run("S.exam.idx"), 0, "the skip link does not advance the exam");
+
+  const recall = load();
+  recall.run("startRecall('all')");
+  assert.equal(recall.key("Enter", link), false);
+  assert.equal(recall.run("S.recall.revealed"), false, "the skip link does not reveal a card");
 });
