@@ -302,4 +302,28 @@ Two topics from the scraped sources were dropped because no Microsoft page docum
 - **Model and feature naming moves faster than the exam.** Questions avoid asserting SKU-level facts where possible; where a model is named, the question tests the class.
 - **Preview status changes.** PLAN-31 and the case-study items that rely on preview behaviour may need a wording refresh if those capabilities ship GA; the reasoning behind each answer still holds.
 - **The audit checks consistency and sourcing, not omniscience.** Every answer is traceable to a Microsoft page that resolves today; a page that changes tomorrow can invalidate an answer. `node build-quiz.mjs && node audit.mjs && node coverage.mjs` is the three-command re-check.
-- **Two topics are deliberately unsourced** (forced tool use, idempotency) and are reported as gaps rather than hidden.
+- **One topic is still unsourced** (idempotency) and is reported as a gap rather than hidden.
+
+## 9. The video round (2026-11-04)
+
+A 50-question AI-103 walkthrough video was recovered in full - captions for the narration, OCR of every stable slide for the option text - and triaged item by item. The table with timestamps, the video's stated answer and the verdict for all 50 is `practice/video-ai103-50-extract.md`.
+
+| Verdict | Count | Meaning |
+|---|---:|---|
+| Added | 10 | The rule was missing from the bank; a fresh question cites the deciding Learn page |
+| Merged | 2 | Two video items tested one rule, added once as GEN-45 |
+| Already covered | 28 | An existing question already decides the same way; adding it again would weaken the exam draw |
+| Rejected | 10 | The stated answer contradicts current documentation, or the feature could not be verified |
+
+What the video got wrong, and why it was not repaired:
+
+| Video claim | Documentation says |
+|---|---|
+| `prebuilt-layout` detects QR codes without a model deployment | Barcode extraction is listed on `prebuilt-read`; `prebuilt-layout` lists layout elements, figures and signatures |
+| `prebuilt-documentFieldSchema` extracts the fields and returns them | It only **proposes** a field schema for an unfamiliar document type |
+| `image_variation` mode generates stylistic alternatives | No such mode in the current image API; edits take an input image plus `input_fidelity` |
+| Multi-file tasks in pro mode | Pro mode belongs to the retired `2025-05-01-preview` API; agentic mode accepts one input file |
+| Advanced data parsing fixes structure-aware chunking | Documented for Foundry Local on Azure Arc, not the Foundry knowledge path |
+
+Effect on the automated checks after the round: `build-quiz.mjs` passes (144 questions, 3 case studies, 159 items); `audit.mjs` flags **16**, unchanged from before the additions - none of the new items needed a manual review; `coverage.mjs` reports **48 topics, 1 uncovered** (idempotency, unchanged); an eight-word-run check of the 11 additions against every other question in the bank returns 0 shared runs.
+

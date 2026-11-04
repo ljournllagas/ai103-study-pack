@@ -20,12 +20,12 @@ Northwind runs a customer-support agent for 400 representatives. The agent answe
 
 Which memory configuration satisfies R1?
 
-- **A.** One global memory scope shared by the agent so any representative can help any customer
-- **B.** A memory scope keyed to the end user's identity, so each customer's preferences are isolated
-- **C.** A conversation-scoped memory that is discarded at the end of each call
-- **D.** A memory scope keyed to the model deployment
+- **A.** A memory scope keyed to the end user's identity, so each customer's preferences are isolated
+- **B.** A conversation-scoped memory that is discarded at the end of each call
+- **C.** A memory scope keyed to the model deployment
+- **D.** One global memory scope shared by the agent so any representative can help any customer
 
-**Answer:** B
+**Answer:** A
 
 R1 requires both durability across conversations and isolation between customers. A memory scope keyed to the end user gives both. A global scope leaks between customers, a deployment scope is not a user boundary, and conversation scope does not survive the call.
 
@@ -35,12 +35,12 @@ R1 requires both durability across conversations and isolation between customers
 
 Which design satisfies R2?
 
-- **A.** Log only the call duration and hang up
-- **B.** Write the raw transcript to telemetry, then run PII detection on the stored copy
-- **C.** Run PII detection and redaction before anything is persisted, and log the redacted text plus call metadata needed to reconstruct the interaction
-- **D.** Disable telemetry entirely
+- **A.** Run PII detection and redaction before anything is persisted, and log the redacted text plus call metadata needed to reconstruct the interaction
+- **B.** Disable telemetry entirely
+- **C.** Log only the call duration and hang up
+- **D.** Write the raw transcript to telemetry, then run PII detection on the stored copy
 
-**Answer:** C
+**Answer:** A
 
 The ordering is the design requirement: redaction must run before anything is persisted, otherwise the unredacted copy remains in telemetry. Logging redacted text plus metadata (timestamps, turn boundaries, tool calls) preserves reconstruction without retaining personal data; disabling telemetry loses the diagnostic requirement.
 
@@ -65,12 +65,12 @@ Approval must sit on the consequential tool call, before execution, and must sur
 
 Which design satisfies R4?
 
-- **A.** Keep the publish credential out of the generation component; the publishing service accepts only an approved version and verifies the caller's identity
-- **B.** Give the generation component the publishing credential and rely on a self-critique score
-- **C.** Rotate the publishing credential every 30 days
-- **D.** Ask the model not to publish without approval
+- **A.** Ask the model not to publish without approval
+- **B.** Keep the publish credential out of the generation component; the publishing service accepts only an approved version and verifies the caller's identity
+- **C.** Give the generation component the publishing credential and rely on a self-critique score
+- **D.** Rotate the publishing credential every 30 days
 
-**Answer:** A
+**Answer:** B
 
 Separation of duties: the generating agent runs under its own scoped Entra identity and holds no publish permission, while the publishing service authorizes the caller. Prompt instructions are not authorization, and rotation does not remove the capability.
 
@@ -107,12 +107,12 @@ Fabrikam equips 2,000 field technicians with a mobile assistant. Technicians pho
 
 A technician asks whether a connector is damaged, but the connector is outside the frame. What should the assistant do under R1?
 
-- **A.** State that the connector is not visible in the image and ask for a photo that includes it
-- **B.** Infer the most likely condition from the surrounding equipment
-- **C.** Describe the whole panel instead of answering
-- **D.** Answer with the most common failure mode for that model
+- **A.** Describe the whole panel instead of answering
+- **B.** Answer with the most common failure mode for that model
+- **C.** State that the connector is not visible in the image and ask for a photo that includes it
+- **D.** Infer the most likely condition from the surrounding equipment
 
-**Answer:** A
+**Answer:** C
 
 Grounded visual answering means answering from observable evidence and declaring when the evidence is missing. Inferring, substituting a different answer, or answering from prior probabilities all violate R1.
 
@@ -122,12 +122,12 @@ Grounded visual answering means answering from observable evidence and declaring
 
 Which pipeline satisfies R2 for scanned manuals that mix text with diagrams?
 
-- **A.** Layout-aware extraction plus verbalisation of figures, chunked with the manual ID and page metadata preserved
-- **B.** Keyword search over the file names only
-- **C.** Store the PDFs in Blob Storage and paste the file names into the prompt
-- **D.** OCR only, indexing each PDF as one document
+- **A.** Store the PDFs in Blob Storage and paste the file names into the prompt
+- **B.** OCR only, indexing each PDF as one document
+- **C.** Layout-aware extraction plus verbalisation of figures, chunked with the manual ID and page metadata preserved
+- **D.** Keyword search over the file names only
 
-**Answer:** A
+**Answer:** C
 
 OCR alone returns text without page structure and says nothing about diagrams. Layout-aware extraction preserves sections and tables, describing figures makes diagram content searchable, and carrying the manual ID plus page on each chunk is what enables a citation.
 
@@ -137,12 +137,12 @@ OCR alone returns text without page structure and says nothing about diagrams. L
 
 Which approach satisfies R3?
 
-- **A.** Real-time transcription per call, one at a time
-- **B.** Speech translation without transcription
-- **C.** Fast transcription of each file with no speaker labels
-- **D.** Batch transcription with diarization, followed by translation of the transcripts
+- **A.** Batch transcription with diarization, followed by translation of the transcripts
+- **B.** Real-time transcription per call, one at a time
+- **C.** Speech translation without transcription
+- **D.** Fast transcription of each file with no speaker labels
 
-**Answer:** D
+**Answer:** A
 
 8,000 hours is an asynchronous bulk workload, so batch transcription is the fit; diarization supplies speaker separation. The transcripts are then translated. Real-time and per-file fast transcription do not scale to that volume, and skipping the transcript loses the speaker-labelled record.
 
@@ -152,12 +152,12 @@ Which approach satisfies R3?
 
 Which combination addresses R4 while keeping the image usable?
 
-- **A.** Treat text extracted from images as untrusted data, enable Prompt Shields indirect attack detection, and apply spotlighting so the content is used but not obeyed
-- **B.** Raise the model temperature so the model ignores the text
-- **C.** Reject every partner image that contains any text
-- **D.** Remove OCR from the pipeline
+- **A.** Reject every partner image that contains any text
+- **B.** Remove OCR from the pipeline
+- **C.** Treat text extracted from images as untrusted data, enable Prompt Shields indirect attack detection, and apply spotlighting so the content is used but not obeyed
+- **D.** Raise the model temperature so the model ignores the text
 
-**Answer:** A
+**Answer:** C
 
 Defence in depth: mark embedded text as data, detect injection with Prompt Shields indirect attack detection, and - when the summarisation step is a model call - lower the model's trust with spotlighting (preview, model-only). Blanket rejection breaks legitimate images, temperature is unrelated, and removing OCR removes the feature rather than the risk.
 
@@ -194,12 +194,12 @@ Contoso runs a product Q&A assistant over 2 million catalogue items, including e
 
 Which retrieval configuration satisfies R1?
 
-- **A.** Vector search only
-- **B.** A larger chunk size with keyword search only
-- **C.** Hybrid search combining keyword and vector results, with the semantic ranker on top
-- **D.** Keyword search only
+- **A.** Keyword search only
+- **B.** Vector search only
+- **C.** A larger chunk size with keyword search only
+- **D.** Hybrid search combining keyword and vector results, with the semantic ranker on top
 
-**Answer:** C
+**Answer:** D
 
 Keyword matching handles exact SKUs and part numbers; vector search handles paraphrases. Hybrid merges both with RRF, and the semantic ranker improves ordering of the top results. Either mode alone fails one half of R1.
 
@@ -209,12 +209,12 @@ Keyword matching handles exact SKUs and part numbers; vector search handles para
 
 Which combination best satisfies R2?
 
-- **A.** Store chunk IDs and source metadata in the index, instruct the model to answer only from context and cite IDs, and measure groundedness
-- **B.** Ask the model to be accurate and trust its answer
-- **C.** Summarise all documents into one long system prompt
-- **D.** Raise the temperature so the model explores more sources
+- **A.** Raise the temperature so the model explores more sources
+- **B.** Store chunk IDs and source metadata in the index, instruct the model to answer only from context and cite IDs, and measure groundedness
+- **C.** Ask the model to be accurate and trust its answer
+- **D.** Summarise all documents into one long system prompt
 
-**Answer:** A
+**Answer:** B
 
 Citations need retrievable identifiers: store chunk IDs and source metadata in the index, instruct the model to answer only from the supplied context and cite those IDs, and measure groundedness so unsupported claims are caught. Trust, temperature and prompt stuffing do not make an answer traceable.
 
@@ -224,12 +224,12 @@ Citations need retrievable identifiers: store chunk IDs and source metadata in t
 
 Which deployment choice satisfies R3?
 
-- **A.** Provisioned throughput sized for the steady peak
-- **B.** Global Standard
-- **C.** Global Batch
-- **D.** The Developer tier
+- **A.** Global Standard
+- **B.** Global Batch
+- **C.** The Developer tier
+- **D.** Provisioned throughput sized for the steady peak
 
-**Answer:** A
+**Answer:** D
 
 Steady, predictable volume with a strict requirement on latency variance is the case for reserved provisioned capacity. Standard types are best-effort with more variance at sustained load, Batch is asynchronous, and Developer is for evaluating fine-tuned models only.
 
@@ -239,12 +239,12 @@ Steady, predictable volume with a strict requirement on latency variance is the 
 
 Which implementation satisfies R4?
 
-- **A.** Use a separate model deployment per partner
-- **B.** Instruct the model in the system prompt to respect partner boundaries
-- **C.** Return the top 50 results and let the application discard other partners' rows
-- **D.** Make the partner identifier a filterable field and pre-filter the vector query with the caller's tenant before scoring
+- **A.** Make the partner identifier a filterable field and pre-filter the vector query with the caller's tenant before scoring
+- **B.** Use a separate model deployment per partner
+- **C.** Instruct the model in the system prompt to respect partner boundaries
+- **D.** Return the top 50 results and let the application discard other partners' rows
 
-**Answer:** D
+**Answer:** A
 
 Tenant isolation must be enforced in the query, before content reaches the model: a filterable tenant field combined with a pre-filter, so disallowed documents never occupy the top-k slots. Prompt instructions are not a boundary, post-filtering silently reduces results, and a deployment is not a data boundary.
 

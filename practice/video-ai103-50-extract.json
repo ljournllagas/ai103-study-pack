@@ -1,0 +1,402 @@
+[
+  {
+    "videoQuestion": 1,
+    "timestamp": "02:31",
+    "topic": "Real-time transcription for live call monitoring",
+    "videoAnswer": "D",
+    "disposition": "added",
+    "target": "TXT-20"
+  },
+  {
+    "videoQuestion": 2,
+    "timestamp": "04:35",
+    "topic": "prebuilt-layout for layout plus QR codes without an LLM",
+    "videoAnswer": "D",
+    "disposition": "rejected",
+    "target": "barcode detection is documented for prebuilt-read; prebuilt-layout does not list it"
+  },
+  {
+    "videoQuestion": 3,
+    "timestamp": "07:05",
+    "topic": "Prompt shields block plus spotlighting for document attacks",
+    "videoAnswer": "block + spotlighting",
+    "disposition": "duplicate",
+    "target": "PLAN-18, PLAN-16"
+  },
+  {
+    "videoQuestion": 4,
+    "timestamp": "09:43",
+    "topic": "One shared Azure AI Search connection for several apps",
+    "videoAnswer": "B",
+    "disposition": "duplicate",
+    "target": "PLAN-35"
+  },
+  {
+    "videoQuestion": 5,
+    "timestamp": "12:05",
+    "topic": "Tracing to inspect per-run LLM and tool sequence",
+    "videoAnswer": "D",
+    "disposition": "duplicate",
+    "target": "PLAN-20"
+  },
+  {
+    "videoQuestion": 6,
+    "timestamp": "14:18",
+    "topic": "Bing grounding, Code Interpreter, File search matched to needs",
+    "videoAnswer": "Bing / Code / File",
+    "disposition": "duplicate",
+    "target": "GEN-17, GEN-19"
+  },
+  {
+    "videoQuestion": 7,
+    "timestamp": "17:07",
+    "topic": "API key security scheme so the connection supplies the header",
+    "videoAnswer": "C",
+    "disposition": "added",
+    "target": "GEN-44"
+  },
+  {
+    "videoQuestion": 8,
+    "timestamp": "19:17",
+    "topic": "Workflow for deterministic branching with shared state",
+    "videoAnswer": "A",
+    "disposition": "duplicate",
+    "target": "GEN-41"
+  },
+  {
+    "videoQuestion": 9,
+    "timestamp": "21:34",
+    "topic": "CI gate comparing against the latest approved baseline",
+    "videoAnswer": "latest baseline + fail",
+    "disposition": "duplicate",
+    "target": "PLAN-22"
+  },
+  {
+    "videoQuestion": 10,
+    "timestamp": "24:31",
+    "topic": "Yes/no set on OpenTelemetry service naming and content recording",
+    "videoAnswer": "no / yes / no",
+    "disposition": "rejected",
+    "target": "the tracer and recording switches are not documented on the current tracing pages"
+  },
+  {
+    "videoQuestion": 11,
+    "timestamp": "26:52",
+    "topic": "input_fidelity high to keep product identity",
+    "videoAnswer": "A",
+    "disposition": "duplicate",
+    "target": "VIS-02"
+  },
+  {
+    "videoQuestion": 12,
+    "timestamp": "28:51",
+    "topic": "Persistent memory vs session context for payment data",
+    "videoAnswer": "B",
+    "disposition": "duplicate",
+    "target": "GEN-34, GEN-35"
+  },
+  {
+    "videoQuestion": 13,
+    "timestamp": "31:01",
+    "topic": "tool_choice required plus an isolated agent identity",
+    "videoAnswer": "required + distinct identity",
+    "disposition": "merged",
+    "target": "GEN-45 (tool choice); identity wording not supported"
+  },
+  {
+    "videoQuestion": 14,
+    "timestamp": "33:52",
+    "topic": "Agentic RAG for multi-chunk, multi-turn, parallel retrieval",
+    "videoAnswer": "B",
+    "disposition": "duplicate",
+    "target": "INFO-10"
+  },
+  {
+    "videoQuestion": 15,
+    "timestamp": "36:04",
+    "topic": "prebuilt-documentFieldSchema to return structured fields",
+    "videoAnswer": "C",
+    "disposition": "rejected",
+    "target": "documentFieldSchema only proposes a schema; it does not extract field values"
+  },
+  {
+    "videoQuestion": 16,
+    "timestamp": "38:06",
+    "topic": "tool_choice required in the run payload",
+    "videoAnswer": "tool_choice + required",
+    "disposition": "merged",
+    "target": "GEN-45"
+  },
+  {
+    "videoQuestion": 17,
+    "timestamp": "40:05",
+    "topic": "Exponential backoff with jitter for HTTP 429",
+    "videoAnswer": "C",
+    "disposition": "duplicate",
+    "target": "PLAN-05"
+  },
+  {
+    "videoQuestion": 18,
+    "timestamp": "42:15",
+    "topic": "Project connection for a shared model deployment",
+    "videoAnswer": "A",
+    "disposition": "duplicate",
+    "target": "PLAN-35"
+  },
+  {
+    "videoQuestion": 19,
+    "timestamp": "44:13",
+    "topic": "Groundedness evaluation as a pull-request gate",
+    "videoAnswer": "groundedness + require success",
+    "disposition": "duplicate",
+    "target": "PLAN-22, GEN-30"
+  },
+  {
+    "videoQuestion": 20,
+    "timestamp": "47:18",
+    "topic": "image_variation mode to derive stylistic alternatives",
+    "videoAnswer": "A",
+    "disposition": "rejected",
+    "target": "no image_variation mode exists in the current image API; edits use an input image plus input_fidelity"
+  },
+  {
+    "videoQuestion": 21,
+    "timestamp": "49:35",
+    "topic": "Advanced data parsing for OCR plus structure-aware chunks",
+    "videoAnswer": "A",
+    "disposition": "rejected",
+    "target": "advanced data parsing is documented for Foundry Local on Azure Arc, not the Foundry knowledge path"
+  },
+  {
+    "videoQuestion": 22,
+    "timestamp": "51:57",
+    "topic": "Computer use plus Code Interpreter for UI download then analysis",
+    "videoAnswer": "A",
+    "disposition": "added",
+    "target": "GEN-47"
+  },
+  {
+    "videoQuestion": 23,
+    "timestamp": "54:04",
+    "topic": "AllMetrics plus RequestResponse diagnostics for 429 and empty answers",
+    "videoAnswer": "AllMetrics + RequestResponse",
+    "disposition": "rejected",
+    "target": "the RequestResponse category could not be confirmed on the Foundry observability page"
+  },
+  {
+    "videoQuestion": 24,
+    "timestamp": "57:01",
+    "topic": "OpenTelemetry plus Application Insights for an external service",
+    "videoAnswer": "B and C",
+    "disposition": "duplicate",
+    "target": "GEN-43, PLAN-20"
+  },
+  {
+    "videoQuestion": 25,
+    "timestamp": "59:00",
+    "topic": "Run independent tool calls in parallel in application code",
+    "videoAnswer": "A",
+    "disposition": "rejected",
+    "target": "generic application concurrency; no Foundry control to verify"
+  },
+  {
+    "videoQuestion": 26,
+    "timestamp": "63:52",
+    "topic": "Groundedness metrics vs risk and safety metrics",
+    "videoAnswer": "groundedness / risk",
+    "disposition": "duplicate",
+    "target": "GEN-43"
+  },
+  {
+    "videoQuestion": 27,
+    "timestamp": "66:10",
+    "topic": "Mask inpainting to restrict edits to a masked region",
+    "videoAnswer": "D",
+    "disposition": "duplicate",
+    "target": "VIS-01"
+  },
+  {
+    "videoQuestion": 28,
+    "timestamp": "68:19",
+    "topic": "Index property set to the search index name",
+    "videoAnswer": "C",
+    "disposition": "rejected",
+    "target": "property-name lookup with no decision rule"
+  },
+  {
+    "videoQuestion": 29,
+    "timestamp": "70:05",
+    "topic": "Persistent memory plus File search for uploaded grounding",
+    "videoAnswer": "persistent memory + file search",
+    "disposition": "duplicate",
+    "target": "GEN-22, GEN-34"
+  },
+  {
+    "videoQuestion": 30,
+    "timestamp": "72:25",
+    "topic": "Mask inpainting to replace only the sky",
+    "videoAnswer": "B",
+    "disposition": "duplicate",
+    "target": "VIS-01"
+  },
+  {
+    "videoQuestion": 31,
+    "timestamp": "74:20",
+    "topic": "Connection to centrally manage Azure AI Search credentials",
+    "videoAnswer": "C",
+    "disposition": "duplicate",
+    "target": "PLAN-35"
+  },
+  {
+    "videoQuestion": 32,
+    "timestamp": "76:08",
+    "topic": "Image moderation with severity-based blocking",
+    "videoAnswer": "D",
+    "disposition": "duplicate",
+    "target": "VIS-11"
+  },
+  {
+    "videoQuestion": 33,
+    "timestamp": "77:45",
+    "topic": "Ask-question step plus approval condition in a workflow",
+    "videoAnswer": "ask question + approval equals approved",
+    "disposition": "duplicate",
+    "target": "GEN-25"
+  },
+  {
+    "videoQuestion": 34,
+    "timestamp": "80:19",
+    "topic": "Groundedness metrics after a content update",
+    "videoAnswer": "D",
+    "disposition": "duplicate",
+    "target": "GEN-09, PLAN-21"
+  },
+  {
+    "videoQuestion": 35,
+    "timestamp": "82:08",
+    "topic": "Retrieve more chunks to improve answer completeness",
+    "videoAnswer": "A",
+    "disposition": "added",
+    "target": "INFO-23"
+  },
+  {
+    "videoQuestion": 36,
+    "timestamp": "85:33",
+    "topic": "Single-file standard vs multi-file pro Content Understanding pipelines",
+    "videoAnswer": "single standard / multi pro",
+    "disposition": "rejected",
+    "target": "multi-file pro mode belongs to the retired 2025-05-01-preview API; agentic mode takes one input file"
+  },
+  {
+    "videoQuestion": 37,
+    "timestamp": "87:56",
+    "topic": "Yes/no: prompt shield for user prompts prevents image-borne injection",
+    "videoAnswer": "No",
+    "disposition": "duplicate",
+    "target": "PLAN-18"
+  },
+  {
+    "videoQuestion": 38,
+    "timestamp": "89:40",
+    "topic": "Yes/no: image moderation prevents hidden instructions",
+    "videoAnswer": "No",
+    "disposition": "duplicate",
+    "target": "PLAN-18"
+  },
+  {
+    "videoQuestion": 39,
+    "timestamp": "90:20",
+    "topic": "Yes/no: prompt shield for documents prevents image-borne injection",
+    "videoAnswer": "Yes",
+    "disposition": "duplicate",
+    "target": "PLAN-18"
+  },
+  {
+    "videoQuestion": 40,
+    "timestamp": "91:00",
+    "topic": "Yes/no: protected material detection prevents injection",
+    "videoAnswer": "No",
+    "disposition": "duplicate",
+    "target": "PLAN-18"
+  },
+  {
+    "videoQuestion": 41,
+    "timestamp": "92:21",
+    "topic": "Custom analyzer with declared fields and confidence scores",
+    "videoAnswer": "B",
+    "disposition": "added",
+    "target": "VIS-19"
+  },
+  {
+    "videoQuestion": 42,
+    "timestamp": "93:57",
+    "topic": "Annotate plus spotlighting for review-before-block",
+    "videoAnswer": "C",
+    "disposition": "added",
+    "target": "PLAN-38"
+  },
+  {
+    "videoQuestion": 43,
+    "timestamp": "95:50",
+    "topic": "Power Fx IsBlank and Upper expressions in a workflow",
+    "videoAnswer": "Not(IsBlank(...)) + Upper(...)",
+    "disposition": "rejected",
+    "target": "Power Fx Ask-a-question nodes match Copilot Studio, not Foundry Agent Service"
+  },
+  {
+    "videoQuestion": 44,
+    "timestamp": "98:09",
+    "topic": "Reuse the conversation ID so history reloads",
+    "videoAnswer": "A",
+    "disposition": "added",
+    "target": "GEN-46"
+  },
+  {
+    "videoQuestion": 45,
+    "timestamp": "100:16",
+    "topic": "Persist the thread ID to resume a conversation",
+    "videoAnswer": "B",
+    "disposition": "duplicate",
+    "target": "GEN-46"
+  },
+  {
+    "videoQuestion": 46,
+    "timestamp": "102:19",
+    "topic": "Single-file standard vs multi-file pro pipelines, second scenario",
+    "videoAnswer": "single standard / multi pro",
+    "disposition": "duplicate",
+    "target": "Q36 disposition applies"
+  },
+  {
+    "videoQuestion": 47,
+    "timestamp": "104:42",
+    "topic": "Token usage to explain a cost increase at flat traffic",
+    "videoAnswer": "D",
+    "disposition": "duplicate",
+    "target": "GEN-32"
+  },
+  {
+    "videoQuestion": 48,
+    "timestamp": "106:41",
+    "topic": "Storage Blob Data Reader for read-only blob access",
+    "videoAnswer": "C",
+    "disposition": "added",
+    "target": "PLAN-36"
+  },
+  {
+    "videoQuestion": 49,
+    "timestamp": "108:24",
+    "topic": "Azure Login with OIDC plus a failing evaluation gate",
+    "videoAnswer": "OIDC + fail",
+    "disposition": "added",
+    "target": "PLAN-37"
+  },
+  {
+    "videoQuestion": 50,
+    "timestamp": "110:30",
+    "topic": "Custom speech project ID in the speech-to-text request",
+    "videoAnswer": "B",
+    "disposition": "added",
+    "target": "TXT-21"
+  }
+]

@@ -35,10 +35,11 @@ Everything here is offline-readable Markdown plus one zero-dependency HTML quiz.
 | `10-source-conflicts.md` | Where the community sources disagree with Microsoft — and which claim wins. Read this before memorising anything | all |
 | `11-labs.md` | Hands-on exercises with the exact thing to observe in each, plus free Microsoft lab sites | all |
 | `12-exam-day.md` | Logistics, timing, question strategy, in-exam Microsoft Learn use | all |
-| `practice/questions.json` | 133 original questions with answers, explanations and source links, plus 3 case studies (148 items) | all |
+| `practice/questions.json` | 144 original questions with answers, explanations and source links, plus 3 case studies (159 items) | all |
 | `practice/quiz.html` | Offline study app: **practice** (instant feedback), **exam** (51 questions, timed, scored), **case study** (scenario + locked requirement list) and **drill** (spaced repetition of the questions you got wrong) modes | all |
 | `practice/question-bank.md` | The questions as readable Markdown, generated from the JSON | all |
 | `practice/case-studies.md` | The three case studies as readable Markdown | all |
+| `practice/video-ai103-50-extract.md` | Item-by-item triage of the 50-question practice video: what was added, what was already covered, and which answers were wrong | all |
 | `13-question-audit.md` | The audit: automated checks, corrections made, and the coverage matrix against all 226 stems from the community practice exam | all |
 
 ---
@@ -54,6 +55,14 @@ Everything here is offline-readable Markdown plus one zero-dependency HTML quiz.
 | 3 | [Rishab Kumar — AI-103 notes](https://rishabkumar.com/notes/azure-ai-apps-and-agents-developer-associate/) | Community notes | Question phrasing, decision tables, exam-day tactics |
 | 4 | [AI-103 study guide — pratip-bagchi](https://github.com/pratip-bagchi/ai-103-study-guide/tree/main/AI-103-StudyGuide) | Community chapters | Mnemonics and memory hooks; three factual errors found and logged |
 | 5 | [CertiAce — AI-103 study guide](https://certiace.com/study-guides/ai-103) | Vendor guide | Exam logistics cross-check, study-plan structure |
+
+### Video extraction (2026-11-04)
+
+| Source | Type | How it was used |
+|---|---|---|
+| [AI-103 - Exam Prep - Practice 50 Questions (Out of 203)](https://www.youtube.com/watch?v=zMv_tGQ_D40) | 50-question video walkthrough | Captions plus on-screen text recovered and triaged item by item: **11 questions added**, 28 already covered, 11 rejected. The full table is in `practice/video-ai103-50-extract.md` |
+
+The video's own wording is close to a public exam dump, so nothing was copied: each surviving item was rewritten as an original question and re-sourced to Microsoft Learn. The questions the video gets wrong were rejected, not repaired — `prebuilt-documentFieldSchema` only proposes a schema, `prebuilt-layout` is not the documented barcode analyzer, there is no `image_variation` mode, and "multi-file pro mode" belongs to a retired API version.
 
 ### Official Microsoft sources
 
@@ -194,11 +203,12 @@ node coverage.mjs       # topic coverage table
 ## How this pack was validated
 
 - Every Microsoft Learn URL cited in the pages and the question bank was checked with an HTTP request — **75/75 resolve**.
-- **Independent audit:** every one of the 148 items was scored 1–10 by fresh-context sub-agents that did not write them, in four rounds, until **148/148 reached 10/10**. The rounds and the errors they caught are recorded in `13-question-audit.md` §7.
+- **Independent audit:** the original 148 items were scored 1–10 by fresh-context sub-agents that did not write them, in four rounds, until **148/148 reached 10/10**. The rounds and the errors they caught are recorded in `13-question-audit.md` §7.
+- **The 11 video-derived additions** were validated differently: each answer was checked against the exact Microsoft Learn page it cites, and each was rejected, merged or added on that evidence (`practice/video-ai103-50-extract.md`). They have not been through the 1–10 sub-agent rounds.
 - `build-quiz.mjs` refuses to build on a duplicate id, an out-of-range answer index, a mismatched domain, a missing source link, or a malformed case study.
-- Options are deterministically shuffled and the correct-answer letter is balanced (34 each) so that guessing one letter cannot beat chance.
+- Options are deterministically shuffled and the correct-answer letter is balanced (35/35/37/36) so that guessing one letter cannot beat chance.
 - `audit.mjs` cross-checks every marked answer against its explanation; the 16 flags it raises today were reviewed individually and none is a wrong key.
-- `similarity.mjs` confirms the bank is original: **0 of 148 items** share an eight-word run with any of the 226 source stems.
+- `similarity.mjs` confirms the bank is original: **0 of 148 original items** share an eight-word run with any of the 226 source stems, and the 11 additions share no eight-word run with any other question in the bank.
 - The quiz was exercised in a browser: practice feedback, multi-select scoring, 51-question exam draw at the real domain weights, countdown, per-domain results, and case-study scoring.
 - `13-question-audit.md` records the full audit, the five corrections it produced, and the coverage matrix against all 226 stems scraped from the community practice exam.
 
