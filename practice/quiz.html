@@ -578,13 +578,13 @@ function saveProgress(){
 
 /* ---------- optional cloud sync: Cloudflare D1, the code is the key ---------- */
 const SYNC_RE = /^AI103(-[A-Z0-9]{4}){4}$/;
-let cloud = { code: '', lastAt: 0, state: 'idle', error: '' };
+let cloud = { code: '', lastAt: 0, state: 'idle', error: '', versions: [], historyState: 'idle' };
 let cloudTimer = 0;
 let cloudGen = 0;
 let cloudChain = Promise.resolve();
 let progressRev = 0;
 function applyCloudRaw(raw){
-  const next = { code: '', lastAt: 0, state: 'idle', error: '' };
+  const next = { code: '', lastAt: 0, state: 'idle', error: '', versions: [], historyState: 'idle' };
   if (raw != null && raw !== ''){
     let p;
     try { p = JSON.parse(raw) || {}; } catch (_) { return false; }
@@ -632,14 +632,14 @@ function paintCloudStatus(){
   const el = $('#cloudStatus');
   if (el) el.textContent = cloudLabel();
 }
-async function cloudRequest(method, body, { code = cloud.code, baseUpdatedAt = 0 } = {}){
+async function cloudRequest(method, body, { code = cloud.code, baseUpdatedAt = 0, path = '/api/progress' } = {}){
   if (!code) throw new Error('no_code');
   const headers = { authorization: 'Bearer ' + code };
   if (method === 'PUT'){
     headers['x-base-updated-at'] = String(baseUpdatedAt || 0);
     headers['content-type'] = 'application/json';
   }
-  const res = await fetch('/api/progress', {
+  const res = await fetch(path, {
     method,
     headers,
     body: body == null ? undefined : JSON.stringify(body)
@@ -657,11 +657,11 @@ function cloudUpload(opts = {}){
     return cloudUploadNow(code, gen, opts);
   });
 }
-async function cloudUploadNow(code, gen, { silent = false } = {}){
+async function cloudUploadNow(code, gen, { silent = false, payload = saved } = {}){
   cloud.state = 'saving';
   paintCloudStatus();
   try {
-    const data = await cloudRequest('PUT', saved, { code, baseUpdatedAt: cloud.lastAt });
+    const data = await cloudRequest('PUT', payload, { code, baseUpdatedAt: cloud.lastAt });
     if (cloudGen !== gen || cloud.code !== code) return false;
     cloud.lastAt = data.updatedAt || Date.now();
     cloud.state = 'synced';
@@ -762,6 +762,104 @@ async function cloudDownloadNow(code, gen, rev){
     return false;
   }
 }
+async function cloudHistory(){
+  if (!cloud.code) return false;
+  const code = cloud.code, gen = cloudGen;
+  cloud.historyState = 'loading';
+  render();
+  try {
+    const data = await cloudRequest('GET', null, { code, path: '/api/progress/history' });
+    if (cloudGen !== gen || cloud.code !== code) return false;
+    cloud.versions = (Array.isArray(data.versions) ? data.versions : [])
+      .filter(v => Number.isInteger(v.id) && Number.isFinite(v.updatedAt))
+      .slice(0, 10);
+    cloud.historyState = 'ready';
+    render();
+    return true;
+  } catch (e) {
+    if (cloudGen !== gen || cloud.code !== code) return false;
+    cloud.historyState = 'error';
+    S.status = 'Could not load cloud backups (' + (e.message || 'network') + ').';
+    S.statusKind = 'bad';
+    render();
+    announce(S.status);
+    return false;
+  }
+}
+async function cloudRestore(id){
+  const code = cloud.code, gen = cloudGen, rev = progressRev;
+  if (!code) return false;
+  const ok = await ask({
+    title: 'Restore this cloud backup?',
+    text: 'Its answers, notes, cards, exam history, date and labs replace this device and the cloud copy. The current cloud copy is kept in backups first.',
+    ok: 'Restore backup'
+  });
+  if (!ok) return false;
+  if (cloud.code !== code || cloudGen !== gen || progressRev !== rev){
+    S.status = 'Progress or the sync code changed while the restore was queued. Try again.';
+    S.statusKind = 'bad';
+    render();
+    announce(S.status);
+    return false;
+  }
+  return cloudEnqueue(async () => {
+    if (cloud.code !== code || cloudGen !== gen) return false;
+    return cloudRestoreNow(code, gen, id, rev);
+  });
+}
+async function cloudRestoreNow(code, gen, id, rev){
+  try {
+    const version = await cloudRequest('GET', null, { code, path: '/api/progress/history/' + id });
+    if (cloudGen !== gen || cloud.code !== code) return false;
+    if (progressRev !== rev){
+      S.status = 'Progress changed while the backup was loading. Try again.';
+      S.statusKind = 'bad';
+      render();
+      announce(S.status);
+      return false;
+    }
+    const incoming = sanitizeProgress(version.payload);
+    if (!incoming) throw new Error('bad_payload');
+    // Upload the backup before adopting it locally. `saved` is untouched until both the
+    // upload and the revision check succeed, so a slow PUT cannot clobber newer work.
+    const uploaded = await cloudUploadNow(code, gen, { silent: true, payload: incoming });
+    if (!uploaded){
+      render();
+      return false;
+    }
+    if (cloudGen !== gen || cloud.code !== code) return false;
+    if (progressRev !== rev){
+      S.status = 'The backup was written to the cloud, but this device has newer progress. Pull & replace when ready.';
+      S.statusKind = 'bad';
+      render();
+      announce(S.status);
+      return false;
+    }
+    saved = incoming;
+    let stored = true;
+    try { localStorage.setItem(KEY_PROGRESS, JSON.stringify(saved)); storageOk = true; progressOk = true; }
+    catch (_) { storageOk = false; progressOk = false; stored = false; }
+    progressRev++;
+    saveCloud();
+    paintNav();
+    cloud.versions = [];
+    cloud.historyState = 'idle';
+    S.status = stored
+      ? 'Restored the cloud backup from ' + new Date(version.updatedAt).toLocaleString() + '.'
+      : 'Restored the cloud copy, but this device could not save it. Free storage or export a backup first.';
+    S.statusKind = stored ? '' : 'bad';
+    render();
+    announce(S.status);
+    return stored;
+  } catch (e) {
+    if (cloudGen !== gen || cloud.code !== code) return false;
+    S.status = 'Cloud restore failed (' + (e.message || 'network') + '). Local progress is unchanged.';
+    S.statusKind = 'bad';
+    render();
+    announce(S.status);
+    return false;
+  }
+}
 function queueCloudUpload(){
   if (!cloud.code) return;
   clearTimeout(cloudTimer);
@@ -781,6 +879,8 @@ function cloudUseCode(value){
   cloud.lastAt = 0;
   cloud.state = 'idle';
   cloud.error = '';
+  cloud.versions = [];
+  cloud.historyState = 'idle';
   cloudGen++;
   clearTimeout(cloudTimer);
   saveCloud();
@@ -2658,7 +2758,21 @@ function cloudPanel(){
         <button class="btn sm" type="button" data-act="cloud-upload">Upload this device</button>
         <button class="btn sm" type="button" data-act="cloud-download">Pull &amp; replace</button>
         <button class="btn sm ghost" type="button" data-act="cloud-forget">Forget code</button>
-      </div>` : `<div class="row"><button class="btn sm" type="button" data-act="cloud-new">Create sync code</button></div>`}
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm ghost" type="button" data-act="cloud-history">${cloud.historyState === 'loading' ? 'Loading backups…' : 'Cloud backups'}</button>
+      </div>
+      ${cloud.versions.length ? `<ul class="rows" style="margin-top:8px">
+        ${cloud.versions.map(v => `<li class="rowcard">
+          <div class="rowcard-main">
+            <div class="small">${esc(new Date(v.updatedAt).toLocaleString())}</div>
+            <div class="rowcard-meta">Backup version ${v.id}</div>
+          </div>
+          <button class="btn sm" type="button" data-act="cloud-restore" data-id="${v.id}">Restore</button>
+        </li>`).join('')}
+      </ul>` : ''}
+      ${cloud.historyState === 'ready' && !cloud.versions.length ? '<p class="small muted" style="margin:8px 0 0">No backups yet. Upload this device to start the history.</p>' : ''}
+      ${cloud.historyState === 'error' ? '<p class="small" style="margin:8px 0 0;color:var(--danger)">Could not load backups.</p>' : ''}` : `<div class="row"><button class="btn sm" type="button" data-act="cloud-new">Create sync code</button></div>`}
     <label style="display:block;margin-top:12px">
       <span class="fieldlabel">Use a code from another device</span>
       <div class="row" style="gap:8px">
@@ -4297,6 +4411,12 @@ app.addEventListener('click', async e => {
       ok: 'Forget code'
     });
     if (ok) cloudForget();
+    return;
+  }
+  if (act === 'cloud-history'){ await cloudHistory(); return; }
+  if (act === 'cloud-restore'){
+    const id = Number(el.dataset.id);
+    if (Number.isInteger(id) && id > 0) await cloudRestore(id);
     return;
   }
   if (act === 'export-progress'){ exportProgress(); return; }

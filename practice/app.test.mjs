@@ -2025,18 +2025,58 @@ test("the Cloudflare config serves practice as assets and the worker sends / to 
 
 function fakeD1(){
   const rows = new Map();
+  const history = [];
+  let nextId = 1;
   return {
     rows,
+    history,
+    async batch(statements){
+      const out = [];
+      for (const statement of statements) out.push(await statement.run());
+      return out;
+    },
     prepare(sql){
       let args = [];
       return {
         bind(...a){ args = a; return this; },
         async first(){
-          if (!sql.trim().startsWith("SELECT")) throw new Error("unexpected first");
+          if (sql.includes("FROM progress_history")){
+            const h = history.find(x => x.id === args[0] && x.code === args[1]);
+            return h ? { payload: h.payload, updated_at: h.updatedAt } : null;
+          }
+          if (sql.includes("updated_at = ?")){
+            const row = rows.get(args[0]);
+            return row && row.updatedAt === args[1] ? { payload: row.payload, updated_at: row.updatedAt } : null;
+          }
           const row = rows.get(args[0]);
           return row ? { payload: row.payload, updated_at: row.updatedAt } : null;
         },
+        async all(){
+          if (!sql.includes("FROM progress_history")) throw new Error("unexpected all");
+          return {
+            results: history.filter(h => h.code === args[0]).sort((a, b) => b.id - a.id).slice(0, 10)
+              .map(h => ({ id: h.id, updated_at: h.updatedAt }))
+          };
+        },
         async run(){
+          if (sql.includes("INSERT INTO progress_history")){
+            if (sql.includes("SELECT")){
+              const row = rows.get(args[0]);
+              if (!row || row.updatedAt !== args[1]) return { meta: { changes: 0 } };
+              history.push({ id: nextId++, code: args[0], payload: row.payload, updatedAt: row.updatedAt });
+              return { meta: { changes: 1 } };
+            }
+            history.push({ id: nextId++, code: args[0], payload: args[1], updatedAt: args[2] });
+            return { meta: { changes: 1 } };
+          }
+          if (sql.includes("DELETE FROM progress_history")){
+            const own = history.filter(h => h.code === args[0]).sort((a, b) => b.id - a.id);
+            const keep = new Set(own.slice(0, 10).map(h => h.id));
+            for (let i = history.length - 1; i >= 0; i--){
+              if (history[i].code === args[0] && !keep.has(history[i].id)) history.splice(i, 1);
+            }
+            return { meta: { changes: 1 } };
+          }
           if (sql.includes("INSERT OR IGNORE")){
             if (rows.has(args[0])) return { meta: { changes: 0 } };
             rows.set(args[0], { payload: args[1], updatedAt: args[2] });
@@ -2072,6 +2112,9 @@ test("the D1 API stores and returns a progress record by bearer code", async () 
   const putBody = await put.json();
   assert.equal(typeof putBody.updatedAt, "number");
 
+  const firstHistory = await worker.fetch(new Request(url + "/history", { headers: { authorization: "Bearer " + code } }), env);
+  assert.equal((await firstHistory.json()).versions.length, 0, "the first insert has no prior version");
+
   const get = await worker.fetch(new Request(url, { headers: { authorization: "Bearer " + code } }), env);
   assert.equal(get.status, 200);
   assert.deepEqual((await get.json()).payload, payload);
@@ -2094,6 +2137,19 @@ test("the D1 API stores and returns a progress record by bearer code", async () 
     body: JSON.stringify({ ...payload, plan: { examDate: "2026-12-01" } })
   }), env);
   assert.equal(fresh.status, 200, "the current base updates the record");
+
+  const list = await worker.fetch(new Request(url + "/history", { headers: { authorization: "Bearer " + code } }), env);
+  assert.equal(list.status, 200);
+  const versions = (await list.json()).versions;
+  assert.equal(versions.length, 1, "the replaced copy is archived");
+  assert.equal(versions[0].updatedAt, putBody.updatedAt, "the archived version keeps its timestamp");
+
+  const version = await worker.fetch(new Request(url + "/history/" + versions[0].id, { headers: { authorization: "Bearer " + code } }), env);
+  assert.equal(version.status, 200);
+  assert.deepEqual((await version.json()).payload, payload, "the archive keeps the replaced payload");
+
+  const foreign = await worker.fetch(new Request(url + "/history/" + versions[0].id, { headers: { authorization: "Bearer AI103-ZZZZ-ZZZZ-ZZZZ-ZZZZ" } }), env);
+  assert.equal(foreign.status, 404, "versions are scoped to their sync code");
 
   const missing = await worker.fetch(new Request(url, { headers: { authorization: "Bearer AI103-ZZZZ-ZZZZ-ZZZZ-ZZZZ" } }), env);
   assert.equal(missing.status, 404);
@@ -2255,6 +2311,115 @@ test("the cloud panel is opt-in, shows the code, and rejects a bad code", () => 
   assert.match(app.run("S.status"), /not a valid sync code/);
   assert.equal(app.run("cloudUseCode('ai103-abcd-efgh-jklm-npqr')"), true);
   assert.equal(app.run("cloud.code"), "AI103-ABCD-EFGH-JKLM-NPQR");
+});
+
+test("cloud backups can be listed and restored through the API", async () => {  const calls = [];
+  const original = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} };
+  const fetchStub = async (url, init = {}) => {
+    const method = init.method || "GET";
+    calls.push({ url, method, body: init.body });
+    if (url.endsWith("/api/progress/history")){
+      return new Response(JSON.stringify({ versions: [{ id: 7, updatedAt: 123 }] }), { status: 200 });
+    }
+    if (url.endsWith("/api/progress/history/7")){
+      return new Response(JSON.stringify({ payload: original, updatedAt: 100 }), { status: 200 });
+    }
+    if (method === "PUT"){
+      return new Response(JSON.stringify({ updatedAt: 456 }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ error: "not_found" }), { status: 404 });
+  };
+
+  const app = load({}, { fetch: fetchStub });
+  app.run("cloud.code = 'AI103-FFFF-FFFF-FFFF-FFFF'; saveCloud()");
+
+  assert.equal(await app.run("cloudHistory()"), true);
+  assert.deepEqual(app.json("cloud.versions"), [{ id: 7, updatedAt: 123 }]);
+  assert.match(app.run("cloudPanel()"), /Restore/);
+
+  assert.equal(await app.run("cloudRestoreNow('AI103-FFFF-FFFF-FFFF-FFFF', cloudGen, 7, progressRev)"), true);
+  assert.match(app.run("S.status"), /Restored the cloud backup/);
+  assert.deepEqual(app.json("saved.plan"), {});
+  assert.equal(calls.some(c => c.method === "PUT"), true, "the restored copy is uploaded before it is adopted");
+});
+
+test("cloud history keeps only the ten newest versions", async () => {
+  const db = fakeD1();
+  const env = { DB: db, ASSETS: { fetch: async () => new Response("asset") } };
+  const code = "AI103-RETN-RETN-RETN-RETN";
+  const url = "https://study.example/api/progress";
+  let base = 0;
+
+  for (let i = 0; i < 12; i++){
+    const body = JSON.stringify({ v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: { i }, labs: {} });
+    const res = await worker.fetch(new Request(url, {
+      method: "PUT",
+      headers: {
+        authorization: "Bearer " + code,
+        "content-type": "application/json",
+        "x-base-updated-at": String(base)
+      },
+      body
+    }), env);
+    assert.equal(res.status, 200, "write " + i);
+    base = (await res.json()).updatedAt;
+    await new Promise(resolve => setTimeout(resolve, 2));
+  }
+
+  assert.equal(db.history.filter(h => h.code === code).length, 10, "pruning keeps ten");
+  const list = await worker.fetch(new Request(url + "/history", { headers: { authorization: "Bearer " + code } }), env);
+  assert.equal((await list.json()).versions.length, 10);
+});
+
+test("restore reports a local copy that could not be saved", async () => {
+  const remote = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} };
+  const fetchStub = async (url, init = {}) => {
+    if (url.endsWith("/api/progress/history/7")){
+      return new Response(JSON.stringify({ payload: remote, updatedAt: 100 }), { status: 200 });
+    }
+    if ((init.method || "GET") === "PUT"){
+      return new Response(JSON.stringify({ updatedAt: 456 }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ error: "not_found" }), { status: 404 });
+  };
+
+  const app = load({}, { fetch: fetchStub, failProgressWrite: true });
+  app.run("cloud.code = 'AI103-IIII-IIII-IIII-IIII'; saveCloud()");
+  assert.equal(await app.run("cloudRestoreNow('AI103-IIII-IIII-IIII-IIII', cloudGen, 7, progressRev)"), false);
+  assert.match(app.run("S.status"), /could not save it/);
+  assert.equal(app.run("storageOk"), false);
+});
+
+test("restore uploads before adopting and keeps progress saved mid-upload", async () => {
+  let releasePut;
+  const putGate = new Promise(resolve => { releasePut = resolve; });
+  let putStarted = false;
+  const remote = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} };
+  const fetchStub = async (url, init = {}) => {
+    if (url.endsWith("/api/progress/history/7")){
+      return new Response(JSON.stringify({ payload: remote, updatedAt: 100 }), { status: 200 });
+    }
+    if ((init.method || "GET") === "PUT"){
+      putStarted = true;
+      await putGate;
+      return new Response(JSON.stringify({ updatedAt: 456 }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ error: "not_found" }), { status: 404 });
+  };
+
+  const app = load({}, { fetch: fetchStub });
+  app.run("cloud.code = 'AI103-HHHH-HHHH-HHHH-HHHH'; saveCloud()");
+  const qid = app.json("QUESTIONS[0].id");
+  const restore = app.run("cloudRestoreNow('AI103-HHHH-HHHH-HHHH-HHHH', cloudGen, 7, progressRev)");
+  for (let i = 0; i < 20 && !putStarted; i++) await new Promise(resolve => setImmediate(resolve));
+  assert.equal(putStarted, true);
+  assert.deepEqual(app.json("saved.questions"), {}, "the backup is not adopted before the upload finishes");
+
+  app.run(`recordAnswer(${JSON.stringify(qid)}, QUESTIONS[0].answer, true)`);
+  releasePut();
+  assert.equal(await restore, false);
+  assert.ok(app.json("Object.keys(saved.questions)").includes(qid), "new local work survives");
+  assert.match(app.run("S.status"), /newer progress/);
 });
 
 /* ---------- exam skill breakdown ---------- */
