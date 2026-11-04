@@ -26,7 +26,7 @@ export function renderMarkdown(md, chapters = new Set()) {
   const lines = md.replace(/\r\n/g, "\n").split("\n");
   const inl = s => inline(s, chapters);
   const out = [];
-  let i = 0;
+  let i = 0, heading = 0;
 
   function list(indent) {
     const ordered = /^\s*\d+\.\s/.test(lines[i]);
@@ -65,7 +65,7 @@ export function renderMarkdown(md, chapters = new Set()) {
     const h = /^(#{1,4})\s+(.*)$/.exec(line);
     if (h) {
       // The page supplies the chapter's own h1, so ## becomes h2 and the lone # is dropped.
-      if (h[1].length > 1) out.push(`<h${h[1].length}>${inl(h[2])}</h${h[1].length}>`);
+      if (h[1].length > 1) out.push(`<h${h[1].length} id="h-${++heading}">${inl(h[2])}</h${h[1].length}>`);
       i++;
       continue;
     }

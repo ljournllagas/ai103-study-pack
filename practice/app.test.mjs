@@ -3211,7 +3211,7 @@ test("markdown renders what the chapters use and escapes everything else", () =>
     "> quote", "", "```python", "x = '<y>'", "```", "", "See `04-agents.md` and `99-none.md`.", ""
   ].join("\n"), new Set(["04-agents.md"]));
   assert.ok(!html.includes("<h1"), "the lone # is the page title");
-  assert.match(html, /<h2>Head<\/h2>/);
+  assert.match(html, /<h2 id="h-1">Head<\/h2>/);
   assert.match(html, /<strong>bold<\/strong>/);
   assert.match(html, /<code>a&lt;b<\/code>/);
   assert.match(html, /<a href="https:\/\/learn\.microsoft\.com\/x" target="_blank" rel="noopener noreferrer">Learn<\/a>/);
@@ -3282,4 +3282,29 @@ test("explanations link to the chapter that teaches the domain, and case studies
   assert.ok(html.includes(`data-act="study-open" data-id="04-agents">Study: ${title("04-agents")} →`));
   await app.click({ act: "study-open", id: "04-agents" });
   assert.equal(app.run("S.mode"), "study");
+});
+
+test("Study search finds sections across chapters, opens one at its heading, and clears", async () => {
+  const app = load();
+  app.run("setMode('study')");
+  assert.ok(!/class="rowcard"><div class="rowcard-main">\s*<button[^>]*data-head/.test(app.html()), "no results before a term");
+  await app.input("studySearch", "previous_response_id");
+  const hits = app.json("studyHits('previous_response_id').map(h => [h.sec.chapter.id, h.sec.head, h.snippet])");
+  assert.ok(hits.length >= 1);
+  assert.ok(hits.every(([, head, snip]) => /^h-\d+$/.test(head) && snip.toLowerCase().includes("previous_response_id")));
+  assert.match(app.html(), /data-act="study-open" data-id="[^"]+" data-head="h-\d+"/);
+  assert.match(app.html(), /section(s)? match/);
+  assert.equal(app.json("studyHits('   ')").length, 0);
+  assert.equal(app.json("studyHits('zzzz-no-such-term')").length, 0);
+  // Entities decode, so a term with < or & still matches the source text.
+  assert.ok(app.json("studyHits('<speak')").length >= 1 || app.json("studyHits('&')").length >= 1);
+  await app.click({ act: "study-open", id: hits[0][0], head: hits[0][1] });
+  assert.equal(app.run("S.study"), hits[0][0]);
+  assert.ok(app.run("S.studySearch") === "previous_response_id", "the search is kept for the way back");
+  await app.click({ act: "study-open", id: "" });
+  await app.click({ act: "study-search-clear" });
+  assert.equal(app.run("S.studySearch"), "");
+  const sections = app.run("studySections().length");
+  assert.ok(sections > 100, "sections " + sections);
+  assert.ok(app.json("studySections()").every(s => s.text.length > 0 && !/[<>]/.test(s.title)));
 });

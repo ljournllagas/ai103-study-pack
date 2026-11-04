@@ -1324,6 +1324,8 @@ const S = {
   cheatSection: 'all',
   cheatSearch: '',
   study: null,        // open chapter id, or null for the chapter list
+  studyHead: '',      // heading id to scroll to when a search result opens a chapter
+  studySearch: '',
   caseId: CASES[0].id,
   casePicks: {},      // caseId -> { qid: [optionIndex] }
   caseScored: {}      // caseId -> true
@@ -3948,13 +3950,54 @@ function cheatView(){
 
 /* ---------- Study: the pack's chapters, rendered at build time, with a read tick per chapter ---------- */
 
+/* Search works on sections (a heading and what follows it), built once from the rendered HTML. */
+let studyIndex = null;
+const plain = h => h.replace(/<[^>]+>/g, ' ').replace(/&(amp|lt|gt|quot|#39);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[e])).replace(/\s+/g, ' ').trim();
+function studySections(){
+  if (studyIndex) return studyIndex;
+  studyIndex = [];
+  for (const c of DATA.chapters){
+    const parts = c.html.split(/(?=<h[234] id="h-\d+">)/);
+    for (const part of parts){
+      const m = /^<h[234] id="(h-\d+)">(.*?)<\/h[234]>/.exec(part);
+      studyIndex.push({ chapter: c, head: m ? m[1] : '', title: m ? plain(m[2]) : 'Intro', text: plain(part) });
+    }
+  }
+  return studyIndex;
+}
+function studyHits(term){
+  const t = term.trim().toLowerCase();
+  if (!t) return [];
+  return studySections().flatMap(sec => {
+    const at = sec.text.toLowerCase().indexOf(t);
+    if (at < 0) return [];
+    const from = Math.max(0, at - 50);
+    return [{ sec, snippet: (from ? '…' : '') + sec.text.slice(from, at + t.length + 90) + (at + t.length + 90 < sec.text.length ? '…' : '') }];
+  });
+}
 function studyView(){
   const i = DATA.chapters.findIndex(c => c.id === S.study);
   const done = DATA.chapters.filter(c => saved.read[c.id]).length;
   if (i < 0){
+    const hits = studyHits(S.studySearch);
+    const shown = hits.slice(0, 30);
     return pageHead('Study', 'Read the pack in the app.',
         'The twelve chapters of the study pack, offline with the rest of the app. Tick a chapter when you have read it.') +
       `<div class="panel">
+        <label>
+          <span class="fieldlabel">Search the chapters</span>
+          <input class="field" id="studySearch" type="search" value="${esc(S.studySearch)}" placeholder="A term, service name, parameter, or code identifier" />
+        </label>
+        ${S.studySearch.trim() ? `<p class="small muted" style="margin:12px 0 0">${hits.length ? `${hits.length} section${hits.length === 1 ? '' : 's'} match${hits.length === 1 ? 'es' : ''}${hits.length > shown.length ? `; showing the first ${shown.length}` : ''}.` : 'No section matches.'}
+          <button class="linkbtn" type="button" data-act="study-search-clear">Clear</button></p>
+        <ul class="rows" style="margin-top:8px">
+          ${shown.map(h => `<li class="rowcard"><div class="rowcard-main">
+            <button class="linkbtn" type="button" data-act="study-open" data-id="${h.sec.chapter.id}" data-head="${h.sec.head}" style="font-weight:600;text-align:left">${esc(h.sec.chapter.title)} › ${esc(h.sec.title)}</button>
+            <div class="small muted" style="margin-top:3px">${esc(h.snippet)}</div>
+          </div></li>`).join('')}
+        </ul>` : ''}
+      </div>
+      <div class="panel" style="margin-top:16px">
         <div class="row between"><h2 style="margin:0">Chapters</h2><span class="small muted">${done} of ${DATA.chapters.length} read</span></div>
         <ul class="rows" style="margin-top:8px">
           ${DATA.chapters.map(c => `<li class="rowcard">
@@ -4374,7 +4417,15 @@ app.addEventListener('click', async e => {
     S.mode = 'study';
     pendingFocus = '#pageHeading';
     render();
-    window.scrollTo(0, 0);
+    const target = el.dataset.head && $('#' + el.dataset.head);
+    if (target){ target.setAttribute('tabindex', '-1'); target.focus(); reveal(target); }
+    else window.scrollTo(0, 0);
+    return;
+  }
+  if (act === 'study-search-clear'){
+    S.studySearch = '';
+    pendingFocus = '#studySearch';
+    render();
     return;
   }
   if (act === 'cheat-section'){
@@ -4641,6 +4692,15 @@ app.addEventListener('input', e => {
       fresh.focus();
       fresh.setSelectionRange(pos, pos);
     }
+    return;
+  }
+  if (el.id === 'studySearch'){
+    S.studySearch = el.value;
+    if (e.isComposing) return;
+    const pos = el.selectionStart;
+    render();
+    const fresh = $('#studySearch');
+    if (fresh){ fresh.focus(); fresh.setSelectionRange(pos, pos); }
     return;
   }
   if (el.id === 'cheatSearch'){
