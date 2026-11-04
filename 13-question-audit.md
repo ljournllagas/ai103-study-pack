@@ -237,7 +237,7 @@ Honesty about the boundary is part of the audit.
 
 Because of the first three rows, the honest statement is:
 
-> **46 of the 48 topics identified across the six sources are covered (47 of 48 since §14 restored forced tool use). The two exceptions — forced tool use and idempotency — were removed during the independent audit because no Microsoft page documents them well enough to survive a 10/10 correctness bar (see §7.4).** Coverage is thin (1-2 questions) on several of the rest — index projections, agentic retrieval, search analyzers, streaming, preview governance, fine-tuning methods, inpainting, and Voice Live — while the deep topics are covered many times over.
+> **46 of the 48 topics identified across the six sources are covered. The two exceptions — forced tool use and idempotency — were removed during the independent audit because no Microsoft page documents them well enough to survive a 10/10 correctness bar (see §7.4). Forced tool use was restored in §14, so 47 of 48 are now covered; idempotency remains the gap.** Coverage is thin (1-2 questions) on several of the rest — index projections, agentic retrieval, search analyzers, streaming, preview governance, fine-tuning methods, inpainting, and Voice Live — while the deep topics are covered many times over.
 
 ---
 
