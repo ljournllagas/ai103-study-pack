@@ -173,5 +173,15 @@
   "CODE-13": "\"Summary\": { \"type\": \"string\", \"method\": \"generate\" }",
   "CODE-14": "The end of a single utterance is determined by listening for silence at the end or until a maximum of 15 seconds of audio is processed",
   "CODE-15": "You can use the prosody element to specify changes to pitch, contour, range, rate, and volume",
-  "CODE-16": "At query time, the vectorizer calls an embedding model to generate a vector from your query input"
+  "CODE-16": "At query time, the vectorizer calls an embedding model to generate a vector from your query input",
+  "INFO-24": "It adds extra search documents in your index that are null for chunks, but populated with parent-specific content.",
+  "INFO-25": "It can't be the document key field, and must have filterable set to true.",
+  "INFO-26": "Don't create a field mapping for the parent key field. Doing so disrupts change tracking and synchronized data refresh.",
+  "INFO-27": "you must explicitly specify every field mapping on the \"many\" side of the relationship",
+  "INFO-28": "The layout analysis model analyzes and extracts text, tables, selection marks, and other structure elements like titles, section headings, page headers, and page footers.",
+  "INFO-29": "Training a custom classification model requires at least two distinct classes and a minimum of five samples per class.",
+  "INFO-30": "You can assign up to 200 trained custom models to a single composed model.",
+  "INFO-31": "If the model returns unsigned for signature detection, the model didn't find a signature in the defined field.",
+  "INFO-32": "(available only for the read model)",
+  "INFO-33": "With a free-tier subscription, only the first two pages are processed."
 }

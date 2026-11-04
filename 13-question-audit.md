@@ -557,3 +557,22 @@ Every one of the 159 items (144 bank + 15 case) was read in full, with its optio
 - `audit.mjs` now flags 18 items. The new flag, CODE-04, is a false positive: a distractor shares words with the sentence that rejects it, and the keyed answer's identifiers split into short tokens.
 
 **Index stability.** Code questions are balanced on their own seeded sequence, in id order, with every block of four using each letter once. Adding them moved none of the 159 existing items' options, checked against a pre-change snapshot, and adding further code questions cannot move them. Adding a non-code question still shifts options of questions sorted after it in the main sequence; that predates this round.
+
+## 12. Information-extraction round (2026-11-05)
+
+Ten original single-answer questions were added to the Information extraction domain (`practice/q-extra4.json`, `INFO-24` to `INFO-27`, and `practice/q-extra5.json`, `INFO-28` to `INFO-33`): four on index projections (the default `projectionMode`, the parent key field rules, the ban on mapping the parent key, explicit child mappings) and six on Document Intelligence (layout against read, custom classifier minimums, the composed-model limit, signature detection, `searchablePDF`, and the free-tier page limit). The domain was chosen because it sorts last, so no existing question's option order moved: the bank grew from 160 to 170 and the existing items kept their options.
+
+**How they were validated**
+
+- Each cites one Microsoft Learn page, fetched on the day, and `source-evidence.json` holds a verbatim quote from it. `verify-sources.mjs` found all 185 quotes on 86 live pages.
+- They were written only from facts stated on the cited page. Topics the pack had deliberately removed for lack of a Microsoft page (forced tool use, idempotency) were not revisited.
+- A separate reviewer that did not write them fetched each cited page, and `read` for INFO-32, and judged every question on basis, a single defensible option, and every claim in the explanation. Result: **9 of 10 OK, 1 minor fix, none rejected, no duplicates.** The fix: INFO-32's stem said "hidden text layer", which the cited overview page does not say, so the stem now reads "embedded text" and the explanation no longer asserts what the page leaves implicit.
+
+**Known limits**
+
+- All ten share two source pages, so a change to either page affects several items at once.
+- They have not been through the 1–10 sub-agent scoring rounds of §7.
+- `audit.mjs` still flags `INFO-28` (its keyed option is the single token `prebuilt-layout`, which overlaps little with the explanation's wording); the answer is correct per the cited page.
+
+**Index stability.** Compared with the previous build, none of the 160 existing bank questions changed its options or answer index, so saved answers and exam snapshots stay valid. The case-study questions continue the same answer-balancing sequence after the bank, so 12 of their 15 option orders changed; case picks live only in memory and are never saved, so nothing stored depends on them.
+

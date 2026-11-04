@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**160 questions.** Plan and manage: 38 · Generative AI and agents: 49 · Computer vision: 21 · Text analysis and speech: 22 · Information extraction: 30
+**170 questions.** Plan and manage: 38 · Generative AI and agents: 49 · Computer vision: 21 · Text analysis and speech: 22 · Information extraction: 40
 
 Answer key convention: one letter = single answer, several = select all that apply.
 
@@ -2591,3 +2591,153 @@ Answers about long contracts omit clauses that are present in the index. The ind
 Retrieving more chunks and including them in the prompt is the only one of these that enlarges the evidence the model sees; completeness is capped by what reaches the prompt, and the RAG pattern exposes top-k and top-n as tunable result limits. Temperature changes sampling, prompt shields address injection, and semantic ranking reorders the same candidate set instead of enlarging it.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
+
+### INFO-24 · Index projections
+
+Five PDFs are chunked into 100 chunks and projected into one index with index projections, with no projectionMode set. The index holds 105 documents, and five of them have empty chunk fields. What removes those five documents?
+
+- **A.** Set projectionMode to skipIndexingParentDocuments
+- **B.** Switch the Text Split skill to a smaller page length
+- **C.** Add an outputFieldMappings entry for the chunk field
+- **D.** Make the parent key field the document key of the index
+
+**Answer:** A
+
+The default projectionMode, includeIndexingParentDocuments, also writes one parent-level document per source file, with null chunk fields, so five PDFs and 100 chunks give 105 documents. When chunks are the search target, skipIndexingParentDocuments keeps only the chunk documents.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections)
+
+### INFO-25 · Index projections
+
+An index will receive chunks through index projections. Which definition of the field that links each chunk to its parent document is valid?
+
+- **A.** Edm.String, filterable, and different from the document key field
+- **B.** Edm.Int32 and sortable
+- **C.** Edm.String and used as the document key field
+- **D.** Collection(Edm.String) and facetable
+
+**Answer:** A
+
+The field associating each chunk with its parent must be Edm.String, must have filterable set to true, and cannot be the document key field. The document key is a separate field that uniquely identifies each chunk document.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections)
+
+### INFO-26 · Index projections
+
+A developer working with index projections adds an indexer field mapping for the parent key field, to be safe. What is the documented consequence?
+
+- **A.** It speeds up indexing because the key is no longer generated
+- **B.** It is required; without it the indexer rejects the skillset
+- **C.** It converts the index to the two-index pattern
+- **D.** It disrupts change tracking and synchronized data refresh
+
+**Answer:** D
+
+Microsoft's guidance is not to create a field mapping for the parent key field, because doing so disrupts change tracking and synchronized data refresh. The indexer generates a projected key value for each chunk to keep updates and deletions correct.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections)
+
+### INFO-27 · Index projections
+
+A chunk index has a title field, and the parent documents have titles, but every chunk document produced by index projections has an empty title. What is the most likely fix?
+
+- **A.** Rename the title field to match the file name
+- **B.** Add a selector mapping that sets the title field from /document/title
+- **C.** Mark the title field as the document key
+- **D.** Enable the semantic ranker on the title field
+
+**Answer:** B
+
+For index projections you must explicitly map every field on the child side, apart from the ID fields. The indexer does not map by matching names, as it can for some other field mappings, so parent fields such as the title need a selector mapping from the enriched document, here /document/title.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections)
+
+### INFO-28 · Document Intelligence
+
+A pipeline ingests scanned documents of no particular type and must extract text, tables and selection marks, plus structure such as section headings and page headers. No business-specific fields are needed. Which Document Intelligence model fits?
+
+- **A.** A custom classification model
+- **B.** prebuilt-layout
+- **C.** prebuilt-read
+- **D.** prebuilt-invoice
+
+**Answer:** B
+
+The layout model, prebuilt-layout, extracts text, tables, selection marks and structure elements such as titles, section headings, and page headers and footers. prebuilt-read returns lines, words, languages and handwriting but no tables or selection marks. Invoice is a domain-specific model, and a custom classifier only labels the document type.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview)
+
+### INFO-29 · Document Intelligence
+
+A team will train a custom classification model so that a mixed batch of scans can be routed to the right extraction model. What is the minimum training data?
+
+- **A.** At least ten classes and one hundred samples per class
+- **B.** One sample per class, with no minimum number of classes
+- **C.** At least two distinct classes and five samples per class
+- **D.** One class with a single sample
+
+**Answer:** C
+
+Training a custom classification model requires at least two distinct classes and a minimum of five samples per class. The classifier identifies the document type before you invoke an extraction model, and it is available from the 2023-07-31 (GA) API onwards.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview)
+
+### INFO-30 · Document Intelligence
+
+An app must send any document to a single model ID that routes it to the right one of many trained custom extraction models. What is the up-to limit of trained custom models in one composed model in the current API?
+
+- **A.** 1,000
+- **B.** 50
+- **C.** 200
+- **D.** 10
+
+**Answer:** C
+
+A composed model collects trained custom models behind a single model ID, and in the current API you can assign up to 200 of them. The older v2.1 API allowed 100, so a lower figure is a sign of outdated material.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview)
+
+### INFO-31 · Document Intelligence
+
+A custom template model processes a contract and returns unsigned for a signature field. What does the result mean?
+
+- **A.** The model did not find a signature in the defined field
+- **B.** The document failed OCR and must be resubmitted
+- **C.** A signature was found, but it does not match the signer named in the contract
+- **D.** The field was not labeled in the training data
+
+**Answer:** A
+
+Signature detection looks for the presence of a signature, not the identity of the person who signs. If the model returns unsigned, it did not find a signature in the defined field. It cannot verify who signed.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview)
+
+### INFO-32 · Document Intelligence
+
+A team wants scanned PDFs converted into searchable PDFs with embedded text, so that the text can be searched and selected. Which model and capability should they use?
+
+- **A.** The layout model with the ocrHighResolution add-on capability
+- **B.** The invoice model with the queryFields add-on capability
+- **C.** The read model with the searchablePDF add-on capability
+- **D.** A custom neural model with the formulas add-on capability
+
+**Answer:** C
+
+The searchablePDF add-on capability is available only for the read model. High-resolution OCR, query fields and formula extraction are different add-ons, and the model overview lists searchable PDF output for the read model alone.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview)
+
+### INFO-33 · Document Intelligence
+
+A team tests a 40-page PDF on a free-tier (F0) Document Intelligence resource and receives results for only the first two pages. What is the cause and the fix?
+
+- **A.** The text is below the minimum height; rescan at a higher resolution
+- **B.** The layout model has a two-page limit; switch to the read model
+- **C.** The PDF is password-locked; the service silently skips later pages
+- **D.** The free tier processes only the first two pages; move to a paid (S0) resource
+
+**Answer:** D
+
+With a free-tier subscription only the first two pages of a PDF or TIFF are processed, and the file size limit is 4 MB, against 500 MB and up to 2,000 pages on the paid S0 tier. A password-locked PDF must have its lock removed before submission, rather than being partly processed.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview)

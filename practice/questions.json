@@ -2942,6 +2942,186 @@
       ],
       "explanation": "Retrieving more chunks and including them in the prompt is the only one of these that enlarges the evidence the model sees; completeness is capped by what reaches the prompt, and the RAG pattern exposes top-k and top-n as tunable result limits. Temperature changes sampling, prompt shields address injection, and semantic ranking reorders the same candidate set instead of enlarging it.",
       "source": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
+    },
+    {
+      "id": "INFO-24",
+      "domain": "info",
+      "skill": "Index projections",
+      "type": "single",
+      "stem": "Five PDFs are chunked into 100 chunks and projected into one index with index projections, with no projectionMode set. The index holds 105 documents, and five of them have empty chunk fields. What removes those five documents?",
+      "options": [
+        "Set projectionMode to skipIndexingParentDocuments",
+        "Switch the Text Split skill to a smaller page length",
+        "Add an outputFieldMappings entry for the chunk field",
+        "Make the parent key field the document key of the index"
+      ],
+      "answer": [
+        0
+      ],
+      "explanation": "The default projectionMode, includeIndexingParentDocuments, also writes one parent-level document per source file, with null chunk fields, so five PDFs and 100 chunks give 105 documents. When chunks are the search target, skipIndexingParentDocuments keeps only the chunk documents.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections"
+    },
+    {
+      "id": "INFO-25",
+      "domain": "info",
+      "skill": "Index projections",
+      "type": "single",
+      "stem": "An index will receive chunks through index projections. Which definition of the field that links each chunk to its parent document is valid?",
+      "options": [
+        "Edm.String, filterable, and different from the document key field",
+        "Edm.Int32 and sortable",
+        "Edm.String and used as the document key field",
+        "Collection(Edm.String) and facetable"
+      ],
+      "answer": [
+        0
+      ],
+      "explanation": "The field associating each chunk with its parent must be Edm.String, must have filterable set to true, and cannot be the document key field. The document key is a separate field that uniquely identifies each chunk document.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections"
+    },
+    {
+      "id": "INFO-26",
+      "domain": "info",
+      "skill": "Index projections",
+      "type": "single",
+      "stem": "A developer working with index projections adds an indexer field mapping for the parent key field, to be safe. What is the documented consequence?",
+      "options": [
+        "It speeds up indexing because the key is no longer generated",
+        "It is required; without it the indexer rejects the skillset",
+        "It converts the index to the two-index pattern",
+        "It disrupts change tracking and synchronized data refresh"
+      ],
+      "answer": [
+        3
+      ],
+      "explanation": "Microsoft's guidance is not to create a field mapping for the parent key field, because doing so disrupts change tracking and synchronized data refresh. The indexer generates a projected key value for each chunk to keep updates and deletions correct.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections"
+    },
+    {
+      "id": "INFO-27",
+      "domain": "info",
+      "skill": "Index projections",
+      "type": "single",
+      "stem": "A chunk index has a title field, and the parent documents have titles, but every chunk document produced by index projections has an empty title. What is the most likely fix?",
+      "options": [
+        "Rename the title field to match the file name",
+        "Add a selector mapping that sets the title field from /document/title",
+        "Mark the title field as the document key",
+        "Enable the semantic ranker on the title field"
+      ],
+      "answer": [
+        1
+      ],
+      "explanation": "For index projections you must explicitly map every field on the child side, apart from the ID fields. The indexer does not map by matching names, as it can for some other field mappings, so parent fields such as the title need a selector mapping from the enriched document, here /document/title.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections"
+    },
+    {
+      "id": "INFO-28",
+      "domain": "info",
+      "skill": "Document Intelligence",
+      "type": "single",
+      "stem": "A pipeline ingests scanned documents of no particular type and must extract text, tables and selection marks, plus structure such as section headings and page headers. No business-specific fields are needed. Which Document Intelligence model fits?",
+      "options": [
+        "A custom classification model",
+        "prebuilt-layout",
+        "prebuilt-read",
+        "prebuilt-invoice"
+      ],
+      "answer": [
+        1
+      ],
+      "explanation": "The layout model, prebuilt-layout, extracts text, tables, selection marks and structure elements such as titles, section headings, and page headers and footers. prebuilt-read returns lines, words, languages and handwriting but no tables or selection marks. Invoice is a domain-specific model, and a custom classifier only labels the document type.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
+    },
+    {
+      "id": "INFO-29",
+      "domain": "info",
+      "skill": "Document Intelligence",
+      "type": "single",
+      "stem": "A team will train a custom classification model so that a mixed batch of scans can be routed to the right extraction model. What is the minimum training data?",
+      "options": [
+        "At least ten classes and one hundred samples per class",
+        "One sample per class, with no minimum number of classes",
+        "At least two distinct classes and five samples per class",
+        "One class with a single sample"
+      ],
+      "answer": [
+        2
+      ],
+      "explanation": "Training a custom classification model requires at least two distinct classes and a minimum of five samples per class. The classifier identifies the document type before you invoke an extraction model, and it is available from the 2023-07-31 (GA) API onwards.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
+    },
+    {
+      "id": "INFO-30",
+      "domain": "info",
+      "skill": "Document Intelligence",
+      "type": "single",
+      "stem": "An app must send any document to a single model ID that routes it to the right one of many trained custom extraction models. What is the up-to limit of trained custom models in one composed model in the current API?",
+      "options": [
+        "1,000",
+        "50",
+        "200",
+        "10"
+      ],
+      "answer": [
+        2
+      ],
+      "explanation": "A composed model collects trained custom models behind a single model ID, and in the current API you can assign up to 200 of them. The older v2.1 API allowed 100, so a lower figure is a sign of outdated material.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
+    },
+    {
+      "id": "INFO-31",
+      "domain": "info",
+      "skill": "Document Intelligence",
+      "type": "single",
+      "stem": "A custom template model processes a contract and returns unsigned for a signature field. What does the result mean?",
+      "options": [
+        "The model did not find a signature in the defined field",
+        "The document failed OCR and must be resubmitted",
+        "A signature was found, but it does not match the signer named in the contract",
+        "The field was not labeled in the training data"
+      ],
+      "answer": [
+        0
+      ],
+      "explanation": "Signature detection looks for the presence of a signature, not the identity of the person who signs. If the model returns unsigned, it did not find a signature in the defined field. It cannot verify who signed.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
+    },
+    {
+      "id": "INFO-32",
+      "domain": "info",
+      "skill": "Document Intelligence",
+      "type": "single",
+      "stem": "A team wants scanned PDFs converted into searchable PDFs with embedded text, so that the text can be searched and selected. Which model and capability should they use?",
+      "options": [
+        "The layout model with the ocrHighResolution add-on capability",
+        "The invoice model with the queryFields add-on capability",
+        "The read model with the searchablePDF add-on capability",
+        "A custom neural model with the formulas add-on capability"
+      ],
+      "answer": [
+        2
+      ],
+      "explanation": "The searchablePDF add-on capability is available only for the read model. High-resolution OCR, query fields and formula extraction are different add-ons, and the model overview lists searchable PDF output for the read model alone.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
+    },
+    {
+      "id": "INFO-33",
+      "domain": "info",
+      "skill": "Document Intelligence",
+      "type": "single",
+      "stem": "A team tests a 40-page PDF on a free-tier (F0) Document Intelligence resource and receives results for only the first two pages. What is the cause and the fix?",
+      "options": [
+        "The text is below the minimum height; rescan at a higher resolution",
+        "The layout model has a two-page limit; switch to the read model",
+        "The PDF is password-locked; the service silently skips later pages",
+        "The free tier processes only the first two pages; move to a paid (S0) resource"
+      ],
+      "answer": [
+        3
+      ],
+      "explanation": "With a free-tier subscription only the first two pages of a PDF or TIFF are processed, and the file size limit is 4 MB, against 500 MB and up to 2,000 pages on the paid S0 tier. A password-locked PDF must have its lock removed before submission, rather than being partly processed.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
     }
   ],
   "cases": [
@@ -2962,13 +3142,13 @@
           "type": "single",
           "stem": "Which memory configuration satisfies R1?",
           "options": [
-            "A memory scope keyed to the end user's identity, so each customer's preferences are isolated",
             "A conversation-scoped memory that is discarded at the end of each call",
             "A memory scope keyed to the model deployment",
-            "One global memory scope shared by the agent so any representative can help any customer"
+            "One global memory scope shared by the agent so any representative can help any customer",
+            "A memory scope keyed to the end user's identity, so each customer's preferences are isolated"
           ],
           "answer": [
-            0
+            3
           ],
           "explanation": "R1 requires both durability across conversations and isolation between customers. A memory scope keyed to the end user gives both. A global scope leaks between customers, a deployment scope is not a user boundary, and conversation scope does not survive the call.",
           "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/memory-usage"
@@ -2978,13 +3158,13 @@
           "type": "single",
           "stem": "Which design satisfies R2?",
           "options": [
+            "Write the raw transcript to telemetry, then run PII detection on the stored copy",
             "Run PII detection and redaction before anything is persisted, and log the redacted text plus call metadata needed to reconstruct the interaction",
             "Disable telemetry entirely",
-            "Log only the call duration and hang up",
-            "Write the raw transcript to telemetry, then run PII detection on the stored copy"
+            "Log only the call duration and hang up"
           ],
           "answer": [
-            0
+            1
           ],
           "explanation": "The ordering is the design requirement: redaction must run before anything is persisted, otherwise the unredacted copy remains in telemetry. Logging redacted text plus metadata (timestamps, turn boundaries, tool calls) preserves reconstruction without retaining personal data; disabling telemetry loses the diagnostic requirement.",
           "source": "https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/overview"
@@ -3010,13 +3190,13 @@
           "type": "single",
           "stem": "Which design satisfies R4?",
           "options": [
-            "Ask the model not to publish without approval",
             "Keep the publish credential out of the generation component; the publishing service accepts only an approved version and verifies the caller's identity",
             "Give the generation component the publishing credential and rely on a self-critique score",
-            "Rotate the publishing credential every 30 days"
+            "Rotate the publishing credential every 30 days",
+            "Ask the model not to publish without approval"
           ],
           "answer": [
-            1
+            0
           ],
           "explanation": "Separation of duties: the generating agent runs under its own scoped Entra identity and holds no publish permission, while the publishing service authorizes the caller. Prompt instructions are not authorization, and rotation does not remove the capability.",
           "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity"
@@ -3056,13 +3236,13 @@
           "type": "single",
           "stem": "A technician asks whether a connector is damaged, but the connector is outside the frame. What should the assistant do under R1?",
           "options": [
-            "Describe the whole panel instead of answering",
-            "Answer with the most common failure mode for that model",
             "State that the connector is not visible in the image and ask for a photo that includes it",
-            "Infer the most likely condition from the surrounding equipment"
+            "Infer the most likely condition from the surrounding equipment",
+            "Describe the whole panel instead of answering",
+            "Answer with the most common failure mode for that model"
           ],
           "answer": [
-            2
+            0
           ],
           "explanation": "Grounded visual answering means answering from observable evidence and declaring when the evidence is missing. Inferring, substituting a different answer, or answering from prior probabilities all violate R1.",
           "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/prompt-engineering"
@@ -3072,13 +3252,13 @@
           "type": "single",
           "stem": "Which pipeline satisfies R2 for scanned manuals that mix text with diagrams?",
           "options": [
-            "Store the PDFs in Blob Storage and paste the file names into the prompt",
             "OCR only, indexing each PDF as one document",
             "Layout-aware extraction plus verbalisation of figures, chunked with the manual ID and page metadata preserved",
-            "Keyword search over the file names only"
+            "Keyword search over the file names only",
+            "Store the PDFs in Blob Storage and paste the file names into the prompt"
           ],
           "answer": [
-            2
+            1
           ],
           "explanation": "OCR alone returns text without page structure and says nothing about diagrams. Layout-aware extraction preserves sections and tables, describing figures makes diagram content searchable, and carrying the manual ID plus page on each chunk is what enables a citation.",
           "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/overview"
@@ -3088,13 +3268,13 @@
           "type": "single",
           "stem": "Which approach satisfies R3?",
           "options": [
+            "Fast transcription of each file with no speaker labels",
             "Batch transcription with diarization, followed by translation of the transcripts",
             "Real-time transcription per call, one at a time",
-            "Speech translation without transcription",
-            "Fast transcription of each file with no speaker labels"
+            "Speech translation without transcription"
           ],
           "answer": [
-            0
+            1
           ],
           "explanation": "8,000 hours is an asynchronous bulk workload, so batch transcription is the fit; diarization supplies speaker separation. The transcripts are then translated. Real-time and per-file fast transcription do not scale to that volume, and skipping the transcript loses the speaker-labelled record.",
           "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/batch-transcription"
@@ -3104,13 +3284,13 @@
           "type": "single",
           "stem": "Which combination addresses R4 while keeping the image usable?",
           "options": [
+            "Raise the model temperature so the model ignores the text",
             "Reject every partner image that contains any text",
             "Remove OCR from the pipeline",
-            "Treat text extracted from images as untrusted data, enable Prompt Shields indirect attack detection, and apply spotlighting on model calls so the content is used but not obeyed",
-            "Raise the model temperature so the model ignores the text"
+            "Treat text extracted from images as untrusted data, enable Prompt Shields indirect attack detection, and apply spotlighting on model calls so the content is used but not obeyed"
           ],
           "answer": [
-            2
+            3
           ],
           "explanation": "Defence in depth: mark embedded text as data, detect injection with Prompt Shields indirect attack detection, and lower the model's trust with spotlighting (preview, model-only, so it applies to model calls and not to a Foundry agent). Blanket rejection breaks legitimate images, temperature is unrelated, and removing OCR removes the feature rather than the risk.",
           "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
@@ -3120,13 +3300,13 @@
           "type": "single",
           "stem": "Which Content Understanding configuration satisfies R5?",
           "options": [
-            "A summariser that rewrites the document",
             "A classifier that returns a single document type",
             "An analyzer that returns only free-text OCR output",
-            "An analyzer with a field schema that returns each field with a confidence score and grounding to the source region"
+            "An analyzer with a field schema that returns each field with a confidence score and grounding to the source region",
+            "A summariser that rewrites the document"
           ],
           "answer": [
-            3
+            2
           ],
           "explanation": "Reviewability requires per-field confidence (to route low-confidence values) and grounding (to show the reviewer exactly where the value came from). Free text, a single classification, or a rewrite gives the reviewer nothing to verify against.",
           "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/overview"
@@ -3150,13 +3330,13 @@
           "type": "single",
           "stem": "Which retrieval configuration satisfies R1?",
           "options": [
-            "Keyword search only",
             "Vector search only",
             "A larger chunk size with keyword search only",
-            "Hybrid search combining keyword and vector results, with the semantic ranker on top"
+            "Hybrid search combining keyword and vector results, with the semantic ranker on top",
+            "Keyword search only"
           ],
           "answer": [
-            3
+            2
           ],
           "explanation": "Keyword matching handles exact SKUs and part numbers; vector search handles paraphrases. Hybrid merges both with RRF, and the semantic ranker improves ordering of the top results. Either mode alone fails one half of R1.",
           "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-overview"
@@ -3166,13 +3346,13 @@
           "type": "single",
           "stem": "Which combination best satisfies R2?",
           "options": [
+            "Summarise all documents into one long system prompt",
             "Raise the temperature so the model explores more sources",
             "Store chunk IDs and source metadata in the index, instruct the model to answer only from context and cite IDs, and measure groundedness",
-            "Ask the model to be accurate and trust its answer",
-            "Summarise all documents into one long system prompt"
+            "Ask the model to be accurate and trust its answer"
           ],
           "answer": [
-            1
+            2
           ],
           "explanation": "Citations need retrievable identifiers: store chunk IDs and source metadata in the index, instruct the model to answer only from the supplied context and cite those IDs, and measure groundedness so unsupported claims are caught. Trust, temperature and prompt stuffing do not make an answer traceable.",
           "source": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
@@ -3198,13 +3378,13 @@
           "type": "single",
           "stem": "Which implementation satisfies R4?",
           "options": [
-            "Make the partner identifier a filterable field and pre-filter the vector query with the caller's tenant before scoring",
             "Use a separate model deployment per partner",
             "Instruct the model in the system prompt to respect partner boundaries",
-            "Return the top 50 results and let the application discard other partners' rows"
+            "Return the top 50 results and let the application discard other partners' rows",
+            "Make the partner identifier a filterable field and pre-filter the vector query with the caller's tenant before scoring"
           ],
           "answer": [
-            0
+            3
           ],
           "explanation": "Tenant isolation must be enforced in the query, before content reaches the model: a filterable tenant field combined with a pre-filter, so disallowed documents never occupy the top-k slots. Prompt instructions are not a boundary, post-filtering silently reduces results, and a deployment is not a data boundary.",
           "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-filters"
@@ -3214,13 +3394,13 @@
           "type": "single",
           "stem": "Which process satisfies R5?",
           "options": [
-            "A weekly quality report emailed to the team",
             "An evaluation run against a golden dataset as a gate in the deployment pipeline, blocking promotion on regression",
             "Manual review of the diff before merge",
-            "A content filter that blocks low-quality answers"
+            "A content filter that blocks low-quality answers",
+            "A weekly quality report emailed to the team"
           ],
           "answer": [
-            1
+            0
           ],
           "explanation": "The pattern is a quality gate: deploy to a non-production project, run the evaluation set, and promote only if scores do not regress. Manual review catches code changes but not quality shifts, reports are not gates, and content filters do not measure relevance or groundedness.",
           "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"

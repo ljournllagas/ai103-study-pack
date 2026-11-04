@@ -1,0 +1,66 @@
+[
+  {
+    "id": "INFO-24",
+    "domain": "info",
+    "skill": "Index projections",
+    "type": "single",
+    "stem": "Five PDFs are chunked into 100 chunks and projected into one index with index projections, with no projectionMode set. The index holds 105 documents, and five of them have empty chunk fields. What removes those five documents?",
+    "options": [
+      "Set projectionMode to skipIndexingParentDocuments",
+      "Add an outputFieldMappings entry for the chunk field",
+      "Make the parent key field the document key of the index",
+      "Switch the Text Split skill to a smaller page length"
+    ],
+    "answer": [0],
+    "explanation": "The default projectionMode, includeIndexingParentDocuments, also writes one parent-level document per source file, with null chunk fields, so five PDFs and 100 chunks give 105 documents. When chunks are the search target, skipIndexingParentDocuments keeps only the chunk documents.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections"
+  },
+  {
+    "id": "INFO-25",
+    "domain": "info",
+    "skill": "Index projections",
+    "type": "single",
+    "stem": "An index will receive chunks through index projections. Which definition of the field that links each chunk to its parent document is valid?",
+    "options": [
+      "Edm.String, filterable, and different from the document key field",
+      "Edm.String and used as the document key field",
+      "Collection(Edm.String) and facetable",
+      "Edm.Int32 and sortable"
+    ],
+    "answer": [0],
+    "explanation": "The field associating each chunk with its parent must be Edm.String, must have filterable set to true, and cannot be the document key field. The document key is a separate field that uniquely identifies each chunk document.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections"
+  },
+  {
+    "id": "INFO-26",
+    "domain": "info",
+    "skill": "Index projections",
+    "type": "single",
+    "stem": "A developer working with index projections adds an indexer field mapping for the parent key field, to be safe. What is the documented consequence?",
+    "options": [
+      "It disrupts change tracking and synchronized data refresh",
+      "It speeds up indexing because the key is no longer generated",
+      "It is required; without it the indexer rejects the skillset",
+      "It converts the index to the two-index pattern"
+    ],
+    "answer": [0],
+    "explanation": "Microsoft's guidance is not to create a field mapping for the parent key field, because doing so disrupts change tracking and synchronized data refresh. The indexer generates a projected key value for each chunk to keep updates and deletions correct.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections"
+  },
+  {
+    "id": "INFO-27",
+    "domain": "info",
+    "skill": "Index projections",
+    "type": "single",
+    "stem": "A chunk index has a title field, and the parent documents have titles, but every chunk document produced by index projections has an empty title. What is the most likely fix?",
+    "options": [
+      "Add a selector mapping that sets the title field from /document/title",
+      "Rename the title field to match the file name",
+      "Enable the semantic ranker on the title field",
+      "Mark the title field as the document key"
+    ],
+    "answer": [0],
+    "explanation": "For index projections you must explicitly map every field on the child side, apart from the ID fields. The indexer does not map by matching names, as it can for some other field mappings, so parent fields such as the title need a selector mapping from the enriched document, here /document/title.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections"
+  }
+]
