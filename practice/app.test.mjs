@@ -1850,3 +1850,58 @@ test("one remaining gap uses singular copy", async () => {
   assert.equal(app.json("S.practice.queue.length"), 1);
   assert.equal(app.run("S.status"), "Gap set: 1 question from your least-covered skills.");
 });
+
+/* ---------- exam pace ---------- */
+
+test("exam pace compares the answered count with the 141-second budget", () => {
+  const app = load();
+  app.run("startExam(); S.exam.endsAt = 7200000;");
+  const onPace = app.json("examPace(S.exam, 0)");
+  assert.equal(onPace.label, "On pace");
+  assert.equal(onPace.detail, "141 s per unanswered question");
+  assert.equal(onPace.cls, "good");
+
+  app.run("S.exam.picks = Object.fromEntries(S.exam.queue.slice(0, 10).map(q => [q.id, [0]]))");
+  const ahead = app.json("examPace(S.exam, 600000)");
+  assert.equal(ahead.label, "+14 min");
+  assert.equal(ahead.detail, "161 s per unanswered question");
+  assert.equal(ahead.cls, "good");
+
+  app.run("S.exam.picks = Object.fromEntries(S.exam.queue.slice(0, 2).map(q => [q.id, [0]]))");
+  const behind = app.json("examPace(S.exam, 600000)");
+  assert.equal(behind.label, "−5 min");
+  assert.equal(behind.detail, "135 s per unanswered question");
+  assert.equal(behind.cls, "warn");
+
+  app.run("S.exam.picks = Object.fromEntries(S.exam.queue.map(q => [q.id, [0]]))");
+  const done = app.json("examPace(S.exam, 3600000)");
+  assert.equal(done.label, "All answered");
+  assert.equal(done.detail, "01:00:00 left");
+  assert.equal(done.cls, "good");
+  assert.equal(done.delta, 0);
+
+  assert.equal(app.run("examPace(null, 0)"), null);
+});
+
+test("the pace badge renders in the question and grid views and updates in place", () => {
+  const app = load();
+  app.run("startExam(); S.exam.endsAt = 7200000; Date.now = () => 600000;");
+  app.run("S.exam.picks = Object.fromEntries(S.exam.queue.slice(0, 10).map(q => [q.id, [0]]))");
+  app.run("render()");
+
+  const html = app.html();
+  assert.match(html, /id="paceBadge"/);
+  assert.match(html, /id="paceDetail"/);
+  assert.match(html, /\+14 min/);
+  assert.equal(app.run("document.querySelector('#paceBadge').className"), "badge good");
+  assert.equal(app.run("document.querySelector('#paceDetail').textContent"), "161 s per unanswered question");
+
+  app.run("S.exam.picks = Object.fromEntries(S.exam.queue.slice(0, 2).map(q => [q.id, [0]]))");
+  app.run("paintClock()");
+  assert.equal(app.run("document.querySelector('#paceBadge').textContent"), "−5 min");
+  assert.equal(app.run("document.querySelector('#paceBadge').className"), "badge warn");
+  assert.equal(app.run("document.querySelector('#paceDetail').textContent"), "135 s per unanswered question");
+
+  app.run("S.exam.view = 'grid'; render()");
+  assert.match(app.html(), /id="paceBadge"/);
+});

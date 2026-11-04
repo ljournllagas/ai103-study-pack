@@ -992,6 +992,47 @@ function paintClock(){
   el.className = 'timer ' + state.cls;
   const label = $('#clockLabel');
   if (label) label.textContent = state.label;
+  paintPace(ex);
+}
+/* Answer count, not question index: jumping ahead with few answers is not progress. */
+function examPace(ex, now = Date.now()){
+  if (!ex || !ex.endsAt) return null;
+  const total = EXAM_MINUTES * 60;
+  const remaining = Math.min(total, Math.max(0, (ex.endsAt - now) / 1000));
+  const elapsed = total - remaining;
+  const answered = Object.keys(ex.picks || {}).length;
+  const left = Math.max(0, ex.queue.length - answered);
+  if (!left){
+    return { label: 'All answered', detail: fmtClock(remaining * 1000) + ' left', cls: 'good', delta: 0 };
+  }
+  const detail = Math.round(remaining / left) + ' s per unanswered question';
+  const delta = answered * (total / (ex.queue.length || EXAM_SIZE)) - elapsed;
+  if (Math.abs(delta) < 60) return { label: 'On pace', detail, cls: 'good', delta };
+  const mins = Math.round(Math.abs(delta) / 60);
+  return {
+    label: (delta > 0 ? '+' : '−') + mins + ' min',
+    detail,
+    cls: delta > 0 ? 'good' : 'warn',
+    delta
+  };
+}
+function examPaceBlock(ex){
+  const p = examPace(ex);
+  if (!p) return '';
+  return `<div class="row between small" style="margin-top:12px">
+      <span>Pace</span><span class="badge ${p.cls}" id="paceBadge">${esc(p.label)}</span>
+    </div>
+    <p class="tiny muted" id="paceDetail" style="margin:6px 0 0">${esc(p.detail)}</p>`;
+}
+function paintPace(ex){
+  const p = examPace(ex);
+  if (!p) return;
+  const badge = $('#paceBadge'), detail = $('#paceDetail');
+  if (badge){
+    badge.className = 'badge ' + p.cls;
+    badge.textContent = p.label;
+  }
+  if (detail) detail.textContent = p.detail;
 }
 
 /* ---------- exam date and today's plan ---------- */
@@ -2601,6 +2642,7 @@ function examQuestion(ex){
             <div class="stat"><strong>${answered}/${ex.queue.length}</strong><span>Answered</span></div>
             <div class="stat"><strong>${flagged}</strong><span>Flagged</span></div>
           </div>
+          ${examPaceBlock(ex)}
           <p class="small muted" style="margin:12px 0 0">The deadline is absolute. If it passes while the app is closed, the attempt is finalised on return and unanswered questions count wrong.</p>
           <button class="btn" type="button" style="width:100%;margin-top:12px" data-act="grid">Open question grid</button>
         </div>
@@ -2657,6 +2699,7 @@ function examGrid(ex){
             <div class="stat"><strong>${Math.round(answered / ex.queue.length * 100)}%</strong><span>Answered</span></div>
             <div class="stat"><strong>${flagged}</strong><span>Flagged</span></div>
           </div>
+          ${examPaceBlock(ex)}
           <div class="callout" style="margin-top:12px">Flagged questions keep a corner mark and stay distinguishable in grayscale.</div>
           <button class="btn" type="button" style="width:100%;margin-top:14px" data-act="grid">Return to current question</button>
           <button class="btn danger" type="button" style="width:100%;margin-top:8px" data-act="abandon-exam">Abandon exam</button>
