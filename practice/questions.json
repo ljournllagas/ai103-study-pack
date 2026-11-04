@@ -2085,6 +2085,120 @@
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/tutorial/create-custom-analyzer"
     },
     {
+      "id": "VIS-20",
+      "domain": "vision",
+      "skill": "Multimodal input",
+      "type": "single",
+      "late": true,
+      "stem": "An app sends images to a vision-enabled chat model without setting the detail parameter. How does the model process each image?",
+      "options": [
+        "It always uses high detail, to get the best reading",
+        "It decides between low and high detail based on the size of the input image",
+        "It always uses low detail, to save tokens",
+        "It rejects the request until detail is set"
+      ],
+      "answer": [
+        1
+      ],
+      "explanation": "The detail parameter is optional, and auto is the default: the model decides between low and high based on the size of the image input. Low processes a lower-resolution 512x512 version for quicker, cheaper responses, while high works on detailed 512x512 segments, each using double the token budget.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
+    },
+    {
+      "id": "VIS-21",
+      "domain": "vision",
+      "skill": "Multimodal input",
+      "type": "single",
+      "late": true,
+      "stem": "A team sets the image detail to low for a vision-enabled chat model. What limitation does Microsoft document for this setting?",
+      "options": [
+        "It disables streaming of the response",
+        "It limits each request to a single image",
+        "It can reduce the accuracy of object and text recognition in the image",
+        "It makes the model ignore the system message"
+      ],
+      "answer": [
+        2
+      ],
+      "explanation": "Analysing images at low resolution gives faster responses and uses fewer input tokens, but it could affect the accuracy of object and text recognition within the image. High detail works on detailed 512x512 segments for a more detailed interpretation, at a higher token cost.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
+    },
+    {
+      "id": "VIS-22",
+      "domain": "vision",
+      "skill": "Multimodal input",
+      "type": "single",
+      "late": true,
+      "stem": "A vision chat request passes an image URL that points to a blob in a storage account reachable only through a private endpoint in the team's virtual network. The image is not processed. What explains this?",
+      "options": [
+        "The Vision service fetches images from Microsoft's managed infrastructure, not from inside the virtual network, so the URL must be publicly accessible",
+        "The detail parameter must be set to high for private storage",
+        "The model deployment must be moved into the same virtual network as the storage account",
+        "Private endpoints are supported only for PNG images"
+      ],
+      "answer": [
+        0
+      ],
+      "explanation": "Image URLs must be publicly accessible. Private-endpoint, VNet-restricted and firewall-restricted URLs are not supported, even on a storage account in the same or a peered VNet, because the Vision service fetches the image from Microsoft's managed infrastructure and is unaware of the private endpoint.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
+    },
+    {
+      "id": "VIS-23",
+      "domain": "vision",
+      "skill": "Multimodal input",
+      "type": "single",
+      "late": true,
+      "stem": "A claims app attaches 14 photos to a single vision chat request. What limit applies, and how should the app adapt?",
+      "options": [
+        "A request is limited to 1 image, so send each photo alone",
+        "There is no image-count limit; only each image's size is limited",
+        "A request is limited to 100 images, so no change is needed",
+        "A request is limited to 10 images, so split the photos across several requests"
+      ],
+      "answer": [
+        3
+      ],
+      "explanation": "When uploading images there is a limit of 10 images per chat request or call, whether in the Foundry portal or the API. The separate 20 MB figure is the maximum size for input images.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
+    },
+    {
+      "id": "VIS-24",
+      "domain": "vision",
+      "skill": "Multimodal input",
+      "type": "single",
+      "late": true,
+      "stem": "An app sends an animated GIF to a vision-enabled chat model and asks what happens in the animation. What does the model actually analyse?",
+      "options": [
+        "The middle frame of the animation",
+        "Every frame, in order",
+        "Nothing; GIF is not a supported format",
+        "Only the first frame of the GIF"
+      ],
+      "answer": [
+        3
+      ],
+      "explanation": "Supported image formats include JPEG, PNG, GIF (first frame only) and WEBP, so for a GIF only the first frame is analysed and the rest of the animation is not seen.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
+    },
+    {
+      "id": "VIS-25",
+      "domain": "vision",
+      "skill": "Multimodal input",
+      "type": "single",
+      "late": true,
+      "stem": "A vision chat call sets a small max_tokens value. Image descriptions stop in the middle of a sentence, and the response's finish reason is length. What should the developer change?",
+      "options": [
+        "Set a larger max_tokens, or max_completion_tokens for o-series reasoning models",
+        "Switch the image to a base64 data URL",
+        "Set the image detail to low",
+        "Lower the number of images in the request"
+      ],
+      "answer": [
+        0
+      ],
+      "explanation": "The output is cut off unless a max_tokens or max_completion_tokens value large enough for the answer is set, and o-series reasoning models use max_completion_tokens instead of max_tokens. A finish reason of length means incomplete output because of that limit or the model's token limit.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
+    },
+    {
       "id": "CODE-14",
       "domain": "text",
       "skill": "Speech to text",

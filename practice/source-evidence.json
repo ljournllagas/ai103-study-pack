@@ -200,5 +200,11 @@
   "TXT-25": "Echo cancellation: Prevents the agent from picking up its own responses.",
   "TXT-26": "Advanced end-of-turn detection: Allows natural pauses without prematurely concluding interactions.",
   "TXT-27": "Use custom voice to create unique, brand-aligned voices for audio output.",
-  "TXT-28": "Custom voice access is limited based on eligibility and usage criteria."
+  "TXT-28": "Custom voice access is limited based on eligibility and usage criteria.",
+  "VIS-20": "The model decides between low or high based on the size of the image input",
+  "VIS-21": "this could impact the accuracy of object and text recognition within the image",
+  "VIS-22": "The Vision service fetches images from Microsoft's managed infrastructure, not from within VNet",
+  "VIS-23": "When uploading images, there's a limit of 10 images per chat request.",
+  "VIS-24": "GIF (first frame only)",
+  "VIS-25": "value, or the return output will be cut off"
 }

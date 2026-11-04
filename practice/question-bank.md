@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**187 questions.** Plan and manage: 38 · Generative AI and agents: 54 · Computer vision: 21 · Text analysis and speech: 29 · Information extraction: 45
+**193 questions.** Plan and manage: 38 · Generative AI and agents: 54 · Computer vision: 27 · Text analysis and speech: 29 · Information extraction: 45
 
 Answer key convention: one letter = single answer, several = select all that apply.
 
@@ -1778,6 +1778,96 @@ Invoices from 40 suppliers share four required fields but differ in layout. Any 
 A custom analyzer carries its own field schema, so the same four fields come back for every template, and enabling field source and confidence adds the 0-1 score that drives routing. prebuilt-documentFieldSchema only proposes a schema for an unfamiliar document type, prebuilt-layout returns text and layout without your fields, and prebuilt-documentSearch is tuned for RAG chunking.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/tutorial/create-custom-analyzer)
+
+### VIS-20 · Multimodal input
+
+An app sends images to a vision-enabled chat model without setting the detail parameter. How does the model process each image?
+
+- **A.** It always uses high detail, to get the best reading
+- **B.** It decides between low and high detail based on the size of the input image
+- **C.** It always uses low detail, to save tokens
+- **D.** It rejects the request until detail is set
+
+**Answer:** B
+
+The detail parameter is optional, and auto is the default: the model decides between low and high based on the size of the image input. Low processes a lower-resolution 512x512 version for quicker, cheaper responses, while high works on detailed 512x512 segments, each using double the token budget.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision)
+
+### VIS-21 · Multimodal input
+
+A team sets the image detail to low for a vision-enabled chat model. What limitation does Microsoft document for this setting?
+
+- **A.** It disables streaming of the response
+- **B.** It limits each request to a single image
+- **C.** It can reduce the accuracy of object and text recognition in the image
+- **D.** It makes the model ignore the system message
+
+**Answer:** C
+
+Analysing images at low resolution gives faster responses and uses fewer input tokens, but it could affect the accuracy of object and text recognition within the image. High detail works on detailed 512x512 segments for a more detailed interpretation, at a higher token cost.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision)
+
+### VIS-22 · Multimodal input
+
+A vision chat request passes an image URL that points to a blob in a storage account reachable only through a private endpoint in the team's virtual network. The image is not processed. What explains this?
+
+- **A.** The Vision service fetches images from Microsoft's managed infrastructure, not from inside the virtual network, so the URL must be publicly accessible
+- **B.** The detail parameter must be set to high for private storage
+- **C.** The model deployment must be moved into the same virtual network as the storage account
+- **D.** Private endpoints are supported only for PNG images
+
+**Answer:** A
+
+Image URLs must be publicly accessible. Private-endpoint, VNet-restricted and firewall-restricted URLs are not supported, even on a storage account in the same or a peered VNet, because the Vision service fetches the image from Microsoft's managed infrastructure and is unaware of the private endpoint.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision)
+
+### VIS-23 · Multimodal input
+
+A claims app attaches 14 photos to a single vision chat request. What limit applies, and how should the app adapt?
+
+- **A.** A request is limited to 1 image, so send each photo alone
+- **B.** There is no image-count limit; only each image's size is limited
+- **C.** A request is limited to 100 images, so no change is needed
+- **D.** A request is limited to 10 images, so split the photos across several requests
+
+**Answer:** D
+
+When uploading images there is a limit of 10 images per chat request or call, whether in the Foundry portal or the API. The separate 20 MB figure is the maximum size for input images.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision)
+
+### VIS-24 · Multimodal input
+
+An app sends an animated GIF to a vision-enabled chat model and asks what happens in the animation. What does the model actually analyse?
+
+- **A.** The middle frame of the animation
+- **B.** Every frame, in order
+- **C.** Nothing; GIF is not a supported format
+- **D.** Only the first frame of the GIF
+
+**Answer:** D
+
+Supported image formats include JPEG, PNG, GIF (first frame only) and WEBP, so for a GIF only the first frame is analysed and the rest of the animation is not seen.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision)
+
+### VIS-25 · Multimodal input
+
+A vision chat call sets a small max_tokens value. Image descriptions stop in the middle of a sentence, and the response's finish reason is length. What should the developer change?
+
+- **A.** Set a larger max_tokens, or max_completion_tokens for o-series reasoning models
+- **B.** Switch the image to a base64 data URL
+- **C.** Set the image detail to low
+- **D.** Lower the number of images in the request
+
+**Answer:** A
+
+The output is cut off unless a max_tokens or max_completion_tokens value large enough for the answer is set, and o-series reasoning models use max_completion_tokens instead of max_tokens. A finish reason of length means incomplete output because of that limit or the model's token limit.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision)
 
 ## Text analysis and speech (10–15%)
 

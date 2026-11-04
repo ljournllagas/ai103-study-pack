@@ -604,3 +604,12 @@ Seven original questions were added to the Text analysis and speech domain (`pra
 - A separate reviewer fetched the page and judged each question: **6 of 7 OK, 1 fix, none rejected.** The fix: TXT-27 first asked for the lightest way to improve recognition of product names, which restated existing `TXT-07` (phrase list against custom speech). It was reworked to the distinct fact that phrase lists and custom speech customise the audio input while custom voice customises the audio output.
 - **Known limit.** The page lists model names and pricing tiers that change often. TXT-24 names three models as examples of tiers, so its explanation can go stale even though the rule (the model decides the tier) is stable.
 
+## 16. Vision-chat round (2026-11-05)
+
+Six original questions were added to the Computer vision domain (`practice/q-extra9.json`, `VIS-20` to `VIS-25`) from the vision-enabled chat models page: the default `detail` value, the documented limit of low detail, why a private-endpoint image URL fails, the 10-images-per-request limit, GIFs read as their first frame only, and truncated output from a small `max_tokens`. The bank is now 193 questions and 208 items. Image Analysis 4.0 was looked at and left out: the service is deprecated and retires on 25 September 2028, and this pack's vision chapter does not teach it.
+
+- All six are marked `"late": true`; compared with the previous build none of the 187 existing bank questions and none of the case-study questions changed options.
+- `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 208 quotes on 88 live pages.
+- A separate reviewer fetched the page and judged each question: **4 of 6 OK, 1 fix, 1 rejected as a duplicate.** `VIS-20` first restated existing `VIS-05` (low detail for a cost-sensitive batch) and was retargeted to the default (`auto`, chosen from image size). `VIS-21` first claimed a documented fix that the page does not give, so it now asks only for the documented limitation of low detail. `VIS-25` gained "a small max_tokens" in the stem so the distractors cannot be argued.
+- **Known limit.** The page documents the Chat Completions API and vision-enabled chat models; limits such as 10 images per request may differ for newer models.
+
