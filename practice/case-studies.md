@@ -100,7 +100,7 @@ Fabrikam equips 2,000 field technicians with a mobile assistant. Technicians pho
 - R1 — The assistant must answer only from what is visible in the photo and must say when the answer cannot be determined.
 - R2 — Scanned manuals, including their diagrams, must be searchable with citations to the manual and page.
 - R3 — 8,000 hours of recordings must be transcribed asynchronously with speaker separation, then translated to English.
-- R4 — Printed instructions inside partner images must not be able to steer the agent.
+- R4 — Printed instructions inside partner images must not be able to steer the assistant.
 - R5 — Extracted fields must be reviewable, with evidence of where each value came from.
 
 ### CS2-Q1
@@ -116,7 +116,7 @@ A technician asks whether a connector is damaged, but the connector is outside t
 
 Grounded visual answering means answering from observable evidence and declaring when the evidence is missing. Inferring, substituting a different answer, or answering from prior probabilities all violate R1.
 
-[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision)
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/prompt-engineering)
 
 ### CS2-Q2
 
@@ -154,12 +154,12 @@ Which combination addresses R4 while keeping the image usable?
 
 - **A.** Reject every partner image that contains any text
 - **B.** Remove OCR from the pipeline
-- **C.** Treat text extracted from images as untrusted data, enable Prompt Shields indirect attack detection, and apply spotlighting so the content is used but not obeyed
+- **C.** Treat text extracted from images as untrusted data, enable Prompt Shields indirect attack detection, and apply spotlighting on model calls so the content is used but not obeyed
 - **D.** Raise the model temperature so the model ignores the text
 
 **Answer:** C
 
-Defence in depth: mark embedded text as data, detect injection with Prompt Shields indirect attack detection, and - when the summarisation step is a model call - lower the model's trust with spotlighting (preview, model-only). Blanket rejection breaks legitimate images, temperature is unrelated, and removing OCR removes the feature rather than the risk.
+Defence in depth: mark embedded text as data, detect injection with Prompt Shields indirect attack detection, and lower the model's trust with spotlighting (preview, model-only, so it applies to model calls and not to a Foundry agent). Blanket rejection breaks legitimate images, temperature is unrelated, and removing OCR removes the feature rather than the risk.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview)
 
@@ -248,7 +248,7 @@ Which implementation satisfies R4?
 
 Tenant isolation must be enforced in the query, before content reaches the model: a filterable tenant field combined with a pre-filter, so disallowed documents never occupy the top-k slots. Prompt instructions are not a boundary, post-filtering silently reduces results, and a deployment is not a data boundary.
 
-[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search)
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/vector-search-filters)
 
 ### CS3-Q5
 

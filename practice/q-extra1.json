@@ -86,8 +86,8 @@
     "answer": [
       0
     ],
-    "explanation": "Search Index Data Reader grants read access to index data through Microsoft Entra ID, which is exactly what a keyless query client needs. Search Service Contributor manages the service rather than reading documents, Owner is far broader than required, and Foundry User does not authorize Search data access.",
-    "source": "https://learn.microsoft.com/en-us/azure/search/search-security-enable-roles"
+    "explanation": "Search Index Data Reader grants read-only content access through Microsoft Entra ID, which is exactly what a keyless query client needs. Search Service Contributor manages objects but can't query indexes through roles, Owner is a far broader control-plane role that can't query them through roles either, and Foundry User does not authorize Search data access. Role-based access must be enabled on the search service.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-security-rbac"
   },
   {
     "id": "PLAN-34",
@@ -123,7 +123,7 @@
       1
     ],
     "explanation": "A connection that several projects reuse must be shared at the account level, not scoped to one project. Connections centralise credentials so they are not copied into code, and project identities should receive only data-plane roles, never administrative rights on other resources.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/architecture"
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry"
   },
   {
     "id": "GEN-34",
@@ -249,7 +249,7 @@
       1
     ],
     "explanation": "A fixed, ordered chain where each stage consumes the prior output is sequential. Concurrent runs stages in parallel, group chat relies on a speaker-selection loop, and magentic plans dynamically — all of which add nondeterminism to a process that must be ordered.",
-    "source": "https://learn.microsoft.com/en-us/agent-framework/user-guide/workflows/orchestrations/sequential"
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential"
   },
   {
     "id": "GEN-42",

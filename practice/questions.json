@@ -478,7 +478,7 @@
       "answer": [
         0
       ],
-      "explanation": "PII detection identifies and can redact personally identifiable information. Prompt Shields is for attacks, protected material is for copyright, and task adherence measures whether an agent follows its instructions.",
+      "explanation": "The PII control detects personally identifiable information so the guardrail can block it, and Azure Language PII detection can also redact it. Prompt Shields is for attacks, protected material is for copyright, and task adherence measures whether an agent follows its instructions.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
     },
     {
@@ -515,7 +515,7 @@
         3
       ],
       "explanation": "Keys bypass RBAC entirely: possession of the key grants full access. Rotating keys reduces exposure but does not fix the model. Disabling local authentication and requiring Entra ID makes every caller subject to identity and RBAC.",
-      "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry"
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/disable-local-auth"
     },
     {
       "id": "PLAN-28",
@@ -604,8 +604,8 @@
       "answer": [
         0
       ],
-      "explanation": "Search Index Data Reader grants read access to index data through Microsoft Entra ID, which is exactly what a keyless query client needs. Search Service Contributor manages the service rather than reading documents, Owner is far broader than required, and Foundry User does not authorize Search data access.",
-      "source": "https://learn.microsoft.com/en-us/azure/search/search-security-enable-roles"
+      "explanation": "Search Index Data Reader grants read-only content access through Microsoft Entra ID, which is exactly what a keyless query client needs. Search Service Contributor manages objects but can't query indexes through roles, Owner is a far broader control-plane role that can't query them through roles either, and Foundry User does not authorize Search data access. Role-based access must be enabled on the search service.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/search-security-rbac"
     },
     {
       "id": "PLAN-34",
@@ -641,7 +641,7 @@
         3
       ],
       "explanation": "A connection that several projects reuse must be shared at the account level, not scoped to one project. Connections centralise credentials so they are not copied into code, and project identities should receive only data-plane roles, never administrative rights on other resources.",
-      "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/architecture"
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry"
     },
     {
       "id": "PLAN-36",
@@ -658,8 +658,8 @@
       "answer": [
         3
       ],
-      "explanation": "Storage Blob Data Reader grants read access to blob data and nothing more. The Contributor and Owner data roles add write and permission management, and Contributor is a management-plane role that grants no blob data access at all.",
-      "source": "https://learn.microsoft.com/en-us/azure/storage/blobs/assign-azure-role-data-access"
+      "explanation": "Storage Blob Data Reader grants read access to blob data and nothing more. The Contributor and Owner data roles add write and permission management. Contributor is a management-plane role that gives no blob data access through Microsoft Entra ID, and its list-keys permission would reach data by Shared Key, which is far more than this requirement allows.",
+      "source": "https://learn.microsoft.com/en-us/azure/storage/blobs/authorize-access-azure-active-directory"
     },
     {
       "id": "PLAN-37",
@@ -676,7 +676,7 @@
       "answer": [
         1
       ],
-      "explanation": "Sign in with the Azure Login action over OpenID Connect, and fail the workflow when the threshold is missed: OpenID Connect exchanges a short-lived GitHub token for an Azure token, so nothing long-lived is stored, and a failed workflow is what a required status check can block a merge on. An alert alone blocks nothing, a hosted runner cannot hold a managed identity, and retrying cannot raise a genuinely low score.",
+      "explanation": "Sign in with the Azure Login action over OpenID Connect, and fail the workflow when the threshold is missed: OpenID Connect exchanges a short-lived GitHub token for an Azure token, so nothing long-lived is stored, and a failed workflow is what a required status check can block a merge on. An alert alone blocks nothing, a GitHub-hosted runner cannot hold a managed identity and locking the branch blocks every merge, and retrying cannot raise a genuinely low score.",
       "source": "https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"
     },
     {
@@ -684,7 +684,7 @@
       "domain": "plan",
       "skill": "Guardrails",
       "type": "single",
-      "stem": "An agent grounds its answers in pages fetched from the public web. Security staff want every indirect injection attempt recorded so they can review it, with the blocking decision taken later rather than at request time. How should the guardrail be set?",
+      "stem": "A web app calls a model deployment directly and grounds its answers in pages fetched from the public web. Security staff want every indirect injection attempt recorded so they can review it, with the blocking decision taken later rather than at request time. How should the guardrail be set?",
       "options": [
         "Block on user prompt attacks only",
         "Annotate user prompt attacks only",
@@ -694,7 +694,7 @@
       "answer": [
         3
       ],
-      "explanation": "Annotate the indirect attacks and enable spotlighting: annotate records each detection without stopping the request, which is exactly a review-then-decide process, and spotlighting marks retrieved third-party text as lower trust so the model can separate it from system instructions. User prompt attack detection covers text the user typed rather than content pulled from a page, and protected material detection targets copyrighted output.",
+      "explanation": "Annotate the indirect attacks and enable spotlighting: annotate records each detection without stopping the request, which is exactly a review-then-decide process, and spotlighting marks retrieved third-party text as lower trust so the model can separate it from system instructions. Both fit here because the app calls a model directly; annotate without blocking and spotlighting aren't applicable to agents. User prompt attack detection covers text the user typed rather than content pulled from a page, and protected material detection targets copyrighted output.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
     },
     {
@@ -802,7 +802,7 @@
       "answer": [
         3
       ],
-      "explanation": "Reasoning models control their internal reasoning budget rather than exposing the same sampling knobs as chat models; on a standard chat model, the practical guidance is to adjust temperature or top_p, not both.",
+      "explanation": "Reasoning models other than GPT-6 Astra don't support temperature or top_p and control their internal reasoning budget instead; on a standard chat model, the practical guidance is to adjust temperature or top_p, not both.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning"
     },
     {
@@ -893,7 +893,7 @@
         3
       ],
       "explanation": "Fine-tuning teaches behaviour, style and format. It is a poor way to add facts or freshness — that is RAG — and it has nothing to do with document permissions or index configuration.",
-      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/fine-tuning-considerations"
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview"
     },
     {
       "id": "GEN-13",
@@ -929,7 +929,7 @@
         2
       ],
       "explanation": "DPO trains on preference pairs (a preferred and a rejected completion). SFT trains on demonstration examples, and RFT optimises generated responses against a grader or reward signal. RAG is not fine-tuning at all.",
-      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/fine-tuning-considerations"
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview"
     },
     {
       "id": "GEN-15",
@@ -1091,7 +1091,7 @@
         0
       ],
       "explanation": "Handoff transfers control and full context to another agent, which takes ownership of the task. In agent-as-tool delegation the caller keeps ownership and control returns to it.",
-      "source": "https://learn.microsoft.com/en-us/agent-framework/user-guide/workflows/orchestrations/handoff"
+      "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff"
     },
     {
       "id": "GEN-24",
@@ -1109,7 +1109,7 @@
         0
       ],
       "explanation": "Concurrent orchestration fans the same input out to multiple agents in parallel and aggregates their results — the canonical translation example. Sequential would chain them; handoff would transfer ownership; magentic is for dynamic planning.",
-      "source": "https://learn.microsoft.com/en-us/agent-framework/user-guide/workflows/orchestrations/concurrent"
+      "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/concurrent"
     },
     {
       "id": "GEN-25",
@@ -1145,7 +1145,7 @@
         0
       ],
       "explanation": "Magentic orchestration uses a manager that builds and revises a task ledger, assigning subtasks dynamically as it learns more — built for open-ended problems with unknown structure.",
-      "source": "https://learn.microsoft.com/en-us/agent-framework/user-guide/workflows/orchestrations/magentic"
+      "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic"
     },
     {
       "id": "GEN-27",
@@ -1163,7 +1163,7 @@
         3
       ],
       "explanation": "A2A (Agent2Agent) enables agent discovery, direct communication and coordinated task execution across remote agents and platforms. MCP is for tools; OpenAPI describes HTTP APIs; SSML is for speech synthesis.",
-      "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent"
     },
     {
       "id": "GEN-28",
@@ -1253,7 +1253,7 @@
         1
       ],
       "explanation": "Cost is driven by tokens, and reasoning models add reasoning tokens. Traces should record token usage per model call, tagged so it can be aggregated by feature, deployment or tenant. Request counts alone cannot attribute cost.",
-      "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/concepts/trace-agent-concept"
     },
     {
       "id": "GEN-33",
@@ -1397,7 +1397,7 @@
         1
       ],
       "explanation": "A fixed, ordered chain where each stage consumes the prior output is sequential. Concurrent runs stages in parallel, group chat relies on a speaker-selection loop, and magentic plans dynamically — all of which add nondeterminism to a process that must be ordered.",
-      "source": "https://learn.microsoft.com/en-us/agent-framework/user-guide/workflows/orchestrations/sequential"
+      "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential"
     },
     {
       "id": "GEN-42",
@@ -1487,7 +1487,7 @@
         1
       ],
       "explanation": "The conversation identifier is the whole answer: Foundry keeps conversation state service-side, and passing that identifier on each later request reloads every earlier turn, including tool calls and tool outputs. Keeping only the last assistant reply discards that activity, a bigger context window cannot restore state nobody kept, and a summary loses the detail the case needs.",
-      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components"
     },
     {
       "id": "GEN-47",
@@ -1504,7 +1504,7 @@
       "answer": [
         1
       ],
-      "explanation": "Computer use is the tool that drives the site's user interface - signing in, clicking and downloading when no API exists - and Code Interpreter is the tool that runs Python over the saved files to compare timings. File search only retrieves passages from indexed documents, Fabric is an analytics platform rather than an agent tool, and Bing grounding reaches only public web content.",
+      "explanation": "Computer use is the tool for a user interface with no API: the model proposes actions such as clicking and typing from screenshots, and your application executes them, including the sign-in and download. Code Interpreter is the tool that runs Python over the saved files to compare timings. File search only retrieves passages from indexed documents, the Microsoft Fabric tool answers questions over Fabric data, and Bing grounding reaches only public web content.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use"
     },
     {
@@ -1558,7 +1558,7 @@
       "answer": [
         2
       ],
-      "explanation": "Video generation is a long-running asynchronous operation: create a job, poll its status, then download the result. It is not a single blocking call, and a policy rejection would surface as an error rather than an id.",
+      "explanation": "Video generation is a long-running asynchronous operation: create a job, poll its status, then download the result. It is not a single blocking call. An identifier only means the job was created; a content-policy failure shows up as an error or as a failed job status with a failure_reason.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation"
     },
     {
@@ -1631,7 +1631,7 @@
         0
       ],
       "explanation": "Both outputs come from the same model and the same image; what changes is the instruction, which asks for a short functional description in one case and a detailed one in the other. The output length limit only has to be high enough not to truncate the long answer; deployment choice, filtering and file naming do not control output length.",
-      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/prompt-engineering"
     },
     {
       "id": "VIS-08",
@@ -1649,7 +1649,7 @@
         2
       ],
       "explanation": "Visual question answering must be grounded in visual evidence. The model should answer from the image and explicitly say when the information is not visible, rather than guessing.",
-      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/prompt-engineering"
     },
     {
       "id": "VIS-09",
@@ -1677,14 +1677,14 @@
       "stem": "A Content Understanding analyzer must handle documents where the required extraction needs several reasoning steps before fields can be produced, using a custom schema. Which configuration fits?",
       "options": [
         "A single prebuilt OCR analyzer",
-        "Agentic mode, the chained preview pipeline for complex reasoning over document evidence",
+        "Agentic mode, the preview workflow for multistep reasoning over document evidence",
         "The prebuilt read analyzer",
         "A Document Intelligence custom template model"
       ],
       "answer": [
         1
       ],
-      "explanation": "Agentic mode (API 2026-06-01-preview) is the chained pipeline for complex reasoning over document evidence. Prebuilt OCR or read analyzers perform one extraction task, and a Document Intelligence template needs labelled examples and a stable layout.",
+      "explanation": "Agentic mode (API 2026-06-01-preview) is for analysis where an answer must be built from evidence through multistep reasoning, and it returns fields that conform to your schema. Prebuilt OCR or read analyzers perform one extraction task, and a Document Intelligence template needs labelled examples and a stable layout.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/agentic-mode"
     },
     {
@@ -1703,7 +1703,7 @@
         2
       ],
       "explanation": "Image moderation applies to both directions: uploaded images are classified for harmful content, and generated images are filtered before they are returned. A system prompt is not a safety control.",
-      "source": "https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/content-filter"
+      "source": "https://learn.microsoft.com/en-us/azure/foundry-classic/foundry-models/concepts/content-filter"
     },
     {
       "id": "VIS-12",
@@ -1792,7 +1792,7 @@
       "answer": [
         1
       ],
-      "explanation": "Transparency requires background set to transparent plus an output format that carries an alpha channel, such as PNG. The parameter is model-restricted (documented for the gpt-image-1 series), and quality or image count do not affect it; JPEG has no alpha at all.",
+      "explanation": "Transparency requires background set to transparent plus an output format that carries an alpha channel, such as PNG. The parameter is model-restricted (the docs name the GPT-image-1 and GPT-image-2 models), and quality or image count do not affect it; JPEG has no alpha at all.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e"
     },
     {
@@ -2098,7 +2098,7 @@
       "answer": [
         3
       ],
-      "explanation": "Text translation is synchronous and priced per character, which suits large volumes of already-extracted strings. Document translation is asynchronous and preserves file structure, which is unnecessary here and adds storage round-trips.",
+      "explanation": "Text translation is a real-time REST API, and its neural translation is billed by source-text characters, which suits large volumes of already-extracted strings. Document translation preserves file structure, which is unnecessary here, and its batch process adds storage round-trips.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview"
     },
     {
@@ -2206,8 +2206,8 @@
       "answer": [
         1
       ],
-      "explanation": "The custom speech project ID is the value the project property expects: the property tells the speech service which custom speech project holds the published model to run. The resource endpoint only decides where a request is sent, a Microsoft Foundry project is a different resource, and the endpoint address is not an identifier.",
-      "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-custom-speech-model-and-endpoint-lifecycle"
+      "explanation": "The custom speech project ID is the value the project property expects, and the documentation warns that it isn't the same as the ID of the Microsoft Foundry project. The resource endpoint only decides where a request is sent, and the endpoint address is not an identifier.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-custom-speech-create-project"
     },
     {
       "id": "INFO-01",
@@ -2297,7 +2297,7 @@
         2
       ],
       "explanation": "Missing documents are an ingestion problem. The indexer execution history reports per-run errors and warnings, including unsupported file types, skill failures and permission issues.",
-      "source": "https://learn.microsoft.com/en-us/azure/search/search-howto-monitor-indexers"
+      "source": "https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers"
     },
     {
       "id": "INFO-06",
@@ -2513,7 +2513,7 @@
         1
       ],
       "explanation": "Structural attributes - key, type, searchable, filterable, sortable, facetable and the analyzer - are fixed when the field is created and cannot be changed in place, so the practical path is a new index or a new field with filterable enabled, followed by reindexing. (Retrievable is the one attribute that can be changed on an existing field.)",
-      "source": "https://learn.microsoft.com/en-us/azure/search/search-what-is-an-index"
+      "source": "https://learn.microsoft.com/en-us/azure/search/search-howto-reindex"
     },
     {
       "id": "INFO-18",
@@ -2531,7 +2531,7 @@
         0
       ],
       "explanation": "The standard analyzer splits on punctuation, so AB-12/34 becomes several tokens and exact matching breaks. A keyword analyzer preserves the entire value as one token, which is what exact identifier matching needs. The semantic ranker is a reranking layer, not an analyzer.",
-      "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers"
+      "source": "https://learn.microsoft.com/en-us/azure/search/index-add-custom-analyzers"
     },
     {
       "id": "INFO-19",
@@ -2584,7 +2584,7 @@
       "answer": [
         0
       ],
-      "explanation": "Reasoning effort controls how much LLM processing happens during query planning. At minimal, the planning step is skipped and the query goes straight to the knowledge sources; low is the default and medium expands further. Reranking, citations and query types are separate settings.",
+      "explanation": "Reasoning effort controls how much LLM processing happens during query planning. At minimal, the planning step is skipped and the query goes straight to the knowledge sources; low is the default, and low and medium both send the query to an LLM for planning. Reranking, citations and query types are separate settings.",
       "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
     },
     {
@@ -2727,7 +2727,7 @@
         "R1 — The assistant must answer only from what is visible in the photo and must say when the answer cannot be determined.",
         "R2 — Scanned manuals, including their diagrams, must be searchable with citations to the manual and page.",
         "R3 — 8,000 hours of recordings must be transcribed asynchronously with speaker separation, then translated to English.",
-        "R4 — Printed instructions inside partner images must not be able to steer the agent.",
+        "R4 — Printed instructions inside partner images must not be able to steer the assistant.",
         "R5 — Extracted fields must be reviewable, with evidence of where each value came from."
       ],
       "questions": [
@@ -2745,7 +2745,7 @@
             2
           ],
           "explanation": "Grounded visual answering means answering from observable evidence and declaring when the evidence is missing. Inferring, substituting a different answer, or answering from prior probabilities all violate R1.",
-          "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
+          "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/prompt-engineering"
         },
         {
           "id": "CS2-Q2",
@@ -2786,13 +2786,13 @@
           "options": [
             "Reject every partner image that contains any text",
             "Remove OCR from the pipeline",
-            "Treat text extracted from images as untrusted data, enable Prompt Shields indirect attack detection, and apply spotlighting so the content is used but not obeyed",
+            "Treat text extracted from images as untrusted data, enable Prompt Shields indirect attack detection, and apply spotlighting on model calls so the content is used but not obeyed",
             "Raise the model temperature so the model ignores the text"
           ],
           "answer": [
             2
           ],
-          "explanation": "Defence in depth: mark embedded text as data, detect injection with Prompt Shields indirect attack detection, and - when the summarisation step is a model call - lower the model's trust with spotlighting (preview, model-only). Blanket rejection breaks legitimate images, temperature is unrelated, and removing OCR removes the feature rather than the risk.",
+          "explanation": "Defence in depth: mark embedded text as data, detect injection with Prompt Shields indirect attack detection, and lower the model's trust with spotlighting (preview, model-only, so it applies to model calls and not to a Foundry agent). Blanket rejection breaks legitimate images, temperature is unrelated, and removing OCR removes the feature rather than the risk.",
           "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
         },
         {
@@ -2887,7 +2887,7 @@
             0
           ],
           "explanation": "Tenant isolation must be enforced in the query, before content reaches the model: a filterable tenant field combined with a pre-filter, so disallowed documents never occupy the top-k slots. Prompt instructions are not a boundary, post-filtering silently reduces results, and a deployment is not a data boundary.",
-          "source": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+          "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-filters"
         },
         {
           "id": "CS3-Q5",

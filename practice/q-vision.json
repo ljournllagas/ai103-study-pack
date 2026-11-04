@@ -50,7 +50,7 @@
     "answer": [
       1
     ],
-    "explanation": "Video generation is a long-running asynchronous operation: create a job, poll its status, then download the result. It is not a single blocking call, and a policy rejection would surface as an error rather than an id.",
+    "explanation": "Video generation is a long-running asynchronous operation: create a job, poll its status, then download the result. It is not a single blocking call. An identifier only means the job was created; a content-policy failure shows up as an error or as a failed job status with a failure_reason.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation"
   },
   {
@@ -123,7 +123,7 @@
       1
     ],
     "explanation": "Both outputs come from the same model and the same image; what changes is the instruction, which asks for a short functional description in one case and a detailed one in the other. The output length limit only has to be high enough not to truncate the long answer; deployment choice, filtering and file naming do not control output length.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/prompt-engineering"
   },
   {
     "id": "VIS-08",
@@ -141,7 +141,7 @@
       1
     ],
     "explanation": "Visual question answering must be grounded in visual evidence. The model should answer from the image and explicitly say when the information is not visible, rather than guessing.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/prompt-engineering"
   },
   {
     "id": "VIS-09",
@@ -169,14 +169,14 @@
     "stem": "A Content Understanding analyzer must handle documents where the required extraction needs several reasoning steps before fields can be produced, using a custom schema. Which configuration fits?",
     "options": [
       "A single prebuilt OCR analyzer",
-      "Agentic mode, the chained preview pipeline for complex reasoning over document evidence",
+      "Agentic mode, the preview workflow for multistep reasoning over document evidence",
       "The prebuilt read analyzer",
       "A Document Intelligence custom template model"
     ],
     "answer": [
       1
     ],
-    "explanation": "Agentic mode (API 2026-06-01-preview) is the chained pipeline for complex reasoning over document evidence. Prebuilt OCR or read analyzers perform one extraction task, and a Document Intelligence template needs labelled examples and a stable layout.",
+    "explanation": "Agentic mode (API 2026-06-01-preview) is for analysis where an answer must be built from evidence through multistep reasoning, and it returns fields that conform to your schema. Prebuilt OCR or read analyzers perform one extraction task, and a Document Intelligence template needs labelled examples and a stable layout.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/agentic-mode"
   },
   {
@@ -195,7 +195,7 @@
       2
     ],
     "explanation": "Image moderation applies to both directions: uploaded images are classified for harmful content, and generated images are filtered before they are returned. A system prompt is not a safety control.",
-    "source": "https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/content-filter"
+    "source": "https://learn.microsoft.com/en-us/azure/foundry-classic/foundry-models/concepts/content-filter"
   },
   {
     "id": "VIS-12",

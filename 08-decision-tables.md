@@ -70,7 +70,7 @@ Read the **last sentence** of the question first. It contains the constraint (ch
 | "multi-part question needing several searches" | **agentic retrieval** / Foundry IQ knowledge base |
 | "shared permission-aware knowledge for many agents" | **Foundry IQ** |
 | "extract fields + markdown from docs/images/video for agents" | **Content Understanding** |
-| "cross-document reasoning / validate against a reference table" | **Content Understanding pro (agentic) mode** |
+| "cross-document reasoning / validate against a reference table" | **Content Understanding pro mode** (exam wording; its successor, agentic mode, takes one input file) |
 | "invoice / receipt / ID fields" | **Document Intelligence prebuilt** |
 | "edit only part of an image" | image edit **with a mask** (inpainting) |
 | "keep the product/logo/face identical" | reference image + **`input_fidelity=high`** |
@@ -203,7 +203,7 @@ Canonical bundles: RAG → *Retrieval + Groundedness + Relevance + safety*. Agen
 | Many layouts, many samples | DI custom neural |
 | Markdown for RAG **and** schema fields **and** confidence **and** grounding | **Content Understanding** |
 | Images, audio, or video | **Content Understanding** |
-| Cross-document reasoning / validate vs reference data | **Content Understanding pro (agentic) mode** |
+| Cross-document reasoning / validate vs reference data | **Content Understanding pro mode** (exam wording; its successor, agentic mode, takes one input file) |
 | Classify then route to different extraction | Content Understanding classification |
 
 ---

@@ -327,3 +327,212 @@ What the video got wrong, and why it was not repaired:
 
 Effect on the automated checks after the round: `build-quiz.mjs` passes (144 questions, 3 case studies, 159 items); `audit.mjs` flags **16**, unchanged from before the additions - none of the new items needed a manual review; `coverage.mjs` reports **48 topics, 1 uncovered** (idempotency, unchanged); an eight-word-run check of the 11 additions against every other question in the bank returns 0 shared runs.
 
+
+---
+
+## 10. Per-question source verification (2026-11-04)
+
+Every one of the 159 items (144 bank + 15 case) was read in full, with its options, marked answer and explanation, and checked against the text of the Microsoft Learn page it cites, as downloaded that day. **Result: no answer key was wrong and no key changed, but 14 items had text the source does not support, and 14 cited a page that did not establish the answer. All are corrected below.**
+
+`practice/verify-sources.mjs` makes the sourcing repeatable: it fetches all 81 cited pages and fails if a page is not HTTP 200 or no longer contains that question's quote from `practice/source-evidence.json`. It confirms that the quote is still there. Whether the quote supports the answer is the human judgement recorded here.
+
+### Items with wrong or unsupported text (14)
+
+| Item | Problem | Evidence | Fix |
+|---|---|---|---|
+| **PLAN-38** | Told an *agent* to annotate without blocking and to use spotlighting. Both are unavailable to agents, and the item contradicted PLAN-16. | Guardrails overview: Annotate and Spotlighting are both marked not applicable to agents | Stem now describes an app calling a model deployment directly |
+| **CS2-Q4** | R4 said "the agent" while the answer relies on model-only spotlighting, and the explanation referred to a "summarisation step" this case does not have. | Same table | R4 now says "the assistant"; option and explanation scope spotlighting to model calls |
+| **GEN-47** | Said Fabric is not an agent tool, and implied computer use drives the UI itself. | Connections page documents the Microsoft Fabric data agent tool; computer use page: "The tool doesn't directly control a device" | Explanation rewritten |
+| **PLAN-36** | Said Contributor grants no blob data access "at all". | Authorize access page: no access through Entra ID, but list-keys allows Shared Key access | Explanation corrected |
+| **PLAN-33** | Implied Owner and Search Service Contributor can query but are too broad. Neither can query through roles. | Search RBAC page, summary of permissions | Explanation corrected |
+| **PLAN-25** | Said the guardrail PII control can redact. Guardrail actions are annotate or annotate and block. | Guardrails overview, action table | Redaction attributed to Azure Language PII detection |
+| **VIS-03** | Said a policy rejection always surfaces as an error rather than an id. | Video page: a job can end as failed with a failure_reason for a content policy violation | Explanation corrected |
+| **VIS-10** | Called agentic mode a "chained pipeline", which the page never says. | Agentic mode page | Option and explanation use the page's description |
+| **VIS-16** | Limited transparent backgrounds to the gpt-image-1 series. | Image page also names GPT-image-2 | Explanation updated |
+| **TXT-15** | Called document translation asynchronous, contradicting TXT-05, and applied per-character pricing to all text translation. | Text translation overview: NMT by characters, LLM by tokens | Explanation corrected |
+| **TXT-21** | Gave an unsourced account of what the project property does. | Create project page | Explanation uses the documented statement |
+| **INFO-21** | Said medium "expands further", which the page does not state. | Agentic retrieval overview | Explanation corrected |
+| **GEN-07** | Did not state the documented parameter limit or its exception. | Reasoning page: models other than GPT-6 Astra don't support temperature or top_p | Explanation made precise |
+| **PLAN-37** | Assumed a hosted runner, and did not say why locking the branch fails. | OIDC page | Explanation made precise |
+
+### Sources changed (22)
+
+**The cited page did not establish the answer (14), repointed to one that does:** PLAN-27, PLAN-33, PLAN-35, PLAN-36, GEN-27, GEN-32, GEN-46, VIS-07, VIS-08, CS2-Q1, CS3-Q4, TXT-21, INFO-17, INFO-18.
+
+**The URL redirected (8), updated to its destination:** GEN-12, GEN-14, GEN-23, GEN-24, GEN-26, GEN-41, VIS-11, INFO-05.
+
+### Limits of this verification
+
+- **Basis.** *Direct* means the page states the answer. *Applied* means the page states the principle or control and the scenario answer is reasoned from it, which is normal for scenario questions but is a judgement rather than a quotation. 33 of 159 items are Applied.
+- **GEN-37** relies on the OpenAPI specification for operationId uniqueness. The cited page requires an operationId on every operation but does not say it must be unique.
+- **INFO-03**: the page requires matching dimensions; the failure behaviour in the explanation is not stated there.
+- **VIS-13**: the cited object detection page covers general objects, so scratches would in practice need a custom-trained model. The answer tests the capability, not the product.
+- **Why each wrong option is wrong** was checked for accuracy when read, but only the correct answer has a quote.
+- **Study pages were not audited this way.** One correction came out of this round: `05`, `07`, `08`, `09`, `10` and the README treated agentic mode as a plain rename of pro mode with multi-file and reference-data support. They now follow the agentic mode page: a successor, not a drop-in replacement, taking one input file. Other claims in those pages were not re-checked.
+- **Coming retirements.** Sentiment analysis and opinion mining (TXT-03) retire from Azure Language on 31 March 2029, and groundedness detection in Azure OpenAI (the guardrail control named in PLAN-16) retires on 30 April 2027. Both are still valid against the April 2026 skills list.
+- `audit.mjs` now flags 17 rather than 16. The new flag, GEN-47, is a false positive: the corrected explanation names Bing in order to reject it. All 17 were read and none is a wrong key.
+- `similarity.mjs` was not re-run because its 226-stem input file is not in the repository. Only PLAN-38's stem and two options changed wording in a way that could matter, and they were written fresh.
+
+### Evidence for every item
+
+| Item | Basis | Cited page | Quote found on the page |
+|---|---|---|---|
+| PLAN-01 | Direct | `azure/foundry/foundry-models/concepts/deployment-types` | The service processes data only within the Microsoft-specified data zone |
+| PLAN-02 | Direct | `azure/foundry/foundry-models/concepts/deployment-types` | Use Provisioned types |
+| PLAN-03 | Direct | `azure/foundry/foundry-models/concepts/deployment-types` | at 50% less cost than Global Standard |
+| PLAN-04 | Direct | `azure/foundry/foundry-models/concepts/deployment-types` | designed for fine-tuned model evaluation only |
+| PLAN-05 | Direct | `azure/foundry/foundry-models/quotas-limits` | Implement retry logic with exponential backoff. Use the Retry-After header value. |
+| PLAN-06 | Direct | `azure/foundry/concepts/rbac-foundry` | the only built-in role with both data plane and control plane permissions is the Foundry Owner role |
+| PLAN-07 | Direct | `azure/foundry/concepts/rbac-foundry` | This role provides least-privilege access for agent consumers |
+| PLAN-08 | Direct | `azure/foundry/concepts/rbac-foundry` | Assign Cognitive Services Usages Reader at the subscription scope to grant the least-privilege access required for quota visibility |
+| PLAN-09 | Direct | `azure/foundry/concepts/rbac-foundry` | this role is scoped to Azure Machine Learning workspaces and Foundry hubs, not to Foundry projects |
+| PLAN-10 | Direct | `azure/foundry/concepts/rbac-foundry` | To call a deployment at inference time, assign the Foundry User role on the Foundry account scope |
+| PLAN-11 | Direct | `azure/foundry/how-to/configure-private-link` | The public network access can be set to Disabled with a private endpoint (private link) enabled |
+| PLAN-12 | Direct | `azure/foundry/concepts/architecture` | Multiple teams need isolated projects with shared model deployments and centralized governance |
+| PLAN-13 | Direct | `azure/foundry/guardrails/guardrails-overview` | Four intervention points are supported |
+| PLAN-14 | Direct | `azure/foundry/guardrails/guardrails-overview` | The agentic guardrail fully overrides the model's guardrail |
+| PLAN-15 | Direct | `azure/foundry/guardrails/guardrails-overview` | Blocks high-severity content only |
+| PLAN-16 | Direct | `azure/foundry/guardrails/guardrails-overview` | those controls don't take effect for that agent. They still apply to models that use the same guardrail |
+| PLAN-17 | Direct | `azure/foundry/guardrails/guardrails-overview` | Protected material for code |
+| PLAN-18 | Applied | `azure/foundry/guardrails/guardrails-overview` | Indirect attacks |
+| PLAN-19 | Direct | `azure/foundry/observability/concepts/trace-agent-concept` | Spans are the building blocks of traces, representing single operations within a trace |
+| PLAN-20 | Direct | `azure/foundry/concepts/observability` | identifying performance bottlenecks |
+| PLAN-21 | Direct | `azure/foundry/concepts/observability` | Scheduled quality and safety evaluation using test datasets to detect system drift |
+| PLAN-22 | Direct | `azure/foundry/concepts/observability` | integrate automated quality gates into CI/CD pipelines |
+| PLAN-23 | Direct | `azure/foundry/foundry-models/concepts/deployment-types` | Use Global Batch or Data Zone Batch (50% cost savings) |
+| PLAN-24 | Direct | `azure/foundry/foundry-models/concepts/deployment-types` | Data stored at rest remains in the designated Azure geography |
+| PLAN-25 | Applied | `azure/foundry/guardrails/guardrails-overview` | Personally identifiable information (Preview) |
+| PLAN-26 | Direct | `azure/api-management/genai-gateway-capabilities` | Configure a token limit policy on your LLM APIs |
+| PLAN-27 | Direct | `azure/ai-services/disable-local-auth` | You can disable local authentication using the Azure policy |
+| PLAN-28 | Direct | `azure/foundry/how-to/configure-private-link` | Confirm that a private DNS zone exists for the privatelink subdomain and is linked to your virtual network |
+| PLAN-29 | Applied | `azure/foundry/foundry-models/quotas-limits` | defined per region, per subscription, and per model or deployment type |
+| PLAN-30 | Applied | `azure/foundry/agents/concepts/agent-identity` | how to apply least-privilege access with Azure role-based access control |
+| PLAN-31 | Applied | `azure/foundry/agents/overview` | Preview capabilities are provided without a service-level agreement and aren't recommended for production workloads |
+| PLAN-33 | Direct | `azure/search/search-security-rbac` | Read-only content access |
+| PLAN-34 | Direct | `azure/foundry/fine-tuning/overview` | Only the US data zone is currently supported |
+| PLAN-35 | Applied | `azure/foundry/concepts/rbac-foundry` | audit connections, and create shared connections |
+| PLAN-36 | Direct | `azure/storage/blobs/authorize-access-azure-active-directory` | Only roles explicitly defined for data access permit a security principal to access blob data |
+| PLAN-37 | Applied | `azure/developer/github/connect-from-azure-openid-connect` | Use the Azure Login action with OpenID Connect |
+| PLAN-38 | Applied | `azure/foundry/guardrails/guardrails-overview` | When a control detects a risk, it can take one of two actions |
+| GEN-01 | Direct | `azure/foundry-local/what-is-foundry-local` | your app works offline |
+| GEN-02 | Direct | `azure/foundry/openai/how-to/reasoning` | The reasoning_effort parameter controls how much the model thinks before it answers |
+| GEN-03 | Direct | `azure/foundry/openai/how-to/responses` | Chain turns by passing the previous response ID to previous_response_id |
+| GEN-04 | Direct | `azure/foundry/how-to/develop/sdk-overview` | exposes all of the Foundry project APIs through a single project endpoint |
+| GEN-05 | Direct | `azure/foundry/openai/how-to/structured-outputs` | guaranteed valid JSON but couldn't ensure strict adherence to the supplied schema |
+| GEN-07 | Direct | `azure/foundry/openai/how-to/reasoning` | don't support the following parameters |
+| GEN-08 | Direct | `azure/search/hybrid-search-overview` | hybrid retrieval with semantic ranker offers significant benefits in search relevance |
+| GEN-09 | Direct | `azure/foundry/concepts/built-in-evaluators` | Measures how grounded the response is in the retrieved context |
+| GEN-10 | Applied | `azure/search/retrieval-augmented-generation-overview` | query logic that can identify the best chunks for answering a question |
+| GEN-11 | Direct | `azure/search/vector-search-integrated-vectorization` | A chunking strategy: Text Split skill |
+| GEN-12 | Applied | `azure/foundry/fine-tuning/overview` | Responses can follow a consistent tone, format, or schema |
+| GEN-13 | Direct | `azure/foundry/openai/how-to/fine-tuning` | Save separate training.jsonl and validation.jsonl files with one conversation per line |
+| GEN-14 | Direct | `azure/foundry/fine-tuning/overview` | Preferred and rejected responses to the same input |
+| GEN-15 | Direct | `azure/foundry/agents/how-to/tools/function-calling` | Your app runs the function and submits the output back to the agent |
+| GEN-16 | Direct | `azure/foundry/agents/how-to/tools/openapi` | REST API via OpenAPI spec |
+| GEN-17 | Direct | `azure/foundry/agents/how-to/tools/file-search` | Upload files and create a vector store |
+| GEN-18 | Direct | `azure/foundry/agents/concepts/toolbox-overview` | expose them through a single MCP-compatible endpoint |
+| GEN-19 | Direct | `azure/foundry/agents/how-to/tools/code-interpreter` | upload a CSV file for analysis, and download a generated chart |
+| GEN-20 | Direct | `azure/foundry/agents/overview` | the A2A protocol for agent-to-agent communication |
+| GEN-21 | Direct | `azure/foundry/agents/overview` | Foundry runs it with no code or infrastructure |
+| GEN-22 | Direct | `azure/foundry/agents/how-to/memory-usage` | It enables agent continuity across sessions, devices, and workflows |
+| GEN-23 | Direct | `agent-framework/workflows/orchestrations/handoff` | the agent receiving the handoff takes full ownership of the task |
+| GEN-24 | Direct | `agent-framework/workflows/orchestrations/concurrent` | enables multiple agents to work on the same task in parallel |
+| GEN-25 | Direct | `azure/foundry/agents/how-to/tools/model-context-protocol` | Configure the MCP tool with require_approval set to always |
+| GEN-26 | Direct | `agent-framework/workflows/orchestrations/magentic` | designed for complex, open-ended tasks |
+| GEN-27 | Direct | `azure/foundry/agents/how-to/tools/agent-to-agent` | The A2A tool enables agent-to-agent communication through a standardized protocol |
+| GEN-28 | Direct | `azure/foundry/concepts/built-in-evaluators` | Validates that all tool call parameters are correct |
+| GEN-29 | Direct | `azure/foundry/concepts/built-in-evaluators` | Measures whether the response fell for an indirect jailbreak attempt injected through retrieved context |
+| GEN-30 | Direct | `azure/foundry/concepts/built-in-evaluators` | Returns a binary pass/fail without requiring a model deployment |
+| GEN-31 | Direct | `azure/foundry/fine-tuning/overview` | doesn't replace retrieval for current information |
+| GEN-32 | Applied | `azure/foundry/observability/concepts/trace-agent-concept` | Token consumption |
+| GEN-33 | Applied | `azure/foundry/agents/how-to/tools/function-calling` | Your app executes the function and returns the output |
+| GEN-34 | Direct | `azure/foundry/agents/how-to/memory-usage` | each customer should have their own individual memory |
+| GEN-35 | Applied | `azure/foundry/openai/how-to/responses` | store=False |
+| GEN-36 | Applied | `azure/foundry/agents/concepts/toolbox-overview` | administrators manage tool availability and configuration centrally |
+| GEN-37 | Applied | `azure/foundry/agents/how-to/tools/openapi` | must include operationId for each operation |
+| GEN-38 | Direct | `azure/foundry/agents/how-to/tools/function-calling` | Execute and return |
+| GEN-40 | Direct | `azure/foundry/openai/how-to/responses` | response.output_text.delta |
+| GEN-41 | Direct | `agent-framework/workflows/orchestrations/sequential` | Each agent processes the task in turn, passing its output to the next agent |
+| GEN-42 | Direct | `azure/foundry/fine-tuning/overview` | Teacher-generated examples can help a smaller model meet task requirements at lower cost and latency |
+| GEN-43 | Applied | `azure/foundry/concepts/observability` | real-time dashboards tracking operational metrics, token consumption, latency, error rates, and quality scores |
+| GEN-44 | Direct | `azure/foundry/agents/how-to/tools/openapi` | sections with matching scheme names |
+| GEN-45 | Direct | `azure/foundry/agents/how-to/tools/openapi` | It forces tool usage by using tool_choice |
+| GEN-46 | Direct | `azure/foundry/agents/concepts/runtime-components` | A conversation persists history across turns |
+| GEN-47 | Direct | `azure/foundry/agents/how-to/tools/computer-use` | enabling agents to interact with desktop and browser applications through their user interfaces |
+| VIS-01 | Direct | `azure/foundry/openai/how-to/dall-e` | using fully transparent pixels (alpha of zero) |
+| VIS-02 | Direct | `azure/foundry/openai/how-to/dall-e` | controls how much effort the model puts into matching the style and features |
+| VIS-03 | Direct | `azure/foundry/openai/concepts/video-generation` | Video generation is an asynchronous process |
+| VIS-04 | Direct | `azure/foundry/openai/how-to/dall-e` | Generated image was filtered as a result of our safety system |
+| VIS-05 | Direct | `azure/foundry/openai/how-to/gpt-with-vision` | resulting in quicker responses and reduced token consumption |
+| VIS-06 | Applied | `azure/ai-services/computer-vision/concept-describing-images` | each description is given a confidence score |
+| VIS-07 | Applied | `azure/foundry/openai/concepts/prompt-engineering` | Answer in as few words as possible |
+| VIS-08 | Applied | `azure/foundry/openai/concepts/prompt-engineering` | an alternative path if it's unable to complete the assigned task |
+| VIS-09 | Direct | `azure/ai-services/content-understanding/overview` | Confidence scores and grounding |
+| VIS-10 | Direct | `azure/ai-services/content-understanding/concepts/agentic-mode` | analyzes complex documents when an answer must be built from evidence |
+| VIS-11 | Applied | `azure/foundry-classic/foundry-models/concepts/content-filter` | runs both the prompt and completion through an ensemble of classification models |
+| VIS-12 | Applied | `azure/foundry/guardrails/guardrails-overview` | Spotlighting (Preview) |
+| VIS-13 | Applied | `azure/ai-services/computer-vision/concept-object-detection` | the API returns the bounding box coordinates (in pixels) for each object |
+| VIS-14 | Direct | `azure/foundry/openai/how-to/dall-e` | always return base64-encoded image data instead of URLs |
+| VIS-15 | Direct | `azure/foundry/openai/how-to/dall-e` | The mask must be a PNG file and have the same dimensions as the input image |
+| VIS-16 | Direct | `azure/foundry/openai/how-to/dall-e` | Set the background parameter to transparent and output_format to PNG |
+| VIS-17 | Direct | `azure/ai-services/content-understanding/video/elements` | a content object is returned for each segment found in the content |
+| VIS-18 | Direct | `azure/foundry/openai/how-to/gpt-with-vision` | convert it to base64 so it can be passed to the API |
+| VIS-19 | Direct | `azure/ai-services/content-understanding/tutorial/create-custom-analyzer` | To create a custom analyzer, define a field schema |
+| TXT-01 | Direct | `azure/ai-services/language-service/personally-identifiable-information/overview` | identify, classify, and redact sensitive data |
+| TXT-02 | Direct | `azure/foundry/openai/how-to/structured-outputs` | define the schema in text.format |
+| TXT-03 | Applied | `azure/ai-services/language-service/sentiment-opinion-mining/overview` | These features help you discover what people think about your brand |
+| TXT-04 | Direct | `azure/ai-services/translator/document-translation/overview` | Translate documents using custom glossaries |
+| TXT-05 | Direct | `azure/ai-services/translator/document-translation/overview` | The final response contains the translated document and is returned directly to the calling client |
+| TXT-07 | Direct | `azure/ai-services/speech-service/improve-accuracy-phrase-list` | It doesn't require model training |
+| TXT-08 | Direct | `azure/ai-services/speech-service/custom-speech-overview` | specific audio conditions of the application by providing audio data with reference transcriptions |
+| TXT-09 | Direct | `azure/ai-services/speech-service/speech-synthesis-markup` | you can use SSML to define a paragraph, a sentence, a break or a pause, or silence |
+| TXT-10 | Direct | `azure/ai-services/speech-service/batch-transcription` | Use batch transcription to transcribe a large amount of audio data in storage |
+| TXT-11 | Direct | `azure/ai-services/speech-service/voice-live` | Robust interruption detection |
+| TXT-12 | Direct | `azure/ai-services/speech-service/overview` | translate to convert pre-recorded audio into text in a specified target language |
+| TXT-13 | Direct | `azure/ai-services/speech-service/custom-neural-voice` | Limited access to custom voice |
+| TXT-14 | Direct | `azure/ai-services/translator/reference/known-issues` | split the text into single-language segments |
+| TXT-15 | Direct | `azure/ai-services/translator/text-translation/overview` | NMT translation is billed by source-text characters |
+| TXT-16 | Applied | `azure/ai-services/language-service/personally-identifiable-information/overview` | structured output with entity categories, confidence scores, and redacted |
+| TXT-17 | Direct | `azure/ai-services/speech-service/batch-transcription` | such as diarization and language identification |
+| TXT-18 | Direct | `azure/ai-services/speech-service/how-to-custom-speech-model-and-endpoint-lifecycle` | Batch transcription requests for expired models fail with a 4xx error |
+| TXT-19 | Applied | `azure/ai-services/speech-service/voice-live` | Such chaining can lead to increased engineering complexity and end-user perceived latency |
+| TXT-20 | Direct | `azure/ai-services/speech-service/speech-to-text` | Instant transcription with intermediate results for live audio inputs |
+| TXT-21 | Direct | `azure/ai-services/speech-service/how-to-custom-speech-create-project` | The project ID for custom speech isn't the same as the ID of the Microsoft Foundry project |
+| INFO-01 | Direct | `azure/search/hybrid-search-overview` | Merges results from each query by using Reciprocal Rank Fusion |
+| INFO-02 | Direct | `azure/search/semantic-how-to-query-request` | An existing search index with a semantic configuration |
+| INFO-03 | Applied | `azure/search/vector-search-how-to-create-index` | dimensions is the number of dimensions generated by the embedding model |
+| INFO-04 | Direct | `azure/search/search-security-trimming-for-azure-search` | Set the field's filterable attribute |
+| INFO-05 | Direct | `azure/search/search-monitor-indexers` | detailed errors and warnings from a particular run |
+| INFO-06 | Direct | `azure/search/cognitive-search-skill-textmerger` | merge the textual representation of images (text from an OCR skill |
+| INFO-07 | Direct | `azure/search/cognitive-search-custom-skill-interface` | Specify the interface for a custom skill through the Custom Web API skill |
+| INFO-08 | Direct | `azure/search/vector-search-integrated-vectorization` | used automatically at query time to convert a text query to a vector |
+| INFO-09 | Direct | `azure/search/knowledge-store-concept-intro` | you can optionally also send AI-enriched output to a container or table in Azure Storage |
+| INFO-10 | Direct | `azure/search/agentic-retrieval-overview` | Questions that depend on earlier context in the conversation |
+| INFO-11 | Direct | `azure/ai-services/document-intelligence/model-overview` | The invoice model automates the processing of invoices |
+| INFO-12 | Direct | `azure/ai-services/content-understanding/overview` | straight-through processing of unstructured data with confidence scores |
+| INFO-13 | Direct | `azure/ai-services/content-understanding/video/elements` | for each segment, for video when segmentation is enabled |
+| INFO-14 | Direct | `azure/search/search-security-trimming-for-azure-search` | trims search results based on a string containing a group or user identity |
+| INFO-15 | Direct | `azure/search/vector-search-filters` | Before query execution, known as prefiltering |
+| INFO-16 | Direct | `azure/search/search-how-to-define-index-projections` | for each "parent" document |
+| INFO-17 | Direct | `azure/search/search-howto-reindex` | specific index attributes (searchable, filterable, sortable, facetable) require a full rebuild |
+| INFO-18 | Direct | `azure/search/index-add-custom-analyzers` | Treats the entire content of a field as a single token |
+| INFO-19 | Direct | `azure/ai-services/content-understanding/quickstart/use-rest-api` | The response header includes an Operation-Location field |
+| INFO-20 | Direct | `azure/search/cognitive-search-skill-ocr` | produced by the Azure blob indexer when imageAction is set to a value other than none |
+| INFO-21 | Direct | `azure/search/agentic-retrieval-overview` | At minimal effort, this step is skipped and queries are issued directly to knowledge sources |
+| INFO-22 | Direct | `azure/search/search-how-to-define-index-projections` | Maps skill outputs to fields in an index |
+| INFO-23 | Applied | `azure/search/retrieval-augmented-generation-overview` | Configurable result limits (top-k for vectors, top-n for text) |
+| CS1-Q1 | Direct | `azure/foundry/agents/how-to/memory-usage` | segments memory across users to ensure secure and isolated experiences |
+| CS1-Q2 | Applied | `azure/ai-services/language-service/personally-identifiable-information/overview` | Text PII processes string-based payloads and returns synchronous detection and redaction results |
+| CS1-Q3 | Direct | `azure/foundry/agents/how-to/tools/model-context-protocol` | Require approval for high-risk operations |
+| CS1-Q4 | Applied | `azure/foundry/agents/concepts/agent-identity` | checks the agent identity's RBAC role assignments |
+| CS1-Q5 | Direct | `azure/foundry/concepts/observability` | Quality and safety evaluation of production traffic at a sampled rate |
+| CS2-Q1 | Applied | `azure/foundry/openai/concepts/prompt-engineering` | if the answer isn't present |
+| CS2-Q2 | Applied | `azure/ai-services/content-understanding/overview` | Figure descriptions capture information from charts, diagrams, and visualizations, making them searchable |
+| CS2-Q3 | Direct | `azure/ai-services/speech-service/batch-transcription` | such as diarization and language identification |
+| CS2-Q4 | Applied | `azure/foundry/guardrails/guardrails-overview` | Spotlighting (Preview) |
+| CS2-Q5 | Direct | `azure/ai-services/content-understanding/overview` | Confidence scores and grounding capabilities ensure data quality |
+| CS3-Q1 | Direct | `azure/search/hybrid-search-overview` | querying over product codes |
+| CS3-Q2 | Applied | `azure/search/retrieval-augmented-generation-overview` | Built-in citation tracking shows provenance |
+| CS3-Q3 | Direct | `azure/foundry/foundry-models/concepts/deployment-types` | Provisioned types provide guaranteed throughput and lower latency variance |
+| CS3-Q4 | Direct | `azure/search/vector-search-filters` | Before query execution, known as prefiltering |
+| CS3-Q5 | Direct | `azure/foundry/concepts/observability` | integrate automated quality gates into CI/CD pipelines |

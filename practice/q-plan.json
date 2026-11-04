@@ -449,7 +449,7 @@
     "answer": [
       1
     ],
-    "explanation": "PII detection identifies and can redact personally identifiable information. Prompt Shields is for attacks, protected material is for copyright, and task adherence measures whether an agent follows its instructions.",
+    "explanation": "The PII control detects personally identifiable information so the guardrail can block it, and Azure Language PII detection can also redact it. Prompt Shields is for attacks, protected material is for copyright, and task adherence measures whether an agent follows its instructions.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
   },
   {
@@ -486,6 +486,6 @@
       1
     ],
     "explanation": "Keys bypass RBAC entirely: possession of the key grants full access. Rotating keys reduces exposure but does not fix the model. Disabling local authentication and requiring Entra ID makes every caller subject to identity and RBAC.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry"
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/disable-local-auth"
   }
 ]

@@ -87,7 +87,7 @@
       1
     ],
     "explanation": "Missing documents are an ingestion problem. The indexer execution history reports per-run errors and warnings, including unsupported file types, skill failures and permission issues.",
-    "source": "https://learn.microsoft.com/en-us/azure/search/search-howto-monitor-indexers"
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers"
   },
   {
     "id": "INFO-06",

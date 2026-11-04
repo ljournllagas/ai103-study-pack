@@ -112,7 +112,7 @@ The video's own wording is close to a public exam dump, so nothing was copied: e
 | Azure Speech | https://learn.microsoft.com/en-us/azure/ai-services/speech-service/overview |
 | Document translation | https://learn.microsoft.com/en-us/azure/ai-services/translator/document-translation/overview |
 
-Every individual question cites its own exact page in the `source` field of `practice/questions.json` — **77 unique Microsoft Learn URLs**, all resolving — and every study page links its sources inline.
+Every individual question cites its own exact page in the `source` field of `practice/questions.json` — **81 unique Microsoft Learn URLs**, all resolving — and every study page links its sources inline.
 
 ### How conflicts between sources were resolved
 
@@ -139,7 +139,7 @@ Every individual question cites its own exact page in the `source` field of `pra
 | Hub-based project | *(retired concept — one Foundry resource, many projects)* |
 | Azure AI User / Azure AI Owner | **Foundry User / Foundry Owner** (renamed 2026, same role IDs) |
 | Content filter / RAI policy | **Guardrail** (a named collection of controls) |
-| Content Understanding "pro mode" | **Agentic mode** in the 2026-06-01-preview API (exam still says "pro mode") |
+| Content Understanding "pro mode" | **Agentic mode** in the 2026-06-01-preview API, the successor rather than a drop-in replacement (exam still says "pro mode") |
 
 ---
 
@@ -196,18 +196,20 @@ cd practice
 node build-quiz.mjs     # validates + builds questions.json, quiz.html, the two .md banks
 node audit.mjs          # answer-key consistency check
 node coverage.mjs       # topic coverage table
+node verify-sources.mjs # needs internet: each question's quote is still on its cited page
 ```
 
 ---
 
 ## How this pack was validated
 
-- Every Microsoft Learn URL cited in the pages and the question bank was checked with an HTTP request — **77/77 resolve (2026-11-04)**.
+- Every Microsoft Learn URL cited by a question was fetched — **81/81 resolve (2026-11-04)**.
+- **Per-question source check:** all 159 items were read against the text of their cited page. No answer key was wrong; 14 items had unsupported text and 14 cited a page that did not establish the answer, all corrected. `verify-sources.mjs` confirms each item's quote from `source-evidence.json` is still on its page. Corrections, limits and the evidence table are in `13-question-audit.md` §10.
 - **Independent audit:** the original 148 items were scored 1–10 by fresh-context sub-agents that did not write them, in four rounds, until **148/148 reached 10/10**. The rounds and the errors they caught are recorded in `13-question-audit.md` §7.
 - **The 11 video-derived additions** were validated differently: each answer was checked against the exact Microsoft Learn page it cites, and each was rejected, merged or added on that evidence (`practice/video-ai103-50-extract.md`). They have not been through the 1–10 sub-agent rounds.
 - `build-quiz.mjs` refuses to build on a duplicate id, an out-of-range answer index, a mismatched domain, a missing source link, or a malformed case study.
 - Options are deterministically shuffled and the correct-answer letter is balanced (35/35/37/36) so that guessing one letter cannot beat chance.
-- `audit.mjs` cross-checks every marked answer against its explanation; the 16 flags it raises today were reviewed individually and none is a wrong key.
+- `audit.mjs` cross-checks every marked answer against its explanation; the 17 flags it raises today were reviewed individually and none is a wrong key.
 - `similarity.mjs` confirms the bank is original: **0 of 148 original items** share an eight-word run with any of the 226 source stems, and the 11 additions share no eight-word run with any other question in the bank.
 - The quiz was exercised in a browser: practice feedback, multi-select scoring, 51-question exam draw at the real domain weights, countdown, per-domain results, and case-study scoring.
 - `13-question-audit.md` records the full audit, the five corrections it produced, and the coverage matrix against all 226 stems scraped from the community practice exam.

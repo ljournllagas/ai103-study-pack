@@ -151,7 +151,7 @@ Use it when the question is **multi-part**, **depends on earlier turns**, **has 
 | Variable layouts, many samples | **Document Intelligence custom neural** |
 | Text + tables + positions, no schema | **Document Intelligence layout** (or Content Understanding) |
 | **Markdown for RAG/agents + schema fields + confidence + grounding**, any modality | **Content Understanding** |
-| Cross-document reasoning / validate against reference data | **Content Understanding pro (agentic) mode** |
+| Multistep reasoning over document evidence (exam-era "pro mode" also covered multiple documents and reference data) | **Content Understanding agentic mode** (exam wording: pro mode) |
 | Classify then route to the right analyzer | Content Understanding **classification** (`classify` field / segmentation) |
 
 **Confidence handling** is an exam favourite: use `confidence` per field, set a threshold, and **route low-confidence documents to human review**. High confidence → straight-through processing. Grounding tells the reviewer *where* in the document the value came from, which is what makes the review fast.

@@ -50,7 +50,7 @@
     "answer": [
       0
     ],
-    "explanation": "Transparency requires background set to transparent plus an output format that carries an alpha channel, such as PNG. The parameter is model-restricted (documented for the gpt-image-1 series), and quality or image count do not affect it; JPEG has no alpha at all.",
+    "explanation": "Transparency requires background set to transparent plus an output format that carries an alpha channel, such as PNG. The parameter is model-restricted (the docs name the GPT-image-1 and GPT-image-2 models), and quality or image count do not affect it; JPEG has no alpha at all.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e"
   },
   {
@@ -122,7 +122,7 @@
     "answer": [
       1
     ],
-    "explanation": "Text translation is synchronous and priced per character, which suits large volumes of already-extracted strings. Document translation is asynchronous and preserves file structure, which is unnecessary here and adds storage round-trips.",
+    "explanation": "Text translation is a real-time REST API, and its neural translation is billed by source-text characters, which suits large volumes of already-extracted strings. Document translation preserves file structure, which is unnecessary here, and its batch process adds storage round-trips.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview"
   },
   {
@@ -231,7 +231,7 @@
       1
     ],
     "explanation": "Structural attributes - key, type, searchable, filterable, sortable, facetable and the analyzer - are fixed when the field is created and cannot be changed in place, so the practical path is a new index or a new field with filterable enabled, followed by reindexing. (Retrievable is the one attribute that can be changed on an existing field.)",
-    "source": "https://learn.microsoft.com/en-us/azure/search/search-what-is-an-index"
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-howto-reindex"
   },
   {
     "id": "INFO-18",
@@ -249,7 +249,7 @@
       1
     ],
     "explanation": "The standard analyzer splits on punctuation, so AB-12/34 becomes several tokens and exact matching breaks. A keyword analyzer preserves the entire value as one token, which is what exact identifier matching needs. The semantic ranker is a reranking layer, not an analyzer.",
-    "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers"
+    "source": "https://learn.microsoft.com/en-us/azure/search/index-add-custom-analyzers"
   },
   {
     "id": "INFO-19",

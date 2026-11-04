@@ -104,7 +104,7 @@
     "answer": [
       1
     ],
-    "explanation": "Reasoning models control their internal reasoning budget rather than exposing the same sampling knobs as chat models; on a standard chat model, the practical guidance is to adjust temperature or top_p, not both.",
+    "explanation": "Reasoning models other than GPT-6 Astra don't support temperature or top_p and control their internal reasoning budget instead; on a standard chat model, the practical guidance is to adjust temperature or top_p, not both.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning"
   },
   {
@@ -195,7 +195,7 @@
       1
     ],
     "explanation": "Fine-tuning teaches behaviour, style and format. It is a poor way to add facts or freshness — that is RAG — and it has nothing to do with document permissions or index configuration.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/fine-tuning-considerations"
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview"
   },
   {
     "id": "GEN-13",
@@ -231,7 +231,7 @@
       1
     ],
     "explanation": "DPO trains on preference pairs (a preferred and a rejected completion). SFT trains on demonstration examples, and RFT optimises generated responses against a grader or reward signal. RAG is not fine-tuning at all.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/fine-tuning-considerations"
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview"
   },
   {
     "id": "GEN-15",
@@ -393,7 +393,7 @@
       2
     ],
     "explanation": "Handoff transfers control and full context to another agent, which takes ownership of the task. In agent-as-tool delegation the caller keeps ownership and control returns to it.",
-    "source": "https://learn.microsoft.com/en-us/agent-framework/user-guide/workflows/orchestrations/handoff"
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff"
   },
   {
     "id": "GEN-24",
@@ -411,7 +411,7 @@
       1
     ],
     "explanation": "Concurrent orchestration fans the same input out to multiple agents in parallel and aggregates their results — the canonical translation example. Sequential would chain them; handoff would transfer ownership; magentic is for dynamic planning.",
-    "source": "https://learn.microsoft.com/en-us/agent-framework/user-guide/workflows/orchestrations/concurrent"
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/concurrent"
   },
   {
     "id": "GEN-25",
@@ -447,7 +447,7 @@
       3
     ],
     "explanation": "Magentic orchestration uses a manager that builds and revises a task ledger, assigning subtasks dynamically as it learns more — built for open-ended problems with unknown structure.",
-    "source": "https://learn.microsoft.com/en-us/agent-framework/user-guide/workflows/orchestrations/magentic"
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic"
   },
   {
     "id": "GEN-27",
@@ -465,7 +465,7 @@
       1
     ],
     "explanation": "A2A (Agent2Agent) enables agent discovery, direct communication and coordinated task execution across remote agents and platforms. MCP is for tools; OpenAPI describes HTTP APIs; SSML is for speech synthesis.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent"
   },
   {
     "id": "GEN-28",
@@ -555,7 +555,7 @@
       1
     ],
     "explanation": "Cost is driven by tokens, and reasoning models add reasoning tokens. Traces should record token usage per model call, tagged so it can be aggregated by feature, deployment or tenant. Request counts alone cannot attribute cost.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/concepts/trace-agent-concept"
   },
   {
     "id": "GEN-33",

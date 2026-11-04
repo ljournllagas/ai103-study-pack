@@ -127,9 +127,10 @@ input (pdf/image/audio/video)
 | Mode | What it is | Use when |
 |---|---|---|
 | **Single-task / standard** | one prebuilt or custom analysis (OCR, layout, captioning, classification) | one file, one job |
-| **Pro mode** (exam wording) / **agentic mode** (2026-06-01-preview wording) | multi-step, multi-file, cross-document reasoning, can validate against reference data | "validate invoice totals against a price list", "compare contract to policy", complex chained extraction |
+| **Pro mode** (exam wording; retired `2025-05-01-preview` API) | multi-step reasoning that could use multiple input documents or reference data | "validate invoice totals against a price list", "compare contract to policy" |
+| **Agentic mode** (current docs; `2026-06-01-preview` API) | multistep reasoning, calculations and validation over **one input file per request**, which can hold several related documents; document analyzers only | "reconcile values in a financial report", "how do a contract and its amendments in the same file relate" |
 
-> The April 2026 study guide says **pro mode**; current docs call the preview capability **agentic mode**. If an option says either, it is the same idea: *chained, reasoning-heavy extraction*. Choose it when the task needs reasoning across documents or against reference data — not for a single clean form.
+> The April 2026 study guide still says **pro mode**. Microsoft has retired that API and points to **agentic mode** as the migration path, but says it isn't a drop-in replacement. On the exam, pick either name when the task needs reasoning rather than a single clean extraction. In real work, don't assume today's agentic preview can take several files or separate reference data.
 
 ### Prebuilt analyzer intuition
 
@@ -206,4 +207,4 @@ Defence in depth — the exam wants **more than one**:
 7. **Alt text is not a caption.** Captions describe; alt text serves a purpose for a screen-reader user.
 8. **Blocking image input ≠ moderating generated output.** Both are needed.
 9. **Spotlighting ≠ Prompt Shields.** Detect/block vs lower-trust.
-10. "Pro mode" in an option may be the same thing as "agentic mode" in the docs — don't reject it on naming.
+10. "Pro mode" in an option is the exam-era name for what the docs now cover with "agentic mode", its successor — don't reject it on naming.

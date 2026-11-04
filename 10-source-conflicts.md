@@ -57,13 +57,15 @@ This page records every material disagreement I found between the five sources a
 
 ---
 
-## Conflict 4 — "Pro mode" vs "agentic mode" 🟡 rename
+## Conflict 4 — "Pro mode" vs "agentic mode" 🟡 successor
 
 **Claim (S1 study guide and S3):** *"Configure single-task and **pro-mode** Content Understanding pipelines."*
 
 **Microsoft (Content Understanding overview, Oct 2026):** the preview capability is described as **agentic mode** (API `2026-06-01-preview`), for *"complex reasoning over document evidence"*; GA API `2025-11-01` covers stable multimodal extraction.
 
-**Ruling:** same concept, renamed after the exam outline was frozen. **The exam says "pro mode"** — do not reject an option for using that word, and do not be thrown by "agentic mode" either. The discriminator is the capability: *chained, cross-document, reasoning-heavy extraction with reference data*, versus *one prebuilt task on one file*.
+**Microsoft (agentic mode, migrate from pro mode):** pro mode exists only in the retired `2025-05-01-preview` API, and agentic mode *"isn't a drop-in replacement"*. The initial preview takes one input file per request, so a workflow that relies on multiple input documents or reference data must confirm support before migrating.
+
+**Ruling:** a successor, not a plain rename. **The exam says "pro mode"** — do not reject an option for using that word, and do not be thrown by "agentic mode" either. The discriminator is the capability: *multistep reasoning over document evidence*, versus *one straightforward extraction task*. Do not carry pro mode's multiple-document and reference-data scenarios over to agentic mode as facts.
 
 ---
 

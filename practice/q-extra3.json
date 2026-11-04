@@ -14,7 +14,7 @@
     "answer": [
       0
     ],
-    "explanation": "Reasoning effort controls how much LLM processing happens during query planning. At minimal, the planning step is skipped and the query goes straight to the knowledge sources; low is the default and medium expands further. Reranking, citations and query types are separate settings.",
+    "explanation": "Reasoning effort controls how much LLM processing happens during query planning. At minimal, the planning step is skipped and the query goes straight to the knowledge sources; low is the default, and low and medium both send the query to an LLM for planning. Reranking, citations and query types are separate settings.",
     "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
   },
   {

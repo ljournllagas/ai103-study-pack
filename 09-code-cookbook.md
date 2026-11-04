@@ -290,7 +290,7 @@ if job.status == "succeeded":
 | `classify` | choose from an enum |
 | `generate` | compose a value (summary, scene description) |
 
-**Exam points:** one analyzer = extraction settings + field schema + model deployment, applied consistently to every input. Output is **markdown** (for RAG/agents) **and/or** schema-aligned JSON with **confidence** and **grounding**. Pro/agentic mode is for chained, cross-document reasoning.
+**Exam points:** one analyzer = extraction settings + field schema + model deployment, applied consistently to every input. Output is **markdown** (for RAG/agents) **and/or** schema-aligned JSON with **confidence** and **grounding**. Pro mode (exam wording, retired API) and its successor agentic mode are for multistep reasoning; the agentic preview takes one input file per request.
 
 ---
 
