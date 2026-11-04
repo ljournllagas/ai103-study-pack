@@ -1407,5 +1407,20 @@ test("an empty newest attempt is skipped, perfect domains are never weak, and ge
 
   app.run("saved.exams = [{ at: 5, correct: 6, total: 6, answered: 6, domains: { info: [6, 6] }, missed: [], expiredAway: false }]");
   assert.deepEqual(app.json("weakestDomains(2)"), { ids: [], basis: "from your exam on " + app.run("todayKey(new Date(5))"), perfect: true });
-  assert.match(app.run("planPanel()"), /Every domain was answered fully right, from your exam on [\d-]+\. Use today for your weakest skills on Progress\./);
+  assert.match(app.run("planPanel()"), /Every domain you answered was fully right, from your exam on [\d-]+\. Use today for your weakest skills on Progress\./);
+});
+
+test("the lifetime path compares unrounded ratios and never calls a partial domain perfect", () => {
+  const app = load();
+  const answer = (id, right) => app.run(`recordAnswer(${JSON.stringify(id)}, ${right ? "QUESTION_BY_ID.get(" + JSON.stringify(id) + ").answer" : "[9]"}, ${right})`);
+  answer("VIS-01", true); answer("VIS-02", false);                       // vision 50%
+  answer("TXT-01", true); answer("TXT-02", true); answer("TXT-03", false); // text 67%
+  answer("PLAN-01", true);                                                // plan 100%
+  const w = app.json("weakestDomains(2)");
+  assert.deepEqual(w, { ids: ["vision", "text"], basis: "from all your answers so far" });
+  app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(6))} }`);
+  assert.match(app.run("planPanel()"), /Your two weakest: Computer vision/);
+  app.run("saved.questions = {}");
+  answer("PLAN-01", true);
+  assert.match(app.run("planPanel()"), /Every domain you answered was fully right, from all your answers so far\./);
 });

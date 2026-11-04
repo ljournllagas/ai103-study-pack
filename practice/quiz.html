@@ -693,6 +693,17 @@ function guessCount(){
     return hasHistory(r) && r.lastGuessed === true;
   }).length;
 }
+/* Unrounded share right, 0 to 1, or null with no history. lifetimeAccuracy rounds to a percentage. */
+function lifetimeRatio(domain){
+  let attempts = 0, wrongs = 0;
+  for (const q of QUESTIONS){
+    const r = saved.questions[q.id];
+    if (q.domain !== domain || !hasHistory(r)) continue;
+    attempts += r.attempts;
+    wrongs += r.wrongs;
+  }
+  return attempts ? (attempts - wrongs) / attempts : null;
+}
 function lifetimeAccuracy(domain){
   let attempts = 0, wrongs = 0;
   for (const q of QUESTIONS){
@@ -931,7 +942,7 @@ function weakestDomains(n){
     rows = DOMAINS.filter(d => latest.domains[d.id]).map(d => ({ id: d.id, pct: latest.domains[d.id][0] / latest.domains[d.id][1] }));
     basis = 'from your exam on ' + todayKey(new Date(latest.at));
   } else {
-    rows = DOMAINS.map(d => ({ id: d.id, pct: lifetimeAccuracy(d.id) })).filter(x => x.pct != null);
+    rows = DOMAINS.map(d => ({ id: d.id, pct: lifetimeRatio(d.id) })).filter(x => x.pct != null);
     basis = 'from all your answers so far';
   }
   const order = Object.fromEntries(DOMAINS.map((d, i) => [d.id, i]));
@@ -944,7 +955,7 @@ function weakestDomains(n){
 function weakHint(days){
   if (days !== 6 && days !== 5) return '';
   const { ids, basis, perfect } = weakestDomains(days === 6 ? 2 : 1);
-  if (perfect) return 'Every domain was answered fully right, ' + basis + '. Use today for your weakest skills on Progress.';
+  if (perfect) return 'Every domain you answered was fully right, ' + basis + '. Use today for your weakest skills on Progress.';
   if (!ids.length) return 'Answer some questions or sit an exam to see your weakest domains.';
   const named = ids.map(id => domainLabelOf(id) + (days === 6 ? ' (' + DOMAIN_PAGES[id].join(' and ') + ')' : ''));
   const lead = (ids.length === 2 ? 'Your two weakest: ' : 'Your weakest: ') + named.join(', ') + ', ' + basis + '.';
@@ -1954,11 +1965,12 @@ function planPanel(){
   } else if (st.mode === 'past'){
     body = '<p class="small muted">Your exam date has passed.</p>';
   } else if (st.mode === 'final'){
+    const hint = weakHint(st.days);
     const label = st.days === 0 ? 'Day 0' : 'Day −' + st.days;
     body = `<p style="margin:0 0 8px"><strong>${st.days === 0 ? 'Your exam is today.' : when(st.days)}</strong></p>
       ${st.row ? `<div class="callout" style="margin:0 0 6px"><strong>${label}</strong> · ${inlineMd(st.row.text)}</div>
       <p class="tiny muted" style="margin:0 0 6px">From the final week plan in 12-exam-day.md.</p>` : ''}
-      ${weakHint(st.days) ? `<p class="small" style="margin:0 0 6px">${esc(weakHint(st.days))}</p>` : ''}
+      ${hint ? `<p class="small" style="margin:0 0 6px">${esc(hint)}</p>` : ''}
       ${row('Due reviews', st.due)}
       ${st.unseen ? `<p class="small muted" style="margin:8px 0 0">${st.unseen} question${st.unseen === 1 ? '' : 's'} not seen yet. This close to the exam, favour your weakest domains over new material.</p>` : ''}`;
   } else {
