@@ -3984,6 +3984,14 @@ function studyHits(term){
     return [{ sec, snippet: (from ? '…' : '') + sec.text.slice(from, at + t.length + 90) + (at + t.length + 90 < sec.text.length ? '…' : '') }];
   });
 }
+/* "On this page": the chapter's h2 headings, each reopening the chapter at that heading through study-open. */
+function chapterOutline(c){
+  const heads = [...c.html.matchAll(/<h2 id="(h-\d+)">(.*?)<\/h2>/g)];
+  if (heads.length < 2) return '';
+  return `<details style="margin:14px 0 0"><summary>On this page (${heads.length})</summary>
+    <ul class="rows" style="margin-top:6px">${heads.map(([, id, title]) => `<li class="rowcard"><div class="rowcard-main"><button class="linkbtn" type="button" data-act="study-open" data-id="${c.id}" data-head="${id}" style="text-align:left">${esc(plain(title))}</button></div></li>`).join('')}</ul>
+  </details>`;
+}
 function studyView(){
   const i = DATA.chapters.findIndex(c => c.id === S.study);
   const done = DATA.chapters.filter(c => saved.read[c.id]).length;
@@ -4023,6 +4031,7 @@ function studyView(){
         <button class="btn ghost" type="button" data-act="study-open" data-id="">All chapters</button>
         <label class="row" style="gap:8px;flex-wrap:nowrap"><input type="checkbox" data-read="${c.id}" id="read-${c.id}"${saved.read[c.id] ? ' checked' : ''} style="width:20px;height:20px;margin:0" /> <span>Mark as read${saved.read[c.id] ? ' · ' + esc(saved.read[c.id]) : ''}</span></label>
       </div>
+      ${chapterOutline(c)}
       <div class="prose">${c.html}</div>
       ${chapterQuestions(c.id).length ? `<div class="row" style="margin-top:20px"><button class="btn primary" type="button" data-act="study-practise" data-id="${c.id}">Practise ${Math.min(CHAPTER_SET_SIZE, chapterQuestions(c.id).length)} questions from this chapter</button></div>` : ''}
       <div class="row between" style="margin-top:20px">

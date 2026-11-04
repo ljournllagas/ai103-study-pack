@@ -3418,3 +3418,18 @@ test("page names in the final-week plan, the weak-domain hint and the labs note 
   await app.click({ act: "study-open", id: "12-exam-day" });
   assert.equal(app.run("S.study"), "12-exam-day");
 });
+
+test("a chapter opens with an outline of its sections, and a jump keeps the chapter and targets the heading", async () => {
+  const app = load();
+  for (const c of app.json("DATA.chapters")) {
+    const outline = app.run(`chapterOutline(DATA.chapters.find(c => c.id === '${c.id}'))`);
+    const h2s = (c.html.match(/<h2 id="h-\d+">/g) || []).length;
+    if (h2s < 2) { assert.equal(outline, "", c.id); continue; }
+    assert.equal((outline.match(/data-head="h-\d+"/g) || []).length, h2s, c.id);
+    assert.ok(!outline.includes("<script"), c.id);
+  }
+  app.run("S.study = '04-agents'; setMode('study')");
+  assert.match(app.html(), /On this page \(\d+\)[\s\S]*1\. What an agent is[\s\S]*class="prose"/);
+  await app.click({ act: "study-open", id: "04-agents", head: "h-2" });
+  assert.equal(app.run("S.study"), "04-agents");
+});
