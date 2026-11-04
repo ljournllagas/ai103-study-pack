@@ -1,0 +1,290 @@
+[
+  {
+    "id": "PLAN-28",
+    "domain": "plan",
+    "skill": "Networking",
+    "type": "single",
+    "stem": "A private endpoint is in place and public network access is disabled, but the application still resolves the Foundry hostname to a public IP and fails. What is missing?",
+    "options": [
+      "A service endpoint on the application subnet",
+      "A private DNS zone linked to the virtual network, with a record for the privatelink hostname",
+      "An IP firewall rule allowing the application",
+      "A second private endpoint in another region"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A private endpoint provides the private IP, but name resolution still follows public DNS until a privatelink private DNS zone is linked to the virtual network. Without that record the client resolves the public address and the connection fails or is blocked.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link"
+  },
+  {
+    "id": "PLAN-29",
+    "domain": "plan",
+    "skill": "Quota",
+    "type": "single",
+    "stem": "Two deployments already reserve 160,000 TPM of the 240,000 TPM Standard quota available for a model in West Europe. A third request for 100,000 TPM is refused at validation. The existing deployments must keep running, and neither the region nor the model can change. What is the correct action?",
+    "options": [
+      "Delete the existing deployments",
+      "Deploy at 80,000 TPM or less, or request a quota increase first",
+      "Recreate the resource in a different subscription",
+      "Retry the deployment until it succeeds"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "240,000 minus 160,000 leaves 80,000 TPM of headroom for that model in that region, so the 100,000 TPM request cannot fit. Either size the new deployment within the remaining quota or raise the quota; retrying fails deterministically, and deleting or recreating the existing estate is not the least disruptive fix.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/quotas-limits"
+  },
+  {
+    "id": "PLAN-30",
+    "domain": "plan",
+    "skill": "Governance",
+    "type": "single",
+    "stem": "A generation component must not be able to publish its output to the customer portal. Which design enforces that?",
+    "options": [
+      "Give the generation component the publishing credential and rely on its self-critique score",
+      "Run the component under an identity scoped to generation only, and have a separate publishing service authorize the caller before it publishes",
+      "Ask the model not to publish without approval",
+      "Rotate the publishing credential every day"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Agents can run under their own Microsoft Entra identity with scoped access, so the generating component can hold no publish permission at all. The publishing service then authorizes the caller, which makes the boundary technical rather than instructional.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity"
+  },
+  {
+    "id": "PLAN-31",
+    "domain": "plan",
+    "skill": "Governance",
+    "type": "single",
+    "stem": "A design depends on a capability Microsoft labels as preview, while the customer contract requires a production SLA. What is the soundest release position?",
+    "options": [
+      "Ship it because preview features are usually stable",
+      "Do not depend on it for the SLA-bound path; use a generally available alternative or gate the feature behind an explicit risk acceptance",
+      "Ship it and add more logging",
+      "Ship it only to internal users without telling anyone"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Preview capabilities are provided without a service-level agreement and are not recommended for production workloads. Either avoid them on the SLA path or make the risk explicit and governed; logging does not create an SLA.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
+  },
+  {
+    "id": "PLAN-33",
+    "domain": "plan",
+    "skill": "Identity",
+    "type": "single",
+    "stem": "A managed identity must query an Azure AI Search index using its own identity, with no keys. Which role should be assigned on the search service?",
+    "options": [
+      "Search Index Data Reader",
+      "Search Service Contributor",
+      "Owner on the resource group",
+      "Foundry User"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Search Index Data Reader grants read access to index data through Microsoft Entra ID, which is exactly what a keyless query client needs. Search Service Contributor manages the service rather than reading documents, Owner is far broader than required, and Foundry User does not authorize Search data access.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-security-enable-roles"
+  },
+  {
+    "id": "PLAN-34",
+    "domain": "plan",
+    "skill": "Training types",
+    "type": "single",
+    "stem": "A team must fine-tune a model but keep training data inside a data zone. Which statement is correct?",
+    "options": [
+      "Training type and deployment type are the same setting",
+      "Training type controls where the training job runs; only the US data zone is currently supported for data zone training",
+      "Any deployment type automatically keeps training data in the same zone",
+      "Global training guarantees data residency"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Fine-tuning has its own training types (Standard, Data Zone, Global, Developer) that are separate from how the model is later served. Data zone training is currently limited to the US data zone, and Global training explicitly offers no residency guarantee because data and weights are copied to the training region.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview"
+  },
+  {
+    "id": "PLAN-35",
+    "domain": "plan",
+    "skill": "Architecture",
+    "type": "single",
+    "stem": "Several projects in one Foundry resource must reuse one approved Azure AI Search connection, while project teams must not be able to administer unrelated resources. What is the best design?",
+    "options": [
+      "Each project creates its own connection with the same key",
+      "A shared, account-level connection owned by the platform team, with project identities granted only the data-plane access they need",
+      "Grant every developer Contributor on the subscription",
+      "Embed the search admin key in each application"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A connection that several projects reuse must be shared at the account level, not scoped to one project. Connections centralise credentials so they are not copied into code, and project identities should receive only data-plane roles, never administrative rights on other resources.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/architecture"
+  },
+  {
+    "id": "GEN-34",
+    "domain": "genai",
+    "skill": "Memory",
+    "type": "single",
+    "stem": "A support agent keeps durable preferences for each customer, and no customer may see another customer's preferences. Which memory scope should be configured?",
+    "options": [
+      "A single global scope shared by all users",
+      "A per-user scope keyed to the end user's identity",
+      "A per-model scope keyed to the deployment",
+      "A per-agent scope shared across conversations"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Durable memory must be partitioned by end user so one customer's stored preferences cannot be retrieved in another customer's conversation. A global or agent-wide scope leaks across users; the deployment is not a user boundary.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/memory-usage"
+  },
+  {
+    "id": "GEN-35",
+    "domain": "genai",
+    "skill": "Memory",
+    "type": "single",
+    "stem": "During a single support chat, the assistant needs the order number the customer just supplied. Policy says nothing about that chat may be retained once it ends. Where should the value live?",
+    "options": [
+      "Durable per-user memory",
+      "Turn state held by the application and discarded when the chat ends, with response storage disabled",
+      "A global memory scope with a short prompt",
+      "Fine-tuning with the order number"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Keeping the order number in application-held turn state, with response storage disabled, means nothing outlives the chat. Durable per-user and global scopes persist by design, and fine-tuning would bake the value into a model.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+  },
+  {
+    "id": "GEN-36",
+    "domain": "genai",
+    "skill": "Tools",
+    "type": "single",
+    "stem": "An agent has both a file-search tool and a web-search tool. For one tenant, requests must never reach the public web. Which control enforces that?",
+    "options": [
+      "Add 'do not use the web' to the system prompt",
+      "Remove the web-search tool from that tenant's agent so the model never has it",
+      "Lower the temperature",
+      "Increase max_output_tokens"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Tool access is a configuration boundary: a tool the agent does not have cannot be called, and a toolbox lets you curate a different toolset per agent. A prompt instruction is advisory and can be overridden by content; temperature and token limits do not affect tool availability.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview"
+  },
+  {
+    "id": "GEN-37",
+    "domain": "genai",
+    "skill": "Tools",
+    "type": "single",
+    "stem": "Two operations in one OpenAPI document share an operationId and have descriptions that overlap, and the agent keeps choosing the wrong one. What should be corrected first?",
+    "options": [
+      "Increase the model size",
+      "Give every operation a unique operationId and a distinct, specific description",
+      "Remove authentication from the API",
+      "Convert the OpenAPI tool to function calling"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The OpenAPI specification requires each operation to have a unique operationId, and operations are selected from their identifiers and descriptions. Duplicate ids plus overlapping descriptions make selection ambiguous, so fix the contract before changing the model or the tool type.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/openapi"
+  },
+  {
+    "id": "GEN-38",
+    "domain": "genai",
+    "skill": "Function calling",
+    "type": "single",
+    "stem": "Order these events: (1) the application runs the function, (2) the model returns a call with arguments, (3) the application returns the result, (4) the model writes the final answer.",
+    "options": [
+      "2 → 1 → 3 → 4",
+      "1 → 2 → 3 → 4",
+      "2 → 3 → 1 → 4",
+      "3 → 1 → 2 → 4"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The model proposes the call first, the application executes it, the output is submitted back as a tool result, and only then does the model produce the final answer (possibly calling more tools). The model never executes application code.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling"
+  },
+  {
+    "id": "GEN-40",
+    "domain": "genai",
+    "skill": "Streaming",
+    "type": "single",
+    "stem": "A chat UI must display text as it is generated instead of waiting for the whole answer. What should the application do?",
+    "options": [
+      "Poll the response endpoint until it completes",
+      "Request a streaming response and render the incremental text deltas as they arrive",
+      "Lower max_output_tokens so the answer returns faster",
+      "Increase the deployment's TPM quota"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Streaming returns incremental deltas over the response stream, which improves perceived latency without changing total generation time. Polling adds latency; shorter answers change content; quota affects throttling, not perceived speed.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+  },
+  {
+    "id": "GEN-41",
+    "domain": "genai",
+    "skill": "Orchestration",
+    "type": "single",
+    "stem": "A request must always pass through extraction, then validation, then summarisation, with each stage consuming the previous stage's saved output. Which pattern is the clearest fit?",
+    "options": [
+      "Concurrent orchestration",
+      "Sequential workflow",
+      "Group chat",
+      "Magentic orchestration"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A fixed, ordered chain where each stage consumes the prior output is sequential. Concurrent runs stages in parallel, group chat relies on a speaker-selection loop, and magentic plans dynamically — all of which add nondeterminism to a process that must be ordered.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/user-guide/workflows/orchestrations/sequential"
+  },
+  {
+    "id": "GEN-42",
+    "domain": "genai",
+    "skill": "Cost",
+    "type": "single",
+    "stem": "A team needs lower cost and latency for a narrow, well-defined task and has thousands of high-quality examples. Which approach does Microsoft describe for this?",
+    "options": [
+      "Use the largest reasoning model with a longer prompt",
+      "Specialize a smaller model using teacher-generated examples (fine-tuning or distillation)",
+      "Increase the number of few-shot examples in every request",
+      "Raise the temperature"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The fine-tuning overview describes specializing a smaller model with teacher-generated examples so it meets the task at lower cost and latency. More few-shot examples raise every request's token cost, and a larger reasoning model increases both cost and latency.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview"
+  },
+  {
+    "id": "GEN-43",
+    "domain": "genai",
+    "skill": "Observability",
+    "type": "single",
+    "stem": "Which four signal groups belong on an operational dashboard for a production RAG agent?",
+    "options": [
+      "Token usage and cost, latency by span, safety/guardrail events, retrieval and grounding quality",
+      "CPU, disk, network, and memory of the developer workstation",
+      "Number of commits, pull requests, and build minutes",
+      "Model version list, region list, and SKU list"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A production dashboard covers cost (tokens), latency (per span so you can attribute it), safety (guardrail hits), and quality (retrieval and groundedness). Infrastructure metrics of a workstation and delivery metadata do not describe runtime behaviour of the AI system.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+  }
+]

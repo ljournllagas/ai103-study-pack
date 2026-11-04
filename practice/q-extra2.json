@@ -1,0 +1,290 @@
+[
+  {
+    "id": "VIS-14",
+    "domain": "vision",
+    "skill": "Image generation",
+    "type": "single",
+    "stem": "The image service returns a base64 payload instead of a link. How should the application turn that into a stored file?",
+    "options": [
+      "Decode the base64 string to bytes and write them to a file or blob",
+      "Request the URL again with a different prompt",
+      "Send the base64 string as a chat message",
+      "Store the base64 string as the image's file name"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Base64 responses are inline image bytes. Decode the string, then write the bytes using the correct extension for the requested output format. The string is not a URL and cannot be fetched.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e"
+  },
+  {
+    "id": "VIS-15",
+    "domain": "vision",
+    "skill": "Inpainting",
+    "type": "single",
+    "stem": "A 1024 x 1024 PNG is going to be edited with a mask for a gpt-image deployment. Which mask is valid?",
+    "options": [
+      "Any size; the service rescales the mask automatically",
+      "A PNG with the same dimensions as the source image, where the editable region is transparent",
+      "A JPEG half the size of the source image",
+      "A text file listing the pixel coordinates to replace"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The mask must be the same size as the input image, in PNG format, and the fully transparent region marks what is regenerated. A mismatched size or a different format is rejected or produces the wrong edit; coordinates are not a mask.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e"
+  },
+  {
+    "id": "VIS-16",
+    "domain": "vision",
+    "skill": "Image generation controls",
+    "type": "single",
+    "stem": "The deliverable is a cut-out product shot with nothing behind the product. Which output options produce that?",
+    "options": [
+      "background set to transparent, with a format that supports alpha such as PNG",
+      "background set to opaque, with JPEG output",
+      "quality set to high with an opaque background",
+      "n set to 10 and the default format"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Transparency requires background set to transparent plus an output format that carries an alpha channel, such as PNG. The parameter is model-restricted (documented for the gpt-image-1 series), and quality or image count do not affect it; JPEG has no alpha at all.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e"
+  },
+  {
+    "id": "VIS-17",
+    "domain": "vision",
+    "skill": "Video analysis",
+    "type": "single",
+    "stem": "Reviewers must find the exact interval in a long video that contains a spoken claim, on-screen text, and product imagery. What should you configure?",
+    "options": [
+      "One document per video containing the full transcript",
+      "A video analyzer with segmentation, returning time-aligned segments with transcript, custom fields extracted per segment, and timestamps",
+      "A single thumbnail of the first frame",
+      "An audio-only transcription with no timestamps"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Retrieving a moment requires segment-level output: with segmentation enabled the analyzer produces intervals, each carrying its transcript, extracted fields and timestamps, so a result points to a time range. One document per video, a thumbnail, or untimed text cannot localise the interval.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/elements"
+  },
+  {
+    "id": "VIS-18",
+    "domain": "vision",
+    "skill": "Multimodal input",
+    "type": "single",
+    "stem": "An image must be sent to a vision-capable deployment, but it is not publicly reachable. How should the image be supplied?",
+    "options": [
+      "As a public URL that the service fetches",
+      "As a data URL containing the base64-encoded image in the image content item",
+      "As a file path on the developer's laptop",
+      "As a text description of the image"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Image content items accept either a public URL or a data URL with base64 bytes. A private local path is not reachable by the service, and a description is not the image.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
+  },
+  {
+    "id": "TXT-14",
+    "domain": "text",
+    "skill": "Translation",
+    "type": "single",
+    "stem": "One chat message mixes French and German sentences. Translator returns an incomplete English result. What is the documented mitigation?",
+    "options": [
+      "Send the whole message again with source language set to auto-detect",
+      "Split the message into language-homogeneous segments and supply each segment's source language",
+      "Raise the translation temperature",
+      "Use text to speech first"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Translator expects a request to be in one source language. A mixed-language utterance degrades because the service cannot apply one language model consistently. Segmenting by language and translating each segment with its own source language is the documented mitigation.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/reference/known-issues"
+  },
+  {
+    "id": "TXT-15",
+    "domain": "text",
+    "skill": "Translation",
+    "type": "single",
+    "stem": "A pipeline already holds millions of short text strings extracted from documents and needs them in another language. No audio and no file formatting is involved. Which capability applies?",
+    "options": [
+      "Translator document translation",
+      "Translator text translation",
+      "Speech translation",
+      "Text to speech"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Text translation is synchronous and priced per character, which suits large volumes of already-extracted strings. Document translation is asynchronous and preserves file structure, which is unnecessary here and adds storage round-trips.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview"
+  },
+  {
+    "id": "TXT-16",
+    "domain": "text",
+    "skill": "Privacy",
+    "type": "single",
+    "stem": "Diagnostics must keep enough detail to investigate a support call without retaining personal data. What should telemetry store?",
+    "options": [
+      "The raw transcript, with PII detection run later on the stored copy",
+      "The service-produced redacted text plus non-sensitive metadata such as timestamps and tool calls",
+      "Only the call duration",
+      "Nothing; disable telemetry"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "PII detection returns redacted text that preserves sentence structure while replacing the identified entities, so investigators keep usable diagnostics without the personal data. The raw transcript must not be persisted first, and dropping telemetry loses the investigation capability.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/overview"
+  },
+  {
+    "id": "TXT-17",
+    "domain": "text",
+    "skill": "Speech to text",
+    "type": "single",
+    "stem": "Recordings must be transcribed asynchronously, and reviewers need to know which speaker said what. What should be enabled?",
+    "options": [
+      "Fast transcription with phrase list",
+      "Batch transcription with speaker diarization",
+      "Real-time transcription with interim results",
+      "Text to speech with SSML"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Batch transcription handles large asynchronous workloads, and diarization labels who spoke when. Real-time transcription is for live streams, fast transcription is synchronous per file, and text to speech is the opposite direction.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/batch-transcription"
+  },
+  {
+    "id": "TXT-18",
+    "domain": "text",
+    "skill": "Custom speech",
+    "type": "single",
+    "stem": "A nightly batch transcription job explicitly references a custom speech model whose transcription expiration date has passed. What should operations expect?",
+    "options": [
+      "The job silently switches to the newest custom model",
+      "Batch transcription requests for the expired model fail with a 4xx error",
+      "The job falls back to the most recent base model and still returns results",
+      "The model is renewed automatically for another year"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The two routes behave differently. A custom endpoint falls back to the most recent base model for the same locale, so you get results that may be less accurate. Batch transcription requests that name an expired model fail with a 4xx; the fix is to point the request at a current model, or omit the model property so the latest base model is used.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-custom-speech-model-and-endpoint-lifecycle"
+  },
+  {
+    "id": "INFO-15",
+    "domain": "info",
+    "skill": "Vector filters",
+    "type": "single",
+    "stem": "A multi-tenant vector index must exclude other tenants' documents before similarity scoring runs. Which query setting achieves that?",
+    "options": [
+      "Post-filter the results after the vector search returns",
+      "Pre-filter on the tenant field so vector search only considers permitted documents",
+      "Filter in the prompt after retrieval",
+      "Use a separate index per user"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Azure AI Search exposes vector filter mode. Pre-filter applies the filter before the nearest-neighbour search, so disallowed documents never occupy the top-k slots; post-filter can return fewer results than requested. Filtering in the prompt is not a security boundary.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-filters"
+  },
+  {
+    "id": "INFO-16",
+    "domain": "info",
+    "skill": "Index projections",
+    "type": "single",
+    "stem": "Each manual is split into many chunks, and every chunk must stand alone as a search result while still carrying its manual's ID and revision. What should the skillset do?",
+    "options": [
+      "A scoring profile",
+      "Index projections that map parent metadata onto each child chunk",
+      "A synonym map",
+      "A larger vector dimension"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Index projections let one enriched parent document produce many child documents, with selected parent fields (manual ID, revision) projected onto each child. Without that, chunks lose the parent context needed for filtering, citation and re-assembly.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections"
+  },
+  {
+    "id": "INFO-17",
+    "domain": "info",
+    "skill": "Index fields",
+    "type": "single",
+    "stem": "An existing index has a tenantId field created with filterable set to false. It must now support authorization filters. What is required?",
+    "options": [
+      "Nothing; filterable can be changed at query time",
+      "Rebuild the index or create a new field with filterable enabled and reindex, because field attributes are fixed at creation",
+      "Add the field to the semantic configuration",
+      "Increase the field's vector dimensions"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Structural attributes - key, type, searchable, filterable, sortable, facetable and the analyzer - are fixed when the field is created and cannot be changed in place, so the practical path is a new index or a new field with filterable enabled, followed by reindexing. (Retrievable is the one attribute that can be changed on an existing field.)",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-what-is-an-index"
+  },
+  {
+    "id": "INFO-18",
+    "domain": "info",
+    "skill": "Analyzers",
+    "type": "single",
+    "stem": "A field stores punctuation-heavy product codes such as AB-12/34, and queries must match the code as a single token. Which analyzer should the field use?",
+    "options": [
+      "The standard analyzer",
+      "A keyword analyzer, which treats the whole value as one token",
+      "A language analyzer for English",
+      "The semantic ranker"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The standard analyzer splits on punctuation, so AB-12/34 becomes several tokens and exact matching breaks. A keyword analyzer preserves the entire value as one token, which is what exact identifier matching needs. The semantic ranker is a reranking layer, not an analyzer.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers"
+  },
+  {
+    "id": "INFO-19",
+    "domain": "info",
+    "skill": "Content Understanding",
+    "type": "single",
+    "stem": "A Content Understanding analyze call answers with HTTP 202. What is the client's next move?",
+    "options": [
+      "Treat the request as failed and retry",
+      "Poll the operation URL returned in the response headers until the operation completes, then fetch the result",
+      "Resend the same request with a larger timeout",
+      "Read the extracted fields from the 202 body"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "202 Accepted means the analysis is running asynchronously. The response carries an operation location; the client polls it until the operation succeeds or fails, then retrieves the result. Retrying the original request starts duplicate work.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/quickstart/use-rest-api"
+  },
+  {
+    "id": "INFO-20",
+    "domain": "info",
+    "skill": "Enrichment",
+    "type": "single",
+    "stem": "A Blob indexer must expose images embedded in PDFs at a normalized image path so downstream image skills can analyse them. What must be configured?",
+    "options": [
+      "A scoring profile on the content field",
+      "Normalized image generation on the document extraction, so images are written to the enrichment tree",
+      "A synonym map for image names",
+      "A larger vector field"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Embedded images are not available to downstream skills until normalized image generation is enabled during document extraction; the images are then addressable in the enrichment tree (for example under a normalized_images collection) for OCR or image analysis.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-ocr"
+  }
+]

@@ -1,0 +1,266 @@
+import { readFile, writeFile, readdir } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const dir = path.dirname(fileURLToPath(import.meta.url));
+
+const DOMAINS = [
+  { id: "plan",   label: "Plan and manage",           weight: "25–30%", file: "q-plan.json" },
+  { id: "genai",  label: "Generative AI and agents",  weight: "30–35%", file: "q-genai.json" },
+  { id: "vision", label: "Computer vision",           weight: "10–15%", file: "q-vision.json" },
+  { id: "text",   label: "Text analysis and speech",  weight: "10–15%", file: "q-text.json" },
+  { id: "info",   label: "Information extraction",    weight: "10–15%", file: "q-info.json" },
+];
+const DOMAIN_IDS = new Set(DOMAINS.map(d => d.id));
+
+const errors = [];
+const ids = new Set();
+let questions = [];
+
+// Every q-*.json is loaded; a file may contain any mix of domains.
+const qFiles = (await readdir(dir)).filter(f => /^q-.*\.json$/.test(f)).sort();
+
+for (const file of qFiles) {
+  const raw = await readFile(path.join(dir, file), "utf8");
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    errors.push(`${file}: invalid JSON — ${e.message}`);
+    continue;
+  }
+  for (const q of parsed) {
+    if (!q.id || ids.has(q.id)) errors.push(`${file}: missing or duplicate id ${q.id}`);
+    ids.add(q.id);
+
+    if (!DOMAIN_IDS.has(q.domain)) errors.push(`${q.id}: unknown domain "${q.domain}"`);
+    if (!["single", "multi"].includes(q.type)) errors.push(`${q.id}: bad type ${q.type}`);
+    if (!Array.isArray(q.options) || q.options.length < 2) errors.push(`${q.id}: needs >= 2 options`);
+    if (!Array.isArray(q.answer) || q.answer.length === 0) errors.push(`${q.id}: missing answer`);
+    if (q.type === "single" && q.answer.length !== 1) errors.push(`${q.id}: single answer expected`);
+    if (q.type === "multi" && q.answer.length < 2) errors.push(`${q.id}: multi needs >= 2 answers`);
+    for (const a of q.answer ?? []) {
+      if (!Number.isInteger(a) || a < 0 || a >= (q.options?.length ?? 0))
+        errors.push(`${q.id}: answer index ${a} out of range`);
+    }
+    if (!q.explanation || q.explanation.length < 40) errors.push(`${q.id}: explanation too short`);
+    if (!q.source || !q.source.startsWith("https://learn.microsoft.com/"))
+      errors.push(`${q.id}: source must be a learn.microsoft.com URL`);
+
+    questions.push(q);
+  }
+}
+
+if (errors.length) {
+  console.error("VALIDATION FAILED\n" + errors.map(e => " - " + e).join("\n"));
+  process.exit(1);
+}
+
+const order = Object.fromEntries(DOMAINS.map((d, i) => [d.id, i]));
+questions.sort((a, b) => order[a.domain] - order[b.domain] || a.id.localeCompare(b.id));
+
+/* Deterministic option shuffle: removes any answer-position bias without making
+   rebuilds unstable. Answer indices are remapped with the options. */
+function seedFrom(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function rng(seed) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+for (const q of questions) {
+  const rand = rng(seedFrom(q.id));
+  const idx = q.options.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [idx[i], idx[j]] = [idx[j], idx[i]];
+  }
+  // idx[newPosition] = oldIndex
+  q.options = idx.map(i => q.options[i]);
+  const oldToNew = new Map(idx.map((oldI, newI) => [oldI, newI]));
+  q.answer = q.answer.map(a => oldToNew.get(a)).sort((x, y) => x - y);
+}
+
+/* Balance the correct-answer letter across single-answer questions so that
+   guessing one letter cannot beat chance. Rotation keeps option wording intact.
+   The target sequence is shuffled so the letters do not cycle in question order. */
+const targets = (() => {
+  const r = rng(seedFrom("answer-balance-v2"));
+  const base = [];
+  for (let i = 0; i < 40; i++) base.push(i % 4);
+  for (let i = base.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [base[i], base[j]] = [base[j], base[i]];
+  }
+  return Array.from({ length: 8 }, () => base).flat();
+})();
+
+let n = 0;
+for (const q of questions) {
+  if (q.type !== "single") continue;
+  const size = q.options.length;
+  const want = targets[n] % size;
+  const have = q.answer[0];
+  const shift = ((have - want) % size + size) % size;
+  if (shift) {
+    q.options = q.options.map((_, j) => q.options[(j + shift) % size]);
+  }
+  q.answer = [want];
+  n++;
+}
+
+/* ---------- case studies ---------- */
+let cases = [];
+{
+  const raw = await readFile(path.join(dir, "case-studies.json"), "utf8");
+  cases = JSON.parse(raw);
+  const caseIds = new Set();
+  const qIds = new Set(ids);
+  for (const c of cases) {
+    if (!c.id || caseIds.has(c.id)) errors.push(`case-studies: missing or duplicate case id ${c.id}`);
+    caseIds.add(c.id);
+    if (!c.title || !c.background) errors.push(`${c.id}: needs title and background`);
+    if (!Array.isArray(c.requirements) || c.requirements.length < 2) errors.push(`${c.id}: needs requirements`);
+    if (!Array.isArray(c.questions) || c.questions.length < 4) errors.push(`${c.id}: needs at least 4 questions`);
+    for (const q of c.questions ?? []) {
+      if (!q.id || qIds.has(q.id)) errors.push(`case-studies: missing or duplicate qid ${q.id}`);
+      qIds.add(q.id);
+      if (!["single", "multi"].includes(q.type)) errors.push(`${q.id}: bad type`);
+      if (!Array.isArray(q.options) || q.options.length < 2) errors.push(`${q.id}: needs >= 2 options`);
+      if (!Array.isArray(q.answer) || !q.answer.length) errors.push(`${q.id}: missing answer`);
+      for (const a of q.answer) {
+        if (!Number.isInteger(a) || a < 0 || a >= q.options.length) errors.push(`${q.id}: answer index ${a} out of range`);
+      }
+      if (!q.explanation || q.explanation.length < 40) errors.push(`${q.id}: explanation too short`);
+      if (!q.source?.startsWith("https://learn.microsoft.com/")) errors.push(`${q.id}: bad source`);
+    }
+  }
+  if (errors.length) {
+    console.error("VALIDATION FAILED\n" + errors.map(e => " - " + e).join("\n"));
+    process.exit(1);
+  }
+
+  /* Same shuffling and answer balancing as the main bank. */
+  for (const c of cases) {
+    for (const q of c.questions) {
+      const rand = rng(seedFrom(q.id));
+      const idx = q.options.map((_, i) => i);
+      for (let i = idx.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [idx[i], idx[j]] = [idx[j], idx[i]];
+      }
+      q.options = idx.map(i => q.options[i]);
+      const map = new Map(idx.map((oldI, newI) => [oldI, newI]));
+      q.answer = q.answer.map(a => map.get(a)).sort((x, y) => x - y);
+
+      if (q.type === "single") {
+        const size = q.options.length;
+        const want = targets[n] % size;
+        const have = q.answer[0];
+        const shift = ((have - want) % size + size) % size;
+        if (shift) q.options = q.options.map((_, j) => q.options[(j + shift) % size]);
+        q.answer = [want];
+        n++;
+      }
+    }
+  }
+}
+
+const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases };
+
+/* Post-transform guard: balancing must never leave an invalid answer index. */
+for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {
+  for (const a of q.answer) {
+    if (!Number.isInteger(a) || a < 0 || a >= q.options.length) {
+      console.error(`INVALID ANSWER after balancing: ${q.id} -> ${JSON.stringify(q.answer)} of ${q.options.length}`);
+      process.exit(1);
+    }
+  }
+}
+await writeFile(path.join(dir, "questions.json"), JSON.stringify(payload, null, 2) + "\n", "utf8");
+
+/* ---------- markdown bank ---------- */
+const letter = i => String.fromCharCode(65 + i);
+const lines = [
+  "# AI-103 question bank",
+  "",
+  "Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.",
+  "",
+  `**${questions.length} questions.** ${DOMAINS.map(d => `${d.label}: ${questions.filter(q => q.domain === d.id).length}`).join(" · ")}`,
+  "",
+  "Answer key convention: one letter = single answer, several = select all that apply.",
+  "",
+];
+
+for (const d of DOMAINS) {
+  const set = questions.filter(q => q.domain === d.id);
+  if (!set.length) continue;
+  lines.push(`## ${d.label} (${d.weight})`, "");
+  for (const q of set) {
+    lines.push(`### ${q.id} · ${q.skill}`, "", q.stem, "");
+    q.options.forEach((o, i) => lines.push(`- **${letter(i)}.** ${o}`));
+    lines.push("", `**Answer:** ${q.answer.map(letter).join(", ")}`, "", q.explanation, "", `[Microsoft source](${q.source})`, "");
+  }
+}
+await writeFile(path.join(dir, "question-bank.md"), lines.join("\n"), "utf8");
+
+/* ---------- case-study markdown ---------- */
+const caseLines = [
+  "# AI-103 case studies",
+  "",
+  "Generated by `build-quiz.mjs` from `case-studies.json`.",
+  "",
+  "Each case study gives a scenario and a numbered requirement list. On the real exam a case study's questions lock once you leave it, so answer all of them before moving on.",
+  "",
+];
+for (const c of cases) {
+  caseLines.push(`## ${c.title}`, "", c.background, "", "**Requirements**", "");
+  for (const r of c.requirements) caseLines.push(`- ${r}`);
+  caseLines.push("");
+  for (const q of c.questions) {
+    caseLines.push(`### ${q.id}`, "", q.stem, "");
+    q.options.forEach((o, i) => caseLines.push(`- **${letter(i)}.** ${o}`));
+    caseLines.push("", `**Answer:** ${q.answer.map(letter).join(", ")}`, "", q.explanation, "", `[Microsoft source](${q.source})`, "");
+  }
+}
+await writeFile(path.join(dir, "case-studies.md"), caseLines.join("\n"), "utf8");
+
+/* ---------- quiz.html ---------- */
+const template = await readFile(path.join(dir, "quiz.template.html"), "utf8");
+if (!template.includes("/*__DATA__*/")) {
+  console.error("Template placeholder /*__DATA__*/ not found.");
+  process.exit(1);
+}
+const html = template.replace("/*__DATA__*/", JSON.stringify(payload));
+await writeFile(path.join(dir, "quiz.html"), html, "utf8");
+
+/* ---------- report ---------- */
+const perDomain = DOMAINS.map(d => {
+  const n = questions.filter(q => q.domain === d.id).length;
+  return `${d.id}=${n}`;
+}).join("  ");
+
+const spread = {};
+for (const q of questions) {
+  if (q.type !== "single") continue;
+  const k = String.fromCharCode(65 + q.answer[0]);
+  spread[k] = (spread[k] || 0) + 1;
+}
+const spreadStr = Object.keys(spread).sort().map(k => `${k}:${spread[k]}`).join(" ");
+
+console.log(`OK  ${questions.length} questions  (${perDomain})`);
+console.log(`    ${cases.length} case studies, ${cases.reduce((n, c) => n + c.questions.length, 0)} linked questions`);
+console.log(`    answer spread (single-answer) ${spreadStr}`);
+console.log(`    questions.json   ${(JSON.stringify(payload).length / 1024).toFixed(1)} KB`);
+console.log(`    question-bank.md ${(lines.join("\n").length / 1024).toFixed(1)} KB`);
+console.log(`    case-studies.md  ${(caseLines.join("\n").length / 1024).toFixed(1)} KB`);
+console.log(`    quiz.html        ${(html.length / 1024).toFixed(1)} KB  (self-contained, ${html.includes("/*__DATA__*/") ? "PLACEHOLDER LEFT" : "data inlined"})`);

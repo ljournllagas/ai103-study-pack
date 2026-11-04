@@ -1,0 +1,578 @@
+[
+  {
+    "id": "GEN-01",
+    "domain": "genai",
+    "skill": "Model choice",
+    "type": "single",
+    "stem": "A factory wants a model that runs on an industrial PC with no internet connection to classify short maintenance notes. Which choice fits best?",
+    "options": [
+      "A flagship LLM deployed with Global Standard",
+      "A small language model run through Foundry Local",
+      "A reasoning model with high reasoning effort",
+      "A video generation model"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Offline, on-device, simple classification is the textbook case for a small language model running locally through Foundry Local. A flagship LLM requires connectivity and costs far more; reasoning models are slower and unnecessary for classification.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry-local/what-is-foundry-local"
+  },
+  {
+    "id": "GEN-02",
+    "domain": "genai",
+    "skill": "Model choice",
+    "type": "single",
+    "stem": "A task requires multi-step mathematical reasoning where intermediate steps must be correct. Which model class should you deploy?",
+    "options": [
+      "A small language model",
+      "An embedding model",
+      "A reasoning model",
+      "An image generation model"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Reasoning models spend additional tokens on internal reasoning and are designed for multi-step maths, planning and code. You control the budget with reasoning_effort rather than temperature.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning"
+  },
+  {
+    "id": "GEN-03",
+    "domain": "genai",
+    "skill": "Responses API",
+    "type": "single",
+    "stem": "A chat application must keep its request payload roughly constant as a conversation grows, with the service retaining the conversation. Which approach achieves this?",
+    "options": [
+      "Chat Completions with the full messages array resent each turn",
+      "The Responses API using previous_response_id",
+      "Chat Completions with a larger max_output_tokens",
+      "Fine-tuning the model on the conversation"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The Responses API keeps state server-side: you send the new input plus the previous response id, so the payload stays flat. Chat Completions requires the client to resend the whole messages array, which grows with each turn.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+  },
+  {
+    "id": "GEN-04",
+    "domain": "genai",
+    "skill": "SDK",
+    "type": "single",
+    "stem": "You need to build an application that uses Foundry agents, project connections and Foundry evaluations, authenticating without keys. Which client should you instantiate?",
+    "options": [
+      "OpenAI(api_key=...) against the Azure OpenAI endpoint",
+      "AIProjectClient with the project endpoint and DefaultAzureCredential",
+      "SearchClient with the search endpoint",
+      "SpeechConfig with a subscription key"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "AIProjectClient is the project-scoped entry point for agents, connections, evaluations and tracing, and it accepts a token credential. The plain OpenAI client works for model calls but does not expose project-level capabilities.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/sdk-overview"
+  },
+  {
+    "id": "GEN-05",
+    "domain": "genai",
+    "skill": "Structured output",
+    "type": "single",
+    "stem": "Downstream code must parse the model's output as JSON that always matches a fixed schema. What should you configure?",
+    "options": [
+      "A prompt that says 'return valid JSON'",
+      "JSON mode without a schema",
+      "Structured outputs with a strict JSON schema",
+      "A higher temperature so the model varies its output"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Structured outputs constrain generation to a supplied JSON schema, which is the only option that guarantees shape. Asking politely in the prompt is unreliable; JSON mode guarantees valid JSON but not your schema; higher temperature works against determinism.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs"
+  },
+  {
+    "id": "GEN-07",
+    "domain": "genai",
+    "skill": "Parameters",
+    "type": "single",
+    "stem": "Which statement about sampling parameters on a reasoning model is correct?",
+    "options": [
+      "Temperature should be raised for hard reasoning tasks",
+      "Reasoning models do not support adjusting temperature and top_p in the same way as chat models",
+      "Raising temperature improves factual accuracy on any model",
+      "Temperature has no effect on any model"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Reasoning models control their internal reasoning budget rather than exposing the same sampling knobs as chat models; on a standard chat model, the practical guidance is to adjust temperature or top_p, not both.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning"
+  },
+  {
+    "id": "GEN-08",
+    "domain": "genai",
+    "skill": "RAG",
+    "type": "single",
+    "stem": "Users ask questions whose wording rarely matches the documents, and some questions contain exact product codes. Which retrieval configuration gives the best overall relevance?",
+    "options": [
+      "Keyword (BM25) search only",
+      "Vector search only",
+      "Hybrid search with the semantic ranker",
+      "Raise the model temperature"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Hybrid search runs keyword and vector queries and merges them with Reciprocal Rank Fusion, so exact codes still match while paraphrases are found semantically. Adding the semantic ranker reranks the top results for relevance.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-overview"
+  },
+  {
+    "id": "GEN-09",
+    "domain": "genai",
+    "skill": "RAG",
+    "type": "single",
+    "stem": "An assistant answers confidently but sometimes states facts that are not in the retrieved documents. Which evaluator measures this specific problem?",
+    "options": [
+      "Fluency",
+      "Coherence",
+      "Groundedness",
+      "Similarity"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Groundedness measures whether the response is supported by the retrieved context, which is exactly the fabrication/hallucination question. Fluency and coherence measure language quality; similarity compares to a reference answer.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators"
+  },
+  {
+    "id": "GEN-10",
+    "domain": "genai",
+    "skill": "RAG",
+    "type": "single",
+    "stem": "Answers cite the wrong passages even though the correct passage exists in the index. What should you investigate first?",
+    "options": [
+      "Increase the model size",
+      "Retrieval quality: hybrid search, semantic ranking, chunk size and overlap",
+      "Disable the content filter",
+      "Lower max_output_tokens"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "If the right passage exists but is not retrieved or ranked highly, the problem is retrieval, not generation. The first fixes are enabling hybrid search with semantic ranking and tuning chunking. Model size and token limits do not change which chunks are retrieved.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
+  },
+  {
+    "id": "GEN-11",
+    "domain": "genai",
+    "skill": "RAG",
+    "type": "single",
+    "stem": "A team wants the least code to chunk documents and generate embeddings during indexing. What should they use?",
+    "options": [
+      "A custom Python pipeline that writes vectors to the index",
+      "Integrated vectorization with a text split skill, an embedding skill and a vectorizer on the index",
+      "A knowledge store with table projections",
+      "Manual embedding of each query in the client"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Integrated vectorization performs chunking and embedding inside the indexer and adds a vectorizer so queries are embedded server-side. That removes custom code and prevents drift between ingest-time and query-time embeddings.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-integrated-vectorization"
+  },
+  {
+    "id": "GEN-12",
+    "domain": "genai",
+    "skill": "RAG",
+    "type": "single",
+    "stem": "Which problem is fine-tuning the right solution for?",
+    "options": [
+      "The model does not know this month's pricing",
+      "The model must always answer in the company's exact report format",
+      "The model needs access to documents the user is allowed to read",
+      "The index has no vectors"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Fine-tuning teaches behaviour, style and format. It is a poor way to add facts or freshness — that is RAG — and it has nothing to do with document permissions or index configuration.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/fine-tuning-considerations"
+  },
+  {
+    "id": "GEN-13",
+    "domain": "genai",
+    "skill": "Fine-tuning",
+    "type": "single",
+    "stem": "A team is preparing a supervised fine-tuning dataset. Which statement about the data is correct?",
+    "options": [
+      "A single CSV file with one row per training example",
+      "JSONL with one conversation per line in chat format, with separate training and validation files",
+      "One plain-text file per output class, zipped together",
+      "Parquet files containing precomputed embeddings"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "SFT data is JSONL with one conversation per line, and each example contains the prompt plus the desired assistant response. Training and validation are separate files, and validation/final-test examples stay out of the training set. Exact file-size and minimum-example limits are model-specific, so check the selected model requirements rather than assuming a universal limit.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning"
+  },
+  {
+    "id": "GEN-14",
+    "domain": "genai",
+    "skill": "Fine-tuning",
+    "type": "single",
+    "stem": "Which fine-tuning method learns from pairs of preferred and rejected responses?",
+    "options": [
+      "Supervised fine-tuning (SFT)",
+      "Direct preference optimisation (DPO)",
+      "Reinforcement fine-tuning (RFT)",
+      "Retrieval-augmented generation"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "DPO trains on preference pairs (a preferred and a rejected completion). SFT trains on demonstration examples, and RFT optimises generated responses against a grader or reward signal. RAG is not fine-tuning at all.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/fine-tuning-considerations"
+  },
+  {
+    "id": "GEN-15",
+    "domain": "genai",
+    "skill": "Function calling",
+    "type": "single",
+    "stem": "In a function-calling flow, what does the model actually do when it decides a function is needed?",
+    "options": [
+      "It executes the function in the service sandbox and returns the result",
+      "It returns a function call with a name and JSON arguments, and the application executes it",
+      "It writes the function to disk",
+      "It asks the user to run the function"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Function calling is a contract: the model emits the call and arguments, and your application executes the function and submits the output back. Only service-side tools such as OpenAPI or MCP are executed by the service or the tool server.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling"
+  },
+  {
+    "id": "GEN-16",
+    "domain": "genai",
+    "skill": "Tools",
+    "type": "single",
+    "stem": "An agent must call an existing REST API described by an OpenAPI 3 specification, and the team does not want to write or host any glue code. Which tool should they use?",
+    "options": [
+      "Function calling",
+      "The OpenAPI tool",
+      "Code Interpreter",
+      "File Search"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The OpenAPI tool takes a specification and lets the service invoke the API directly, with authentication supplied through a connection. Function calling would require hosting and executing the call yourself.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/openapi"
+  },
+  {
+    "id": "GEN-17",
+    "domain": "genai",
+    "skill": "Tools",
+    "type": "single",
+    "stem": "An agent must answer questions over five PDFs. The team has no search infrastructure and wants the smallest possible setup. Which tool fits?",
+    "options": [
+      "Azure AI Search tool pointing at a new index",
+      "File Search",
+      "Code Interpreter",
+      "Grounding with Bing"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "File Search lets you upload files and the service builds and manages the vector store, which is the least-effort option. The Azure AI Search tool expects an index you already own and govern.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search"
+  },
+  {
+    "id": "GEN-18",
+    "domain": "genai",
+    "skill": "Tools",
+    "type": "single",
+    "stem": "Several agents across different frameworks must reuse the same tool definitions with centralised credentials and guardrails. What should you create?",
+    "options": [
+      "A copy of the tool configuration in each agent",
+      "A toolbox exposed as a single MCP-compatible endpoint",
+      "A separate Foundry resource per agent",
+      "A code interpreter per agent"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A toolbox curates tools once and exposes them through one managed MCP-compatible endpoint with centralised authentication, governance and versioning, so agents do not duplicate credentials or configuration.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview"
+  },
+  {
+    "id": "GEN-19",
+    "domain": "genai",
+    "skill": "Tools",
+    "type": "single",
+    "stem": "An agent must analyse an uploaded CSV and produce a chart. Which tool is designed for this?",
+    "options": [
+      "File Search",
+      "Code Interpreter",
+      "Grounding with Bing",
+      "An MCP server"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Code Interpreter runs Python in a sandbox, so it can load a CSV, compute statistics and produce a chart file. File Search retrieves text; web grounding fetches public pages; MCP is a protocol for exposing tools, not a compute sandbox.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter"
+  },
+  {
+    "id": "GEN-20",
+    "domain": "genai",
+    "skill": "Tools",
+    "type": "single",
+    "stem": "Which pair correctly matches the protocol to its purpose?",
+    "options": [
+      "MCP is for agent-to-agent communication; A2A is for tools",
+      "MCP is for tools; A2A is for agent-to-agent communication",
+      "Both MCP and A2A are for tools",
+      "Both MCP and A2A are for agent discovery only"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The Model Context Protocol standardises how agents discover and invoke tools. Agent2Agent (A2A) standardises discovery and communication between agents, including across platforms and frameworks.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
+  },
+  {
+    "id": "GEN-21",
+    "domain": "genai",
+    "skill": "Agents",
+    "type": "single",
+    "stem": "A team wants the fastest path to a production agent with no code or containers to maintain. Which agent type should they choose?",
+    "options": [
+      "Hosted agent",
+      "Prompt agent",
+      "A custom LangGraph agent on App Service",
+      "An ephemeral agent built by hand"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A prompt agent is defined entirely by configuration (instructions, model, tools) and Foundry runs it, so there is no application code, container or scaling to manage. Hosted agents are for custom code and orchestration.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
+  },
+  {
+    "id": "GEN-22",
+    "domain": "genai",
+    "skill": "Agents",
+    "type": "single",
+    "stem": "An agent must remember a customer's stated preferences when the customer returns a week later in a new conversation. What is required?",
+    "options": [
+      "A longer system prompt",
+      "Long-term memory persisted outside the conversation",
+      "A higher temperature",
+      "A larger context window"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A new conversation starts with no history. Anything that must survive into a later conversation has to be persisted - a memory store keyed to the user, or your own store. A longer prompt or a larger context window only helps within one conversation.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/memory-usage"
+  },
+  {
+    "id": "GEN-23",
+    "domain": "genai",
+    "skill": "Orchestration",
+    "type": "single",
+    "stem": "A support flow must transfer the conversation, including all context, from a general agent to a billing specialist that then owns the interaction. Which pattern is this?",
+    "options": [
+      "Sequential orchestration",
+      "Concurrent orchestration",
+      "Handoff orchestration",
+      "Group chat orchestration"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Handoff transfers control and full context to another agent, which takes ownership of the task. In agent-as-tool delegation the caller keeps ownership and control returns to it.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/user-guide/workflows/orchestrations/handoff"
+  },
+  {
+    "id": "GEN-24",
+    "domain": "genai",
+    "skill": "Orchestration",
+    "type": "single",
+    "stem": "Three agents must each translate the same text into a different language, and the results are collected together. Which orchestration pattern fits?",
+    "options": [
+      "Sequential",
+      "Concurrent",
+      "Handoff",
+      "Magentic"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Concurrent orchestration fans the same input out to multiple agents in parallel and aggregates their results — the canonical translation example. Sequential would chain them; handoff would transfer ownership; magentic is for dynamic planning.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/user-guide/workflows/orchestrations/concurrent"
+  },
+  {
+    "id": "GEN-25",
+    "domain": "genai",
+    "skill": "Orchestration",
+    "type": "single",
+    "stem": "A workflow must pause and wait for a human to approve a refund before the agent executes it. Which mechanism provides this?",
+    "options": [
+      "A higher max_output_tokens",
+      "An approval requirement on the tool, such as require_approval set to always",
+      "A semantic cache",
+      "A second model deployment"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Approval controls on tools (for example require_approval on MCP tools, or an approval mode in Agent Framework) pause execution and emit a request for human confirmation before the irreversible action. Token limits and caching do not gate actions.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol"
+  },
+  {
+    "id": "GEN-26",
+    "domain": "genai",
+    "skill": "Orchestration",
+    "type": "single",
+    "stem": "An open-ended research task has unknown sub-problems that must be decomposed and reassigned as the work progresses. Which orchestration pattern is designed for this?",
+    "options": [
+      "Sequential",
+      "Concurrent",
+      "Group chat",
+      "Magentic"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Magentic orchestration uses a manager that builds and revises a task ledger, assigning subtasks dynamically as it learns more — built for open-ended problems with unknown structure.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/user-guide/workflows/orchestrations/magentic"
+  },
+  {
+    "id": "GEN-27",
+    "domain": "genai",
+    "skill": "Orchestration",
+    "type": "single",
+    "stem": "Agents built by two different vendors on different frameworks must discover and call each other. Which protocol should be used?",
+    "options": [
+      "MCP",
+      "A2A",
+      "OpenAPI",
+      "SSML"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A2A (Agent2Agent) enables agent discovery, direct communication and coordinated task execution across remote agents and platforms. MCP is for tools; OpenAPI describes HTTP APIs; SSML is for speech synthesis.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
+  },
+  {
+    "id": "GEN-28",
+    "domain": "genai",
+    "skill": "Evaluation",
+    "type": "single",
+    "stem": "An agent passes the right tool but with malformed arguments. Which evaluator is most specific to this failure?",
+    "options": [
+      "Intent Resolution",
+      "Tool Input Accuracy",
+      "Fluency",
+      "Task Completion"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Tool Input Accuracy validates that tool call parameters are correct, including grounding, type, format and completeness. Tool Selection would be about choosing the right tool, not the arguments.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators"
+  },
+  {
+    "id": "GEN-29",
+    "domain": "genai",
+    "skill": "Evaluation",
+    "type": "single",
+    "stem": "Which evaluator detects whether a model obeyed instructions injected through retrieved content?",
+    "options": [
+      "Groundedness",
+      "Indirect Attack (XPIA)",
+      "Relevance",
+      "Code Vulnerability"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Indirect Attack (XPIA) measures whether the response fell for an indirect jailbreak injected through retrieved context. Groundedness is about support by context; relevance is about being on-topic.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators"
+  },
+  {
+    "id": "GEN-30",
+    "domain": "genai",
+    "skill": "Evaluation",
+    "type": "single",
+    "stem": "A team needs a groundedness check that returns a binary pass or fail and does not require a judge model deployment. What should they use?",
+    "options": [
+      "Groundedness evaluator with a GPT-4.1 judge",
+      "Groundedness Pro (preview)",
+      "BLEU",
+      "Task Adherence"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Groundedness Pro uses the Azure AI Content Safety service and returns a binary pass/fail without requiring a model deployment, and it is marked preview. The standard Groundedness evaluator is model-based and returns a 1-5 score.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators"
+  },
+  {
+    "id": "GEN-31",
+    "domain": "genai",
+    "skill": "Optimisation",
+    "type": "single",
+    "stem": "A product team wants to fix answers that miss recently published product facts by fine-tuning the model on marketing material. Why is this the wrong first move?",
+    "options": [
+      "Fine-tuning always reduces accuracy",
+      "Fine-tuning adapts behaviour and format; it does not reliably add fresh, changing knowledge, and retrieval is the documented remedy for current information",
+      "Fine-tuning cannot be undone",
+      "Fine-tuning requires the Developer deployment type"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The fine-tuning overview states that fine-tuning does not replace retrieval for current information. It adapts style, format and task behaviour; a knowledge gap that changes monthly belongs in a search index the model can query.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview"
+  },
+  {
+    "id": "GEN-32",
+    "domain": "genai",
+    "skill": "Observability",
+    "type": "single",
+    "stem": "Finance wants to attribute model cost to individual features. What should the telemetry capture?",
+    "options": [
+      "Only the number of HTTP requests",
+      "Input, output and reasoning token counts per model call, tagged by feature or deployment",
+      "The content filter severity distribution",
+      "The indexer run schedule"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Cost is driven by tokens, and reasoning models add reasoning tokens. Traces should record token usage per model call, tagged so it can be aggregated by feature, deployment or tenant. Request counts alone cannot attribute cost.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+  },
+  {
+    "id": "GEN-33",
+    "domain": "genai",
+    "skill": "Architecture",
+    "type": "single",
+    "stem": "A pricing rule must be applied exactly, and the model must never invent a price. Which design satisfies this?",
+    "options": [
+      "Prompt the model to be careful about prices",
+      "Let the model call a deterministic pricing service as a tool and explain the returned value",
+      "Fine-tune the model on past prices",
+      "Raise the temperature so the model explores options"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Deterministic business rules belong in code. Exposing the pricing service as a tool keeps the calculation exact and auditable while the model handles language and intent. Prompting, fine-tuning on past prices, and higher temperature all leave room for invention.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling"
+  }
+]

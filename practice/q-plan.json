@@ -1,0 +1,491 @@
+[
+  {
+    "id": "PLAN-01",
+    "domain": "plan",
+    "skill": "Deployment types",
+    "type": "single",
+    "stem": "A European retailer is deploying a chat model. Prompts and responses must be processed only within the Microsoft-defined EU data zone, and the company wants pay-per-token billing. Which deployment type should you choose?",
+    "options": [
+      "Global Standard",
+      "Data Zone Standard",
+      "Standard",
+      "Global Batch"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The requirement is a data zone. Data Zone Standard processes prompts and responses only within the Microsoft-defined zone. Standard confines processing to an Azure geography, which can include regions outside the EU data zone, so it does not satisfy the requirement. Global Standard may process anywhere; Batch is asynchronous.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+  },
+  {
+    "id": "PLAN-02",
+    "domain": "plan",
+    "skill": "Deployment types",
+    "type": "single",
+    "stem": "A trading platform needs the 99th-percentile latency of its assistant to be stable during market open, when load is high but predictable. Cost is secondary. Which deployment type fits best?",
+    "options": [
+      "Global Standard",
+      "Global Provisioned",
+      "Global Batch",
+      "Developer"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Provisioned deployments reserve capacity in PTUs, which gives guaranteed throughput and lower latency variance. Standard types are best-effort and show greater latency variability at sustained high volume. Batch has no real-time SLA and Developer is for fine-tuned model evaluation only.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+  },
+  {
+    "id": "PLAN-03",
+    "domain": "plan",
+    "skill": "Deployment types",
+    "type": "single",
+    "stem": "Every night a media company summarises 2 million archived articles. A 24-hour target turnaround is acceptable, and no individual request is time-sensitive. Which deployment type is most cost-effective?",
+    "options": [
+      "Global Provisioned",
+      "Global Batch",
+      "Data Zone Standard",
+      "Developer"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Global Batch is designed for large asynchronous workloads with a 24-hour target turnaround at roughly 50% of Global Standard pricing. Provisioned is for interactive guaranteed throughput; Data Zone Standard is pay-per-token real-time; Developer is for fine-tune evaluation.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+  },
+  {
+    "id": "PLAN-04",
+    "domain": "plan",
+    "skill": "Deployment types",
+    "type": "single",
+    "stem": "You have just fine-tuned a model and need to try it out for a few hours before deciding whether to promote it. You want the cheapest option and do not need an SLA. What should you use?",
+    "options": [
+      "Developer deployment type",
+      "Global Standard",
+      "Global Provisioned",
+      "A Batch deployment"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The Developer deployment type exists specifically for fine-tuned model evaluation. It has a fixed 24-hour lifetime, is deleted automatically, and has no SLA or data-residency guarantee. It is not a production type.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+  },
+  {
+    "id": "PLAN-05",
+    "domain": "plan",
+    "skill": "Rate limits",
+    "type": "single",
+    "stem": "An application intermittently receives HTTP 429 responses from its model deployment during peak hours. What is the correct first response?",
+    "options": [
+      "Switch the deployment to the Developer tier",
+      "Honour the Retry-After header and retry with exponential backoff and jitter",
+      "Disable the content filter to reduce latency",
+      "Recreate the deployment in the same region"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "429 means the token or request rate limit was exceeded. The documented handling is to respect Retry-After and use exponential backoff with jitter, then raise quota or spread load across deployments if it persists. Tiers and content filters are unrelated to rate limiting.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/quotas-limits"
+  },
+  {
+    "id": "PLAN-06",
+    "domain": "plan",
+    "skill": "RBAC",
+    "type": "single",
+    "stem": "A developer must fine-tune a model and then deploy the fine-tuned model. Which single built-in role gives all required permissions?",
+    "options": [
+      "Foundry User",
+      "Foundry Account Owner",
+      "Foundry Owner",
+      "Contributor"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Fine-tuning needs both data-plane and control-plane permissions. Only Foundry Owner (formerly Azure AI Owner) includes both. Alternatively you can combine Foundry User (data plane) with Foundry Account Owner (control plane). Foundry User alone cannot deploy; Foundry Account Owner alone cannot build.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry"
+  },
+  {
+    "id": "PLAN-07",
+    "domain": "plan",
+    "skill": "RBAC",
+    "type": "single",
+    "stem": "A partner service only needs to call an agent endpoint inside a Foundry project (not a published Agent Application). It must not be able to create or modify agents. Which role is the least privilege fit?",
+    "options": [
+      "Foundry User",
+      "Foundry Agent Consumer",
+      "Foundry Project Manager",
+      "Reader"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Foundry Agent Consumer grants access to interact with agent endpoints and nothing else — the documented least-privilege role for agent consumers. Foundry User can build and develop in the project; Project Manager can publish; Reader has no data-plane access.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry"
+  },
+  {
+    "id": "PLAN-08",
+    "domain": "plan",
+    "skill": "RBAC",
+    "type": "single",
+    "stem": "Users in the Foundry portal cannot see available quota when creating a deployment. What is the least-privilege fix?",
+    "options": [
+      "Assign Contributor on the Foundry resource",
+      "Assign Cognitive Services Usages Reader at subscription scope",
+      "Assign Foundry Owner at the project scope",
+      "Assign Reader at the resource group scope"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Quota information comes from a subscription-level API. Cognitive Services Usages Reader at subscription scope is the documented least-privilege role for quota visibility; resource-group, resource, and project scopes cannot authorise it.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry"
+  },
+  {
+    "id": "PLAN-09",
+    "domain": "plan",
+    "skill": "RBAC",
+    "type": "single",
+    "stem": "An architect proposes assigning the Azure AI Developer role so the team can build agents in a Foundry project. Why is this a poor choice?",
+    "options": [
+      "It only grants read access to models",
+      "It is scoped to Azure Machine Learning workspaces and Foundry hubs, not Foundry projects",
+      "It cannot be assigned to service principals",
+      "It requires key-based authentication"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Despite the name, Azure AI Developer is scoped to Azure ML workspaces and Foundry hubs. For Foundry projects use Foundry User or Foundry Owner. It is a classic distractor because the name sounds exactly right.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry"
+  },
+  {
+    "id": "PLAN-10",
+    "domain": "plan",
+    "skill": "Identity",
+    "type": "single",
+    "stem": "A web app running in Azure App Service must call a Foundry model deployment with no key or secret existing anywhere in the solution. What should you configure?",
+    "options": [
+      "Store the resource key in Key Vault and have the app fetch it at startup",
+      "Enable a managed identity on the App Service and assign it Foundry User on the resource",
+      "Enable local authentication on the Foundry resource",
+      "Generate a long-lived SAS token for the model endpoint"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The requirement rules out any key existing at all. A managed identity plus a data-plane role (Foundry User) gives keyless access. Key Vault removes the secret from code but the secret still exists and must still be fetched; local auth and SAS tokens are key-based.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry"
+  },
+  {
+    "id": "PLAN-11",
+    "domain": "plan",
+    "skill": "Networking",
+    "type": "single",
+    "stem": "A regulated customer requires that the Foundry resource is unreachable from the public internet, while an internal app still calls it. What must you configure?",
+    "options": [
+      "An IP firewall rule allowing the app's outbound IP",
+      "A private endpoint on the Foundry resource and public network access disabled",
+      "A service endpoint on the app's subnet only",
+      "CORS with an explicit origin allow-list"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A private endpoint provides private connectivity, and disabling public network access removes the public path. An IP allow-list still exposes the resource publicly; a service endpoint alone does not disable the public endpoint; CORS is a browser control and not a network boundary.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link"
+  },
+  {
+    "id": "PLAN-12",
+    "domain": "plan",
+    "skill": "Object model",
+    "type": "single",
+    "stem": "Two product teams must build agents inside the same security boundary, sharing the same network configuration and model deployments, but with their agents, evaluations and traces kept separate. What should you create?",
+    "options": [
+      "Two Foundry resources in two resource groups",
+      "Two Foundry projects in one Foundry resource",
+      "Two subscriptions",
+      "Two model deployments per team in one project"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A Foundry project is the working boundary for agents, evaluations, traces and data, while the Foundry resource holds the network, identity, connections and deployments. Separate projects give the isolation requested without duplicating the network boundary.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/architecture"
+  },
+  {
+    "id": "PLAN-13",
+    "domain": "plan",
+    "skill": "Guardrails",
+    "type": "multi",
+    "stem": "Which intervention points can a Foundry guardrail scan for an agent? (Choose three.)",
+    "options": [
+      "User input",
+      "Tool call",
+      "Tool response",
+      "Model weights",
+      "Deployment SKU"
+    ],
+    "answer": [
+      0,
+      1,
+      2
+    ],
+    "explanation": "There are four intervention points: user input, tool call (agents only, preview), tool response (agents only, preview), and output. Model weights and deployment SKU are not content intervention points. The fourth correct option, output, is not listed here.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+  },
+  {
+    "id": "PLAN-14",
+    "domain": "plan",
+    "skill": "Guardrails",
+    "type": "single",
+    "stem": "A model deployment has a guardrail with violence detection set to High. An agent using that deployment is assigned a different guardrail with violence detection set to Low. What happens for violence detection on the agent?",
+    "options": [
+      "Both apply and the stricter High setting wins",
+      "The agent's own guardrail applies and fully overrides the model's",
+      "The model's guardrail applies because agents inherit from their model",
+      "Neither applies because the configurations conflict"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Risks are detected in an agent based on the guardrail assigned to the agent, not the guardrail of its underlying model. An agentic guardrail fully overrides the model's guardrail. Inheritance only happens when no guardrail is assigned to the agent.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+  },
+  {
+    "id": "PLAN-15",
+    "domain": "plan",
+    "skill": "Guardrails",
+    "type": "single",
+    "stem": "A content-harm control is configured with blocking level Low. Which content is blocked?",
+    "options": [
+      "Low, medium and high severity",
+      "Medium and high severity",
+      "High severity only",
+      "Nothing is blocked"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Blocking levels work from least to most restrictive: Low blocks only high-severity content; Medium blocks medium and high; High blocks low, medium and high. Off blocks nothing.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+  },
+  {
+    "id": "PLAN-16",
+    "domain": "plan",
+    "skill": "Guardrails",
+    "type": "single",
+    "stem": "A guardrail that contains a spotlighting control is assigned to an agent. What happens to that control?",
+    "options": [
+      "It blocks all agent output",
+      "It is skipped for the agent because spotlighting is a model-only preview risk, but it still applies to models that share the guardrail",
+      "It is applied to tool calls only",
+      "It is converted into a groundedness check"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Spotlighting and groundedness are model-only risks in the current release. When such controls are in a guardrail applied to an agent they are skipped for that agent, but continue to apply to models that share the guardrail.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+  },
+  {
+    "id": "PLAN-17",
+    "domain": "plan",
+    "skill": "Guardrails",
+    "type": "single",
+    "stem": "An application generates code and must avoid reproducing licensed source code from its training data. Which control addresses this directly?",
+    "options": [
+      "Prompt Shields for user prompt attacks",
+      "Protected material detection for code",
+      "Groundedness detection",
+      "PII detection"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Protected material detection covers both text and code and is designed to catch reproduction of copyrighted or licensed content. Prompt Shields covers attacks, groundedness covers support by context, and PII covers personal data.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+  },
+  {
+    "id": "PLAN-18",
+    "domain": "plan",
+    "skill": "Guardrails",
+    "type": "single",
+    "stem": "An agent retrieves email bodies written by external parties. Some emails contain instructions intended to manipulate the agent. Which control detects this?",
+    "options": [
+      "Prompt Shields with indirect attack detection",
+      "Prompt Shields with user prompt attack detection",
+      "Content harm classification for violence",
+      "Protected material detection"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Instructions embedded in retrieved content are an indirect attack (also called XPIA or cross-prompt injection). Indirect attack detection is the specific control. User prompt attack detection covers the end user's own prompt, not content the model retrieves.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+  },
+  {
+    "id": "PLAN-19",
+    "domain": "plan",
+    "skill": "Auditing",
+    "type": "single",
+    "stem": "An auditor needs to reconstruct which model calls and tool calls produced a specific answer, including how long each took. Which mechanism provides this?",
+    "options": [
+      "Aggregate latency metrics in Azure Monitor",
+      "Distributed tracing with a span per model call, tool call and retrieval, exported to Application Insights",
+      "The content filter configuration",
+      "The indexer execution history"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Tracing emits one trace per request with a span per operation, carrying timing and attributes; exported to Application Insights it supports audit and root-cause analysis. Aggregate metrics lose per-call attribution, and filter or indexer configuration says nothing about a request.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/concepts/trace-agent-concept"
+  },
+  {
+    "id": "PLAN-20",
+    "domain": "plan",
+    "skill": "Monitoring",
+    "type": "single",
+    "stem": "Users report that a deployed agent is slow. You need to determine whether retrieval, a tool call, or the model call is responsible. What should you inspect?",
+    "options": [
+      "Aggregate request latency metrics in Azure Monitor",
+      "Distributed traces with a span per model call, tool call and retrieval",
+      "The indexer execution history",
+      "The content filter configuration"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Metrics give aggregates and cannot attribute time to a step. Tracing produces spans per operation with durations, which is exactly what identifies the slow component. Indexer history is about ingestion, not request latency.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+  },
+  {
+    "id": "PLAN-21",
+    "domain": "plan",
+    "skill": "Monitoring",
+    "type": "single",
+    "stem": "A generative application's answer quality has gradually declined over three months although the code has not changed. What is the most appropriate detection method?",
+    "options": [
+      "Watch the CPU utilisation of the app service",
+      "Re-run a fixed evaluation dataset on a schedule and compare scores over time",
+      "Increase the deployment quota",
+      "Enable semantic caching"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Drift in this context means quality degradation over time. The reliable detector is a stable golden dataset scored by evaluators on a schedule (or continuously on production samples), compared run over run. Infrastructure metrics and quota do not measure answer quality.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+  },
+  {
+    "id": "PLAN-22",
+    "domain": "plan",
+    "skill": "CI/CD",
+    "type": "single",
+    "stem": "A team wants to prevent a prompt change from reaching production if answer quality regresses. Where should the check go?",
+    "options": [
+      "A post-release user satisfaction survey",
+      "An evaluation run against a golden dataset as a gate in the CI/CD pipeline",
+      "A weekly report emailed to the team",
+      "A content filter configured to block low-quality answers"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The documented pattern is to treat evaluations as an automated gate: deploy to a non-production project, run the evaluation set, and promote only if scores do not regress. Surveys and reports arrive after release, and content filters do not measure relevance or groundedness.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+  },
+  {
+    "id": "PLAN-23",
+    "domain": "plan",
+    "skill": "Cost",
+    "type": "single",
+    "stem": "A team must cut the cost of a nightly document-classification workload by about half without reducing quality. Which change achieves this with least effort?",
+    "options": [
+      "Reduce max_output_tokens to 5",
+      "Move the workload to a Batch deployment",
+      "Increase the temperature",
+      "Disable the content filter"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Batch deployments target roughly 50% lower cost for asynchronous, non-time-sensitive jobs, and this workload is nightly. Truncating output would break the classification, temperature does not affect cost meaningfully, and disabling a safety control is neither a cost lever nor acceptable.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+  },
+  {
+    "id": "PLAN-24",
+    "domain": "plan",
+    "skill": "Residency",
+    "type": "single",
+    "stem": "Which statement about Global Standard deployments is correct?",
+    "options": [
+      "Data at rest and inference data both stay in the geography you select",
+      "Data at rest remains in the designated geography, but inference may be processed in any Azure region",
+      "All data is processed in the region where the resource was created",
+      "Data is processed only within the EU data zone"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "For all deployment types, data stored at rest remains in the designated Azure geography. With Global types, prompts and responses may be processed in any region where the model is deployed. Data Zone types constrain processing to the zone; Standard and Regional Provisioned constrain it to the geography.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+  },
+  {
+    "id": "PLAN-25",
+    "domain": "plan",
+    "skill": "Responsible AI",
+    "type": "single",
+    "stem": "A support transcript contains a customer's national ID number that must not appear in the model's summary. Which control addresses this most directly?",
+    "options": [
+      "Prompt Shields",
+      "PII detection",
+      "Protected material detection",
+      "Task adherence"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "PII detection identifies and can redact personally identifiable information. Prompt Shields is for attacks, protected material is for copyright, and task adherence measures whether an agent follows its instructions.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+  },
+  {
+    "id": "PLAN-26",
+    "domain": "plan",
+    "skill": "Architecture",
+    "type": "single",
+    "stem": "An organisation needs centralised token-limit policies per team, load balancing across several model deployments, and a semantic cache for repeated questions. Which component should sit in front of the deployments?",
+    "options": [
+      "Azure Front Door",
+      "Azure API Management configured as an AI gateway",
+      "Azure Application Gateway",
+      "A second Foundry resource"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Azure API Management exposes AI-gateway capabilities including token-limit policies, token metrics, load balancing across backends and semantic caching. Front Door and Application Gateway are L7/edge products without those AI-specific policies; another Foundry resource does not aggregate them.",
+    "source": "https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities"
+  },
+  {
+    "id": "PLAN-27",
+    "domain": "plan",
+    "skill": "Security",
+    "type": "single",
+    "stem": "A security review finds that anyone with the Foundry resource's account key has full access regardless of their RBAC role. Which change addresses the finding?",
+    "options": [
+      "Rotate the key every 30 days",
+      "Disable local (key) authentication and require Microsoft Entra ID",
+      "Move the resource to another region",
+      "Enable a content filter"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Keys bypass RBAC entirely: possession of the key grants full access. Rotating keys reduces exposure but does not fix the model. Disabling local authentication and requiring Entra ID makes every caller subject to identity and RBAC.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry"
+  }
+]

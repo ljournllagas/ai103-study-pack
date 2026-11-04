@@ -1,0 +1,56 @@
+[
+  {
+    "id": "INFO-21",
+    "domain": "info",
+    "skill": "Agentic retrieval",
+    "type": "single",
+    "stem": "An agentic retrieval knowledge base is configured with retrieval reasoning effort set to minimal. What changes compared with the default?",
+    "options": [
+      "LLM-based query planning is skipped and the query is issued directly to the knowledge sources",
+      "The semantic ranker is disabled",
+      "Results are returned without citations",
+      "Vector search is replaced by keyword search"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Reasoning effort controls how much LLM processing happens during query planning. At minimal, the planning step is skipped and the query goes straight to the knowledge sources; low is the default and medium expands further. Reranking, citations and query types are separate settings.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
+  },
+  {
+    "id": "INFO-22",
+    "domain": "info",
+    "skill": "Indexer mappings",
+    "type": "single",
+    "stem": "An indexer must populate an index field from a value produced by an enrichment skill rather than from a source document field. Which configuration does this?",
+    "options": [
+      "fieldMappings",
+      "outputFieldMappings",
+      "A scoring profile",
+      "A synonym map"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "fieldMappings map source document fields to index fields, while outputFieldMappings map nodes in the enrichment tree (skill outputs) to index fields. Selecting fieldMappings for a skill output is a common cause of an empty index field.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections"
+  },
+  {
+    "id": "TXT-19",
+    "domain": "text",
+    "skill": "Voice agents",
+    "type": "single",
+    "stem": "A voice agent needs the lowest possible response latency. Which architecture fits best?",
+    "options": [
+      "Cascaded: speech to text, then a text model, then text to speech",
+      "Native speech-to-speech with a realtime model",
+      "Batch transcription followed by translation",
+      "Text to speech only, driven by a script"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Native speech-to-speech sends caller audio to a realtime model that produces spoken output directly, removing two hops and their latency. The cascaded pipeline offers broader model and voice choice but each stage adds delay; batch transcription is asynchronous and cannot serve a live call.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live"
+  }
+]

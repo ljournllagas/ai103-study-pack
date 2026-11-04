@@ -1,0 +1,218 @@
+[
+  {
+    "id": "TXT-01",
+    "domain": "text",
+    "skill": "Tool vs LLM",
+    "type": "single",
+    "stem": "A bank must redact personal data from 50,000 support messages per day, with a consistent, auditable result. Which approach is most appropriate?",
+    "options": [
+      "A prompt asking the model to remove personal data",
+      "Azure Language PII detection and redaction",
+      "Fine-tuning a model on redacted examples",
+      "A higher temperature with few-shot examples"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A dedicated service with a fixed output contract is the right choice for high-volume, auditable redaction: results are repeatable per document and easy to log. An LLM prompt varies across runs; fine-tuning is expensive and unnecessary; higher temperature works against consistency.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/overview"
+  },
+  {
+    "id": "TXT-02",
+    "domain": "text",
+    "skill": "Structured extraction",
+    "type": "single",
+    "stem": "An LLM must return a summary, a category from a fixed list, and an urgency score. What is the most reliable way to get parseable output?",
+    "options": [
+      "Ask for JSON in the prompt",
+      "Use structured outputs with a strict JSON schema that includes an enum for the category",
+      "Ask for a comma-separated line",
+      "Run the prompt three times and merge"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A strict JSON schema constrains the output shape and the enum restricts the category to allowed values. Prompt-only JSON is unreliable, CSV is brittle, and repeated runs add cost without guaranteeing shape.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs"
+  },
+  {
+    "id": "TXT-03",
+    "domain": "text",
+    "skill": "Sentiment and tone",
+    "type": "single",
+    "stem": "Azure Language returns sentiment for a support message. The team also needs to know whether the message is apologetic and urgent. How should the solution produce both?",
+    "options": [
+      "Use Azure Language for both, because it returns a tone label",
+      "Use Azure Language for sentiment, and an LLM prompt with an explicit tone label set for tone",
+      "Infer tone from the sentiment score thresholds",
+      "Use key phrase extraction to derive tone"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Azure Language returns polarity (positive, negative, neutral) plus opinion targets. Tone such as apologetic or urgent is not one of its labels, so it has to be requested explicitly, typically from an LLM with a constrained label set.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/language-service/sentiment-opinion-mining/overview"
+  },
+  {
+    "id": "TXT-04",
+    "domain": "text",
+    "skill": "Translation",
+    "type": "single",
+    "stem": "A legal team must translate 400 Word documents into six languages while preserving layout and using an approved terminology list. Which service should you use?",
+    "options": [
+      "Azure Translator text translation, called in a loop",
+      "Azure Translator document translation with a glossary",
+      "An LLM prompt per paragraph",
+      "Speech translation"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Batch document translation is asynchronous: it preserves layout, reads from and writes to Blob Storage, and supports glossaries for approved terminology. A loop of text-translation calls would destroy the layout.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/document-translation/overview"
+  },
+  {
+    "id": "TXT-05",
+    "domain": "text",
+    "skill": "Translation",
+    "type": "single",
+    "stem": "Which statement correctly distinguishes the two Translator document translation processes?",
+    "options": [
+      "Batch translation is asynchronous and uses Blob containers; single-file translation is synchronous and returns the translated document in the response",
+      "Both processes are asynchronous and both require Blob storage",
+      "Both processes are synchronous and return the document in the response",
+      "Only batch translation preserves the original formatting"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Document translation exposes two processes. Asynchronous batch translation handles many or large files using source and target Blob containers; synchronous single-file translation accepts one document and returns the translated file directly, with no storage account required. Both preserve document structure.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/document-translation/overview"
+  },
+  {
+    "id": "TXT-07",
+    "domain": "text",
+    "skill": "Speech to text",
+    "type": "single",
+    "stem": "A real-time call-centre transcription keeps misrecognising newly launched product names. No training data is available yet. What is the quickest effective fix?",
+    "options": [
+      "Train a custom speech model",
+      "Add the product names to a phrase list",
+      "Switch to batch transcription",
+      "Increase the audio sample rate only"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A phrase list biases recognition toward specific terms with no training and takes effect immediately. A custom speech model needs labelled audio or text and is the next step when a phrase list is not enough.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/improve-accuracy-phrase-list"
+  },
+  {
+    "id": "TXT-08",
+    "domain": "text",
+    "skill": "Speech to text",
+    "type": "single",
+    "stem": "After adding a phrase list, transcription of accented speech in a noisy warehouse still performs poorly. What should you do next?",
+    "options": [
+      "Add more entries to the phrase list",
+      "Train a custom speech model with acoustic and language data",
+      "Switch to a different neural voice",
+      "Translate the audio first"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Custom speech models are trained on your acoustic and language data to handle accents, noise and domain vocabulary when phrase lists are insufficient. Neural voices are for text to speech.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/custom-speech-overview"
+  },
+  {
+    "id": "TXT-09",
+    "domain": "text",
+    "skill": "Text to speech",
+    "type": "single",
+    "stem": "A voice assistant must slow down the reading of a phone number, insert a pause, and use a different speaking style for apologies. What should you use?",
+    "options": [
+      "A different neural voice",
+      "SSML with prosody, break and style elements",
+      "A custom speech model",
+      "A higher sample rate"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "SSML controls pronunciation, pauses, rate, pitch, volume and speaking style. Changing voice changes timbre, not the prosody of a phrase; custom speech is for recognition, not synthesis.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup"
+  },
+  {
+    "id": "TXT-10",
+    "domain": "text",
+    "skill": "Speech to text",
+    "type": "single",
+    "stem": "A team has 8,000 hours of recorded calls to transcribe asynchronously with no interactive requirement. Which mode should they use?",
+    "options": [
+      "Real-time transcription",
+      "Fast transcription, one call per file, sequentially",
+      "Batch transcription",
+      "Voice Live"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Batch transcription is designed for large volumes of pre-recorded audio processed asynchronously. Real-time is for streams, fast transcription is for individual files with quick turnaround, and Voice Live is for live conversation.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/batch-transcription"
+  },
+  {
+    "id": "TXT-11",
+    "domain": "text",
+    "skill": "Voice agents",
+    "type": "single",
+    "stem": "A phone agent must respond with minimal latency and stop speaking immediately when the caller interrupts. Which capability is essential?",
+    "options": [
+      "Batch transcription with diarization",
+      "Voice Live with turn detection and barge-in support",
+      "Document translation",
+      "A custom neural voice"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Low-latency spoken interaction with interruption handling requires real-time orchestration: Voice Live provides turn detection and barge-in over a real-time connection. Batch transcription is asynchronous and cannot support a live call.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live"
+  },
+  {
+    "id": "TXT-12",
+    "domain": "text",
+    "skill": "Speech translation",
+    "type": "single",
+    "stem": "You have a recorded English audio file and need French text from it in a single operation. What should you use?",
+    "options": [
+      "Text translation on the file bytes",
+      "The translate operation of Azure LLM Speech on the fast transcription endpoint",
+      "Batch transcription, then a separate LLM call only",
+      "Text to speech with a French voice"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Azure LLM Speech on the fast transcription endpoint supports a translate operation that converts pre-recorded audio into text in a specified target language in one step. Text translation takes text, and TTS produces audio.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/overview"
+  },
+  {
+    "id": "TXT-13",
+    "domain": "text",
+    "skill": "Speech synthesis",
+    "type": "single",
+    "stem": "A brand wants a unique synthetic voice that sounds like its spokesperson. Which statement is correct?",
+    "options": [
+      "Any standard neural voice can be renamed to sound like the spokesperson",
+      "Custom neural voice requires limited-access approval and responsible AI review",
+      "Custom neural voice is available to all subscriptions without review",
+      "SSML can create a new voice identity"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Custom neural voice is a limited-access capability: access requires application and approval, plus responsible AI review and disclosure obligations. SSML shapes prosody but does not create a new voice identity.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/custom-neural-voice"
+  }
+]

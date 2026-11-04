@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI-103 Practice Quiz</title>
+<style>
+  :root{
+    --bg:#0f1720; --panel:#16222e; --panel2:#1d2c3a; --line:#2a3d4f;
+    --text:#e8eef5; --muted:#93a7ba; --accent:#4ea8de; --ok:#3ddc97;
+    --bad:#ff6b6b; --warn:#ffd166; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:radial-gradient(1200px 600px at 20% -10%, #1b3348 0%, var(--bg) 60%);
+    color:var(--text); font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;
+    min-height:100vh;
+  }
+  .wrap{max-width:900px;margin:0 auto;padding:28px 20px 80px}
+  header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:22px}
+  h1{font-size:20px;margin:0;letter-spacing:.2px}
+  h1 span{color:var(--accent)}
+  .modes{display:flex;gap:6px;background:var(--panel);padding:5px;border-radius:999px;border:1px solid var(--line)}
+  .modes button{
+    background:transparent;border:0;color:var(--muted);padding:7px 16px;border-radius:999px;
+    cursor:pointer;font:inherit;font-size:14px
+  }
+  .modes button.on{background:var(--accent);color:#07131d;font-weight:600}
+  .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin-bottom:10px}
+  .track{height:4px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-bottom:22px}
+  .track i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--ok));width:0;transition:width .25s}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+  .chip{
+    background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+    padding:6px 12px;border-radius:999px;cursor:pointer;font-size:13px
+  }
+  .chip.on{border-color:var(--accent);color:var(--accent);background:#12293a}
+  .meta{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  .badge{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--accent);
+    border:1px solid #2b5470;background:#12293a;padding:3px 9px;border-radius:6px}
+  .skill{font-size:12px;color:var(--muted)}
+  .stem{font-size:18px;line-height:1.5;margin:6px 0 20px;white-space:pre-wrap}
+  .opts{display:grid;gap:10px}
+  .opt{
+    display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;
+    background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    padding:13px 15px;border-radius:10px;cursor:pointer;font:inherit;line-height:1.45
+  }
+  .opt:hover{border-color:#3d5a73}
+  .opt .k{
+    flex:0 0 24px;height:24px;border-radius:6px;background:#0e1a24;border:1px solid var(--line);
+    display:grid;place-items:center;font-size:12px;color:var(--muted)
+  }
+  .opt.sel{border-color:var(--accent);background:#132c3e}
+  .opt.sel .k{background:var(--accent);color:#07131d;border-color:var(--accent);font-weight:700}
+  .opt.right{border-color:var(--ok);background:#10322a}
+  .opt.right .k{background:var(--ok);color:#062116;border-color:var(--ok)}
+  .opt.wrong{border-color:var(--bad);background:#341a1c}
+  .opt.wrong .k{background:var(--bad);color:#2a0b0c;border-color:var(--bad)}
+  .fb{margin-top:18px;padding:16px;border-radius:10px;border:1px solid var(--line);background:#101b25}
+  .fb.good{border-color:#256b52}
+  .fb.bad{border-color:#7a3236}
+  .fb h3{margin:0 0 8px;font-size:14px;letter-spacing:.3px;text-transform:uppercase}
+  .fb.good h3{color:var(--ok)} .fb.bad h3{color:var(--bad)}
+  .fb p{margin:0 0 8px;color:#cfe0ee}
+  .fb a{color:var(--accent);font-size:13px;text-decoration:none}
+  .fb a:hover{text-decoration:underline}
+  .fb .tools{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  .copybtn{
+    background:transparent;border:1px solid #35506a;color:#9ec7e8;border-radius:8px;
+    padding:7px 12px;font:inherit;font-size:12.5px;cursor:pointer
+  }
+  .copybtn:hover{border-color:var(--accent);color:var(--accent)}
+  .copybtn.done{border-color:var(--ok);color:var(--ok)}
+  .copyhint{font-size:11.5px;color:var(--muted)}
+  .row{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:20px;flex-wrap:wrap}
+  .btn{
+    background:var(--accent);color:#07131d;border:0;border-radius:10px;padding:11px 22px;
+    font:inherit;font-weight:600;cursor:pointer
+  }
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);font-weight:500}
+  .hint{color:var(--muted);font-size:12px}
+  .nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+  .nav b{
+    width:26px;height:26px;border-radius:7px;background:var(--panel2);border:1px solid var(--line);
+    display:grid;place-items:center;font-size:11px;font-weight:500;color:var(--muted);cursor:pointer
+  }
+  .nav b.done{background:#123244;border-color:#2b5470;color:var(--text)}
+  .nav b.cur{outline:2px solid var(--accent);outline-offset:1px}
+  .timer{font-variant-numeric:tabular-nums;font-weight:600;color:var(--warn)}
+  .results h2{margin:0 0 6px;font-size:26px}
+  .big{font-size:52px;font-weight:700;line-height:1;margin:14px 0 4px}
+  .pass{color:var(--ok)} .fail{color:var(--bad)}
+  table{width:100%;border-collapse:collapse;margin-top:18px;font-size:14px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+  .mini{height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;min-width:80px}
+  .mini i{display:block;height:100%;background:var(--accent)}
+  .review{margin-top:22px}
+  .review details{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--panel2)}
+  .review summary{cursor:pointer;font-size:14px}
+  .review p{font-size:13.5px;color:#cfe0ee;margin:10px 0 4px}
+  .review .ans{font-size:13px;color:var(--muted)}
+  footer{margin-top:26px;color:var(--muted);font-size:12px;text-align:center}
+  @media (max-width:560px){ .stem{font-size:16px} .card{padding:18px} .big{font-size:40px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AI-103 <span>Practice Quiz</span></h1>
+    <div class="modes">
+      <button id="m-practice" class="on">Practice</button>
+      <button id="m-exam">Exam</button>
+      <button id="m-case">Case study</button>
+    </div>
+  </header>
+  <div id="app"></div>
+  <footer>Original questions aligned to the April 2026 AI-103 skills outline. Not exam content.</footer>
+</div>
+
+<script>
+const DATA = /*__DATA__*/;
+const DOMAINS = DATA.domains;
+const QUESTIONS = DATA.questions;
+const EXAM_SIZE = 51;
+
+const state = {
+  mode: 'practice',
+  domain: 'all',
+  queue: [],
+  idx: 0,
+  picked: [],
+  submitted: false,
+  answers: {},       // id -> {picked, correct}
+  finished: false,
+  endsAt: 0,
+  timer: null,
+  caseIdx: 0,
+  casePicked: {},    // qid -> [optionIndex]
+  caseSubmitted: false
+};
+
+const app = document.getElementById('app');
+const $ = (s, r = document) => r.querySelector(s);
+
+function shuffle(a){
+  const x = a.slice();
+  for (let i = x.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [x[i], x[j]] = [x[j], x[i]];
+  }
+  return x;
+}
+
+function byDomain(list, d){ return list.filter(q => q.domain === d); }
+
+function buildPractice(){
+  const pool = state.domain === 'all' ? QUESTIONS : byDomain(QUESTIONS, state.domain);
+  state.queue = shuffle(pool);
+  state.idx = 0; state.picked = []; state.submitted = false;
+  state.answers = {}; state.finished = false;
+  render();
+}
+
+function buildExam(){
+  const weights = {
+    plan: 14, genai: 17, vision: 7, text: 7, info: 6
+  };
+  let picked = [];
+  for (const [d, n] of Object.entries(weights)){
+    const pool = shuffle(byDomain(QUESTIONS, d));
+    picked = picked.concat(pool.slice(0, Math.min(n, pool.length)));
+  }
+  state.queue = shuffle(picked);
+  state.idx = 0; state.picked = []; state.submitted = false;
+  state.answers = {}; state.finished = false;
+  state.endsAt = Date.now() + 120 * 60 * 1000;
+  if (state.timer) clearInterval(state.timer);
+  state.timer = setInterval(tick, 1000);
+  render();
+}
+
+function tick(){
+  if (state.finished || state.mode !== 'exam') return;
+  const left = state.endsAt - Date.now();
+  if (left <= 0){ clearInterval(state.timer); finishExam(); return; }
+  const el = $('#clock');
+  if (el) el.textContent = fmt(left);
+}
+
+function fmt(ms){
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(s / 60);
+  return String(m).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
+}
+
+function sameSet(a, b){
+  if (a.length !== b.length) return false;
+  const x = a.slice().sort(), y = b.slice().sort();
+  return x.every((v, i) => v === y[i]);
+}
+
+/* ---------- copy a re-learn prompt for another AI agent ---------- */
+
+function domainLabelOf(id){
+  return (DOMAINS.find(d => d.id === id) || {}).label || id;
+}
+
+function buildLearnPrompt(q, picked, context, background){
+  const L = i => String.fromCharCode(65 + i);
+  const opts = q.options.map((o, i) => `${L(i)}. ${o}`).join("\n");
+  const mine = picked && picked.length
+    ? picked.map(i => `${L(i)}. ${q.options[i]}`).join("\n")
+    : "no answer selected";
+  const right = q.answer.map(i => `${L(i)}. ${q.options[i]}`).join("\n");
+  const where = context || domainLabelOf(q.domain) || "case study";
+
+  const lines = [
+    "You are helping me study for Microsoft Exam AI-103 (Developing AI Apps and Agents on Azure).",
+    "I got this practice question wrong. Teach me the mistake - do not just restate the answer.",
+    "",
+    `QUESTION (${q.id} - ${where} - ${q.skill || "general"})`,
+    q.stem,
+    "",
+    "OPTIONS",
+    opts,
+    "",
+    "MY ANSWER (marked wrong):",
+    mine,
+    "",
+    "CORRECT ANSWER:",
+    right,
+    "",
+    "OFFICIAL EXPLANATION (from my study pack, sourced from Microsoft Learn):",
+    q.explanation,
+    "",
+    `MICROSOFT SOURCE: ${q.source}`,
+    "",
+    "ANSWER IN THIS EXACT ORDER, using these headings:",
+    "",
+    "1. WHY MY ANSWER IS WRONG",
+    "   Quote the option I chose, then explain what that option is actually for, so I can see why it does not fit this question."
+  ];
+  if (background){
+    const at = lines.indexOf("OPTIONS");
+    if (at > -1){
+      lines.splice(at, 0,
+        "CASE STUDY CONTEXT (the scenario and requirements this question refers to):",
+        background.trim(),
+        "");
+    }
+  }
+  if (q.type === "multi"){
+    lines.push("   If part of my selection was right, say which part was right and where it broke down.");
+  }
+  lines.push(
+    "",
+    "2. WHY THE CORRECT ANSWER IS RIGHT",
+    "   Give the underlying rule in one sentence, then show how this question satisfies that rule.",
+    "",
+    "3. IN PLAIN ENGLISH",
+    "   Explain it to someone with no Azure background at all. No jargon. If a technical term is unavoidable, define it in the same sentence.",
+    "",
+    "4. LIKE I'M FIVE",
+    "   Three sentences maximum, using an everyday analogy (post office, library, restaurant, traffic).",
+    "",
+    "5. A SIMPLE SCENARIO",
+    "   Invent a short, realistic situation with people's names and some numbers, where this rule is what decides between my answer and the correct one. Three to five sentences.",
+    "",
+    "6. MEMORY HOOK",
+    "   One line that separates the two answers, so I do not confuse them again.",
+    "",
+    "7. CHECK ME",
+    "   Ask me one new question on the same rule and stop. Do not reveal its answer until I reply.",
+    "",
+    "Rules: be concrete, no praise, no filler. Keep sections 1-5 under 350 words. If the official explanation looks wrong or outdated next to the Microsoft source, say so instead of inventing a justification."
+  );
+  return lines.join("\n");
+}
+
+async function copyText(text){
+  try {
+    if (navigator.clipboard && window.isSecureContext !== false) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (_) { /* fall through to the legacy path */ }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch (_) {
+    return false;
+  }
+}
+
+function wireCopy(root, resolver){
+  root.querySelectorAll("[data-copy]").forEach(btn => {
+    if (btn.dataset.wired) return;
+    btn.dataset.wired = "1";
+    btn.onclick = async () => {
+      const q = resolver(btn.dataset.copy);
+      if (!q) return;
+      const picked = btn.dataset.picked
+        ? btn.dataset.picked.split(",").filter(Boolean).map(Number)
+        : [];
+      const ok = await copyText(buildLearnPrompt(q, picked, btn.dataset.context || "", btn.dataset.background || ""));
+      const old = btn.textContent;
+      btn.textContent = ok ? "Copied - paste it into your AI agent" : "Copy failed - select the text manually";
+      btn.classList.toggle("done", ok);
+      setTimeout(() => { btn.textContent = old; btn.classList.remove("done"); }, 2200);
+    };
+  });
+}
+
+function current(){ return state.queue[state.idx]; }
+
+function submit(){
+  const q = current();
+  if (!q || state.picked.length === 0) return;
+  state.submitted = true;
+  state.answers[q.id] = { picked: state.picked.slice(), correct: sameSet(state.picked, q.answer) };
+  render();
+}
+
+function next(){
+  const q = current();
+  if (state.mode === 'exam' && q && state.picked.length){
+    state.answers[q.id] = { picked: state.picked.slice(), correct: sameSet(state.picked, q.answer) };
+  }
+  if (state.idx < state.queue.length - 1){
+    state.idx++;
+    state.picked = state.answers[current().id]?.picked || [];
+    state.submitted = false;
+    render();
+  } else if (state.mode === 'exam'){
+    finishExam();
+  } else {
+    renderSummary();
+  }
+}
+
+function finishExam(){
+  if (state.timer) clearInterval(state.timer);
+  state.finished = true;
+  render();
+}
+
+/* ---------- rendering ---------- */
+
+function render(){
+  if (state.mode === 'case') return renderCase();
+  if (state.finished) return renderResults();
+
+  const q = current();
+  const total = state.queue.length;
+  const answered = Object.keys(state.answers).length;
+  const progress = total ? (state.idx / total) * 100 : 0;
+
+  const head = `
+    <div class="bar">
+      <span>${state.mode === 'exam' ? 'Exam mode' : 'Practice mode'} · question ${state.idx + 1} of ${total}</span>
+      <span>${state.mode === 'exam'
+        ? `answered ${answered}/${total} · <span class="timer" id="clock">${fmt(state.endsAt - Date.now())}</span>`
+        : `answered ${answered}`}</span>
+    </div>
+    <div class="track"><i style="width:${progress}%"></i></div>`;
+
+  const chips = state.mode === 'practice' ? `
+    <div class="chips">
+      ${['all', ...DOMAINS.map(d => d.id)].map(id => {
+        const label = id === 'all' ? 'All domains' : DOMAINS.find(d => d.id === id).label;
+        return `<button class="chip ${state.domain === id ? 'on' : ''}" data-domain="${id}">${label}</button>`;
+      }).join('')}
+    </div>` : '';
+
+  if (!q){
+    app.innerHTML = head + `<div class="card"><p>No questions available for this filter.</p></div>`;
+    return;
+  }
+
+  const multi = q.type === 'multi';
+  const showFb = state.submitted && state.mode === 'practice';
+  const res = state.answers[q.id];
+  const correctSet = new Set(q.answer);
+
+  const opts = q.options.map((text, i) => {
+    let cls = 'opt';
+    if (state.picked.includes(i)) cls += ' sel';
+    if (showFb){
+      if (correctSet.has(i)) cls = 'opt right';
+      else if (state.picked.includes(i)) cls = 'opt wrong';
+    }
+    const key = multi ? '☐' : String.fromCharCode(65 + i);
+    return `<button class="${cls}" data-opt="${i}">
+      <span class="k">${key}</span><span>${esc(text)}</span></button>`;
+  }).join('');
+
+  const feedback = showFb ? `
+    <div class="fb ${res && res.correct ? 'good' : 'bad'}">
+      <h3>${res && res.correct ? 'Correct' : 'Incorrect'}</h3>
+      <p><strong>Answer:</strong> ${q.answer.map(i => String.fromCharCode(65 + i)).join(', ')}</p>
+      <p>${esc(q.explanation)}</p>
+      ${q.source ? `<a href="${q.source}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
+      ${!(res && res.correct) ? `<div class="tools">
+        <button class="copybtn" data-copy="${q.id}" data-picked="${((res && res.picked) || []).join(',')}">Optional: copy re-learn prompt</button>
+        <span class="copyhint">paste into any AI agent to re-learn this mistake</span>
+      </div>` : ''}
+    </div>` : '';
+
+  const domainLabel = DOMAINS.find(d => d.id === q.domain)?.label || q.domain;
+
+  const controls = `
+    <div class="row">
+      <span class="hint">${multi ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · Enter to ${state.submitted ? 'continue' : 'submit'}</span>
+      <span>
+        ${state.mode === 'practice' && !state.submitted
+          ? `<button class="btn" id="submit" ${state.picked.length ? '' : 'disabled'}>Submit</button>`
+          : `<button class="btn" id="next">${state.idx === total - 1 ? (state.mode === 'exam' ? 'Finish exam' : 'See summary') : 'Next'}</button>`}
+      </span>
+    </div>`;
+
+  const nav = state.mode === 'exam' ? `<div class="nav">${
+    state.queue.map((qq, i) => {
+      const done = !!state.answers[qq.id];
+      return `<b class="${done ? 'done' : ''} ${i === state.idx ? 'cur' : ''}" data-jump="${i}" title="${esc(qq.id)}">${i + 1}</b>`;
+    }).join('')
+  }</div>` : '';
+
+  app.innerHTML = head + chips + `
+    <div class="card">
+      <div class="meta">
+        <span class="badge">${esc(domainLabel)}</span>
+        <span class="skill">${esc(q.id)} · ${esc(q.skill || '')}</span>
+      </div>
+      <div class="stem">${esc(q.stem)}</div>
+      <div class="opts">${opts}</div>
+      ${feedback}
+      ${controls}
+      ${nav}
+    </div>`;
+
+  bind();
+}
+
+function renderSummary(){
+  const total = state.queue.length;
+  const correct = Object.values(state.answers).filter(a => a.correct).length;
+  const pct = total ? Math.round((correct / total) * 100) : 0;
+  app.innerHTML = `
+    <div class="card results">
+      <h2>Practice set complete</h2>
+      <div class="big ${pct >= 70 ? 'pass' : 'fail'}">${pct}%</div>
+      <p>${correct} correct out of ${total}.</p>
+      <div class="row"><button class="btn" id="again">New set</button></div>
+    </div>`;
+  $('#again').onclick = buildPractice;
+}
+
+function renderResults(){
+  const answers = Object.entries(state.answers);
+  const total = state.queue.length;
+  const correct = answers.filter(([, a]) => a.correct).length;
+  const pct = total ? Math.round((correct / total) * 100) : 0;
+
+  const rows = DOMAINS.map(d => {
+    const qs = state.queue.filter(q => q.domain === d.id);
+    if (!qs.length) return '';
+    const c = qs.filter(q => state.answers[q.id] && state.answers[q.id].correct).length;
+    const p = Math.round((c / qs.length) * 100);
+    return `<tr>
+      <td>${d.label}</td><td>${c}/${qs.length}</td>
+      <td><div class="mini"><i style="width:${p}%"></i></div></td>
+      <td>${p}%</td></tr>`;
+  }).join('');
+
+  const review = state.queue
+    .filter(q => !state.answers[q.id] || !state.answers[q.id].correct)
+    .map(q => {
+      const a = state.answers[q.id];
+      const yours = a ? a.picked.map(i => String.fromCharCode(65 + i)).join(', ') || '—' : 'not answered';
+      const right = q.answer.map(i => String.fromCharCode(65 + i)).join(', ');
+      return `<details>
+        <summary><strong>${esc(q.id)}</strong> · ${esc(q.stem.slice(0, 110))}${q.stem.length > 110 ? '…' : ''}</summary>
+        <p class="ans">Your answer: ${yours} · Correct: ${right}</p>
+        <p>${esc(q.explanation)}</p>
+        ${q.source ? `<a href="${q.source}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
+        <div class="tools">
+          <button class="copybtn" data-copy="${q.id}" data-picked="${a ? a.picked.join(',') : ''}">Optional: copy re-learn prompt</button>
+          <span class="copyhint">paste into any AI agent to re-learn this mistake</span>
+        </div>
+      </details>`;
+    }).join('');
+
+  app.innerHTML = `
+    <div class="card results">
+      <h2>${pct >= 70 ? 'Pass' : 'Below the pass mark'}</h2>
+      <div class="big ${pct >= 70 ? 'pass' : 'fail'}">${pct}%</div>
+      <p>${correct} correct out of ${total} · exam pass mark is 70%.</p>
+      <table>
+        <thead><tr><th>Domain</th><th>Score</th><th></th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="review">
+        <h3 style="font-size:15px;margin:22px 0 10px">Review ${state.queue.length - correct} missed question(s)</h3>
+        ${review || '<p>Nothing missed. Run the exam mode again with a fresh draw.</p>'}
+      </div>
+      <div class="row">
+        <button class="btn" id="again">New exam</button>
+        <button class="btn ghost" id="toPractice">Switch to practice</button>
+      </div>
+    </div>`;
+  $('#again').onclick = buildExam;
+  $('#toPractice').onclick = () => { setMode('practice'); };
+  wireCopy(app, id => DATA.questions.find(x => x.id === id));
+}
+
+function paintSelection(){
+  app.querySelectorAll('[data-opt]').forEach(el => {
+    const i = Number(el.dataset.opt);
+    el.classList.toggle('sel', state.picked.includes(i));
+    const k = el.querySelector('.k');
+    const q = current();
+    if (k && q) k.textContent = q.type === 'multi' ? '☐' : String.fromCharCode(65 + i);
+  });
+  const b = $('#submit');
+  if (b) b.disabled = state.picked.length === 0;
+}
+
+function toggle(i){
+  if (state.submitted) return;
+  const q = current();
+  if (q.type === 'multi'){
+    state.picked = state.picked.includes(i)
+      ? state.picked.filter(x => x !== i)
+      : [...state.picked, i];
+  } else {
+    state.picked = [i];
+  }
+  paintSelection();
+}
+
+function bind(){
+  app.querySelectorAll('[data-opt]').forEach(el => {
+    el.onclick = () => toggle(Number(el.dataset.opt));
+  });
+  app.querySelectorAll('[data-domain]').forEach(el => {
+    el.onclick = () => { state.domain = el.dataset.domain; buildPractice(); };
+  });
+  app.querySelectorAll('[data-jump]').forEach(el => {
+    el.onclick = () => {
+      const cur = current();
+      if (state.mode === 'exam' && cur && state.picked.length){
+        state.answers[cur.id] = { picked: state.picked.slice(), correct: sameSet(state.picked, cur.answer) };
+      }
+      state.idx = Number(el.dataset.jump);
+      state.picked = state.answers[current().id]?.picked || [];
+      state.submitted = false;
+      render();
+    };
+  });
+  const s = $('#submit'); if (s) s.onclick = submit;
+  const n = $('#next'); if (n) n.onclick = next;
+  wireCopy(app, id => DATA.questions.find(x => x.id === id));
+}
+
+function setMode(mode){
+  state.mode = mode;
+  document.getElementById('m-practice').classList.toggle('on', mode === 'practice');
+  document.getElementById('m-exam').classList.toggle('on', mode === 'exam');
+  document.getElementById('m-case').classList.toggle('on', mode === 'case');
+  if (mode === 'exam') buildExam();
+  else if (mode === 'case') { state.casePicked = {}; state.caseSubmitted = false; renderCase(); }
+  else buildPractice();
+}
+
+/* ---------- case study mode ---------- */
+
+function caseScore(){
+  const c = DATA.cases[state.caseIdx];
+  let correct = 0;
+  for (const q of c.questions){
+    if (sameSet(state.casePicked[q.id] || [], q.answer)) correct++;
+  }
+  return { correct, total: c.questions.length };
+}
+
+function paintCase(){
+  const c = DATA.cases[state.caseIdx];
+  for (const q of c.questions){
+    const picked = state.casePicked[q.id] || [];
+    document.querySelectorAll('[data-cq="' + q.id + '"]').forEach(el => {
+      const i = Number(el.dataset.co);
+      el.classList.toggle('sel', picked.includes(i));
+    });
+  }
+  const b = document.getElementById('scoreCase');
+  if (b) b.disabled = Object.keys(state.casePicked).length === 0;
+  const a = document.getElementById('caseAnswered');
+  const done = Object.keys(state.casePicked).length;
+  if (a) a.textContent = done + '/' + c.questions.length + ' answered';
+  const bar = document.getElementById('caseBar');
+  if (bar) bar.style.width = (done / c.questions.length) * 100 + '%';
+}
+
+function renderCase(){
+  const c = DATA.cases[state.caseIdx];
+  const scored = state.caseSubmitted ? caseScore() : null;
+  const answered = Object.keys(state.casePicked).length;
+
+  const switcher = DATA.cases.map((cc, i) =>
+    `<button class="chip ${i === state.caseIdx ? 'on' : ''}" data-case="${i}">${esc(cc.title)}</button>`
+  ).join('');
+
+  const head = `
+    <div class="bar">
+      <span>Case study · ${esc(c.title)}</span>
+      <span>${scored ? `<strong class="${scored.correct === scored.total ? 'pass' : 'fail'}">${scored.correct}/${scored.total}</strong>` : `<span id="caseAnswered">${answered}/${c.questions.length} answered</span>`}</span>
+    </div>
+    <div class="track"><i id="caseBar" style="width:${(answered / c.questions.length) * 100}%"></i></div>`;
+
+  const scenario = `
+    <div class="card">
+      <div class="meta">
+        <span class="badge">Scenario</span>
+        <span class="skill">${esc(c.id)}</span>
+      </div>
+      <h2 style="margin:0 0 10px;font-size:21px">${esc(c.title)}</h2>
+      <p style="color:#cfe0ee;margin:0 0 16px">${esc(c.background)}</p>
+      <h3 style="font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 8px">Requirements</h3>
+      <ul style="margin:0 0 18px;padding-left:20px;color:#cfe0ee;font-size:14.5px">
+        ${c.requirements.map(r => `<li style="margin-bottom:6px">${esc(r)}</li>`).join('')}
+      </ul>
+      <div class="chips" style="margin:0">${switcher}</div>
+    </div>`;
+
+  const qs = c.questions.map((q, qi) => {
+    const picked = state.casePicked[q.id] || [];
+    const opts = q.options.map((o, i) => {
+      let cls = 'opt';
+      if (state.caseSubmitted){
+        if (q.answer.includes(i)) cls = 'opt right';
+        else if (picked.includes(i)) cls = 'opt wrong';
+      } else if (picked.includes(i)) cls = 'opt sel';
+      return `<button class="${cls}" data-cq="${q.id}" data-co="${i}">
+        <span class="k">${String.fromCharCode(65 + i)}</span><span>${esc(o)}</span></button>`;
+    }).join('');
+    const ok = sameSet(picked, q.answer);
+    const fb = state.caseSubmitted ? `
+      <div class="fb ${ok ? 'good' : 'bad'}" style="margin-top:14px">
+        <h3>${ok ? 'Correct' : 'Incorrect'}</h3>
+        <p><strong>Answer:</strong> ${q.answer.map(i => String.fromCharCode(65 + i)).join(', ')}</p>
+        <p>${esc(q.explanation)}</p>
+        ${q.source ? `<a href="${q.source}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
+        ${!ok ? `<div class="tools">
+          <button class="copybtn" data-copy="${q.id}" data-context="${esc(c.title)}" data-background="${esc(c.background + '\n\nRequirements:\n' + c.requirements.join('\n'))}" data-picked="${picked.join(',')}">Optional: copy re-learn prompt</button>
+          <span class="copyhint">paste into any AI agent to re-learn this mistake</span>
+        </div>` : ''}
+      </div>` : '';
+    return `
+      <div class="card" style="margin-top:14px">
+        <div class="meta"><span class="badge">Q${qi + 1}</span><span class="skill">${esc(q.id)}</span></div>
+        <div class="stem" style="font-size:16.5px">${esc(q.stem)}</div>
+        <div class="opts">${opts}</div>
+        ${fb}
+      </div>`;
+  }).join('');
+
+  const actions = state.caseSubmitted
+    ? `<button class="btn" id="resetCase">Retry this case study</button>
+       <button class="btn ghost" id="nextCase">Next case study</button>`
+    : `<button class="btn" id="scoreCase" ${answered ? '' : 'disabled'}>Score case study</button>
+       <span class="hint">Answer all five, then score. The real exam locks a case study once you leave it.</span>`;
+
+  app.innerHTML = head + scenario + qs + `<div class="row" style="margin-top:18px">${actions}</div>`;
+
+  app.querySelectorAll('[data-case]').forEach(el => {
+    el.onclick = () => {
+      state.caseIdx = Number(el.dataset.case);
+      state.casePicked = {};
+      state.caseSubmitted = false;
+      renderCase();
+    };
+  });
+  app.querySelectorAll('[data-cq]').forEach(el => {
+    el.onclick = () => {
+      if (state.caseSubmitted) return;
+      const qid = el.dataset.cq;
+      const i = Number(el.dataset.co);
+      const q = c.questions.find(x => x.id === qid);
+      const cur = state.casePicked[qid] || [];
+      state.casePicked[qid] = q.type === 'multi'
+        ? (cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i])
+        : [i];
+      paintCase();
+    };
+  });
+  const sc = document.getElementById('scoreCase');
+  if (sc) sc.onclick = () => { state.caseSubmitted = true; renderCase(); };
+  const rs = document.getElementById('resetCase');
+  if (rs) rs.onclick = () => { state.casePicked = {}; state.caseSubmitted = false; renderCase(); };
+  const nc = document.getElementById('nextCase');
+  if (nc) nc.onclick = () => {
+    state.caseIdx = (state.caseIdx + 1) % DATA.cases.length;
+    state.casePicked = {};
+    state.caseSubmitted = false;
+    renderCase();
+  };
+  wireCopy(app, id => c.questions.find(x => x.id === id));
+}
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+document.getElementById('m-practice').onclick = () => setMode('practice');
+document.getElementById('m-exam').onclick = () => setMode('exam');
+document.getElementById('m-case').onclick = () => setMode('case');
+
+document.addEventListener('keydown', e => {
+  if (state.finished || state.mode === 'case') return;
+  const q = current(); if (!q) return;
+  if (/^[1-9]$/.test(e.key)){
+    const i = Number(e.key) - 1;
+    if (i < q.options.length) toggle(i);
+  }
+  if (e.key === 'Enter'){
+    if (state.mode === 'practice' && !state.submitted && state.picked.length) submit();
+    else if (state.submitted || state.mode === 'exam') next();
+  }
+});
+
+setMode('practice');
+</script>
+</body>
+</html>

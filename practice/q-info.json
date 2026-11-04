@@ -1,0 +1,254 @@
+[
+  {
+    "id": "INFO-01",
+    "domain": "info",
+    "skill": "Query modes",
+    "type": "single",
+    "stem": "Which statement correctly describes hybrid search in Azure AI Search?",
+    "options": [
+      "It runs only vector queries and reranks with a language model",
+      "It runs keyword and vector queries and merges the results with Reciprocal Rank Fusion",
+      "It replaces the need for a semantic configuration",
+      "It only works on numeric fields"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Hybrid search issues both a keyword (BM25) query and a vector query and merges the ranked lists using Reciprocal Rank Fusion. The semantic ranker is a separate L2 reranking layer that requires a semantic configuration.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-overview"
+  },
+  {
+    "id": "INFO-02",
+    "domain": "info",
+    "skill": "Semantic ranker",
+    "type": "single",
+    "stem": "A query that sets the semantic query type fails. What is the most likely cause?",
+    "options": [
+      "The index has no vector fields",
+      "The index has no semantic configuration defined",
+      "The indexer schedule is disabled",
+      "The storage account is in another region"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Semantic ranking requires a semantic configuration on the index (prioritised title, content and keyword fields). Without it the semantic query fails. Vector fields and indexer schedules are unrelated.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/semantic-how-to-query-request"
+  },
+  {
+    "id": "INFO-03",
+    "domain": "info",
+    "skill": "Vector index",
+    "type": "single",
+    "stem": "A vector field is declared with 1536 dimensions but the embedding model produces 3072-dimensional vectors. What happens?",
+    "options": [
+      "Search silently truncates the vectors",
+      "Indexing or querying fails because the dimensions do not match",
+      "Results are slower but correct",
+      "The field is ignored"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Vector dimensions must match the embedding model's output exactly. A mismatch is a hard failure rather than a quality degradation: indexing rejects documents whose vectors have the wrong length, and a query vector of the wrong size is rejected too.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-create-index"
+  },
+  {
+    "id": "INFO-04",
+    "domain": "info",
+    "skill": "Index fields",
+    "type": "single",
+    "stem": "Queries must be restricted so users only see documents belonging to their tenant. Which field attribute is required?",
+    "options": [
+      "searchable",
+      "filterable",
+      "sortable",
+      "retrievable"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Security trimming is implemented with a filter on a tenant or ACL field, and filters require the field to be filterable. searchable controls full-text matching; retrievable controls whether the field is returned.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+  },
+  {
+    "id": "INFO-05",
+    "domain": "info",
+    "skill": "Indexer health",
+    "type": "single",
+    "stem": "An index is missing several documents that exist in the storage container. What should you check first?",
+    "options": [
+      "The semantic ranker configuration",
+      "The indexer execution history for errors and warnings",
+      "The query's top parameter",
+      "The vector dimensions"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Missing documents are an ingestion problem. The indexer execution history reports per-run errors and warnings, including unsupported file types, skill failures and permission issues.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-howto-monitor-indexers"
+  },
+  {
+    "id": "INFO-06",
+    "domain": "info",
+    "skill": "Enrichment",
+    "type": "single",
+    "stem": "Scanned PDFs are indexed but their text is not searchable. Which skill combination fixes this?",
+    "options": [
+      "Text Split then Entity Recognition",
+      "OCR then Text Merge",
+      "Language Detection then Key Phrase Extraction",
+      "Image Analysis then Embedding"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "OCR extracts text from the page images, Text Merge writes that extracted text back into the document content tree as merged text, and an output field mapping then maps the merged text to a searchable index field so it actually becomes searchable.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-textmerger"
+  },
+  {
+    "id": "INFO-07",
+    "domain": "info",
+    "skill": "Custom skills",
+    "type": "single",
+    "stem": "A team needs domain-specific classification applied during indexing. What should they implement?",
+    "options": [
+      "A custom Web API skill, typically backed by Azure Functions",
+      "A scoring profile",
+      "A synonym map",
+      "A second indexer"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Custom enrichment is implemented as a Web API skill with a fixed JSON input/output contract, commonly hosted in Azure Functions. Scoring profiles and synonym maps affect ranking and matching, not enrichment.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/cognitive-search-custom-skill-interface"
+  },
+  {
+    "id": "INFO-08",
+    "domain": "info",
+    "skill": "Integrated vectorization",
+    "type": "single",
+    "stem": "Which benefit does a vectorizer on the index provide?",
+    "options": [
+      "It trains the embedding model on your data",
+      "It embeds the query server-side so client code does not need to call the embedding model",
+      "It increases the number of dimensions automatically",
+      "It replaces the semantic ranker"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A vectorizer lets the search service embed incoming queries using the configured embedding deployment, which removes client-side embedding and keeps query-time embeddings consistent with ingest-time embeddings.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-integrated-vectorization"
+  },
+  {
+    "id": "INFO-09",
+    "domain": "info",
+    "skill": "Knowledge store",
+    "type": "single",
+    "stem": "What is a knowledge store in Azure AI Search?",
+    "options": [
+      "A required component of every index",
+      "An optional set of projections that saves enriched data to Blob or Table storage for other consumers",
+      "A replacement for the search index",
+      "A cache of query results"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A knowledge store is optional. It projects enriched content (objects, files, tables) into Azure Storage so downstream processes can consume it without querying the index.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/knowledge-store-concept-intro"
+  },
+  {
+    "id": "INFO-10",
+    "domain": "info",
+    "skill": "Agentic retrieval",
+    "type": "single",
+    "stem": "Users ask questions that contain several asks at once and depend on earlier turns in the conversation. Which retrieval approach is designed for this?",
+    "options": [
+      "A single keyword query",
+      "Agentic retrieval through a knowledge base",
+      "A vector query with top set to 1",
+      "A scoring profile"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Agentic retrieval uses an LLM to decompose a complex query into focused subqueries, runs them in parallel across knowledge sources, semantically reranks and merges the results, and can use conversation history. It trades latency and token cost for coverage.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
+  },
+  {
+    "id": "INFO-11",
+    "domain": "info",
+    "skill": "Document extraction",
+    "type": "single",
+    "stem": "You need the standard invoice fields from thousands of supplier invoices with minimal configuration. Which service should you use?",
+    "options": [
+      "A Content Understanding custom analyzer",
+      "Document Intelligence with the prebuilt invoice model",
+      "Azure AI Search OCR skill",
+      "An LLM prompt with no schema"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The prebuilt invoice model is purpose-built for this document type and needs no training. Content Understanding is appropriate when you need markdown plus a custom schema, additional modalities, or grounding, but it is more configuration than required here.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
+  },
+  {
+    "id": "INFO-12",
+    "domain": "info",
+    "skill": "Confidence handling",
+    "type": "single",
+    "stem": "An extraction pipeline returns a confidence score for each field. What is the recommended use of that score?",
+    "options": [
+      "Multiply it by the token count",
+      "Route fields below a threshold to human review and pass high-confidence fields straight through",
+      "Ignore it because it is only advisory",
+      "Use it as the search relevance score"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Confidence enables straight-through processing: high-confidence values are automated and low-confidence values go to a reviewer, ideally with grounding showing where the value came from. Routing on a threshold is standard practice for this pattern; the analyzer supplies the score and the source region.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/overview"
+  },
+  {
+    "id": "INFO-13",
+    "domain": "info",
+    "skill": "Video ingestion",
+    "type": "single",
+    "stem": "Users must find the moment in a video where a topic is discussed. How should the video be indexed?",
+    "options": [
+      "As one document containing the full transcript",
+      "As segments with timestamps, each carrying its transcript and extracted fields",
+      "As a single vector per video",
+      "As an image of the first frame"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Segment-level indexing (scenes or shots with timestamps) makes individual moments retrievable and lets results point to a time offset. One document per video destroys granularity and makes citations useless.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/elements"
+  },
+  {
+    "id": "INFO-14",
+    "domain": "info",
+    "skill": "Retrieval to agents",
+    "type": "single",
+    "stem": "An agent must never surface a document the signed-in user is not allowed to read. Where should that rule be enforced?",
+    "options": [
+      "In the system prompt, instructing the model to respect permissions",
+      "As a filter on an ACL field at query time, driven by the caller's identity",
+      "By removing the document from the index nightly",
+      "By lowering the semantic ranker strictness"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Security trimming must happen before content reaches the model, as a filter over an ACL or tenant field evaluated with the caller's identity. A system prompt is not a security boundary, and the model cannot know permissions it was never told.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+  }
+]
