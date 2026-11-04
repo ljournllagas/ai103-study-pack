@@ -924,7 +924,8 @@ const DOMAIN_PAGES = {
 };
 /* Weakest first: the newest exam attempt if there is one, else lifetime accuracy. Ties keep DOMAINS order. */
 function weakestDomains(n){
-  const latest = saved.exams[saved.exams.length - 1];
+  // The newest attempt with answers; an expired, unanswered paper says nothing about weakness.
+  const latest = saved.exams.slice().reverse().find(e => e.answered > 0 && Object.keys(e.domains).length);
   let rows, basis;
   if (latest){
     rows = DOMAINS.filter(d => latest.domains[d.id]).map(d => ({ id: d.id, pct: latest.domains[d.id][0] / latest.domains[d.id][1] }));
@@ -934,14 +935,18 @@ function weakestDomains(n){
     basis = 'from all your answers so far';
   }
   const order = Object.fromEntries(DOMAINS.map((d, i) => [d.id, i]));
-  return { ids: rows.sort((a, b) => a.pct - b.pct || order[a.id] - order[b.id]).slice(0, n).map(x => x.id), basis };
+  const weak = rows.filter(x => x.pct < 1);   // unrounded ratios; a perfect domain is never weak
+  const out = { ids: weak.sort((a, b) => a.pct - b.pct || order[a.id] - order[b.id]).slice(0, n).map(x => x.id), basis };
+  if (rows.length && !weak.length) out.perfect = true;
+  return out;
 }
 /* Day −6 and day −5 of the final-week plan refer to the weakest domains; name them. */
 function weakHint(days){
   if (days !== 6 && days !== 5) return '';
-  const { ids, basis } = weakestDomains(days === 6 ? 2 : 1);
+  const { ids, basis, perfect } = weakestDomains(days === 6 ? 2 : 1);
+  if (perfect) return 'Every domain was answered fully right, ' + basis + '. Use today for your weakest skills on Progress.';
   if (!ids.length) return 'Answer some questions or sit an exam to see your weakest domains.';
-  const named = ids.map(id => domainLabelOf(id) + (days === 6 ? ' (' + DOMAIN_PAGES[id].join(', ') + ')' : ''));
+  const named = ids.map(id => domainLabelOf(id) + (days === 6 ? ' (' + DOMAIN_PAGES[id].join(' and ') + ')' : ''));
   const lead = (ids.length === 2 ? 'Your two weakest: ' : 'Your weakest: ') + named.join(', ') + ', ' + basis + '.';
   if (days === 6) return lead;
   const num = DOMAINS.findIndex(d => d.id === ids[0]) + 1;

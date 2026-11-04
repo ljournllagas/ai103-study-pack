@@ -1392,3 +1392,20 @@ test("day −6 and day −5 name the weakest domains, pages and labs", () => {
   at(3);
   assert.doesNotMatch(app.run("planPanel()"), /weakest:/);
 });
+
+test("an empty newest attempt is skipped, perfect domains are never weak, and genai pages join with and", () => {
+  const app = load();
+  const at = new Date(2026, 9, 20, 10).getTime();
+  app.run(`saved.exams = [
+    { at: ${at}, correct: 30, total: 51, answered: 51, domains: { plan: [10, 14], genai: [5, 17], vision: [5, 7], text: [3, 7], info: [6, 6] }, missed: [], expiredAway: false },
+    { at: ${at + 864e5}, correct: 0, total: 51, answered: 0, domains: { plan: [0, 14], genai: [0, 17], vision: [0, 7], text: [0, 7], info: [0, 6] }, missed: [], expiredAway: true }]`);
+  const w = app.json("weakestDomains(2)");
+  assert.deepEqual(w.ids, ["genai", "text"], "the unanswered attempt is skipped");
+  assert.equal(w.basis, "from your exam on 2026-10-20");
+  app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(6))} }`);
+  assert.match(app.run("planPanel()"), /Generative AI and agents \(03-generative-ai-apps\.md and 04-agents\.md\)/);
+
+  app.run("saved.exams = [{ at: 5, correct: 6, total: 6, answered: 6, domains: { info: [6, 6] }, missed: [], expiredAway: false }]");
+  assert.deepEqual(app.json("weakestDomains(2)"), { ids: [], basis: "from your exam on " + app.run("todayKey(new Date(5))"), perfect: true });
+  assert.match(app.run("planPanel()"), /Every domain was answered fully right, from your exam on [\d-]+\. Use today for your weakest skills on Progress\./);
+});
