@@ -915,6 +915,41 @@ function takeDaySnapshot(force = false){
   plan.freshCardsAtStart = unseenCards();
   saveProgress();
 }
+const DOMAIN_PAGES = {
+  plan: ['02-foundry-platform.md'],
+  genai: ['03-generative-ai-apps.md', '04-agents.md'],
+  vision: ['05-computer-vision.md'],
+  text: ['06-language-speech.md'],
+  info: ['07-information-extraction.md']
+};
+/* Weakest first: the newest exam attempt if there is one, else lifetime accuracy. Ties keep DOMAINS order. */
+function weakestDomains(n){
+  const latest = saved.exams[saved.exams.length - 1];
+  let rows, basis;
+  if (latest){
+    rows = DOMAINS.filter(d => latest.domains[d.id]).map(d => ({ id: d.id, pct: latest.domains[d.id][0] / latest.domains[d.id][1] }));
+    basis = 'from your exam on ' + todayKey(new Date(latest.at));
+  } else {
+    rows = DOMAINS.map(d => ({ id: d.id, pct: lifetimeAccuracy(d.id) })).filter(x => x.pct != null);
+    basis = 'from all your answers so far';
+  }
+  const order = Object.fromEntries(DOMAINS.map((d, i) => [d.id, i]));
+  return { ids: rows.sort((a, b) => a.pct - b.pct || order[a.id] - order[b.id]).slice(0, n).map(x => x.id), basis };
+}
+/* Day −6 and day −5 of the final-week plan refer to the weakest domains; name them. */
+function weakHint(days){
+  if (days !== 6 && days !== 5) return '';
+  const { ids, basis } = weakestDomains(days === 6 ? 2 : 1);
+  if (!ids.length) return 'Answer some questions or sit an exam to see your weakest domains.';
+  const named = ids.map(id => domainLabelOf(id) + (days === 6 ? ' (' + DOMAIN_PAGES[id].join(', ') + ')' : ''));
+  const lead = (ids.length === 2 ? 'Your two weakest: ' : 'Your weakest: ') + named.join(', ') + ', ' + basis + '.';
+  if (days === 6) return lead;
+  const num = DOMAINS.findIndex(d => d.id === ids[0]) + 1;
+  const labs = DATA.labs.filter(l => (l.domains.match(/\d+/g) || []).map(Number).includes(num));
+  return lead + (labs.length
+    ? ' Labs that cover it: ' + labs.map(l => 'Lab ' + l.n + (saved.labs[l.id] ? ' ✓' : '')).join(', ') + '.'
+    : ' No lab in 11-labs.md covers it.');
+}
 function planState(){
   takeDaySnapshot();   // a tab left open overnight still starts the new day
   const plan = saved.plan;
@@ -1918,6 +1953,7 @@ function planPanel(){
     body = `<p style="margin:0 0 8px"><strong>${st.days === 0 ? 'Your exam is today.' : when(st.days)}</strong></p>
       ${st.row ? `<div class="callout" style="margin:0 0 6px"><strong>${label}</strong> · ${inlineMd(st.row.text)}</div>
       <p class="tiny muted" style="margin:0 0 6px">From the final week plan in 12-exam-day.md.</p>` : ''}
+      ${weakHint(st.days) ? `<p class="small" style="margin:0 0 6px">${esc(weakHint(st.days))}</p>` : ''}
       ${row('Due reviews', st.due)}
       ${st.unseen ? `<p class="small muted" style="margin:8px 0 0">${st.unseen} question${st.unseen === 1 ? '' : 's'} not seen yet. This close to the exam, favour your weakest domains over new material.</p>` : ''}`;
   } else {

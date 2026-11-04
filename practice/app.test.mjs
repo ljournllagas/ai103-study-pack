@@ -1357,3 +1357,38 @@ test("a stopped timer never announces the 90-second warning", async () => {
   app.run("document.hidden = false"); app.fire("visibilitychange");
   assert.equal(app.run("document.querySelector('#srStatus').textContent"), "");
 });
+
+/* ---------- weakest domains in the final week ---------- */
+
+test("weakest domains come from the newest exam, else lifetime accuracy, ties in domain order", () => {
+  const app = load();
+  assert.deepEqual(app.json("weakestDomains(2)").ids, [], "nothing answered");
+  app.run("recordAnswer(QUESTION_BY_ID.get('VIS-01').id, [9], false); recordAnswer(QUESTION_BY_ID.get('TXT-01').id, [9], false); recordAnswer(QUESTION_BY_ID.get('PLAN-01').id, [1], true)");
+  let w = app.json("weakestDomains(2)");
+  assert.deepEqual(w.ids, ["vision", "text"], "both 0%, so DOMAINS order");
+  assert.equal(w.basis, "from all your answers so far");
+  const at = new Date(2026, 9, 20, 10).getTime();
+  app.run(`saved.exams = [{ at: 1, correct: 1, total: 2, answered: 2, domains: { plan: [0, 1] }, missed: [], expiredAway: false },
+    { at: ${at}, correct: 30, total: 51, answered: 51, domains: { plan: [10, 14], genai: [9, 17], vision: [6, 7], text: [3, 7], info: [3, 6] }, missed: [], expiredAway: false }]`);
+  w = app.json("weakestDomains(2)");
+  assert.deepEqual(w.ids, ["text", "info"]);
+  assert.equal(w.basis, "from your exam on 2026-10-20");
+});
+
+test("day −6 and day −5 name the weakest domains, pages and labs", () => {
+  const app = load();
+  const at = (days) => app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(days))} }`);
+  at(6);
+  assert.match(app.run("planPanel()"), /Answer some questions or sit an exam to see your weakest domains\./);
+  app.run(`saved.exams = [{ at: ${new Date(2026, 9, 20, 10).getTime()}, correct: 30, total: 51, answered: 51, domains: { plan: [10, 14], genai: [9, 17], vision: [2, 7], text: [3, 7], info: [5, 6] }, missed: [], expiredAway: false }]`);
+  assert.match(app.run("planPanel()"), /Your two weakest: Computer vision \(05-computer-vision\.md\), Text analysis and speech \(06-language-speech\.md\), from your exam on 2026-10-20\./);
+  at(5);
+  app.run("saved.labs = { 'lab-10': '2026-10-01' }");
+  assert.match(app.run("planPanel()"), /Your weakest: Computer vision, from your exam on 2026-10-20\. Labs that cover it: Lab 8, Lab 10 ✓, Lab 12\./);
+  app.run("saved.exams[0].domains = { text: [0, 7] }");
+  assert.match(app.run("planPanel()"), /Your weakest: Text analysis and speech[^.]*\. Labs that cover it: Lab 11\./);
+  app.run("DATA.labs.splice(0, DATA.labs.length)");
+  assert.match(app.run("planPanel()"), /No lab in 11-labs\.md covers it\./);
+  at(3);
+  assert.doesNotMatch(app.run("planPanel()"), /weakest:/);
+});
