@@ -143,14 +143,15 @@ try {
   code{font-family:Consolas,ui-monospace,monospace;font-size:.92em}
   .code{margin:0 0 18px;max-width:var(--reading);overflow-x:auto;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-family:Consolas,ui-monospace,monospace;font-size:calc(13.5px * var(--ts));line-height:1.55;white-space:pre;tab-size:4}
   .code code{font-size:inherit}
-  .prose{max-width:var(--reading);font-size:calc(16px * var(--ts));line-height:1.65;overflow-wrap:anywhere}
+  .prose{font-size:calc(16px * var(--ts));line-height:1.65;overflow-wrap:anywhere}
+  .prose>*:not(.tablewrap):not(pre){max-width:var(--reading)}
   .prose h2{font-size:1.35em;margin:1.8em 0 .5em}.prose h3{font-size:1.15em;margin:1.5em 0 .4em}.prose h4{font-size:1em;margin:1.3em 0 .3em}
   .prose p,.prose ul,.prose ol,.prose blockquote,.prose pre{margin:.7em 0}
   .prose pre{overflow-x:auto;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:.85em;line-height:1.55;tab-size:4}
   .prose blockquote{border-left:4px solid var(--accent);background:var(--surface-2);padding:10px 14px;border-radius:0 10px 10px 0}
   .prose .tablewrap{overflow-x:auto;margin:.9em 0}
   .prose table{border-collapse:collapse;font-size:.92em}
-  .prose th,.prose td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+  .prose th,.prose td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top;overflow-wrap:normal}
   .prose th{background:var(--surface-2)}
   .prose hr{border:0;border-top:1px solid var(--border);margin:1.6em 0}
   details .code{margin:10px 0 4px;font-size:calc(12.5px * var(--ts))}
@@ -4011,7 +4012,7 @@ function chapterOutline(c){
   const heads = [...c.html.matchAll(/<h2 id="(h-\d+)">(.*?)<\/h2>/g)];
   if (heads.length < 2) return '';
   return `<details style="margin:14px 0 0"><summary>On this page (${heads.length})</summary>
-    <ul class="rows" style="margin-top:6px">${heads.map(([, id, title]) => `<li class="rowcard"><div class="rowcard-main"><button class="linkbtn" type="button" data-act="study-open" data-id="${c.id}" data-head="${id}" style="text-align:left">${esc(plain(title))}</button></div></li>`).join('')}</ul>
+    <ul class="rows" style="margin-top:6px">${heads.map(([, id, title]) => `<li class="rowcard" style="padding:2px 0"><div class="rowcard-main"><button class="linkbtn" type="button" data-act="study-open" data-id="${c.id}" data-head="${id}" style="text-align:left">${esc(plain(title))}</button></div></li>`).join('')}</ul>
   </details>`;
 }
 function studyView(){
