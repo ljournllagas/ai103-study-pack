@@ -595,3 +595,12 @@ This reopens a topic §5 left out. Its "46 of the 48 topics" statement records f
 - A separate reviewer fetched the page and judged each question: **5 of 5 OK, none rejected, no duplicates.**
 - **Known limit.** The page documents the Chat Completions API and says the Responses API uses a different request format. The stems name Chat Completions, so GEN-48 and GEN-49 stay accurate, but they do not test the Responses API's `tool_choice`, which the reviewer could not confirm from the docs.
 
+## 15. Voice Live round (2026-11-05)
+
+Seven original questions were added to the Text analysis and speech domain (`practice/q-extra8.json`, `TXT-22` to `TXT-28`) from the Voice Live API overview: what it replaces, its WebSocket transport, that the pricing tier follows the chosen model, echo cancellation, end-of-turn detection, which customisations apply to input and which to output, and the limited access to custom voice. Voice Live had two questions before. The bank is now 187 questions and 202 items.
+
+- All seven are marked `"late": true`, so none of the existing questions' options moved (checked against the previous build: 0 of 180 bank and 0 of 15 case-study questions changed).
+- `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 202 quotes on 88 live pages.
+- A separate reviewer fetched the page and judged each question: **6 of 7 OK, 1 fix, none rejected.** The fix: TXT-27 first asked for the lightest way to improve recognition of product names, which restated existing `TXT-07` (phrase list against custom speech). It was reworked to the distinct fact that phrase lists and custom speech customise the audio input while custom voice customises the audio output.
+- **Known limit.** The page lists model names and pricing tiers that change often. TXT-24 names three models as examples of tiers, so its explanation can go stale even though the rule (the model decides the tier) is stable.
+

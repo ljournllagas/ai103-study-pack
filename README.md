@@ -35,7 +35,7 @@ Everything here is offline-readable Markdown plus one zero-dependency HTML quiz.
 | `10-source-conflicts.md` | Where the community sources disagree with Microsoft — and which claim wins. Read this before memorising anything | all |
 | `11-labs.md` | Hands-on exercises with the exact thing to observe in each, plus free Microsoft lab sites | all |
 | `12-exam-day.md` | Logistics, timing, question strategy, in-exam Microsoft Learn use | all |
-| `practice/questions.json` | 180 original questions with answers, explanations and source links, including 16 code-reading questions, plus 3 case studies (195 items) | all |
+| `practice/questions.json` | 187 original questions with answers, explanations and source links, including 16 code-reading questions, plus 3 case studies (202 items) | all |
 | `practice/quiz.html` | Offline study app: **practice** (instant feedback), **exam** (51 questions, timed, scored), **case study** (scenario + locked requirement list) and **drill** (spaced repetition of the questions you got wrong) modes, plus **recall cards** (197 flashcards generated from `08-decision-tables.md`, the naming table below, and the 24 claims checked in `10-source-conflicts.md`) a searchable **cheat sheet** of the same material, and a **study** reader for the twelve chapters | all |
 | `practice/question-bank.md` | The questions as readable Markdown, generated from the JSON | all |
 | `practice/case-studies.md` | The three case studies as readable Markdown | all |

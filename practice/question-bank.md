@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**180 questions.** Plan and manage: 38 · Generative AI and agents: 54 · Computer vision: 21 · Text analysis and speech: 22 · Information extraction: 45
+**187 questions.** Plan and manage: 38 · Generative AI and agents: 54 · Computer vision: 21 · Text analysis and speech: 29 · Information extraction: 45
 
 Answer key convention: one letter = single answer, several = select all that apply.
 
@@ -2126,6 +2126,111 @@ An application calls the speech-to-text REST API with a published custom model f
 The custom speech project ID is the value the project property expects, and the documentation warns that it isn't the same as the ID of the Microsoft Foundry project. The resource endpoint only decides where a request is sent, and the endpoint address is not an identifier.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-custom-speech-create-project)
+
+### TXT-22 · Voice Live / voice agents
+
+A contact-centre team wants a real-time voice bot with low perceived latency and no code of their own to orchestrate speech recognition, a language model and text to speech. Which approach fits?
+
+- **A.** The Voice Live API, which combines speech recognition, generative AI and text to speech behind one interface
+- **B.** Azure Translator with a custom glossary
+- **C.** A Language service sentiment analysis call on each utterance
+- **D.** Batch transcription, then a chat model call, then a separate text-to-speech call, wired together by the team
+
+**Answer:** A
+
+The Voice Live API is a fully managed speech-to-speech solution that integrates speech recognition, generative AI and text to speech in one interface, so it removes the need to orchestrate those components manually. Chaining separate components yourself is the do-it-yourself route, which the documentation rates worse on engineering cost and perceived latency.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live)
+
+### TXT-23 · Voice Live / voice agents
+
+A backend service must integrate with the Voice Live API for server-to-server audio streaming. How does the service connect?
+
+- **A.** By polling a REST endpoint for completed audio files
+- **B.** Over WebSockets, using real-time events largely compatible with the Azure OpenAI Realtime API
+- **C.** Through a gRPC stream defined by a Voice Live proto file
+- **D.** By uploading recordings to Blob Storage and waiting for an event
+
+**Answer:** B
+
+The Voice Live API is supported through WebSocket events: a backend or middle-tier service connects over WebSockets for server-to-server integration. Its supported events mostly match the Azure OpenAI Realtime API events, with some exceptions.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live)
+
+### TXT-24 · Voice Live / voice agents
+
+Voice Live pricing is tiered as Pro, Standard and Lite. What decides which tier applies to a voice agent?
+
+- **A.** The number of locales enabled for speech to text
+- **B.** A tier the developer selects when creating the resource
+- **C.** Whether the agent uses an avatar
+- **D.** The generative AI model the agent uses
+
+**Answer:** D
+
+You do not select a tier. You choose a generative AI model and the corresponding pricing applies. For example, gpt-realtime and gpt-4.1 are in the Pro category, gpt-4.1-mini is Standard, and gpt-4.1-nano is Lite.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live)
+
+### TXT-25 · Voice Live / voice agents
+
+A voice agent played through a speakerphone keeps reacting to its own spoken responses as if the caller were talking. Which Voice Live feature addresses this?
+
+- **A.** Advanced end-of-turn detection
+- **B.** Noise suppression
+- **C.** Echo cancellation
+- **D.** A phrase list
+
+**Answer:** C
+
+Echo cancellation prevents the agent from picking up its own responses. Noise suppression reduces environmental noise, end-of-turn detection allows natural pauses without ending the turn early, and a phrase list customises recognition of specific terms.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live)
+
+### TXT-26 · Voice Live / voice agents
+
+Callers often pause mid-sentence to think, and the voice agent starts answering before they have finished. Which Voice Live capability helps?
+
+- **A.** Echo cancellation
+- **B.** Advanced end-of-turn detection
+- **C.** Avatar integration
+- **D.** Custom voice
+
+**Answer:** B
+
+Advanced end-of-turn detection allows natural pauses without prematurely concluding the interaction. Echo cancellation stops the agent hearing itself, custom voice changes how the agent sounds, and an avatar adds visuals.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live)
+
+### TXT-27 · Voice Live / voice agents
+
+A Voice Live agent must recognise unusual product names in the caller's speech and must also speak in a distinctive brand voice. Which pairing of customisations fits?
+
+- **A.** A phrase list or custom speech model for the audio input, and a custom voice for the audio output
+- **B.** A phrase list for both the audio input and the audio output
+- **C.** A custom speech model for the audio output, and a custom voice for the audio input
+- **D.** A custom voice for the audio input, and a phrase list for the audio output
+
+**Answer:** A
+
+Phrase lists and custom speech models customise recognition of the audio input, from lightweight just-in-time to advanced fine-tuning. Custom voice creates unique, brand-aligned voices for the audio output. Each customisation applies to one side only.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live)
+
+### TXT-28 · Voice Live / voice agents
+
+A team plans a brand-aligned custom voice for its Voice Live agent and expects to enable it with a setting. What constraint applies to custom voice?
+
+- **A.** It is available to every Voice Live resource at no extra step
+- **B.** It requires a Phi model and cannot be used with GPT models
+- **C.** It is only available in the Lite pricing tier
+- **D.** Access is limited by eligibility and usage criteria, and must be requested through an intake form
+
+**Answer:** D
+
+Custom voice access is limited based on eligibility and usage criteria, with access requested through an intake form. Custom text-to-speech avatar access is limited in the same way. Training and hosting for custom voice are charged separately from the Voice Live rate.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live)
 
 ## Information extraction (10–15%)
 

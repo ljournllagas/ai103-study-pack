@@ -193,5 +193,12 @@
   "GEN-49": "To force a user-facing message, set",
   "GEN-50": "If you find the model is generating function calls that weren't provided, try including a sentence in the system message that says",
   "GEN-51": "In some cases, you want to instruct the model to ask clarifying questions to prevent making assumptions about what values to use with functions.",
-  "GEN-52": "you should only give your application read-only access to the database"
+  "GEN-52": "you should only give your application read-only access to the database",
+  "TXT-22": "eliminates the need to manually orchestrate multiple components",
+  "TXT-23": "Your backend or middle-tier service connects to the Voice Live API via WebSockets.",
+  "TXT-24": "You don't select a tier. You choose a generative AI model and the corresponding pricing applies",
+  "TXT-25": "Echo cancellation: Prevents the agent from picking up its own responses.",
+  "TXT-26": "Advanced end-of-turn detection: Allows natural pauses without prematurely concluding interactions.",
+  "TXT-27": "Use custom voice to create unique, brand-aligned voices for audio output.",
+  "TXT-28": "Custom voice access is limited based on eligibility and usage criteria."
 }
