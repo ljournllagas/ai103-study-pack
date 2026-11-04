@@ -16,6 +16,12 @@ import { renderMarkdown } from "./markdown.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(path.join(dir, "quiz.html"), "utf8");
+/* Bank-size facts come from the data, so adding questions never breaks the tests that count them. */
+const bank = JSON.parse(readFileSync(path.join(dir, "questions.json"), "utf8")).questions;
+const BANK = bank.length;
+const SKILLS = new Set(bank.map(q => q.domain + "|" + q.skill)).size;
+const byDomainCount = d => bank.filter(q => q.domain === d).length;
+const TARGET = Math.ceil(BANK / 10);   // a 17-day plan: everything unseen over the 10 days before day -7
 const start = html.indexOf("<script>", html.indexOf("</style>")) + "<script>".length;
 const script = html.slice(start, html.lastIndexOf("</script>"));
 
@@ -850,7 +856,7 @@ test("the bank has 16 code questions, and existing options did not move", () => 
     assert.ok(q.code.trim().length > 20, q.id);
     assert.ok(["python", "json", "xml"].includes(q.lang), q.id);
   }
-  assert.equal(app.run("QUESTIONS.length"), 170);
+  assert.equal(app.run("QUESTIONS.length"), BANK);
   assert.deepEqual(app.json("QUESTION_BY_ID.get('PLAN-01').options"), ["Global Standard", "Data Zone Standard", "Standard", "Global Batch"]);
   assert.deepEqual(app.json("QUESTION_BY_ID.get('PLAN-01').answer"), [1]);
 });
@@ -970,7 +976,7 @@ test("saving, rejecting and clearing the exam date", async () => {
   await saveDate(app, dayKey(20));
   assert.equal(app.run("saved.plan.examDate"), dayKey(20));
   assert.equal(app.run("saved.plan.day"), dayKey(0), "saving takes today's snapshot");
-  assert.equal(app.run("saved.plan.unseenAtStart"), 170);
+  assert.equal(app.run("saved.plan.unseenAtStart"), BANK);
   assert.equal(JSON.parse(app.store.get("ai103.progress.v1")).plan.examDate, dayKey(20));
   assert.match(app.run("planPanel()"), /Clear date/);
 
@@ -1007,24 +1013,24 @@ test("the daily target is fixed for the day, and done rises as you work", async 
   let st = app.json("planState()");
   assert.equal(st.mode, "plan");
   assert.equal(st.days, 17);
-  assert.deepEqual([st.q.done, st.q.target], [0, 17]); // ceil(170 / 10)
+  assert.deepEqual([st.q.done, st.q.target], [0, TARGET]);
   const cardTarget = Math.ceil(app.run("CARDS.length") / 10);
   assert.deepEqual([st.c.done, st.c.target], [0, cardTarget]);
   const html = app.run("planPanel()");
   assert.match(html, /17 days to your exam \(/);
-  assert.match(html, /New questions<\/span><b>0 of 17</);
+  assert.match(html, new RegExp("New questions</span><b>0 of " + TARGET + "<"));
   assert.match(html, new RegExp("New recall cards</span><b>0 of " + cardTarget + "<"));
   assert.match(html, /Due reviews<\/span><b>0</);
 
   app.run("for (const q of QUESTIONS.slice(0, 5)) recordAnswer(q.id, q.answer, true)");
   st = app.json("planState()");
-  assert.deepEqual([st.q.done, st.q.target], [5, 17], "the target stays");
+  assert.deepEqual([st.q.done, st.q.target], [5, TARGET], "the target stays");
   app.run("takeDaySnapshot()");
-  assert.equal(app.run("saved.plan.unseenAtStart"), 170, "the snapshot is not retaken the same day");
+  assert.equal(app.run("saved.plan.unseenAtStart"), BANK, "the snapshot is not retaken the same day");
 
   await app.click({ act: "plan-new" });
   assert.equal(app.run("S.mode"), "practice");
-  assert.equal(app.run("S.practice.queue.length"), 12);
+  assert.equal(app.run("S.practice.queue.length"), TARGET - 5);
   assert.ok(app.run("S.practice.queue.every(q => !hasHistory(saved.questions[q.id]))"), "only unseen questions");
 
   app.run("for (const q of QUESTIONS.slice(0, 5)) resetHistory(q.id)");
@@ -1044,7 +1050,7 @@ test("a new day takes a new snapshot", () => {
   app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(30))}, day: ${JSON.stringify(dayKey(-1))}, unseenAtStart: 999, freshCardsAtStart: 999 }`);
   app.run("progressView()");
   assert.equal(app.run("saved.plan.day"), dayKey(0));
-  assert.equal(app.run("saved.plan.unseenAtStart"), 170);
+  assert.equal(app.run("saved.plan.unseenAtStart"), BANK);
 });
 
 test("the final week, exam day, a passed date, and singular days", () => {
@@ -1055,7 +1061,7 @@ test("the final week, exam day, a passed date, and singular days", () => {
   assert.match(html, /Day −3/);
   assert.match(html, /Quiz again, exam mode/);
   assert.match(html.replace(/<[^>]+>/g, ""), /From the final week plan in 12-exam-day\.md\./);
-  assert.match(html, /170 questions not seen yet/);
+  assert.match(html, new RegExp(BANK + " questions not seen yet"));
   assert.doesNotMatch(html, /New questions:/);
 
   app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(1))} }`);
@@ -1092,7 +1098,7 @@ test("the first answer of a new day takes the snapshot, so it counts towards tod
   app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(30))}, day: ${JSON.stringify(dayKey(-1))}, unseenAtStart: 999, freshCardsAtStart: 999 }`);
   app.run("recordAnswer(QUESTION_BY_ID.get('PLAN-01').id, [1], true)");
   assert.equal(app.run("saved.plan.day"), dayKey(0));
-  assert.equal(app.run("saved.plan.unseenAtStart"), 170, "counted before the answer");
+  assert.equal(app.run("saved.plan.unseenAtStart"), BANK, "counted before the answer");
   assert.equal(app.json("planState()").q.done, 1);
 
   app.run(`saved.plan.day = ${JSON.stringify(dayKey(-1))}`);
@@ -1737,8 +1743,8 @@ test("the build rejects data the app would crash on", () => {
 test("skill coverage counts every blueprint skill and every question", () => {
   const app = load();
   const rows = app.json("skillCoverage()");
-  assert.equal(rows.length, 78);
-  assert.equal(rows.reduce((n, r) => n + r.total, 0), 170);
+  assert.equal(rows.length, SKILLS);
+  assert.equal(rows.reduce((n, r) => n + r.total, 0), BANK);
   assert.equal(rows.reduce((n, r) => n + r.seen, 0), 0);
 
   const q = app.json("QUESTIONS[0]");
@@ -1760,7 +1766,7 @@ test("a gap set is breadth-first across untested skills and only unseen question
 
   app.run("saved.questions = {}; for (const q of QUESTIONS) if (q.skill === 'RBAC') saved.questions[q.id] = { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 };");
   const all = app.json("gapQueue(200)");
-  assert.equal(all.length, 170 - 5, "RBAC is fully seen and skipped");
+  assert.equal(all.length, BANK - 5, "RBAC is fully seen and skipped");
   assert.ok(!all.some(q => q.skill === "RBAC"));
 });
 
@@ -1779,8 +1785,8 @@ test("Progress shows blueprint coverage, per-domain counts and the gap button", 
   assert.match(html, /Blueprint coverage/);
   assert.ok(html.indexOf("Skills to revisit") < html.indexOf("Blueprint coverage"), "coverage sits after Skills to revisit");
   assert.match(html, /A coverage gap is not a score\. It is a list of what the bank has not asked you yet\./);
-  assert.match(html, /0 of 78 skills practised/);
-  assert.match(html, /Never tried \(78 skills\)/);
+  assert.match(html, new RegExp("0 of " + SKILLS + " skills practised"));
+  assert.match(html, new RegExp("Never tried \\(" + SKILLS + " skills\\)"));
   assert.match(html, /Practise 20 gap questions/);
   assert.match(html, /<button class="btn primary" type="button" style="width:100%;margin-top:14px" data-act="gap-set">Practise 20 gap questions<\/button>/);
   assert.match(html, /data-act="skill"/);
@@ -1790,9 +1796,9 @@ test("Progress shows blueprint coverage, per-domain counts and the gap button", 
 
   app.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true)");
   const after = app.run("progressView()");
-  assert.match(after, /1 of 78 skills practised/);
-  assert.match(after, /Never tried \(77 skills\)/);
-  assert.match(after, /aria-label="Skills practised" aria-valuemin="0" aria-valuemax="100" aria-valuenow="1"/, "the bar rounds 1/78 to a whole percent");
+  assert.match(after, new RegExp("1 of " + SKILLS + " skills practised"));
+  assert.match(after, new RegExp("Never tried \\(" + (SKILLS - 1) + " skills\\)"));
+  assert.match(after, /aria-label="Skills practised" aria-valuemin="0" aria-valuemax="100" aria-valuenow="1"/, "the bar rounds 1/SKILLS to a whole percent");
 });
 
 test("the gap button starts a practice set and reports what it did", async () => {
@@ -1819,7 +1825,7 @@ test("a partially seen skill keeps only its unseen question, and a full gap outr
   app.run(`saved.questions = {}; for (const id of ${JSON.stringify(ids.slice(0, 4))}) saved.questions[id] = { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 };`);
 
   const queue = app.json("gapQueue(200)");
-  assert.equal(queue.length, 166, "four RBAC questions are seen, one remains");
+  assert.equal(queue.length, BANK - 4, "four RBAC questions are seen, one remains");
   assert.deepEqual(queue.filter(q => q.skill === "RBAC").map(q => q.id), [ids[4]]);
   assert.equal(new Set(queue.map(q => q.id)).size, queue.length);
   assert.ok(queue.findIndex(q => q.skill === "Accessibility") < queue.findIndex(q => q.skill === "RBAC"),
@@ -2867,7 +2873,7 @@ test("Quick 10 is disabled and inert on an empty pool", async () => {
   app.run("S.status = 'unchanged'");
   await app.click({ act: "quick10" });
   assert.equal(app.run("S.status"), "unchanged");
-  assert.equal(app.run("S.practice.queue.length"), 170, "the previous session is untouched");
+  assert.equal(app.run("S.practice.queue.length"), BANK, "the previous session is untouched");
 });
 
 /* ---------- recurring misses ---------- */
@@ -3388,10 +3394,10 @@ test("Reading suggests the weakest domain's unread chapter, then pack order, and
 test("a chapter offers a capped practice set from its own questions, and chapters without questions offer none", async () => {
   const app = load();
   const ids = id => app.json(`chapterQuestions('${id}').map(q => q.id)`);
-  assert.equal(ids("05-computer-vision").length, 21);
-  assert.equal(ids("07-information-extraction").length, 40);
+  assert.equal(ids("05-computer-vision").length, byDomainCount("vision"));
+  assert.equal(ids("07-information-extraction").length, byDomainCount("info"));
   assert.ok(ids("04-agents").length > 0 && ids("03-generative-ai-apps").length > 0);
-  assert.equal(ids("04-agents").length + ids("03-generative-ai-apps").length, 49, "genai splits cleanly between 03 and 04");
+  assert.equal(ids("04-agents").length + ids("03-generative-ai-apps").length, byDomainCount("genai"), "genai splits cleanly between 03 and 04");
   assert.equal(ids("08-decision-tables").length, 0);
   app.run("S.study = '08-decision-tables'; setMode('study')");
   assert.ok(!app.html().includes("study-practise"), "no button without questions");

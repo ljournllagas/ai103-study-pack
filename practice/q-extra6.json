@@ -1,0 +1,82 @@
+[
+  {
+    "id": "INFO-34",
+    "domain": "info",
+    "skill": "Vector compression",
+    "type": "single",
+    "stem": "An index stores float32 embeddings and the team enables built-in scalar quantization to cut memory and disk use. What does scalar quantization do, and roughly what reduction does it give?",
+    "options": [
+      "Stores each value as an 8-bit integer (int8), reducing the vector index size about fourfold",
+      "Stores each value as a single bit, reducing the vector index size up to 28 times",
+      "Drops every second dimension of each embedding, halving the index",
+      "Stores the vectors as float16, reducing the index by 10 percent"
+    ],
+    "answer": [0],
+    "explanation": "Scalar quantization compresses float values into a narrower type; Azure AI Search supports int8, which reduces vector index size fourfold. The single-bit, up-to-28-times figure describes binary quantization, a different configuration.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
+  },
+  {
+    "id": "INFO-35",
+    "domain": "info",
+    "skill": "Vector compression",
+    "type": "single",
+    "stem": "A team compresses a vector field with quantization and wants rescoring with oversampling to offset the lossy compression. Which vector search algorithm must the profile use?",
+    "options": [
+      "HNSW",
+      "Exhaustive KNN",
+      "Either one; both support rescoring",
+      "Neither; rescoring needs the semantic ranker instead"
+    ],
+    "answer": [0],
+    "explanation": "Only HNSW graphs allow rescoring. Exhaustive KNN scans every vector at query time, so rescoring and oversampling are irrelevant and not supported.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
+  },
+  {
+    "id": "INFO-36",
+    "domain": "info",
+    "skill": "Vector compression",
+    "type": "single",
+    "stem": "A vector query on a quantized field asks for k = 5 and sets oversampling to 20. How many candidates are used for reranking, and how many results come back?",
+    "options": [
+      "100 candidates are reranked, and the top 5 are returned",
+      "20 candidates are reranked, and 5 are returned",
+      "5 candidates are reranked, and 100 are returned",
+      "100 candidates are reranked, and all 100 are returned"
+    ],
+    "answer": [0],
+    "explanation": "The effective number of candidates is k multiplied by the oversampling factor, so k = 5 with oversampling 20 requests 100 documents for reranking with the original vectors. Only the top k reranked results are returned.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
+  },
+  {
+    "id": "INFO-37",
+    "domain": "info",
+    "skill": "Vector compression",
+    "type": "single",
+    "stem": "An index already has a float32 vector field in use. The team wants to apply scalar quantization to its embeddings. What must they do?",
+    "options": [
+      "Add a compression configuration, create a new vector profile that uses it, add a new vector field with that profile, and load the data",
+      "Add a compression configuration to the existing vector profile and the existing field is compressed in place",
+      "Set a quantization parameter in each query, with no index change",
+      "Change the existing field's data type to int8 and reindex"
+    ],
+    "answer": [0],
+    "explanation": "To use a new quantization configuration you must create a new vector profile, which is needed to build compressed indexes in memory, assign it to a new vector field, and then load the data so it is quantized during indexing. Oversampling can be added at query time, but quantization itself cannot, and the field type stays float32 or float16.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
+  },
+  {
+    "id": "INFO-38",
+    "domain": "info",
+    "skill": "Vector compression",
+    "type": "single",
+    "stem": "A team's embedding model produces 384-dimensional vectors and they are considering binary quantization. What does Microsoft's guidance say?",
+    "options": [
+      "Test the quality of binary quantization, or try scalar quantization instead, because binary works best above 1024 dimensions",
+      "Binary quantization is required for any embedding under 1024 dimensions",
+      "Binary quantization is unsupported below 1024 dimensions",
+      "Binary quantization always gives better recall than scalar quantization"
+    ],
+    "answer": [0],
+    "explanation": "Binary quantization is particularly effective for embeddings with more than 1024 dimensions. For smaller dimensions the guidance is to test its quality or to try scalar quantization instead. The guidance recommends testing rather than ruling binary quantization out or requiring it.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
+  }
+]

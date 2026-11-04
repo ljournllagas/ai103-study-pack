@@ -20,12 +20,12 @@ Northwind runs a customer-support agent for 400 representatives. The agent answe
 
 Which memory configuration satisfies R1?
 
-- **A.** A conversation-scoped memory that is discarded at the end of each call
-- **B.** A memory scope keyed to the model deployment
-- **C.** One global memory scope shared by the agent so any representative can help any customer
-- **D.** A memory scope keyed to the end user's identity, so each customer's preferences are isolated
+- **A.** A memory scope keyed to the end user's identity, so each customer's preferences are isolated
+- **B.** A conversation-scoped memory that is discarded at the end of each call
+- **C.** A memory scope keyed to the model deployment
+- **D.** One global memory scope shared by the agent so any representative can help any customer
 
-**Answer:** D
+**Answer:** A
 
 R1 requires both durability across conversations and isolation between customers. A memory scope keyed to the end user gives both. A global scope leaks between customers, a deployment scope is not a user boundary, and conversation scope does not survive the call.
 
@@ -50,12 +50,12 @@ The ordering is the design requirement: redaction must run before anything is pe
 
 Which mechanism satisfies R3?
 
-- **A.** Log the change and email the representative afterwards
-- **B.** Increase the agent's max iterations so it double-checks itself
-- **C.** Instruct the model in its system prompt to be careful with account changes
-- **D.** Require approval on the account-change tool, presenting the resolved customer, operation and arguments before execution
+- **A.** Instruct the model in its system prompt to be careful with account changes
+- **B.** Require approval on the account-change tool, presenting the resolved customer, operation and arguments before execution
+- **C.** Log the change and email the representative afterwards
+- **D.** Increase the agent's max iterations so it double-checks itself
 
-**Answer:** D
+**Answer:** B
 
 Approval must sit on the consequential tool call, before execution, and must surface what will happen. A prompt instruction is not a control, after-the-fact logging does not prevent the change, and iteration limits do not gate an action.
 
@@ -65,12 +65,12 @@ Approval must sit on the consequential tool call, before execution, and must sur
 
 Which design satisfies R4?
 
-- **A.** Keep the publish credential out of the generation component; the publishing service accepts only an approved version and verifies the caller's identity
-- **B.** Give the generation component the publishing credential and rely on a self-critique score
-- **C.** Rotate the publishing credential every 30 days
-- **D.** Ask the model not to publish without approval
+- **A.** Give the generation component the publishing credential and rely on a self-critique score
+- **B.** Rotate the publishing credential every 30 days
+- **C.** Ask the model not to publish without approval
+- **D.** Keep the publish credential out of the generation component; the publishing service accepts only an approved version and verifies the caller's identity
 
-**Answer:** A
+**Answer:** D
 
 Separation of duties: the generating agent runs under its own scoped Entra identity and holds no publish permission, while the publishing service authorizes the caller. Prompt instructions are not authorization, and rotation does not remove the capability.
 
@@ -80,12 +80,12 @@ Separation of duties: the generating agent runs under its own scoped Entra ident
 
 Which configuration satisfies R5?
 
-- **A.** Ask representatives to report bad answers in a spreadsheet
-- **B.** Enable continuous evaluation over a sampled percentage of production interactions, with quality and safety evaluators
-- **C.** Run the preproduction evaluation once more before go-live
-- **D.** Watch the service CPU and memory dashboards
+- **A.** Watch the service CPU and memory dashboards
+- **B.** Ask representatives to report bad answers in a spreadsheet
+- **C.** Enable continuous evaluation over a sampled percentage of production interactions, with quality and safety evaluators
+- **D.** Run the preproduction evaluation once more before go-live
 
-**Answer:** B
+**Answer:** C
 
 R5 asks for scores on real production traffic, not a one-off gate. Continuous evaluation samples production interactions and applies quality and safety evaluators on an ongoing basis. Infrastructure metrics and manual reports are not measurements of answer quality.
 
@@ -107,12 +107,12 @@ Fabrikam equips 2,000 field technicians with a mobile assistant. Technicians pho
 
 A technician asks whether a connector is damaged, but the connector is outside the frame. What should the assistant do under R1?
 
-- **A.** State that the connector is not visible in the image and ask for a photo that includes it
-- **B.** Infer the most likely condition from the surrounding equipment
-- **C.** Describe the whole panel instead of answering
-- **D.** Answer with the most common failure mode for that model
+- **A.** Describe the whole panel instead of answering
+- **B.** Answer with the most common failure mode for that model
+- **C.** State that the connector is not visible in the image and ask for a photo that includes it
+- **D.** Infer the most likely condition from the surrounding equipment
 
-**Answer:** A
+**Answer:** C
 
 Grounded visual answering means answering from observable evidence and declaring when the evidence is missing. Inferring, substituting a different answer, or answering from prior probabilities all violate R1.
 
@@ -122,12 +122,12 @@ Grounded visual answering means answering from observable evidence and declaring
 
 Which pipeline satisfies R2 for scanned manuals that mix text with diagrams?
 
-- **A.** OCR only, indexing each PDF as one document
-- **B.** Layout-aware extraction plus verbalisation of figures, chunked with the manual ID and page metadata preserved
-- **C.** Keyword search over the file names only
-- **D.** Store the PDFs in Blob Storage and paste the file names into the prompt
+- **A.** Store the PDFs in Blob Storage and paste the file names into the prompt
+- **B.** OCR only, indexing each PDF as one document
+- **C.** Layout-aware extraction plus verbalisation of figures, chunked with the manual ID and page metadata preserved
+- **D.** Keyword search over the file names only
 
-**Answer:** B
+**Answer:** C
 
 OCR alone returns text without page structure and says nothing about diagrams. Layout-aware extraction preserves sections and tables, describing figures makes diagram content searchable, and carrying the manual ID plus page on each chunk is what enables a citation.
 
@@ -137,12 +137,12 @@ OCR alone returns text without page structure and says nothing about diagrams. L
 
 Which approach satisfies R3?
 
-- **A.** Fast transcription of each file with no speaker labels
-- **B.** Batch transcription with diarization, followed by translation of the transcripts
-- **C.** Real-time transcription per call, one at a time
-- **D.** Speech translation without transcription
+- **A.** Real-time transcription per call, one at a time
+- **B.** Speech translation without transcription
+- **C.** Fast transcription of each file with no speaker labels
+- **D.** Batch transcription with diarization, followed by translation of the transcripts
 
-**Answer:** B
+**Answer:** D
 
 8,000 hours is an asynchronous bulk workload, so batch transcription is the fit; diarization supplies speaker separation. The transcripts are then translated. Real-time and per-file fast transcription do not scale to that volume, and skipping the transcript loses the speaker-labelled record.
 
@@ -167,12 +167,12 @@ Defence in depth: mark embedded text as data, detect injection with Prompt Shiel
 
 Which Content Understanding configuration satisfies R5?
 
-- **A.** A classifier that returns a single document type
-- **B.** An analyzer that returns only free-text OCR output
-- **C.** An analyzer with a field schema that returns each field with a confidence score and grounding to the source region
-- **D.** A summariser that rewrites the document
+- **A.** An analyzer with a field schema that returns each field with a confidence score and grounding to the source region
+- **B.** A summariser that rewrites the document
+- **C.** A classifier that returns a single document type
+- **D.** An analyzer that returns only free-text OCR output
 
-**Answer:** C
+**Answer:** A
 
 Reviewability requires per-field confidence (to route low-confidence values) and grounding (to show the reviewer exactly where the value came from). Free text, a single classification, or a rewrite gives the reviewer nothing to verify against.
 
@@ -209,12 +209,12 @@ Keyword matching handles exact SKUs and part numbers; vector search handles para
 
 Which combination best satisfies R2?
 
-- **A.** Summarise all documents into one long system prompt
-- **B.** Raise the temperature so the model explores more sources
-- **C.** Store chunk IDs and source metadata in the index, instruct the model to answer only from context and cite IDs, and measure groundedness
-- **D.** Ask the model to be accurate and trust its answer
+- **A.** Raise the temperature so the model explores more sources
+- **B.** Store chunk IDs and source metadata in the index, instruct the model to answer only from context and cite IDs, and measure groundedness
+- **C.** Ask the model to be accurate and trust its answer
+- **D.** Summarise all documents into one long system prompt
 
-**Answer:** C
+**Answer:** B
 
 Citations need retrievable identifiers: store chunk IDs and source metadata in the index, instruct the model to answer only from the supplied context and cite those IDs, and measure groundedness so unsupported claims are caught. Trust, temperature and prompt stuffing do not make an answer traceable.
 
@@ -224,12 +224,12 @@ Citations need retrievable identifiers: store chunk IDs and source metadata in t
 
 Which deployment choice satisfies R3?
 
-- **A.** Global Standard
-- **B.** Global Batch
-- **C.** The Developer tier
-- **D.** Provisioned throughput sized for the steady peak
+- **A.** The Developer tier
+- **B.** Provisioned throughput sized for the steady peak
+- **C.** Global Standard
+- **D.** Global Batch
 
-**Answer:** D
+**Answer:** B
 
 Steady, predictable volume with a strict requirement on latency variance is the case for reserved provisioned capacity. Standard types are best-effort with more variance at sustained load, Batch is asynchronous, and Developer is for evaluating fine-tuned models only.
 
@@ -239,12 +239,12 @@ Steady, predictable volume with a strict requirement on latency variance is the 
 
 Which implementation satisfies R4?
 
-- **A.** Use a separate model deployment per partner
-- **B.** Instruct the model in the system prompt to respect partner boundaries
-- **C.** Return the top 50 results and let the application discard other partners' rows
-- **D.** Make the partner identifier a filterable field and pre-filter the vector query with the caller's tenant before scoring
+- **A.** Instruct the model in the system prompt to respect partner boundaries
+- **B.** Return the top 50 results and let the application discard other partners' rows
+- **C.** Make the partner identifier a filterable field and pre-filter the vector query with the caller's tenant before scoring
+- **D.** Use a separate model deployment per partner
 
-**Answer:** D
+**Answer:** C
 
 Tenant isolation must be enforced in the query, before content reaches the model: a filterable tenant field combined with a pre-filter, so disallowed documents never occupy the top-k slots. Prompt instructions are not a boundary, post-filtering silently reduces results, and a deployment is not a data boundary.
 
@@ -254,12 +254,12 @@ Tenant isolation must be enforced in the query, before content reaches the model
 
 Which process satisfies R5?
 
-- **A.** An evaluation run against a golden dataset as a gate in the deployment pipeline, blocking promotion on regression
-- **B.** Manual review of the diff before merge
-- **C.** A content filter that blocks low-quality answers
-- **D.** A weekly quality report emailed to the team
+- **A.** A weekly quality report emailed to the team
+- **B.** An evaluation run against a golden dataset as a gate in the deployment pipeline, blocking promotion on regression
+- **C.** Manual review of the diff before merge
+- **D.** A content filter that blocks low-quality answers
 
-**Answer:** A
+**Answer:** B
 
 The pattern is a quality gate: deploy to a non-production project, run the evaluation set, and promote only if scores do not regress. Manual review catches code changes but not quality shifts, reports are not gates, and content filters do not measure relevance or groundedness.
 

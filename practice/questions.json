@@ -3122,6 +3122,96 @@
       ],
       "explanation": "With a free-tier subscription only the first two pages of a PDF or TIFF are processed, and the file size limit is 4 MB, against 500 MB and up to 2,000 pages on the paid S0 tier. A password-locked PDF must have its lock removed before submission, rather than being partly processed.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
+    },
+    {
+      "id": "INFO-34",
+      "domain": "info",
+      "skill": "Vector compression",
+      "type": "single",
+      "stem": "An index stores float32 embeddings and the team enables built-in scalar quantization to cut memory and disk use. What does scalar quantization do, and roughly what reduction does it give?",
+      "options": [
+        "Stores the vectors as float16, reducing the index by 10 percent",
+        "Stores each value as a single bit, reducing the vector index size up to 28 times",
+        "Drops every second dimension of each embedding, halving the index",
+        "Stores each value as an 8-bit integer (int8), reducing the vector index size about fourfold"
+      ],
+      "answer": [
+        3
+      ],
+      "explanation": "Scalar quantization compresses float values into a narrower type; Azure AI Search supports int8, which reduces vector index size fourfold. The single-bit, up-to-28-times figure describes binary quantization, a different configuration.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
+    },
+    {
+      "id": "INFO-35",
+      "domain": "info",
+      "skill": "Vector compression",
+      "type": "single",
+      "stem": "A team compresses a vector field with quantization and wants rescoring with oversampling to offset the lossy compression. Which vector search algorithm must the profile use?",
+      "options": [
+        "Either one; both support rescoring",
+        "HNSW",
+        "Neither; rescoring needs the semantic ranker instead",
+        "Exhaustive KNN"
+      ],
+      "answer": [
+        1
+      ],
+      "explanation": "Only HNSW graphs allow rescoring. Exhaustive KNN scans every vector at query time, so rescoring and oversampling are irrelevant and not supported.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
+    },
+    {
+      "id": "INFO-36",
+      "domain": "info",
+      "skill": "Vector compression",
+      "type": "single",
+      "stem": "A vector query on a quantized field asks for k = 5 and sets oversampling to 20. How many candidates are used for reranking, and how many results come back?",
+      "options": [
+        "20 candidates are reranked, and 5 are returned",
+        "5 candidates are reranked, and 100 are returned",
+        "100 candidates are reranked, and all 100 are returned",
+        "100 candidates are reranked, and the top 5 are returned"
+      ],
+      "answer": [
+        3
+      ],
+      "explanation": "The effective number of candidates is k multiplied by the oversampling factor, so k = 5 with oversampling 20 requests 100 documents for reranking with the original vectors. Only the top k reranked results are returned.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
+    },
+    {
+      "id": "INFO-37",
+      "domain": "info",
+      "skill": "Vector compression",
+      "type": "single",
+      "stem": "An index already has a float32 vector field in use. The team wants to apply scalar quantization to its embeddings. What must they do?",
+      "options": [
+        "Add a compression configuration, create a new vector profile that uses it, add a new vector field with that profile, and load the data",
+        "Change the existing field's data type to int8 and reindex",
+        "Set a quantization parameter in each query, with no index change",
+        "Add a compression configuration to the existing vector profile and the existing field is compressed in place"
+      ],
+      "answer": [
+        0
+      ],
+      "explanation": "To use a new quantization configuration you must create a new vector profile, which is needed to build compressed indexes in memory, assign it to a new vector field, and then load the data so it is quantized during indexing. Oversampling can be added at query time, but quantization itself cannot, and the field type stays float32 or float16.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
+    },
+    {
+      "id": "INFO-38",
+      "domain": "info",
+      "skill": "Vector compression",
+      "type": "single",
+      "stem": "A team's embedding model produces 384-dimensional vectors and they are considering binary quantization. What does Microsoft's guidance say?",
+      "options": [
+        "Binary quantization is unsupported below 1024 dimensions",
+        "Test the quality of binary quantization, or try scalar quantization instead, because binary works best above 1024 dimensions",
+        "Binary quantization is required for any embedding under 1024 dimensions",
+        "Binary quantization always gives better recall than scalar quantization"
+      ],
+      "answer": [
+        1
+      ],
+      "explanation": "Binary quantization is particularly effective for embeddings with more than 1024 dimensions. For smaller dimensions the guidance is to test its quality or to try scalar quantization instead. The guidance recommends testing rather than ruling binary quantization out or requiring it.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
     }
   ],
   "cases": [
@@ -3142,13 +3232,13 @@
           "type": "single",
           "stem": "Which memory configuration satisfies R1?",
           "options": [
+            "A memory scope keyed to the end user's identity, so each customer's preferences are isolated",
             "A conversation-scoped memory that is discarded at the end of each call",
             "A memory scope keyed to the model deployment",
-            "One global memory scope shared by the agent so any representative can help any customer",
-            "A memory scope keyed to the end user's identity, so each customer's preferences are isolated"
+            "One global memory scope shared by the agent so any representative can help any customer"
           ],
           "answer": [
-            3
+            0
           ],
           "explanation": "R1 requires both durability across conversations and isolation between customers. A memory scope keyed to the end user gives both. A global scope leaks between customers, a deployment scope is not a user boundary, and conversation scope does not survive the call.",
           "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/memory-usage"
@@ -3174,13 +3264,13 @@
           "type": "single",
           "stem": "Which mechanism satisfies R3?",
           "options": [
-            "Log the change and email the representative afterwards",
-            "Increase the agent's max iterations so it double-checks itself",
             "Instruct the model in its system prompt to be careful with account changes",
-            "Require approval on the account-change tool, presenting the resolved customer, operation and arguments before execution"
+            "Require approval on the account-change tool, presenting the resolved customer, operation and arguments before execution",
+            "Log the change and email the representative afterwards",
+            "Increase the agent's max iterations so it double-checks itself"
           ],
           "answer": [
-            3
+            1
           ],
           "explanation": "Approval must sit on the consequential tool call, before execution, and must surface what will happen. A prompt instruction is not a control, after-the-fact logging does not prevent the change, and iteration limits do not gate an action.",
           "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol"
@@ -3190,13 +3280,13 @@
           "type": "single",
           "stem": "Which design satisfies R4?",
           "options": [
-            "Keep the publish credential out of the generation component; the publishing service accepts only an approved version and verifies the caller's identity",
             "Give the generation component the publishing credential and rely on a self-critique score",
             "Rotate the publishing credential every 30 days",
-            "Ask the model not to publish without approval"
+            "Ask the model not to publish without approval",
+            "Keep the publish credential out of the generation component; the publishing service accepts only an approved version and verifies the caller's identity"
           ],
           "answer": [
-            0
+            3
           ],
           "explanation": "Separation of duties: the generating agent runs under its own scoped Entra identity and holds no publish permission, while the publishing service authorizes the caller. Prompt instructions are not authorization, and rotation does not remove the capability.",
           "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity"
@@ -3206,13 +3296,13 @@
           "type": "single",
           "stem": "Which configuration satisfies R5?",
           "options": [
+            "Watch the service CPU and memory dashboards",
             "Ask representatives to report bad answers in a spreadsheet",
             "Enable continuous evaluation over a sampled percentage of production interactions, with quality and safety evaluators",
-            "Run the preproduction evaluation once more before go-live",
-            "Watch the service CPU and memory dashboards"
+            "Run the preproduction evaluation once more before go-live"
           ],
           "answer": [
-            1
+            2
           ],
           "explanation": "R5 asks for scores on real production traffic, not a one-off gate. Continuous evaluation samples production interactions and applies quality and safety evaluators on an ongoing basis. Infrastructure metrics and manual reports are not measurements of answer quality.",
           "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
@@ -3236,13 +3326,13 @@
           "type": "single",
           "stem": "A technician asks whether a connector is damaged, but the connector is outside the frame. What should the assistant do under R1?",
           "options": [
-            "State that the connector is not visible in the image and ask for a photo that includes it",
-            "Infer the most likely condition from the surrounding equipment",
             "Describe the whole panel instead of answering",
-            "Answer with the most common failure mode for that model"
+            "Answer with the most common failure mode for that model",
+            "State that the connector is not visible in the image and ask for a photo that includes it",
+            "Infer the most likely condition from the surrounding equipment"
           ],
           "answer": [
-            0
+            2
           ],
           "explanation": "Grounded visual answering means answering from observable evidence and declaring when the evidence is missing. Inferring, substituting a different answer, or answering from prior probabilities all violate R1.",
           "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/prompt-engineering"
@@ -3252,13 +3342,13 @@
           "type": "single",
           "stem": "Which pipeline satisfies R2 for scanned manuals that mix text with diagrams?",
           "options": [
+            "Store the PDFs in Blob Storage and paste the file names into the prompt",
             "OCR only, indexing each PDF as one document",
             "Layout-aware extraction plus verbalisation of figures, chunked with the manual ID and page metadata preserved",
-            "Keyword search over the file names only",
-            "Store the PDFs in Blob Storage and paste the file names into the prompt"
+            "Keyword search over the file names only"
           ],
           "answer": [
-            1
+            2
           ],
           "explanation": "OCR alone returns text without page structure and says nothing about diagrams. Layout-aware extraction preserves sections and tables, describing figures makes diagram content searchable, and carrying the manual ID plus page on each chunk is what enables a citation.",
           "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/overview"
@@ -3268,13 +3358,13 @@
           "type": "single",
           "stem": "Which approach satisfies R3?",
           "options": [
-            "Fast transcription of each file with no speaker labels",
-            "Batch transcription with diarization, followed by translation of the transcripts",
             "Real-time transcription per call, one at a time",
-            "Speech translation without transcription"
+            "Speech translation without transcription",
+            "Fast transcription of each file with no speaker labels",
+            "Batch transcription with diarization, followed by translation of the transcripts"
           ],
           "answer": [
-            1
+            3
           ],
           "explanation": "8,000 hours is an asynchronous bulk workload, so batch transcription is the fit; diarization supplies speaker separation. The transcripts are then translated. Real-time and per-file fast transcription do not scale to that volume, and skipping the transcript loses the speaker-labelled record.",
           "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/batch-transcription"
@@ -3300,13 +3390,13 @@
           "type": "single",
           "stem": "Which Content Understanding configuration satisfies R5?",
           "options": [
-            "A classifier that returns a single document type",
-            "An analyzer that returns only free-text OCR output",
             "An analyzer with a field schema that returns each field with a confidence score and grounding to the source region",
-            "A summariser that rewrites the document"
+            "A summariser that rewrites the document",
+            "A classifier that returns a single document type",
+            "An analyzer that returns only free-text OCR output"
           ],
           "answer": [
-            2
+            0
           ],
           "explanation": "Reviewability requires per-field confidence (to route low-confidence values) and grounding (to show the reviewer exactly where the value came from). Free text, a single classification, or a rewrite gives the reviewer nothing to verify against.",
           "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/overview"
@@ -3346,13 +3436,13 @@
           "type": "single",
           "stem": "Which combination best satisfies R2?",
           "options": [
-            "Summarise all documents into one long system prompt",
             "Raise the temperature so the model explores more sources",
             "Store chunk IDs and source metadata in the index, instruct the model to answer only from context and cite IDs, and measure groundedness",
-            "Ask the model to be accurate and trust its answer"
+            "Ask the model to be accurate and trust its answer",
+            "Summarise all documents into one long system prompt"
           ],
           "answer": [
-            2
+            1
           ],
           "explanation": "Citations need retrievable identifiers: store chunk IDs and source metadata in the index, instruct the model to answer only from the supplied context and cite those IDs, and measure groundedness so unsupported claims are caught. Trust, temperature and prompt stuffing do not make an answer traceable.",
           "source": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
@@ -3362,13 +3452,13 @@
           "type": "single",
           "stem": "Which deployment choice satisfies R3?",
           "options": [
-            "Global Standard",
-            "Global Batch",
             "The Developer tier",
-            "Provisioned throughput sized for the steady peak"
+            "Provisioned throughput sized for the steady peak",
+            "Global Standard",
+            "Global Batch"
           ],
           "answer": [
-            3
+            1
           ],
           "explanation": "Steady, predictable volume with a strict requirement on latency variance is the case for reserved provisioned capacity. Standard types are best-effort with more variance at sustained load, Batch is asynchronous, and Developer is for evaluating fine-tuned models only.",
           "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
@@ -3378,13 +3468,13 @@
           "type": "single",
           "stem": "Which implementation satisfies R4?",
           "options": [
-            "Use a separate model deployment per partner",
             "Instruct the model in the system prompt to respect partner boundaries",
             "Return the top 50 results and let the application discard other partners' rows",
-            "Make the partner identifier a filterable field and pre-filter the vector query with the caller's tenant before scoring"
+            "Make the partner identifier a filterable field and pre-filter the vector query with the caller's tenant before scoring",
+            "Use a separate model deployment per partner"
           ],
           "answer": [
-            3
+            2
           ],
           "explanation": "Tenant isolation must be enforced in the query, before content reaches the model: a filterable tenant field combined with a pre-filter, so disallowed documents never occupy the top-k slots. Prompt instructions are not a boundary, post-filtering silently reduces results, and a deployment is not a data boundary.",
           "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-filters"
@@ -3394,13 +3484,13 @@
           "type": "single",
           "stem": "Which process satisfies R5?",
           "options": [
+            "A weekly quality report emailed to the team",
             "An evaluation run against a golden dataset as a gate in the deployment pipeline, blocking promotion on regression",
             "Manual review of the diff before merge",
-            "A content filter that blocks low-quality answers",
-            "A weekly quality report emailed to the team"
+            "A content filter that blocks low-quality answers"
           ],
           "answer": [
-            0
+            1
           ],
           "explanation": "The pattern is a quality gate: deploy to a non-production project, run the evaluation set, and promote only if scores do not regress. Manual review catches code changes but not quality shifts, reports are not gates, and content filters do not measure relevance or groundedness.",
           "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"

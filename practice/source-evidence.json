@@ -183,5 +183,10 @@
   "INFO-30": "You can assign up to 200 trained custom models to a single composed model.",
   "INFO-31": "If the model returns unsigned for signature detection, the model didn't find a signature in the defined field.",
   "INFO-32": "(available only for the read model)",
-  "INFO-33": "With a free-tier subscription, only the first two pages are processed."
+  "INFO-33": "With a free-tier subscription, only the first two pages are processed.",
+  "INFO-34": "AI Search currently supports int8, which is 8 bits, reducing vector index size fourfold.",
+  "INFO-35": "Only HNSW graphs allow rescoring.",
+  "INFO-36": "if the query specifies a k of 5, and oversampling is 20, then the query effectively requests 100 documents for use in reranking",
+  "INFO-37": "To use a new quantization configuration, you must create a new vector profile.",
+  "INFO-38": "It's particularly effective for embeddings with dimensions greater than 1024."
 }

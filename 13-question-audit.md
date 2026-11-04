@@ -576,3 +576,11 @@ Ten original single-answer questions were added to the Information extraction do
 
 **Index stability.** Compared with the previous build, none of the 160 existing bank questions changed its options or answer index, so saved answers and exam snapshots stay valid. The case-study questions continue the same answer-balancing sequence after the bank, so 12 of their 15 option orders changed; case picks live only in memory and are never saved, so nothing stored depends on them.
 
+## 13. Vector-compression round (2026-11-05)
+
+Five more original single-answer Information extraction questions were added (`practice/q-extra6.json`, `INFO-34` to `INFO-38`) from `vector-search-how-to-quantization`: what scalar quantization stores and saves, why rescoring needs HNSW, how `k` and oversampling combine, that a new quantization configuration needs a new vector profile and a new field, and the guidance on binary quantization for small embeddings. The bank is now 175 questions and 190 items.
+
+- `source-evidence.json` holds a verbatim quote for each, and `verify-sources.mjs` found all 190 quotes on 87 live pages.
+- A separate reviewer fetched the page and judged each question: **2 of 5 OK, 3 explanation-wording fixes, 0 rejected, no duplicates**, and the keyed answer was correct and unique in all five. The fixes removed three sentences that the cited page does not state (a semantic-ranker aside, the word "only" for query-time oversampling, and an inference about support at any size).
+- As in §12, no existing bank question's options or answer index moved. The tests that count the bank now read its size from `questions.json`, so adding questions no longer edits them.
+
