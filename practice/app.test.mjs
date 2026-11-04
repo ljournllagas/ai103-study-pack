@@ -3308,3 +3308,57 @@ test("Study search finds sections across chapters, opens one at its heading, and
   assert.ok(sections > 100, "sections " + sections);
   assert.ok(app.json("studySections()").every(s => s.text.length > 0 && !/[<>]/.test(s.title)));
 });
+
+/* ---------- offline shell ---------- */
+
+function loadSw({ online = true, cached = null } = {}) {
+  const handlers = {}, store = new Map(), puts = [];
+  if (cached) store.set("/quiz", cached);
+  const cache = { add: async () => { puts.push("add"); }, put: async (k, v) => { puts.push(k); store.set(k, v); } };
+  const sandbox = {
+    self: { addEventListener: (t, fn) => { handlers[t] = fn; }, location: { origin: "https://x.test" }, skipWaiting: async () => {}, clients: { claim: async () => {} } },
+    caches: { open: async () => cache, keys: async () => ["ai103-v0", "ai103-v1"], delete: async k => { puts.push("delete " + k); }, match: async k => store.get(k) },
+    fetch: async () => { if (!online) throw new Error("offline"); return { ok: true, clone() { return "copy"; } }; },
+    Response: { error: () => "network-error" },
+    URL,
+  };
+  vm.runInContext(readFileSync(path.join(dir, "sw.js"), "utf8"), vm.createContext(sandbox));
+  const fetchEvent = (url, { method = "GET", mode = "navigate" } = {}) => {
+    let responded; const waits = [];
+    handlers.fetch({ request: { url, method, mode }, respondWith: p => { responded = p; }, waitUntil: p => waits.push(p) });
+    return { responded, settle: () => Promise.all(waits) };
+  };
+  return { handlers, puts, fetchEvent };
+}
+
+test("the service worker serves the cached page offline and never touches the API", async () => {
+  const online = loadSw();
+  const hit = online.fetchEvent("https://x.test/quiz");
+  assert.equal((await hit.responded).ok, true);
+  await hit.settle();
+  assert.deepEqual(online.puts, ["/quiz"], "a good /quiz response refreshes the cache");
+  const home = online.fetchEvent("https://x.test/");
+  await home.responded; await home.settle();
+  assert.deepEqual(online.puts, ["/quiz"], "only /quiz is cached");
+  for (const [url, opts] of [["https://x.test/api/progress", {}], ["https://x.test/quiz", { method: "PUT" }], ["https://x.test/quiz", { mode: "cors" }], ["https://other.test/quiz", {}]]) {
+    assert.equal(online.fetchEvent(url, opts).responded, undefined, url);
+  }
+  const offline = loadSw({ online: false, cached: "cached-page" });
+  assert.equal(await offline.fetchEvent("https://x.test/quiz").responded, "cached-page");
+  assert.equal(await offline.fetchEvent("https://x.test/").responded, "cached-page", "the root redirect falls back to the page too");
+  assert.equal(await loadSw({ online: false }).fetchEvent("https://x.test/quiz").responded, "network-error", "nothing cached yet");
+  const activate = loadSw();
+  let done; activate.handlers.activate({ waitUntil: p => { done = p; } });
+  await done;
+  assert.deepEqual(activate.puts, ["delete ai103-v0"], "old caches go, the current one stays");
+});
+
+test("the page registers the worker only on a secure origin, and the CSP and manifest allow it", () => {
+  const tpl = readFileSync(path.join(dir, "quiz.template.html"), "utf8");
+  assert.match(tpl, /worker-src 'self'/);
+  assert.match(tpl, /manifest-src 'self'/);
+  assert.match(tpl, /'serviceWorker' in navigator && window\.isSecureContext && location\.protocol !== 'file:'/);
+  const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.webmanifest"), "utf8"));
+  assert.equal(manifest.start_url, "/quiz");
+  assert.ok(readFileSync(path.join(dir, manifest.icons[0].src.slice(1)), "utf8").startsWith("<svg"));
+});

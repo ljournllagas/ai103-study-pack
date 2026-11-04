@@ -1,0 +1,11 @@
+{
+  "name": "AI-103 Study Desk",
+  "short_name": "AI-103",
+  "description": "Offline AI-103 study desk: practice, exam simulation, case studies, drill and the study chapters.",
+  "start_url": "/quiz",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b1c34",
+  "theme_color": "#175db5",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

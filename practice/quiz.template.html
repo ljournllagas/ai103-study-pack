@@ -4,9 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark light" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="description" content="Offline AI-103 study desk: practice, timed exam simulation, case studies, and spaced-repetition drill. Progress stays on this device." />
 <title>AI-103 Study Desk</title>
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<meta name="theme-color" content="#175db5" />
 <script>
 /* Resolve the stored preference before first paint so the theme does not flash. */
 try {
@@ -452,6 +455,11 @@ if (systemDark && systemDark.addEventListener){
   systemDark.addEventListener('change', () => { if (prefs.theme === 'system') applyPrefs(); });
 }
 applyPrefs();
+
+/* Offline shell. Secure origins only (localhost counts); a failed registration just means no offline copy. */
+if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:'){
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
 
 /* ---------- progress: local only, never leaves the browser ---------- */
 
