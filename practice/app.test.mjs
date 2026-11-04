@@ -1118,7 +1118,7 @@ test("source traps come from 10-source-conflicts.md, rulings and confirmed claim
   assert.equal(traps.length, 24);
   assert.deepEqual(app.json("CARD_SECTIONS.find(s => s.id === 'traps')"), { id: "traps", label: "Source traps", count: 24 });
   const slm = traps.find(c => /gpt-4\.1-nano/.test(c.front));
-  assert.match(slm.front, /^Claim: «\*"Small Language Models \(e\.g\., `gpt-4\.1-nano`\)"\*» What does the audit rule\?$/);
+  assert.equal(slm.front, "Claim: «Small Language Models (e.g., `gpt-4.1-nano`)» What does the audit rule?");
   assert.match(slm.back, /^Wrong\. Answer \*\*Phi \/ Foundry Local\*\*/);
   assert.match(slm.back, /\(Conflict 1 in 10-source-conflicts\.md\)$/);
   const speech = traps.find(c => /Direct LLM speech translation/.test(c.front));
@@ -1139,3 +1139,35 @@ test("parseTraps reports a missing ruling, a short table, and a missing heading"
   assert.match(parseTraps(md.replace("## Where the community sources are *right*", "## Elsewhere")).errors.join(), /table not found/);
   assert.match(parseTraps(md.replace(/^## Conflict 12 — /m, "## Note — ")).errors.join(), /found 11/);
 });
+
+test("a trap's front does not give away its answer", () => {
+  const app = load();
+  const traps = app.json("CARDS.filter(c => c.section === 'traps')");
+  assert.ok(!traps.some(c => /\*"|"\*/.test(c.front)), "no italic quote wrappers");
+  const semantic = traps.find(c => /Semantic Search/.test(c.front));
+  assert.doesNotMatch(semantic.front, /as if they were alternatives/, "no audit commentary on the front");
+  for (const c of traps) {
+    const claim = c.front.match(/«(.*)»/)[1];
+    assert.equal(c.id, "traps-" + fnvHash(claim), "ids come from the claim alone");
+  }
+});
+
+test("parseTraps handles wrapped rulings and title emoji, and reports bad shapes", () => {
+  const md = readFileSync(path.join(dir, "..", "10-source-conflicts.md"), "utf8");
+  const wrapped = parseTraps(md.replace("**Ruling:** the range is not examinable; the behaviour is.", "**Ruling:** the range is not examinable;\nthe behaviour is."));
+  assert.match(wrapped.cards.find(c => /Temperature/.test(c.front)).back, /not examinable; the behaviour is\./);
+  const emoji = parseTraps(md.replace("## Conflict 11 — Temperature range", "## Conflict 11 — 🌡️ Temperature range"));
+  assert.match(emoji.cards.find(c => /Temperature/.test(c.front)).back, /^Minor\. /);
+  assert.match(parseTraps(md.replace(/^## Conflict 11 — Temperature range 🟡 minor/m, "## Conflict 11 — Temperature range")).errors.join(), /conflict 11 heading has no verdict/);
+  assert.match(parseTraps(md.replace(/^## Conflict 12 — /m, "## Conflict 12: ")).errors.join(), /does not match/);
+  assert.match(parseTraps(md.replace("| Function calling does not execute your code | S4 |", "|  | S4 |")).errors.join(), /empty cell/);
+  assert.match(parseTraps(md.replace("| Function calling does not execute your code | S4 |", "| Function calling does not execute your code | S4 | extra |")).errors.join(), /cells, expected 3/);
+  const dup = md.replace("| Function calling does not execute your code |", "| Content filters check input **and** output |");
+  assert.match(parseTraps(dup).errors.join(), /duplicate/);
+});
+
+function fnvHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(16);
+}
