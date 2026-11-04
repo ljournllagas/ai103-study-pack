@@ -1,6 +1,6 @@
 # Confidence marking
 
-**Tier:** Spec-only · **Status:** draft · **Branch:** study-enhancements (from main)
+**Tier:** Spec-only · **Status:** approved · **Branch:** study-enhancements (from main)
 
 ## Purpose
 
@@ -26,7 +26,7 @@ Confidence marking adds one control before submitting: **I'm guessing**. A corre
 - **R7** Practice gains a chip **My guesses (n)** next to **My mistakes**, counting questions whose latest answer was a correct guess. It filters by `lastGuessed === true`, is disabled at zero unless active, and behaves like **My mistakes**: it rebuilds the set, combines with domain, skill and search filters, appears in the active-filter summary as **my guesses**, and is cleared by **Clear all**. If both chips are on, a question must match both, so the set is empty. The no-match message becomes **Nothing in the bank matches the current domain, skill, mistake, guess, and search combination.** `practiseIds` and `startSkill` clear the chip, as they clear **My mistakes**.
 - **R8** The first sentence of Progress's Domain readiness note becomes **Solid = answered correctly twice in a row. Marking an answer as a guess takes the question out of solid until you get it right unmarked.** The second sentence, and the readiness formula, stay as they are: R3's `box` change is what keeps guesses out of solid.
 - **R9** `exportMistakes` is unchanged and does not include correct guesses. They are not mistakes.
-- **R10** `README.md` documents **I'm guessing**, its key, and **My guesses** in the keys sentence and the Practice and Drill rows. The Drill row and the Drill home schedule panel state that an answer marked as a guess comes back the next day. `design-system/DESIGN-SYSTEM.md` adds `G`, and the recall keys `Space`, `Enter`, `1`, `2`, to its keyboard map, and notes the guess exception at §7.4's "Correct answer advances schedule" step.
+- **R10** `README.md` documents **I'm guessing**, its key, and **My guesses** in the keys sentence and the Practice and Drill rows. The Drill row and the Drill home schedule panel state that a correct answer marked as a guess comes back the next day. `design-system/DESIGN-SYSTEM.md` adds `G`, and the recall keys `Space`, `Enter`, `1`, `2`, to its keyboard map, and notes the guess exception at §7.4's "Correct answer advances schedule" step.
 
 ## Decisions
 
@@ -37,7 +37,7 @@ Confidence marking adds one control before submitting: **I'm guessing**. A corre
 - Exam is excluded: the exam records the answer on pick, once per question, and adding a control changes the simulation. Flags already serve that purpose there. (default)
 - No re-learn prompt on a correct guess: the prompt is written around a wrong answer, and a second prompt variant is more than this needs. The explanation is on screen. (default)
 - Stored as a new field on the existing question record. Contract item 4 names the fields Reset history clears, and this one gets the same treatment. (default)
-- All decisions were made by the implementer under the user's standing instruction to auto-accept recommended answers.
+- All decisions were made by the implementer under the user's standing instruction to auto-accept recommended answers. The spec cleared review at 9/10 with zero blockers in round 3; approval was automatic under that same instruction, so the user has not read it.
 
 ## Out of scope
 
@@ -58,15 +58,15 @@ Records gain one optional boolean, defaulted to false, with no migration. An old
 
 1. `recordAnswer`, `sanitizeProgress`, `mergeProgress`, `resetHistory` (R2–R4).
 2. Session state: `guessed: false` on the Practice and Drill session objects, reset wherever `picked` is reset (`advance`, `start-over`, `buildPracticeSet`, `practiseIds`, `startDrill`). `firstGuessed: {}` on the Drill session, set beside `firstTry`. Answers keep `{ picked, correct, guessed }`. `submitAnswer` passes `guessed` to `recordAnswer` (R1, R2).
-3. A `guessToggle(sess)` helper used by `practiceView` and `drillQuestion`; a `toggleGuess()` function holding the state change, the in-place button update, the guards, and the announcement; a `guess` click action calling it; key `G` in the Practice and Drill key branch; and an early return in that branch's `Enter` handling when the target is `[data-act="guess"]`. The branch must act only while unanswered (R1).
+3. A `guessToggle(sess)` helper used by `practiceView` and `drillQuestion`; a `toggleGuess()` function holding the state change, the in-place button update, the guards, and the announcement; a `guess` click action calling it; key `G` in the Practice and Drill key branch; and an early return in that branch's `Enter` handling when the target is `[data-act="guess"]`. `G` acts only while unanswered, enforced by `toggleGuess()` (R1).
 4. `practiceFeedback`, `practiceSummary`, `drillSummary`, and the announcement in `submitAnswer` (R5, R6).
 5. `filteredPool`, `guessCount`, the `active` list, the empty message, and the chip in `practiceView`. The filter key is `S.filters.guesses`, set to `false` in all four `S.filters` object literals, and toggled by a `guesses` click action (R7).
-6. `progressView` note (R8), `practice/app.test.mjs`, `README.md`, `design-system/DESIGN-SYSTEM.md` (R10).
+6. `progressView` note (R8), the `drillHome` schedule panel, `practice/app.test.mjs`, `README.md`, `design-system/DESIGN-SYSTEM.md` (R10).
 
 **How each R is tested**
 
 - R2, R3: `app.test.mjs` asserts `box`, `due` and `lastGuessed` for a correct guess from boxes 0, 1 and 3, a wrong guess, and unmarked, including a three-argument call.
 - R4: `app.test.mjs` round-trips `sanitizeProgress`, `mergeProgress`, and `resetHistory`.
-- R1, R5, R6: `app.test.mjs` drives `toggleGuess` and `submitAnswer`, then asserts feedback and summary HTML, that no re-learn button appears, the Drill sequence miss-then-correct-guess, and that a correct guess is not requeued. A browser check covers the toggle's focus, key `G`, `Enter` on the toggle, and that Exam shows no toggle.
+- R1, R5, R6: `app.test.mjs` drives `toggleGuess` and `submitAnswer`, then asserts feedback and summary HTML, that no re-learn button appears, the Drill sequence miss-then-correct-guess, and that a correct guess is not requeued. `toggleGuess()` is asserted to do nothing on Drill home with an active drill or on a finished set's summary. A browser check covers the toggle's focus, key `G`, `Enter` on the toggle, and that Exam shows no toggle.
 - R7: `app.test.mjs` asserts `filteredPool` with the flag, combined with a domain, and the chip's disabled state and `aria-pressed`.
-- R8, R9: `app.test.mjs` asserts the note text, that a question at box 3 stops counting in `solidCount()` after a correct guess, and that `mistakeCount()` skips a correct guess.
+- R8, R9, R10: `app.test.mjs` asserts the note text, the schedule panel text, that a question at box 3 stops counting in `solidCount()` after a correct guess, and that `mistakeCount()` skips a correct guess.
