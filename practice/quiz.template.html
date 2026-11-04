@@ -1761,6 +1761,40 @@ function exportMistakes(){
   render();
   announce(S.status);
 }
+function exportNotes(){
+  const notes = notesList();
+  if (!notes.length){
+    S.status = 'No notes to export.';
+    render();
+    announce(S.status);
+    return;
+  }
+  const lines = [
+    '# AI-103 — notes to review',
+    '',
+    'Generated ' + new Date().toISOString().slice(0, 10) + ' from saved quiz progress. ' +
+      notes.length + ' note(s).',
+    ''
+  ];
+  for (const d of DOMAINS){
+    const set = notes.filter(x => x.q.domain === d.id);
+    if (!set.length) continue;
+    lines.push('## ' + d.label, '');
+    for (const { q, rec } of set){
+      // A note is arbitrary text: quote every line so a heading or fence in it cannot
+      // create a section or swallow the rest of the exported file.
+      const note = String(rec.note).split(/\r\n?|\n/).map(line => '> ' + line).join('\n');
+      lines.push('### ' + q.id + ' · ' + q.skill, '', '**My note:**', '', note, '', q.stem, '');
+      if (q.code) lines.push('```' + q.lang, q.code, '```', '');
+      lines.push('**Correct:** ' + q.answer.map(letter).join(', '), '', q.explanation, '');
+      lines.push('[Microsoft source](' + q.source + ')', '');
+    }
+  }
+  download('ai103-notes-' + new Date().toISOString().slice(0, 10) + '.md', lines.join('\n'), 'text/markdown');
+  S.status = 'Notes exported.';
+  render();
+  announce(S.status);
+}
 function mergeProgress(base, incoming){
   const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} };
   // A lab done in both keeps the earlier date; YYYY-MM-DD strings compare in date order.
@@ -2195,7 +2229,10 @@ function notesPanel(){
       </li>`).join('')}
     </ul>
     ${notes.length > shown.length ? `<p class="small muted" style="margin:8px 0 0">Showing the 10 most recent of ${notes.length}.</p>` : ''}
-    <button class="btn" type="button" style="margin-top:12px" data-act="notes-set">Practise noted questions (${notes.length})</button>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" type="button" data-act="notes-set">Practise noted questions (${notes.length})</button>
+      <button class="btn ghost" type="button" data-act="export-notes">Export notes (.md)</button>
+    </div>
     <p class="tiny muted" style="margin:8px 0 0">Notes stay on this device and travel with Export progress.</p>
   </div>`;
 }
@@ -3803,6 +3840,7 @@ app.addEventListener('click', async e => {
   }
   if (act === 'export-progress'){ exportProgress(); return; }
   if (act === 'export-mistakes'){ exportMistakes(); return; }
+  if (act === 'export-notes'){ exportNotes(); return; }
   if (act === 'import'){
     const ok = await ask({
       title: 'Replace all progress?',

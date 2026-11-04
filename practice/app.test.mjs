@@ -1937,6 +1937,7 @@ test("Progress lists recent notes, escapes them and caps the visible rows", () =
   assert.match(html, /Showing the 10 most recent of 11\./);
   assert.match(html, /Practise noted questions \(11\)/);
   assert.match(html, /data-act="notes-set"/);
+  assert.match(html, /data-act="export-notes"/);
   assert.doesNotMatch(html, /note-alpha/, "the oldest note is outside the ten shown");
   assert.match(html, /note-juliet/);
   assert.match(html, /note-&lt;b&gt;kappa&lt;\/b&gt;/, "note text is escaped");
@@ -2269,4 +2270,44 @@ test("recurring misses dedupe within an attempt and cap at eight rows", () => {
   const order = [...panel.matchAll(/data-skill="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(order, ["Deployment types", "Guardrails", "RBAC", "Evaluation", "RAG", "Content Understanding", "Inpainting", "Speech to text"],
     "ties follow DOMAINS order then skill name, and the ninth row is cut");
+});
+
+/* ---------- notes export ---------- */
+
+test("notes export writes the note, code, answer and source", async () => {
+  const app = load();
+  app.run("download = (name, body) => { globalThis.__out = body; globalThis.__name = name; }");
+  const codeQ = app.json("QUESTIONS.find(q => q.code && q.domain !== 'plan')");
+  const plainQ = app.json("QUESTIONS.find(q => q.domain === 'plan' && !q.code)");
+  const labels = app.json("Object.fromEntries(DOMAINS.map(d => [d.id, d.label]))");
+  app.run(`saveNote(${JSON.stringify(codeQ.id)}, 'remember <b>this</b>')`);
+  const hostile = "first line\n\n## Injectable heading\r## CR heading\n\n```\nswallow";
+  app.run(`saveNote(${JSON.stringify(plainQ.id)}, ${JSON.stringify(hostile)})`);
+  await app.click({ act: "export-notes" });
+
+  const md = app.run("globalThis.__out");
+  assert.match(app.run("globalThis.__name"), /^ai103-notes-\d{4}-\d{2}-\d{2}\.md$/);
+  assert.match(md, /^# AI-103 — notes to review/);
+  assert.match(md, /## Plan and manage/);
+  assert.match(md, new RegExp("## " + labels[codeQ.domain].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(md, /### .* · /);
+  assert.ok(md.includes(codeQ.stem), "the stem is included");
+  assert.ok(md.includes(plainQ.stem), "every note's stem is included");
+  assert.ok(md.includes(codeQ.explanation), "the explanation is included");
+  assert.match(md, /```\w+\n/);
+  assert.match(md, /\*\*My note:\*\*/);
+  assert.match(md, /> remember <b>this<\/b>/);
+  assert.match(md, /> ## Injectable heading/, "a heading inside a note is quoted, not a section");
+  assert.match(md, /> ## CR heading/, "a lone CR cannot start an unquoted line");
+  assert.doesNotMatch(md, /\n## Injectable heading/, "a note cannot add a domain section");
+  assert.doesNotMatch(md, /\n```\nswallow/, "a fence inside a note cannot swallow the file");
+  assert.match(md, /\*\*Correct:\*\*/);
+  assert.match(md, /\[Microsoft source\]\(https:\/\/learn\.microsoft\.com/);
+  assert.equal(app.run("S.status"), "Notes exported.");
+
+  const empty = load();
+  empty.run("download = () => { globalThis.__out = 'written'; }");
+  empty.run("exportNotes()");
+  assert.equal(empty.run("S.status"), "No notes to export.");
+  assert.equal(empty.run("globalThis.__out"), undefined, "an empty export writes no file");
 });
