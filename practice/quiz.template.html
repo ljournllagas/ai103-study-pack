@@ -754,6 +754,50 @@ function skillStats(){
     .sort((a, b) => a.acc - b.acc || b.attempts - a.attempts)
     .slice(0, 8);
 }
+/* Every blueprint skill the bank can test, with its coverage. */
+function skillCoverage(){
+  const order = Object.fromEntries(DOMAINS.map((d, i) => [d.id, i]));
+  const map = new Map();
+  for (const q of QUESTIONS){
+    const key = q.domain + '|' + q.skill;
+    const s = map.get(key) || { domain: q.domain, skill: q.skill, total: 0, seen: 0, attempts: 0, wrongs: 0 };
+    s.total++;
+    const r = saved.questions[q.id];
+    if (hasHistory(r)){
+      s.seen++;
+      s.attempts += r.attempts;
+      s.wrongs += r.wrongs;
+    }
+    map.set(key, s);
+  }
+  return [...map.values()]
+    .sort((a, b) => order[a.domain] - order[b.domain] || a.skill.localeCompare(b.skill));
+}
+/* Breadth-first unseen draw: one question from each gap skill per pass. */
+function gapQueue(n = 20){
+  const order = Object.fromEntries(DOMAINS.map((d, i) => [d.id, i]));
+  const rows = skillCoverage()
+    .filter(s => s.seen < s.total)
+    .map(s => Object.assign({}, s, {
+      ratio: s.seen / s.total,
+      w: weightPct(DOMAINS.find(d => d.id === s.domain)),
+      order: order[s.domain]
+    }))
+    .sort((a, b) => a.ratio - b.ratio || b.w - a.w || a.order - b.order || a.skill.localeCompare(b.skill));
+  const pools = rows.map(s => QUESTIONS
+    .filter(q => q.domain === s.domain && q.skill === s.skill && !hasHistory(saved.questions[q.id]))
+    .sort((a, b) => a.id.localeCompare(b.id)));
+  const out = [];
+  while (out.length < n){
+    let took = false;
+    for (let i = 0; i < pools.length && out.length < n; i++){
+      const q = pools[i].shift();
+      if (q){ out.push(q); took = true; }
+    }
+    if (!took) break;
+  }
+  return out;
+}
 /* Official exam weights are ranges like "25–30%"; use the midpoint. */
 function weightPct(d){
   const m = String(d.weight).match(/(\d+)\D+(\d+)/);
@@ -1992,6 +2036,44 @@ function weakSkillsPanel(){
     <p class="small muted" style="margin:10px 0 0">Choose a skill to start a filtered practice set.</p>
   </div>`;
 }
+function coveragePanel(){
+  const rows = skillCoverage();
+  const tried = rows.filter(s => s.seen > 0).length;
+  const unseenSkills = rows.filter(s => s.seen === 0);
+  const unseenQ = unseenQuestions().length;
+  const cap = Math.min(20, unseenQ);
+  const perDomain = DOMAINS.map(d => {
+    const list = rows.filter(s => s.domain === d.id);
+    const done = list.filter(s => s.seen > 0).length;
+    const seen = list.reduce((n, s) => n + s.seen, 0);
+    const total = list.reduce((n, s) => n + s.total, 0);
+    return `<div class="row between small" style="margin-top:6px">
+      <span>${esc(d.label)}</span>
+      <span class="muted">${done}/${list.length} skills · ${seen}/${total} questions</span>
+    </div>`;
+  }).join('');
+  const groups = DOMAINS.map(d => {
+    const list = unseenSkills.filter(s => s.domain === d.id);
+    if (!list.length) return '';
+    return `<div style="margin-top:10px">
+      <p class="fieldlabel">${esc(d.label)}</p>
+      <div class="filters">${list.map(s => `<button class="chip" type="button" data-act="skill" data-domain="${s.domain}" data-skill="${esc(s.skill)}">${esc(s.skill)} (${s.total})</button>`).join('')}</div>
+    </div>`;
+  }).join('');
+  return `<div class="panel">
+    <div class="row between">
+      <h2 style="margin:0">Blueprint coverage</h2>
+      <span class="badge">${tried}/${rows.length} skills</span>
+    </div>
+    <div style="margin-top:12px">${progressLine(tried + ' of ' + rows.length + ' skills practised', tried / rows.length * 100, 'Skills practised')}</div>
+    ${perDomain}
+    ${unseenSkills.length
+      ? `<details style="margin-top:12px"><summary class="small"><strong>Never tried (${unseenSkills.length} skills)</strong></summary>${groups}</details>`
+      : '<p class="small" style="margin:12px 0 0">Every skill in the bank has at least one answer.</p>'}
+    ${unseenQ ? `<button class="btn primary" type="button" style="width:100%;margin-top:14px" data-act="gap-set">Practise ${cap} gap question${cap === 1 ? '' : 's'}</button>` : ''}
+    <p class="tiny muted" style="margin:10px 0 0">A coverage gap is not a score. It is a list of what the bank has not asked you yet.</p>
+  </div>`;
+}
 function examHistoryPanel(){
   const list = saved.exams;
   const pct = e => Math.round(e.correct / e.total * 100);
@@ -2187,6 +2269,7 @@ function progressView(){
       <div class="maincol">
         ${domainPanel}
         ${weakSkillsPanel()}
+        ${coveragePanel()}
         ${labsPanel()}
         ${saved.exams.length ? examHistoryPanel() : ''}
       </div>
@@ -3357,6 +3440,18 @@ app.addEventListener('click', async e => {
     return;
   }
   if (act === 'skill'){ startSkill(el.dataset.domain, el.dataset.skill); return; }
+  if (act === 'gap-set'){
+    const queue = gapQueue();
+    if (!queue.length) return;
+    practiseIds(queue.map(q => q.id));
+    S.status = 'Gap set: ' + queue.length + ' question' + (queue.length === 1 ? '' : 's') + ' from your least-covered skills.';
+    S.statusKind = '';
+    pendingFocus = '#qHeading';
+    render();
+    window.scrollTo(0, 0);
+    announce(S.status);
+    return;
+  }
   if (act === 'open-recall'){ openRecallHome(); return; }
   if (act === 'resume-recall'){ resumeRecall(); return; }
   if (act === 'start-recall'){ startRecall(S.recallSection); return; }

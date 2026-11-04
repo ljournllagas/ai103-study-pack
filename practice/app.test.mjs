@@ -1716,3 +1716,137 @@ test("the build rejects data the app would crash on", () => {
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+/* ---------- blueprint coverage ---------- */
+
+test("skill coverage counts every blueprint skill and every question", () => {
+  const app = load();
+  const rows = app.json("skillCoverage()");
+  assert.equal(rows.length, 77);
+  assert.equal(rows.reduce((n, r) => n + r.total, 0), 160);
+  assert.equal(rows.reduce((n, r) => n + r.seen, 0), 0);
+
+  const q = app.json("QUESTIONS[0]");
+  app.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true)");
+  const after = app.json("skillCoverage()");
+  const row = after.find(r => r.domain === q.domain && r.skill === q.skill);
+  assert.equal(row.seen, 1);
+  assert.equal(row.attempts, 1);
+  assert.equal(row.wrongs, 0);
+});
+
+test("a gap set is breadth-first across untested skills and only unseen questions", () => {
+  const app = load();
+  const queue = app.json("gapQueue()");
+  assert.equal(queue.length, 20);
+  assert.equal(new Set(queue.map(q => q.id)).size, 20);
+  assert.equal(new Set(queue.map(q => q.domain + "|" + q.skill)).size, 20, "one question per skill in the first pass");
+  assert.equal(queue[0].domain, "genai", "the first tie goes to the highest-weight domain");
+
+  app.run("saved.questions = {}; for (const q of QUESTIONS) if (q.skill === 'RBAC') saved.questions[q.id] = { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 };");
+  const all = app.json("gapQueue(200)");
+  assert.equal(all.length, 160 - 5, "RBAC is fully seen and skipped");
+  assert.ok(!all.some(q => q.skill === "RBAC"));
+});
+
+test("a fully seen bank has no gap set and says so", () => {
+  const app = load();
+  app.run("saved.questions = Object.fromEntries(QUESTIONS.map(q => [q.id, { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 }]))");
+  assert.equal(app.json("gapQueue()").length, 0);
+  const html = app.run("progressView()");
+  assert.match(html, /Every skill in the bank has at least one answer/);
+  assert.doesNotMatch(html, /gap-set/);
+});
+
+test("Progress shows blueprint coverage, per-domain counts and the gap button", () => {
+  const app = load();
+  const html = app.html();
+  assert.match(html, /Blueprint coverage/);
+  assert.ok(html.indexOf("Skills to revisit") < html.indexOf("Blueprint coverage"), "coverage sits after Skills to revisit");
+  assert.match(html, /A coverage gap is not a score\. It is a list of what the bank has not asked you yet\./);
+  assert.match(html, /0 of 77 skills practised/);
+  assert.match(html, /Never tried \(77 skills\)/);
+  assert.match(html, /Practise 20 gap questions/);
+  assert.match(html, /<button class="btn primary" type="button" style="width:100%;margin-top:14px" data-act="gap-set">Practise 20 gap questions<\/button>/);
+  assert.match(html, /data-act="skill"/);
+  assert.match(html, /<button class="chip" type="button" data-act="skill" data-domain="plan" data-skill="Architecture">Architecture \(2\)<\/button>/);
+  assert.match(html, /aria-label="Skills practised" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"/);
+  assert.match(html, /Plan and manage<\/span>\s*<span class="muted">0\/18 skills · 0\/38 questions/);
+
+  app.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true)");
+  const after = app.run("progressView()");
+  assert.match(after, /1 of 77 skills practised/);
+  assert.match(after, /Never tried \(76 skills\)/);
+  assert.match(after, /aria-label="Skills practised" aria-valuemin="0" aria-valuemax="100" aria-valuenow="1"/, "the bar rounds 1/77 to a whole percent");
+});
+
+test("the gap button starts a practice set and reports what it did", async () => {
+  const app = load();
+  await app.click({ act: "gap-set" });
+  assert.equal(app.run("S.mode"), "practice");
+  assert.equal(app.json("S.practice.queue.length"), 20);
+  assert.deepEqual(app.json("S.practice.queue.map(q => q.id)").sort(), app.json("gapQueue().map(q => q.id)").sort(),
+    "the button starts the breadth-first gap set, not 20 arbitrary unseen questions");
+  assert.match(app.run("S.status"), /^Gap set: 20 questions from your least-covered skills\.$/);
+  assert.equal(app.run("document.querySelector('#srStatus').textContent"), app.run("S.status"), "the same sentence is announced");
+
+  const empty = load();
+  empty.run("saved.questions = Object.fromEntries(QUESTIONS.map(q => [q.id, { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 }]))");
+  await empty.click({ act: "gap-set" });
+  assert.equal(empty.run("S.mode"), "progress", "an empty gap set leaves the screen alone");
+  assert.equal(empty.run("S.status"), "", "an empty gap set sets no status");
+});
+
+test("a partially seen skill keeps only its unseen question, and a full gap outranks it", () => {
+  const app = load();
+  const ids = app.json("QUESTIONS.filter(q => q.skill === 'RBAC').map(q => q.id)");
+  assert.equal(ids.length, 5);
+  app.run(`saved.questions = {}; for (const id of ${JSON.stringify(ids.slice(0, 4))}) saved.questions[id] = { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 };`);
+
+  const queue = app.json("gapQueue(200)");
+  assert.equal(queue.length, 156, "four RBAC questions are seen, one remains");
+  assert.deepEqual(queue.filter(q => q.skill === "RBAC").map(q => q.id), [ids[4]]);
+  assert.equal(new Set(queue.map(q => q.id)).size, queue.length);
+  assert.ok(queue.findIndex(q => q.skill === "Accessibility") < queue.findIndex(q => q.skill === "RBAC"),
+    "an unseen lighter skill comes before a nearly covered heavier one");
+});
+
+test("gap ordering compares the seen ratio, not the raw seen count", () => {
+  const app = load();
+  const rbac = app.json("QUESTIONS.filter(q => q.skill === 'RBAC').map(q => q.id)");
+  const fine = app.json("QUESTIONS.filter(q => q.skill === 'Fine-tuning').map(q => q.id)");
+  assert.equal(rbac.length, 5);
+  assert.equal(fine.length, 2);
+  const seen = [...rbac.slice(0, 2), ...fine.slice(0, 1)];   // RBAC 2/5 = .4, Fine-tuning 1/2 = .5
+  app.run(`saved.questions = {}; for (const id of ${JSON.stringify(seen)}) saved.questions[id] = { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 };`);
+
+  const queue = app.json("gapQueue(200)");
+  assert.ok(queue.findIndex(q => q.skill === "RBAC") < queue.findIndex(q => q.skill === "Fine-tuning"),
+    "the lower ratio wins even though it has more raw answers");
+});
+
+test("coverage rows and within-skill gap questions keep their documented order", () => {
+  const app = load();
+  const order = { plan: 0, genai: 1, vision: 2, text: 3, info: 4 };
+  const rows = app.json("skillCoverage()");
+  for (let i = 1; i < rows.length; i++){
+    const a = rows[i - 1], b = rows[i];
+    const cmp = order[a.domain] - order[b.domain] || a.skill.localeCompare(b.skill);
+    assert.ok(cmp <= 0, `${a.domain}|${a.skill} must come before ${b.domain}|${b.skill}`);
+  }
+
+  const rbac = app.json("QUESTIONS.filter(q => q.skill === 'RBAC').map(q => q.id)");
+  app.run("saved.questions = Object.fromEntries(QUESTIONS.filter(q => q.skill !== 'RBAC').map(q => [q.id, { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 }]))");
+  assert.deepEqual(app.json("gapQueue(10)").map(q => q.id), rbac, "the only gaps are RBAC, in id order");
+});
+
+test("one remaining gap uses singular copy", async () => {
+  const app = load();
+  const ids = app.json("QUESTIONS.map(q => q.id)");
+  app.run(`saved.questions = Object.fromEntries(${JSON.stringify(ids.slice(0, -1))}.map(id => [id, { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 }]))`);
+
+  assert.match(app.run("progressView()"), /Practise 1 gap question</);
+  await app.click({ act: "gap-set" });
+  assert.equal(app.json("S.practice.queue.length"), 1);
+  assert.equal(app.run("S.status"), "Gap set: 1 question from your least-covered skills.");
+});
