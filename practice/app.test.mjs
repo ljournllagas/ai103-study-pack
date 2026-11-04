@@ -770,7 +770,7 @@ test("import reports cards and attempts as well as questions", async () => {
   app.run(`var importFile = { text: async () => ${JSON.stringify(file)} }`);
   app.run("importProgress(importFile, 'replace')");
   await new Promise(resolve => setImmediate(resolve));
-  assert.match(app.run("S.status"), /0 tracked question\(s\), 1 recall card\(s\) and 1 exam attempt\(s\)/);
+  assert.match(app.run("S.status"), /0 tracked question\(s\), 1 recall card\(s\), 1 exam attempt\(s\), and 0 lab\(s\) done/);
 });
 
 test("the guess and mistake chips, Drill's toggle, and clearing work through real clicks", async () => {
@@ -1231,4 +1231,13 @@ test("a wrapped exam link is read whole, and the done date is described with its
   app.run("toggleLab('lab-2', true)");
   assert.match(app.run("labsPanel()"), /aria-describedby="lab-2-meta lab-2-done"/);
   assert.match(app.run("labsPanel()"), /id="lab-2-done">Done /);
+});
+
+test('print always uses the light colour scheme, and import counts labs', async () => {
+  const html = readFileSync(path.join(dir, 'quiz.html'), 'utf8');
+  const print = html.slice(html.indexOf('@media print'));
+  assert.ok(print.slice(0, 600).includes("html[data-theme]{color-scheme:light}"));
+  const app = load();
+  app.run('saved.labs = { "lab-1": "2026-10-01" }');
+  assert.ok(app.run('importSummary()').endsWith("1 lab(s) done"));
 });

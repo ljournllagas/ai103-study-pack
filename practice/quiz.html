@@ -239,6 +239,7 @@ try {
     .opt-tag{border-style:dashed}
   }
   @media print{
+    html[data-theme]{color-scheme:light}
     html[data-theme]{
       --bg:#fff;--surface:#fff;--surface-2:#f6f7f9;--surface-3:#e6e8eb;--border:#999;--text:#111;--muted:#333;
       --subtle:#555;--accent:#111;--accent-ink:#fff;--success:#111;--success-bg:#eef;--danger:#111;--danger-bg:#eee;
@@ -1528,7 +1529,7 @@ function mergeProgress(base, incoming){
   return out;
 }
 function importSummary(){
-  return trackedCount() + ' tracked question(s), ' + Object.keys(saved.cards).length + ' recall card(s) and ' + saved.exams.length + ' exam attempt(s)';
+  return trackedCount() + ' tracked question(s), ' + Object.keys(saved.cards).length + ' recall card(s), ' + saved.exams.length + ' exam attempt(s), and ' + Object.keys(saved.labs).length + ' lab(s) done';
 }
 function importProgress(file, mode){
   file.text().then(txt => {
