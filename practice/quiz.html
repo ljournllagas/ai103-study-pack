@@ -4024,6 +4024,7 @@ function studyView(){
         <label class="row" style="gap:8px;flex-wrap:nowrap"><input type="checkbox" data-read="${c.id}" id="read-${c.id}"${saved.read[c.id] ? ' checked' : ''} style="width:20px;height:20px;margin:0" /> <span>Mark as read${saved.read[c.id] ? ' · ' + esc(saved.read[c.id]) : ''}</span></label>
       </div>
       <div class="prose">${c.html}</div>
+      ${chapterQuestions(c.id).length ? `<div class="row" style="margin-top:20px"><button class="btn primary" type="button" data-act="study-practise" data-id="${c.id}">Practise ${Math.min(CHAPTER_SET_SIZE, chapterQuestions(c.id).length)} questions from this chapter</button></div>` : ''}
       <div class="row between" style="margin-top:20px">
         ${prev ? `<button class="btn ghost" type="button" data-act="study-open" data-id="${prev.id}">← ${esc(prev.title)}</button>` : '<span></span>'}
         ${next ? `<button class="btn" type="button" data-act="study-open" data-id="${next.id}">${esc(next.title)} →</button>` : ''}
@@ -4060,6 +4061,8 @@ function chapterFor(q){
   const id = q.domain === 'genai' && AGENT_SKILLS.has(q.skill) ? '04-agents' : DOMAIN_CHAPTER[q.domain];
   return DATA.chapters.find(c => c.id === id) || null;
 }
+const CHAPTER_SET_SIZE = 20;
+function chapterQuestions(id){ return QUESTIONS.filter(q => { const c = chapterFor(q); return c && c.id === id; }); }
 function chapterLink(q){
   const c = chapterFor(q);
   return c ? `<button class="linkbtn small" type="button" data-act="study-open" data-id="${c.id}">Study: ${esc(c.title)} →</button>` : '';
@@ -4452,6 +4455,10 @@ app.addEventListener('click', async e => {
     const target = el.dataset.head && $('#' + el.dataset.head);
     if (target){ target.setAttribute('tabindex', '-1'); target.focus(); reveal(target); }
     else window.scrollTo(0, 0);
+    return;
+  }
+  if (act === 'study-practise'){
+    practiseIds(shuffle(chapterQuestions(el.dataset.id)).slice(0, CHAPTER_SET_SIZE).map(q => q.id));
     return;
   }
   if (act === 'study-search-clear'){

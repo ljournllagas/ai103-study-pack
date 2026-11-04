@@ -3384,3 +3384,23 @@ test("Reading suggests the weakest domain's unread chapter, then pack order, and
   await app.click({ act: "study-open", id: "08-decision-tables" });
   assert.equal(app.run("S.mode"), "study");
 });
+
+test("a chapter offers a capped practice set from its own questions, and chapters without questions offer none", async () => {
+  const app = load();
+  const ids = id => app.json(`chapterQuestions('${id}').map(q => q.id)`);
+  assert.equal(ids("05-computer-vision").length, 21);
+  assert.ok(ids("04-agents").length > 0 && ids("03-generative-ai-apps").length > 0);
+  assert.equal(ids("04-agents").length + ids("03-generative-ai-apps").length, 49, "genai splits cleanly between 03 and 04");
+  assert.equal(ids("08-decision-tables").length, 0);
+  app.run("S.study = '08-decision-tables'; setMode('study')");
+  assert.ok(!app.html().includes("study-practise"), "no button without questions");
+  app.run("S.study = '02-foundry-platform'");
+  app.run("render()");
+  assert.match(app.html(), /data-act="study-practise" data-id="02-foundry-platform">Practise 20 questions from this chapter/);
+  await app.click({ act: "study-practise", id: "02-foundry-platform" });
+  assert.equal(app.run("S.mode"), "practice");
+  assert.equal(app.run("S.practice.queue.length"), 20);
+  const planIds = new Set(ids("02-foundry-platform"));
+  assert.ok(app.json("S.practice.queue.map(q => q.id)").every(id => planIds.has(id)));
+  assert.equal(new Set(app.json("S.practice.queue.map(q => q.id)")).size, 20);
+});
