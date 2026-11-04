@@ -138,3 +138,21 @@ export function parseTraps(md) {
   }
   return { cards, section: { id: "traps", label: "Source traps", count: cards.length }, errors };
 }
+
+/* The labs in 11-labs.md: "## Lab N — title (domain…)" with an "**Exam link:**" line. */
+export function parseLabs(md) {
+  const labs = [], errors = [];
+  const blocks = md.split(/\r?\n(?=## )/).filter(b => /^## Lab \d+/.test(b));
+  for (const block of blocks) {
+    const lines = block.split(/\r?\n/);
+    const m = lines[0].match(/^## Lab (\d+) — (.+) \(([^()]+)\)\s*$/);
+    if (!m) { errors.push(`labs: heading "${lines[0]}" does not match "## Lab N — title (domain)"`); continue; }
+    const n = Number(m[1]);
+    const examLink = (lines.find(l => l.startsWith("**Exam link:**")) || "").replace(/^\*\*Exam link:\*\*\s*/, "").trim();
+    if (!examLink) { errors.push(`labs: lab ${n} has no exam link`); continue; }
+    labs.push({ id: `lab-${n}`, n, title: m[2].trim(), domains: m[3].charAt(0).toUpperCase() + m[3].slice(1), examLink });
+  }
+  if (labs.length < 12) errors.push(`labs: expected at least 12 labs, found ${labs.length}`);
+  labs.forEach((lab, i) => { if (lab.n !== i + 1) errors.push(`labs: lab ${lab.n} is out of order, expected lab ${i + 1}`); });
+  return { labs, errors };
+}

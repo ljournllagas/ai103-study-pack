@@ -38,6 +38,9 @@ try {
     --success:#176b43; --success-bg:#e3f4eb; --danger:#a32b37; --danger-bg:#fbeaec;
     --warning:#805400; --warning-bg:#fff4d8; --focus:#9a5b00; --shadow:0 12px 36px #15243a18;
   }
+  /* Native controls (checkboxes, date input) follow the chosen theme, not the OS. */
+  html[data-theme="dark"]{color-scheme:dark} html[data-theme="light"]{color-scheme:light}
+  input[type="checkbox"]{accent-color:var(--accent)}
   html[data-text="large"]{ --ts:1.12; }
   *{box-sizing:border-box}
   [hidden]{display:none!important}
@@ -434,7 +437,7 @@ applyPrefs();
 
 /* ---------- progress: local only, never leaves the browser ---------- */
 
-let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {} };
+let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} };
 try {
   const raw = localStorage.getItem(KEY_PROGRESS);
   if (raw) saved = sanitizeProgress(JSON.parse(raw)) || saved;
@@ -491,7 +494,13 @@ function sanitizeProgress(p){
       lastAnswered: Number(r.lastAnswered) || 0
     };
   }
-  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams), plan: sanitizePlan(p.plan) };
+  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams), plan: sanitizePlan(p.plan), labs: sanitizeLabs(p.labs) };
+}
+function sanitizeLabs(src){
+  const out = {};
+  if (!src || typeof src !== 'object') return out;
+  for (const lab of DATA.labs) if (isDateKey(src[lab.id])) out[lab.id] = src[lab.id];
+  return out;
 }
 /* A real calendar date as YYYY-MM-DD, read in local time. */
 function isDateKey(v){
@@ -1457,7 +1466,12 @@ function exportMistakes(){
   announce(S.status);
 }
 function mergeProgress(base, incoming){
-  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {} };
+  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} };
+  // A lab done in both keeps the earlier date; YYYY-MM-DD strings compare in date order.
+  for (const lab of DATA.labs){
+    const dates = [base.labs && base.labs[lab.id], incoming.labs && incoming.labs[lab.id]].filter(Boolean).sort();
+    if (dates.length) out.labs[lab.id] = dates[0];
+  }
   // The incoming date wins when it has one; the day snapshot is retaken locally.
   const examDate = (incoming.plan && incoming.plan.examDate) || (base.plan && base.plan.examDate);
   if (examDate) out.plan = { examDate };
@@ -1864,6 +1878,31 @@ function planPanel(){
     </form>
   </div>`;
 }
+function labsPanel(){
+  const done = DATA.labs.filter(l => saved.labs[l.id]).length;
+  return `<div class="panel">
+    <div class="row between">
+      <h2 style="margin:0">Hands-on labs</h2>
+      <span class="small muted">${done} of ${DATA.labs.length} done</span>
+    </div>
+    <ul class="rows" style="margin-top:8px">
+      ${DATA.labs.map(l => {
+        const when = saved.labs[l.id];
+        return `<li class="rowcard">
+          <div class="rowcard-main">
+            <label class="row" style="gap:10px;align-items:flex-start;flex-wrap:nowrap">
+              <input type="checkbox" data-lab="${l.id}" id="${l.id}"${when ? ' checked' : ''} style="width:20px;height:20px;margin:2px 0 0;flex:0 0 auto" aria-describedby="${l.id}-meta" />
+              <span><strong>Lab ${l.n} — ${esc(l.title)}</strong></span>
+            </label>
+            <div class="rowcard-meta" id="${l.id}-meta" style="margin:4px 0 0 30px">${esc(l.domains)} · Exam link: ${inlineMd(l.examLink)}</div>
+          </div>
+          <div class="rowcard-value small">${when ? 'Done ' + esc(when) : ''}</div>
+        </li>`;
+      }).join('')}
+    </ul>
+    <p class="small muted" style="margin:10px 0 0">The steps and what to observe are in 11-labs.md.</p>
+  </div>`;
+}
 function backupPanel(){
   return `<div class="panel">
     <div class="row between">
@@ -1948,6 +1987,7 @@ function progressView(){
       <div class="maincol">
         ${domainPanel}
         ${weakSkillsPanel()}
+        ${labsPanel()}
         ${saved.exams.length ? examHistoryPanel() : ''}
       </div>
       <aside class="sidecol">
@@ -2827,8 +2867,17 @@ function savePlanDate(value){
   render();
   announce(S.status);
 }
+function toggleLab(id, done){
+  if (!DATA.labs.some(l => l.id === id)) return;
+  if (done) saved.labs[id] = todayKey();
+  else delete saved.labs[id];
+  saveProgress();
+  pendingFocus = '#' + id;
+  render();
+  announce('Lab ' + id.slice(4) + (done ? ' marked done.' : ' marked not done.'));
+}
 function resetAllProgress(){
-  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {} };
+  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} };
   saveProgress();
   S.practice = null;
   S.drill = null;
@@ -3181,7 +3230,7 @@ app.addEventListener('click', async e => {
   if (act === 'reset-all'){
     const ok = await ask({
       title: 'Reset all progress?',
-      text: 'Deletes every saved answer, note, recall card history, exam history, exam date, and Drill schedule on this device. Export a backup first if you need it. This cannot be undone.',
+      text: 'Deletes every saved answer, note, recall card history, exam history, exam date, lab checklist, and Drill schedule on this device. Export a backup first if you need it. This cannot be undone.',
       ok: 'Reset'
     });
     if (!ok) return;
@@ -3224,6 +3273,7 @@ app.addEventListener('input', e => {
 });
 app.addEventListener('change', e => {
   const el = e.target;
+  if (el.dataset && el.dataset.lab){ toggleLab(el.dataset.lab, el.checked); return; }
   if (el.id === 'skillFilter'){
     S.filters.skill = el.value;
     buildPracticeSet();

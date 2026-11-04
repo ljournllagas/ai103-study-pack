@@ -4507,5 +4507,91 @@
       "day": 0,
       "text": "The 60-second pre-flight above, then go"
     }
+  ],
+  "labs": [
+    {
+      "id": "lab-1",
+      "n": 1,
+      "title": "Deploy the same model three ways",
+      "domains": "Domain 1",
+      "examLink": "deployment-type questions, \"millions of documents overnight\", \"data must stay in the EU\", 429 handling."
+    },
+    {
+      "id": "lab-2",
+      "n": 2,
+      "title": "Break the quota on purpose",
+      "domains": "Domain 1",
+      "examLink": "\"the app intermittently fails under load\" → retry with backoff, raise quota, add deployments behind APIM."
+    },
+    {
+      "id": "lab-3",
+      "n": 3,
+      "title": "Keyless access and a deliberately over-privileged identity",
+      "domains": "Domain 1",
+      "examLink": "role questions. Also try `Cognitive Services Usages Reader` at resource scope vs subscription scope and watch quota visibility break at the wrong scope."
+    },
+    {
+      "id": "lab-4",
+      "n": 4,
+      "title": "Build the RAG pipeline by hand",
+      "domains": "Domains 2 and 5",
+      "examLink": "the single most common RAG question. Also \"why does the answer cite the wrong chunk\"."
+    },
+    {
+      "id": "lab-5",
+      "n": 5,
+      "title": "Integrated vectorization vs a manual pipeline",
+      "domains": "Domain 5",
+      "examLink": "\"least code to chunk and embed\" vs \"full control over chunking\"."
+    },
+    {
+      "id": "lab-6",
+      "n": 6,
+      "title": "Agent with three different tools",
+      "domains": "Domain 2",
+      "examLink": "tool selection, function vs OpenAPI vs MCP, tracing."
+    },
+    {
+      "id": "lab-7",
+      "n": 7,
+      "title": "Function calling, and prove who executes it",
+      "domains": "Domain 2",
+      "examLink": "the most reliably tested misconception on the exam."
+    },
+    {
+      "id": "lab-8",
+      "n": 8,
+      "title": "Guardrails and an indirect injection",
+      "domains": "Domains 1, 3, 5",
+      "examLink": "XPIA questions, \"which control\", \"agent guardrail overrides model guardrail\"."
+    },
+    {
+      "id": "lab-9",
+      "n": 9,
+      "title": "Evaluate a RAG app and read the failures",
+      "domains": "Domain 2",
+      "examLink": "\"which evaluator\", \"answers are fluent but wrong\", \"how do you prevent regressions\" (CI gate)."
+    },
+    {
+      "id": "lab-10",
+      "n": 10,
+      "title": "Generate, edit, and understand an image",
+      "domains": "Domain 3",
+      "examLink": "inpainting, fidelity, CU output shape, video segment analysis."
+    },
+    {
+      "id": "lab-11",
+      "n": 11,
+      "title": "Speech end to end",
+      "domains": "Domain 4",
+      "examLink": "STT modes, SSML, speech translation, and `10-source-conflicts.md` §3."
+    },
+    {
+      "id": "lab-12",
+      "n": 12,
+      "title": "Extract fields from an invoice two ways",
+      "domains": "Domains 3 and 5",
+      "examLink": "\"which service\", \"route low-confidence documents to a human\"."
+    }
   ]
 }

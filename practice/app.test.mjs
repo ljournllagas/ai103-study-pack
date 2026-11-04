@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import vm from "node:vm";
-import { parseCards, parseFinalWeek, parseTraps } from "./cards.mjs";
+import { parseCards, parseFinalWeek, parseTraps, parseLabs } from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -1171,3 +1171,54 @@ function fnvHash(str) {
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0).toString(16);
 }
+
+/* ---------- hands-on labs ---------- */
+
+test("labs come from 11-labs.md, and bad shapes fail", () => {
+  const app = load();
+  const labs = app.json("DATA.labs");
+  assert.equal(labs.length, 12);
+  assert.deepEqual(labs[3], { id: "lab-4", n: 4, title: "Build the RAG pipeline by hand", domains: "Domains 2 and 5",
+    examLink: "the single most common RAG question. Also \"why does the answer cite the wrong chunk\"." });
+  assert.equal(labs[0].domains, "Domain 1");
+  const md = readFileSync(path.join(dir, "..", "11-labs.md"), "utf8");
+  assert.deepEqual(parseLabs(md).errors, []);
+  assert.match(parseLabs(md.replace(/^\*\*Exam link:\*\* tool selection[^\n]*/m, "")).errors.join(), /lab 6 has no exam link/);
+  assert.match(parseLabs(md.replace("## Lab 7 — Function calling, and prove who executes it (domain 2)", "## Lab 7 — Function calling")).errors.join(), /does not match/);
+  assert.match(parseLabs(md.replace("## Lab 3 —", "## Lab 30 —")).errors.join(), /out of order/);
+});
+
+test("the labs panel lists every lab and shows the done date", () => {
+  const app = load();
+  let html = app.run("labsPanel()");
+  assert.match(html, /Hands-on labs/);
+  assert.match(html, /0 of 12 done/);
+  assert.equal(html.match(/type="checkbox"/g).length, 12);
+  assert.match(html, /Lab 7 — Function calling, and prove who executes it/);
+  assert.match(html, /The steps and what to observe are in 11-labs\.md\./);
+  app.run("toggleLab('lab-7', true)");
+  html = app.run("labsPanel()");
+  assert.match(html, /1 of 12 done/);
+  assert.match(html, new RegExp('id="lab-7" checked'));
+  assert.match(html, new RegExp("Done " + dayKey(0)));
+  assert.equal(app.run("document.querySelector('#srStatus').textContent"), "Lab 7 marked done.");
+  assert.match(app.run("progressView()"), /Skills to revisit[\s\S]*Hands-on labs/);
+  app.run("toggleLab('lab-7', false)");
+  assert.deepEqual(app.json("saved.labs"), {});
+  assert.equal(JSON.parse(app.store.get("ai103.progress.v1")).labs["lab-7"], undefined);
+});
+
+test("labs survive sanitize, merge keeps the earlier date, and reset clears them", () => {
+  const app = load();
+  assert.deepEqual(app.json("sanitizeProgress({ v: 1, questions: {}, labs: { 'lab-1': '2026-10-01', 'lab-99': '2026-10-01', 'lab-2': 'yesterday' } }).labs"), { "lab-1": "2026-10-01" });
+  assert.deepEqual(app.json("sanitizeProgress({ v: 1, questions: {} }).labs"), {});
+  const merged = app.json(`mergeProgress(
+    { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: { 'lab-1': '2026-10-05', 'lab-2': '2026-10-01' } },
+    { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: { 'lab-1': '2026-10-02', 'lab-3': '2026-10-03' } }).labs`);
+  assert.deepEqual(merged, { "lab-1": "2026-10-02", "lab-2": "2026-10-01", "lab-3": "2026-10-03" });
+  app.run("toggleLab('lab-1', true); resetAllProgress()");
+  assert.deepEqual(app.json("saved.labs"), {});
+  const before = app.json("[weightedReadiness(), nextAction()]");
+  app.run("toggleLab('lab-2', true)");
+  assert.deepEqual(app.json("[weightedReadiness(), nextAction()]"), before);
+});

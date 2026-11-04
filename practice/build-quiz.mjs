@@ -1,7 +1,7 @@
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { parseCards, parseFinalWeek, parseTraps } from "./cards.mjs";
+import { parseCards, parseFinalWeek, parseTraps, parseLabs } from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -189,9 +189,10 @@ const { cards, sections: cardSections, errors: cardErrors } = parseCards(
 const traps = parseTraps(await readFile(path.join(dir, "..", "10-source-conflicts.md"), "utf8"));
 cards.push(...traps.cards);
 cardSections.push(traps.section);
+const { labs, errors: labErrors } = parseLabs(await readFile(path.join(dir, "..", "11-labs.md"), "utf8"));
 const { finalWeek, errors: weekErrors } = parseFinalWeek(await readFile(path.join(dir, "..", "12-exam-day.md"), "utf8"));
-if (cardErrors.length || weekErrors.length || traps.errors.length) {
-  console.error("VALIDATION FAILED\n" + [...cardErrors, ...weekErrors, ...traps.errors].map(e => " - " + e).join("\n"));
+if (cardErrors.length || weekErrors.length || traps.errors.length || labErrors.length) {
+  console.error("VALIDATION FAILED\n" + [...cardErrors, ...weekErrors, ...traps.errors, ...labErrors].map(e => " - " + e).join("\n"));
   process.exit(1);
 }
 
@@ -214,7 +215,7 @@ if (cardErrors.length || weekErrors.length || traps.errors.length) {
   });
 }
 
-const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections, finalWeek };
+const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections, finalWeek, labs };
 
 /* Post-transform guard: balancing must never leave an invalid answer index. */
 for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {
