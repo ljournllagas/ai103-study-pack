@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import vm from "node:vm";
-import { parseCards } from "./cards.mjs";
+import { parseCards, parseFinalWeek } from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -893,4 +893,167 @@ test("a code fence inside code is rejected, and mistakes export includes the cod
   app.run("recordAnswer('CODE-07', [9], false); exportMistakes()");
   text = app.run("globalThis.__out");
   assert.match(text, /### CODE-07[^\n]*\n\n[^\n]+\n\n```json\n\{/);
+});
+
+/* ---------- exam date and today's plan ---------- */
+
+const dayKey = (offset, base = new Date()) => {
+  const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+  return d.toLocaleDateString("en-CA");
+};
+async function saveDate(app, value) {
+  app.run(`document.querySelector('#planDate').value = ${JSON.stringify(value)}`);
+  await app.click({ act: "plan-save" });
+}
+
+test("final week rows come from 12-exam-day.md, and a missing day fails", () => {
+  const app = load();
+  const rows = app.json("DATA.finalWeek");
+  assert.deepEqual(rows.map(r => r.day), [-7, -6, -5, -4, -3, -2, -1, 0]);
+  assert.match(rows[6].text, /No new material/);
+  const md = readFileSync(path.join(dir, "..", "12-exam-day.md"), "utf8");
+  assert.deepEqual(parseFinalWeek(md).errors, []);
+  assert.match(parseFinalWeek(md.replace(/\| −3 \|[^\n]*\n/, "")).errors.join(), /expected days/);
+  assert.match(parseFinalWeek("# nothing").errors.join(), /not found/);
+});
+
+test("days left counts local calendar days, across a daylight-saving change", () => {
+  const app = load();
+  const now = "new Date(2026, 2, 7, 23, 30)";
+  assert.equal(app.run(`daysLeft('2026-03-07', ${now})`), 0);
+  assert.equal(app.run(`daysLeft('2026-03-08', ${now})`), 1);
+  assert.equal(app.run(`daysLeft('2026-03-10', ${now})`), 3);
+  assert.equal(app.run(`daysLeft('2026-11-02', new Date(2026, 9, 31, 1))`), 2);
+  assert.equal(app.run(`daysLeft('2026-03-06', ${now})`), -1);
+});
+
+test("saving, rejecting and clearing the exam date", async () => {
+  const app = load();
+  app.run("S.mode = 'progress'");
+  assert.match(app.run("planPanel()"), /Set your exam date to get a daily plan\./);
+  assert.doesNotMatch(app.run("planPanel()"), /Clear date/);
+
+  await saveDate(app, dayKey(-1));
+  assert.deepEqual(app.json("saved.plan"), {});
+  assert.equal(app.run("S.status"), "Choose today or a later date.");
+  await saveDate(app, "");
+  assert.deepEqual(app.json("saved.plan"), {});
+
+  await saveDate(app, dayKey(20));
+  assert.equal(app.run("saved.plan.examDate"), dayKey(20));
+  assert.equal(app.run("saved.plan.day"), dayKey(0), "saving takes today's snapshot");
+  assert.equal(app.run("saved.plan.unseenAtStart"), 160);
+  assert.equal(JSON.parse(app.store.get("ai103.progress.v1")).plan.examDate, dayKey(20));
+  assert.match(app.run("planPanel()"), /Clear date/);
+
+  await app.click({ act: "plan-clear" });
+  assert.deepEqual(app.json("saved.plan"), {});
+});
+
+test("sanitize keeps a valid plan, drops bad fields, and keeps the snapshot whole", () => {
+  const app = load();
+  const clean = plan => app.json(`sanitizeProgress({ v: 1, questions: {}, plan: ${JSON.stringify(plan)} }).plan`);
+  assert.deepEqual(clean({ examDate: "2026-12-01", day: "2026-11-04", unseenAtStart: 10, freshCardsAtStart: 3 }),
+    { examDate: "2026-12-01", day: "2026-11-04", unseenAtStart: 10, freshCardsAtStart: 3 });
+  assert.deepEqual(clean({ examDate: "2026-02-30" }), {}, "not a real date");
+  assert.deepEqual(clean({ examDate: "12/01/2026" }), {});
+  assert.deepEqual(clean({ examDate: "2026-12-01", day: "2026-11-04", unseenAtStart: 10 }), { examDate: "2026-12-01" }, "partial snapshot dropped");
+  assert.deepEqual(clean({ examDate: "2026-12-01", day: "2026-11-04", unseenAtStart: -1, freshCardsAtStart: 3 }), { examDate: "2026-12-01" });
+  assert.deepEqual(clean("nope"), {});
+  assert.deepEqual(app.json("sanitizeProgress({ v: 1, questions: {} }).plan"), {});
+
+  const merged = (a, b) => app.json(`mergeProgress(
+    { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: ${JSON.stringify(a)} },
+    { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: ${JSON.stringify(b)} }).plan`);
+  const snap = { day: "2026-11-04", unseenAtStart: 1, freshCardsAtStart: 1 };
+  assert.deepEqual(merged({ examDate: "2026-12-01", ...snap }, { examDate: "2026-12-09", ...snap }), { examDate: "2026-12-09" });
+  assert.deepEqual(merged({ examDate: "2026-12-01", ...snap }, {}), { examDate: "2026-12-01" });
+
+  app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(9))} }; resetAllProgress()`);
+  assert.deepEqual(app.json("saved.plan"), {});
+});
+
+test("the daily target is fixed for the day, and done rises as you work", async () => {
+  const app = load();
+  await saveDate(app, dayKey(17));             // 10 days until day −7
+  let st = app.json("planState()");
+  assert.equal(st.mode, "plan");
+  assert.equal(st.days, 17);
+  assert.deepEqual([st.q.done, st.q.target], [0, 16]); // ceil(160 / 10)
+  assert.deepEqual([st.c.done, st.c.target], [0, 18]); // ceil(173 / 10)
+  const html = app.run("planPanel()");
+  assert.match(html, /17 days to your exam \(/);
+  assert.match(html, /New questions<\/span><b>0 of 16</);
+  assert.match(html, /New recall cards<\/span><b>0 of 18</);
+  assert.match(html, /Due reviews<\/span><b>0</);
+
+  app.run("for (const q of QUESTIONS.slice(0, 5)) recordAnswer(q.id, q.answer, true)");
+  st = app.json("planState()");
+  assert.deepEqual([st.q.done, st.q.target], [5, 16], "the target stays");
+  app.run("takeDaySnapshot()");
+  assert.equal(app.run("saved.plan.unseenAtStart"), 160, "the snapshot is not retaken the same day");
+
+  await app.click({ act: "plan-new" });
+  assert.equal(app.run("S.mode"), "practice");
+  assert.equal(app.run("S.practice.queue.length"), 11);
+  assert.ok(app.run("S.practice.queue.every(q => !hasHistory(saved.questions[q.id]))"), "only unseen questions");
+
+  app.run("for (const q of QUESTIONS.slice(0, 5)) resetHistory(q.id)");
+  app.run("for (const q of QUESTIONS.slice(5, 10)) resetHistory(q.id)");
+  st = app.json("planState()");
+  assert.equal(st.q.done, 0, "never negative");
+
+  app.run("for (const q of QUESTIONS) recordAnswer(q.id, q.answer, true)");
+  const done = app.run("planPanel()");
+  assert.match(done, /Every question seen\. Keep Drill due-free\./);
+  assert.doesNotMatch(done, /Practise new questions/);
+  assert.match(done, /New questions|Every question seen/);
+});
+
+test("a new day takes a new snapshot", () => {
+  const app = load();
+  app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(30))}, day: ${JSON.stringify(dayKey(-1))}, unseenAtStart: 999, freshCardsAtStart: 999 }`);
+  app.run("progressView()");
+  assert.equal(app.run("saved.plan.day"), dayKey(0));
+  assert.equal(app.run("saved.plan.unseenAtStart"), 160);
+});
+
+test("the final week, exam day, a passed date, and singular days", () => {
+  const app = load();
+  app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(3))} }`);
+  let html = app.run("planPanel()");
+  assert.match(html, /3 days to your exam/);
+  assert.match(html, /Day −3/);
+  assert.match(html, /Quiz again, exam mode/);
+  assert.match(html, /From the final week plan in 12-exam-day\.md\./);
+  assert.match(html, /160 questions not seen yet/);
+  assert.doesNotMatch(html, /New questions:/);
+
+  app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(1))} }`);
+  assert.match(app.run("planPanel()"), /1 day to your exam/);
+
+  app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(0))} }`);
+  html = app.run("planPanel()");
+  assert.match(html, /Your exam is today\./);
+  assert.match(html, /Day 0/);
+
+  app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(-2))} }`);
+  html = app.run("planPanel()");
+  assert.match(html, /Your exam date has passed\./);
+  assert.match(html, /Clear date/);
+});
+
+test("the plan changes nothing else", () => {
+  const app = load();
+  const before = app.json("[weightedReadiness(), nextAction(), drillDue().length]");
+  app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(20))} }; takeDaySnapshot()`);
+  assert.deepEqual(app.json("[weightedReadiness(), nextAction(), drillDue().length]"), before);
+  assert.doesNotMatch(app.run("planPanel()"), /predict|likely to pass/i);
+});
+
+test('one unseen question is singular in the final week', () => {
+  const app = load();
+  app.run('for (const q of QUESTIONS.slice(1)) recordAnswer(q.id, q.answer, true)');
+  app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(2))} }`);
+  assert.match(app.run('planPanel()'), /1 question not seen yet\./);
 });

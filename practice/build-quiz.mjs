@@ -1,7 +1,7 @@
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { parseCards } from "./cards.mjs";
+import { parseCards, parseFinalWeek } from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -186,8 +186,9 @@ const { cards, sections: cardSections, errors: cardErrors } = parseCards(
   await readFile(path.join(dir, "..", "08-decision-tables.md"), "utf8"),
   await readFile(path.join(dir, "..", "README.md"), "utf8")
 );
-if (cardErrors.length) {
-  console.error("VALIDATION FAILED\n" + cardErrors.map(e => " - " + e).join("\n"));
+const { finalWeek, errors: weekErrors } = parseFinalWeek(await readFile(path.join(dir, "..", "12-exam-day.md"), "utf8"));
+if (cardErrors.length || weekErrors.length) {
+  console.error("VALIDATION FAILED\n" + [...cardErrors, ...weekErrors].map(e => " - " + e).join("\n"));
   process.exit(1);
 }
 
@@ -210,7 +211,7 @@ if (cardErrors.length) {
   });
 }
 
-const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections };
+const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections, finalWeek };
 
 /* Post-transform guard: balancing must never leave an invalid answer index. */
 for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {

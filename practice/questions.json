@@ -4324,5 +4324,39 @@
       "label": "Naming",
       "count": 8
     }
+  ],
+  "finalWeek": [
+    {
+      "day": -7,
+      "text": "Full quiz in exam mode. Record per-domain scores"
+    },
+    {
+      "day": -6,
+      "text": "Re-read the two weakest domain pages"
+    },
+    {
+      "day": -5,
+      "text": "Labs for the weakest domain only"
+    },
+    {
+      "day": -4,
+      "text": "`08-decision-tables.md` + `10-source-conflicts.md`"
+    },
+    {
+      "day": -3,
+      "text": "Quiz again, exam mode. Target > 80% overall"
+    },
+    {
+      "day": -2,
+      "text": "`09-code-cookbook.md` §14 checklist + re-read every explanation you got wrong"
+    },
+    {
+      "day": -1,
+      "text": "**No new material.** `08-decision-tables.md` only, twice. Sleep"
+    },
+    {
+      "day": 0,
+      "text": "The 60-second pre-flight above, then go"
+    }
   ]
 }

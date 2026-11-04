@@ -24,7 +24,7 @@ function fnv(str) {
 }
 
 /* The first table after a heading, as rows of trimmed cells. Null when the heading is absent. */
-function tableAfter(md, prefix) {
+export function tableAfter(md, prefix) {
   const lines = md.split(/\r?\n/);
   const at = lines.findIndex(l => l.startsWith(prefix));
   if (at < 0) return null;
@@ -64,4 +64,19 @@ export function parseCards(tablesMd, readmeMd) {
     sections.push({ id: s.id, label: s.label, count });
   }
   return { cards, sections, errors };
+}
+
+/* The final-week table in 12-exam-day.md: rows "−7" … "−1" and "Day 0". */
+export function parseFinalWeek(md) {
+  const errors = [];
+  const rows = tableAfter(md, "## Final week plan");
+  if (!rows) return { finalWeek: [], errors: ["finalWeek: heading \"## Final week plan\" not found"] };
+  const finalWeek = rows.slice(2).map(([day = "", text = ""]) => ({
+    day: Number(day.replace(/^Day\s*/i, "").replace("−", "-")),
+    text,
+  }));
+  const days = finalWeek.map(r => r.day).join(",");
+  if (days !== "-7,-6,-5,-4,-3,-2,-1,0") errors.push(`finalWeek: expected days -7 to 0 in order, got ${days}`);
+  for (const row of finalWeek) if (!row.text) errors.push(`finalWeek: day ${row.day} has no text`);
+  return { finalWeek, errors };
 }

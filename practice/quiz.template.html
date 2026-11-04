@@ -434,7 +434,7 @@ applyPrefs();
 
 /* ---------- progress: local only, never leaves the browser ---------- */
 
-let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [] };
+let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {} };
 try {
   const raw = localStorage.getItem(KEY_PROGRESS);
   if (raw) saved = sanitizeProgress(JSON.parse(raw)) || saved;
@@ -491,7 +491,27 @@ function sanitizeProgress(p){
       lastAnswered: Number(r.lastAnswered) || 0
     };
   }
-  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams) };
+  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams), plan: sanitizePlan(p.plan) };
+}
+/* A real calendar date as YYYY-MM-DD, read in local time. */
+function isDateKey(v){
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [y, m, d] = v.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+function sanitizePlan(p){
+  if (!p || typeof p !== 'object') return {};
+  const out = {};
+  if (isDateKey(p.examDate)) out.examDate = p.examDate;
+  const count = n => Number.isInteger(n) && n >= 0;
+  // The day snapshot is kept whole or not at all, so a target is never computed from a missing count.
+  if (isDateKey(p.day) && count(p.unseenAtStart) && count(p.freshCardsAtStart)){
+    out.day = p.day;
+    out.unseenAtStart = p.unseenAtStart;
+    out.freshCardsAtStart = p.freshCardsAtStart;
+  }
+  return out;
 }
 function sanitizeExams(list){
   if (!Array.isArray(list)) return [];
@@ -851,6 +871,41 @@ function paintClock(){
   el.className = 'timer ' + state.cls;
   const label = $('#clockLabel');
   if (label) label.textContent = state.label;
+}
+
+/* ---------- exam date and today's plan ---------- */
+
+function todayKey(now = new Date()){ return now.toLocaleDateString('en-CA'); }
+/* Whole local calendar days; rounding absorbs a daylight-saving hour. */
+function daysLeft(examDate, now = new Date()){
+  const [y, m, d] = examDate.split('-').map(Number);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((new Date(y, m - 1, d) - today) / 86400000);
+}
+function unseenQuestions(){ return QUESTIONS.filter(q => !hasHistory(saved.questions[q.id])); }
+function unseenCards(){ return CARDS.filter(c => !saved.cards[c.id]).length; }
+function takeDaySnapshot(force = false){
+  const plan = saved.plan;
+  if (!plan.examDate || (!force && plan.day === todayKey())) return;
+  plan.day = todayKey();
+  plan.unseenAtStart = unseenQuestions().length;
+  plan.freshCardsAtStart = unseenCards();
+  saveProgress();
+}
+function planState(){
+  const plan = saved.plan;
+  if (!plan.examDate) return { mode: 'none' };
+  const days = daysLeft(plan.examDate);
+  const due = drillDue().length;
+  const unseen = unseenQuestions().length;
+  if (days < 0) return { mode: 'past', days, due };
+  if (days <= 7) return { mode: 'final', days, due, unseen, row: DATA.finalWeek.find(r => r.day === -days) };
+  const runway = days - 7;
+  const line = (atStart, now) => {
+    const target = Math.ceil((atStart || 0) / runway);
+    return { target, done: Math.max(0, Math.min(target, (atStart || 0) - now)), left: now };
+  };
+  return { mode: 'plan', days, due, unseen, q: line(plan.unseenAtStart, unseen), c: line(plan.freshCardsAtStart, unseenCards()) };
 }
 
 /* ---------- exam lifecycle ---------- */
@@ -1394,7 +1449,10 @@ function exportMistakes(){
   announce(S.status);
 }
 function mergeProgress(base, incoming){
-  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [] };
+  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {} };
+  // The incoming date wins when it has one; the day snapshot is retaken locally.
+  const examDate = (incoming.plan && incoming.plan.examDate) || (base.plan && base.plan.examDate);
+  if (examDate) out.plan = { examDate };
   const seenExams = new Set();
   out.exams = sanitizeExams([...base.exams, ...incoming.exams].filter(e => {
     const k = e.at + '|' + e.correct;
@@ -1754,6 +1812,47 @@ function examHistoryPanel(){
     <p class="small muted" style="margin:10px 0 0">Each attempt describes that attempt only. It is not a prediction of your official exam score.</p>
   </div>`;
 }
+function planPanel(){
+  const st = planState();
+  const date = saved.plan.examDate;
+  const when = n => n + ' day' + (n === 1 ? '' : 's') + ' to your exam (' + esc(date) + ')';
+  const row = (label, value) => `<div class="row between small" style="margin-top:6px"><span>${label}</span><b>${value}</b></div>`;
+  let body = '';
+  if (st.mode === 'none'){
+    body = '<p class="small muted">Set your exam date to get a daily plan.</p>';
+  } else if (st.mode === 'past'){
+    body = '<p class="small muted">Your exam date has passed.</p>';
+  } else if (st.mode === 'final'){
+    const label = st.days === 0 ? 'Day 0' : 'Day −' + st.days;
+    body = `<p style="margin:0 0 8px"><strong>${st.days === 0 ? 'Your exam is today.' : when(st.days)}</strong></p>
+      ${st.row ? `<div class="callout" style="margin:0 0 6px"><strong>${label}</strong> · ${inlineMd(st.row.text)}</div>
+      <p class="tiny muted" style="margin:0 0 6px">From the final week plan in 12-exam-day.md.</p>` : ''}
+      ${row('Due reviews', st.due)}
+      ${st.unseen ? `<p class="small muted" style="margin:8px 0 0">${st.unseen} question${st.unseen === 1 ? '' : 's'} not seen yet. This close to the exam, favour your weakest domains over new material.</p>` : ''}`;
+  } else {
+    const line = (label, l, all) => l.left === 0
+      ? `<p class="small" style="margin:6px 0 0">${all}</p>`
+      : row(label, l.done + ' of ' + l.target + (l.done >= l.target ? ' ✓' : ''));
+    const more = Math.min(st.q.target - st.q.done, st.q.left);
+    body = `<p style="margin:0 0 8px"><strong>${when(st.days)}</strong></p>
+      ${line('New questions', st.q, 'Every question seen. Keep Drill due-free.')}
+      ${line('New recall cards', st.c, 'Every recall card seen.')}
+      ${row('Due reviews', st.due)}
+      ${more > 0 ? `<button class="btn" type="button" style="width:100%;margin-top:12px"  data-act="plan-new">Practise new questions</button>` : ''}`;
+  }
+  return `<div class="panel">
+    <p class="eyebrow">Today's plan</p>
+    <div style="margin-top:8px">${body}</div>
+    <label style="display:block;margin-top:14px">
+      <span class="fieldlabel">Exam date</span>
+      <input class="field" id="planDate" type="date" min="${todayKey()}" value="${esc(date || '')}" />
+    </label>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sm" type="button" data-act="plan-save">Save date</button>
+      ${date ? '<button class="btn sm ghost" type="button" data-act="plan-clear">Clear date</button>' : ''}
+    </div>
+  </div>`;
+}
 function backupPanel(){
   return `<div class="panel">
     <div class="row between">
@@ -1805,6 +1904,7 @@ function progressView(){
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const next = nextAction();
+  takeDaySnapshot();
 
   const domainPanel = `<div class="panel">
     <div class="row between">
@@ -1841,6 +1941,7 @@ function progressView(){
         ${saved.exams.length ? examHistoryPanel() : ''}
       </div>
       <aside class="sidecol">
+        ${planPanel()}
         <div class="panel">
           <p class="eyebrow">Recommended next step</p>
           <h2 style="margin:8px 0 6px">${esc(next.title)}</h2>
@@ -2698,7 +2799,7 @@ function setMode(mode){
 /* ---------- events ---------- */
 
 function resetAllProgress(){
-  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [] };
+  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {} };
   saveProgress();
   S.practice = null;
   S.drill = null;
@@ -3021,6 +3122,40 @@ app.addEventListener('click', async e => {
     window.scrollTo(0, 0);
     return;
   }
+  if (act === 'plan-save'){
+    const value = ($('#planDate') || {}).value;
+    if (!isDateKey(value) || daysLeft(value) < 0){
+      S.status = 'Choose today or a later date.';
+      S.statusKind = 'warn';
+      render();
+      alertSr(S.status);
+      return;
+    }
+    saved.plan = { examDate: value };
+    takeDaySnapshot(true);
+    S.status = 'Exam date saved.';
+    S.statusKind = '';
+    pendingFocus = '#planDate';
+    render();
+    announce(S.status);
+    return;
+  }
+  if (act === 'plan-clear'){
+    saved.plan = {};
+    saveProgress();
+    S.status = 'Exam date cleared.';
+    S.statusKind = '';
+    pendingFocus = '#planDate';
+    render();
+    announce(S.status);
+    return;
+  }
+  if (act === 'plan-new'){
+    const st = planState();
+    if (st.mode !== 'plan') return;
+    practiseIds(shuffle(unseenQuestions()).slice(0, st.q.target - st.q.done).map(q => q.id));
+    return;
+  }
   if (act === 'export-progress'){ exportProgress(); return; }
   if (act === 'export-mistakes'){ exportMistakes(); return; }
   if (act === 'import'){ pickFile('replace'); return; }
@@ -3028,7 +3163,7 @@ app.addEventListener('click', async e => {
   if (act === 'reset-all'){
     const ok = await ask({
       title: 'Reset all progress?',
-      text: 'Deletes every saved answer, note, recall card history, exam history, and Drill schedule on this device. Export a backup first if you need it. This cannot be undone.',
+      text: 'Deletes every saved answer, note, recall card history, exam history, exam date, and Drill schedule on this device. Export a backup first if you need it. This cannot be undone.',
       ok: 'Reset'
     });
     if (!ok) return;
