@@ -85,16 +85,34 @@ When two sources disagree, this is the order of authority. `10-source-conflicts.
 
 ---
 
-## Run the quiz
+## Run the quiz app
 
-Open `practice/quiz.html` in any browser — double-click is enough, it needs no server and no internet.
+**No install, no server, no internet.** Questions, styling and scoring all live inside one self-contained file.
 
-- **Practice mode** — answer, get the explanation immediately, filter by domain.
-- **Exam mode** — 51 questions drawn to the real domain weights, 120-minute timer, score at the end with a per-domain breakdown.
-- **Case study mode** — three original scenarios, each with a numbered requirement list and five linked questions, scored together. This mirrors the real format where a case study's questions lock once you leave it.
-- **Copy a re-learn prompt** — on every wrong answer (practice, exam review and case study) an *Optional* button copies a ready-made prompt to the clipboard. It includes the question, both your answer and the correct one *with their full text*, the explanation and the Microsoft source — plus, for case studies, the scenario and its requirements. It then asks the AI agent for seven things in order: why your choice is wrong, why the correct one is right, a plain-English version, an "explain it like I'm five" version, a simple worked scenario, a memory hook, and finally one check question. Paste it into any AI agent.
+1. Open the `practice` folder.
+2. Double-click **`quiz.html`** — or right-click it, choose *Open with*, and pick a browser.
+3. Pick a mode at the top. Keys `1`–`4` select an option, `Enter` submits and advances.
 
-To regenerate the quiz and the Markdown banks after editing the JSON:
+Nothing is saved between sessions, so closing the tab starts a fresh run. The page makes no network requests at all.
+
+| Mode | What it does |
+|---|---|
+| **Practice** | instant feedback, explanation and Microsoft source after each answer; filter by domain |
+| **Exam** | 51 questions drawn at the real domain weights, 120-minute countdown, score plus a per-domain breakdown at the end |
+| **Case study** | three scenarios with requirements R1–R5 and five linked questions, scored together |
+
+On a wrong answer, all three modes show an **Optional: copy re-learn prompt** button. It copies a prompt containing your answer, the correct answer with full text, the explanation and the Microsoft source; paste it into any AI agent for a plain-English, ELI5 and worked-scenario walkthrough.
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Double-click opens Notepad or VS Code | Right-click → *Open with* → Chrome / Edge / Firefox, or drag the file into a browser window |
+| The copy button opens a "Copy the prompt manually" dialog | The browser denied clipboard access. The text is already selected — press `Ctrl+C` (or `Cmd+C`), then Close. The clipboard works normally when the page is served over `http://` instead of opened from disk |
+| Nothing responds to clicks | JavaScript is disabled; enable it for local files |
+| Layout looks broken | Browsers older than ~2022 are unsupported; use a current Chrome, Edge, Firefox or Safari |
+
+To rebuild after editing the question data (Node 18+):
 
 ```powershell
 cd practice

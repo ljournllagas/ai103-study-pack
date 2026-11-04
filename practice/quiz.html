@@ -306,6 +306,33 @@ async function copyText(text){
   }
 }
 
+function showCopyFallback(text){
+  const old = document.getElementById("copyFallback");
+  if (old) old.remove();
+  const wrap = document.createElement("div");
+  wrap.id = "copyFallback";
+  wrap.style.cssText = "position:fixed;inset:0;background:rgba(11,20,28,.85);display:grid;place-items:center;z-index:50;padding:20px";
+  wrap.innerHTML = [
+    '<div style="max-width:760px;width:100%;background:#16222e;border:1px solid #2a3d4f;border-radius:14px;padding:18px">',
+    '<h3 style="margin:0 0 6px;font-size:15px">Copy the prompt manually</h3>',
+    '<p style="margin:0 0 10px;color:#93a7ba;font-size:13px">The browser blocked clipboard access. The text below is already selected - press Ctrl+C (Cmd+C on Mac), or right-click and copy.</p>',
+    '<textarea id="copyFallbackText" spellcheck="false" style="width:100%;height:260px;background:#0f1720;color:#e8eef5;border:1px solid #2a3d4f;border-radius:8px;padding:10px;font:13px/1.45 Consolas,monospace"></textarea>',
+    '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">',
+    '<button class="copybtn" id="copyFallbackClose">Close</button>',
+    "</div></div>"
+  ].join("");
+  document.body.appendChild(wrap);
+  const ta = wrap.querySelector("#copyFallbackText");
+  ta.value = text;
+  ta.focus();
+  ta.select();
+  wrap.querySelector("#copyFallbackClose").onclick = () => wrap.remove();
+  wrap.addEventListener("click", e => { if (e.target === wrap) wrap.remove(); });
+  document.addEventListener("keydown", function esc(e){
+    if (e.key === "Escape"){ wrap.remove(); document.removeEventListener("keydown", esc); }
+  });
+}
+
 function wireCopy(root, resolver){
   root.querySelectorAll("[data-copy]").forEach(btn => {
     if (btn.dataset.wired) return;
@@ -316,10 +343,12 @@ function wireCopy(root, resolver){
       const picked = btn.dataset.picked
         ? btn.dataset.picked.split(",").filter(Boolean).map(Number)
         : [];
-      const ok = await copyText(buildLearnPrompt(q, picked, btn.dataset.context || "", btn.dataset.background || ""));
+      const text = buildLearnPrompt(q, picked, btn.dataset.context || "", btn.dataset.background || "");
+      const ok = await copyText(text);
+      if (!ok){ showCopyFallback(text); return; }
       const old = btn.textContent;
-      btn.textContent = ok ? "Copied - paste it into your AI agent" : "Copy failed - select the text manually";
-      btn.classList.toggle("done", ok);
+      btn.textContent = "Copied - paste it into your AI agent";
+      btn.classList.add("done");
       setTimeout(() => { btn.textContent = old; btn.classList.remove("done"); }, 2200);
     };
   });
