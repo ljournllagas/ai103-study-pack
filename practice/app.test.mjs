@@ -3442,7 +3442,7 @@ test("chapters show a reading-time estimate, and Reading totals the unread minut
   const words = app.json("DATA.chapters.map(c => plain(c.html).split(' ').length)");
   assert.ok(words.every((w, i) => mins[i] === Math.max(1, Math.round(w / 200))));
   app.run("setMode('study')");
-  assert.equal((app.html().match(/About \d+ min</g) || []).length, 12);
+  assert.equal((app.html().match(/About \d+ min[ <]/g) || []).length, 12);
   const total = mins.reduce((a, b) => a + b, 0);
   assert.match(app.run("readingPanel()"), new RegExp(`${total} min for everything unread`));
   app.run("toggleRead('02-foundry-platform', true)");
@@ -3463,4 +3463,18 @@ test("past attempts draw a score trend against the pass line once there are two 
   assert.ok(pts[2][1] < pts[1][1] && pts[1][1] < pts[0][1], "higher score sits higher");
   assert.match(html, /Dashed line: 70% pass mark/);
   assert.match(html, /not a prediction of your official exam score/);
+});
+
+test("the chapter list shows how many of a chapter's questions are solid", () => {
+  const app = load();
+  app.run("setMode('study')");
+  assert.match(app.html(), /04 — Agents[\s\S]*?questions solid/);
+  const ids = app.json("chapterQuestions('05-computer-vision').map(q => q.id)");
+  assert.equal(app.run("chapterMastery('05-computer-vision')"), ` · 0 of ${ids.length} questions solid`);
+  assert.equal(app.run("chapterMastery('08-decision-tables')"), "", "no questions, no mastery text");
+  const now = Date.now();
+  const rec = box => ({ box, due: now + 1e9, attempts: 1, wrongs: 0, lastPicked: [], lastAnswered: now, lastCorrect: true });
+  app.run(`saved.questions = ${JSON.stringify({ [ids[0]]: rec(2), [ids[1]]: rec(1), [ids[2]]: rec(3) })}`);
+  assert.equal(app.run("chapterMastery('05-computer-vision')"), ` · 2 of ${ids.length} questions solid`, "box 1 is not solid");
+  assert.equal(app.run("chapterMastery('04-agents')"), ` · 0 of ${app.run("chapterQuestions('04-agents').length")} questions solid`);
 });

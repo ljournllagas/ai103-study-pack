@@ -4042,7 +4042,7 @@ function studyView(){
         <ul class="rows" style="margin-top:8px">
           ${DATA.chapters.map(c => `<li class="rowcard">
             <div class="rowcard-main"><button class="linkbtn" type="button" data-act="study-open" data-id="${c.id}" style="font-weight:600;text-align:left">${esc(c.title)}</button>
-              <div class="rowcard-meta" style="margin:2px 0 0 4px">About ${chapterMinutes(c)} min</div></div>
+              <div class="rowcard-meta" style="margin:2px 0 0 4px">About ${chapterMinutes(c)} min${chapterMastery(c.id)}</div></div>
             <div class="rowcard-value small">${saved.read[c.id] ? 'Read ' + esc(saved.read[c.id]) : ''}</div>
           </li>`).join('')}
         </ul>
@@ -4098,6 +4098,13 @@ function chapterFor(q){
 function mdLinks(html){
   return html.replace(/\b(\d\d-[a-z0-9-]+)\.md\b/g, (m, id) => DATA.chapters.some(c => c.id === id)
     ? `<a href="#" data-act="study-open" data-id="${id}">${m}</a>` : m);
+}
+/* " · 12 of 21 questions solid" for a chapter that has questions; empty otherwise. Solid means Leitner box 2 or higher, as on Progress. */
+function chapterMastery(id){
+  const qs = chapterQuestions(id);
+  if (!qs.length) return '';
+  const solid = qs.filter(q => { const r = saved.questions[q.id]; return hasHistory(r) && r.box >= 2; }).length;
+  return ' · ' + solid + ' of ' + qs.length + ' questions solid';
 }
 const CHAPTER_SET_SIZE = 20;
 function chapterQuestions(id){ return QUESTIONS.filter(q => { const c = chapterFor(q); return c && c.id === id; }); }
