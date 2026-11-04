@@ -778,6 +778,7 @@ const S = {
   exam: null,         // { queue, picks, flags, recorded, dwell, idx, endsAt, enteredAt, finished, view, expiredAway, milestones }
   drill: null,        // { queue, idx, picked, guessed, submitted, answers, requeued, firstTry, firstPick, firstGuessed, finished }
   drillAtHome: false, // Drill tab lands on its home so Resume/End are explicit
+  pace: false,        // Pace (90 s) in Practice: a session flag, never saved
   recall: null,       // { queue, idx, revealed, section, requeued, firstTry, finished }
   recallAtHome: false,
   recallSection: 'all',
@@ -788,6 +789,7 @@ const S = {
 let pendingFocus = null;
 let noteTimer = 0;
 let clockHandle = null;
+let paceHandle = null;   // Pace timer, separate from the exam's clockHandle
 
 /* ---------- exam snapshot: ai103.exam.v1, absolute deadline ---------- */
 
@@ -1116,6 +1118,7 @@ function filteredPool(){
   return pool;
 }
 function buildPracticeSet(){
+  pacePause();
   S.practice = {
     queue: shuffle(filteredPool()),
     idx: 0,
@@ -1134,6 +1137,60 @@ function currentQuestion(){
   if (S.mode === 'drill' && S.drill) return S.drill.queue[S.drill.idx];
   if (S.mode === 'practice' && S.practice) return S.practice.queue[S.practice.idx];
   return null;
+}
+
+/* ---------- pace practice: time on the current Practice question ---------- */
+
+function fmtPace(secs){ return Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'); }
+function paceSeconds(){
+  const sess = S.practice;
+  if (!sess) return 0;
+  return Math.floor(((sess.paceSpent || 0) + (sess.paceStart ? Date.now() - sess.paceStart : 0)) / 1000);
+}
+function paceBegin(){
+  const sess = S.practice;
+  if (!S.pace || S.mode !== 'practice' || document.hidden) return;
+  if (!sess || sess.finished || sess.submitted || !sess.queue.length || sess.paceStart) return;
+  sess.paceStart = Date.now();
+  if (paceHandle) clearInterval(paceHandle);
+  paceHandle = setInterval(paceTick, 1000);
+}
+function pacePause(){
+  const sess = S.practice;
+  if (sess && sess.paceStart){
+    sess.paceSpent = (sess.paceSpent || 0) + Date.now() - sess.paceStart;
+    sess.paceStart = 0;
+  }
+  if (paceHandle){ clearInterval(paceHandle); paceHandle = null; }
+}
+function paceReset(sess){
+  pacePause();
+  if (!sess) return;
+  sess.paceStart = 0;
+  sess.paceSpent = 0;
+  sess.paceWarned = false;
+}
+/* Repaints in place, so a pick or a keypress is never interrupted by a render. */
+function paceTick(){
+  const sess = S.practice;
+  if (S.mode !== 'practice' || !sess){ pacePause(); return; }
+  const secs = paceSeconds();
+  const over = secs > 90;
+  const clock = $('#paceClock'), label = $('#paceLabel');
+  if (clock){ clock.textContent = fmtPace(secs); clock.className = 'timer' + (over ? ' warning' : ''); }
+  if (label) label.textContent = over ? 'Over 90 s: answer and move on' : 'Time on this question';
+  if (over && !sess.paceWarned){
+    sess.paceWarned = true;
+    announce('Over 90 seconds. Answer and move on.');
+  }
+}
+function paceBlock(){
+  const secs = paceSeconds();
+  const over = secs > 90;
+  return `<div class="timerblock" aria-live="off" style="margin:0 0 14px;min-width:0;display:inline-block">
+    <span class="tiny muted" id="paceLabel">${over ? 'Over 90 s: answer and move on' : 'Time on this question'}</span>
+    <div class="timer${over ? ' warning' : ''}" id="paceClock">${fmtPace(secs)}</div>
+  </div>`;
 }
 
 /* ---------- drill ---------- */
@@ -1336,6 +1393,10 @@ function submitAnswer(){
   const correct = sameSet(sess.picked, q.answer);
   const guessed = !!sess.guessed && correct;
   sess.answers[q.id] = { picked: sess.picked.slice(), correct, guessed };
+  if (S.mode === 'practice' && S.pace){
+    pacePause();
+    sess.answers[q.id].secs = paceSeconds();
+  }
   recordAnswer(q.id, sess.picked.slice(), correct, !!sess.guessed);
   if (S.mode === 'drill'){
     if (!(q.id in sess.firstTry)){
@@ -1375,6 +1436,7 @@ function guessToggle(sess){
 function advance(){
   const sess = S.mode === 'drill' ? S.drill : S.practice;
   if (!sess) return;
+  if (S.mode === 'practice') paceReset(sess);
   if (sess.idx < sess.queue.length - 1){
     sess.idx++;
     sess.picked = [];
@@ -1396,6 +1458,7 @@ function practiseIds(ids){
   const set = ids.map(id => QUESTION_BY_ID.get(id)).filter(Boolean);
   if (!set.length) return;
   S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, code: false, search: '' };
+  pacePause();
   S.practice = { queue: shuffle(set), idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false };
   S.mode = 'practice';
   S.status = '';
@@ -2102,6 +2165,7 @@ function practiceView(){
         aria-pressed="${S.filters.guesses}"${!gcount && !S.filters.guesses ? ' disabled' : ''}>My guesses (${gcount})</button>
       <button class="chip ${S.filters.code ? 'active' : ''}" type="button" data-act="code"
         aria-pressed="${S.filters.code}">Code reading (${CODE_COUNT})</button>
+      <button class="chip ${S.pace ? 'active' : ''}" type="button" data-act="pace" aria-pressed="${S.pace}">Pace (90 s)</button>
       ${['all', ...DOMAINS.map(d => d.id)].map(id => {
         const label = id === 'all' ? 'All domains' : domainLabelOf(id);
         return `<button class="chip ${S.filters.domain === id ? 'active' : ''}" type="button" data-act="domain" data-value="${id}" aria-pressed="${S.filters.domain === id}">${esc(label)}</button>`;
@@ -2149,6 +2213,7 @@ function practiceView(){
       'Your filters and position are kept when you switch modes.') +
     filterPanel +
     `<div class="panel" style="margin-top:16px">
+      ${S.pace && !sess.submitted ? paceBlock() : ''}
       ${progressLine('Practice mode · question ' + (sess.idx + 1) + ' of ' + sess.queue.length, pct)}
       <div class="question-meta">
         <span class="badge accent">${esc(domainLabelOf(q.domain))}</span>
@@ -2196,6 +2261,15 @@ function practiceFeedback(q, sess, rec){
     </div>
   </div>`;
 }
+function paceSummary(sess){
+  const timed = sess.queue.map(q => ({ q, a: sess.answers[q.id] })).filter(x => x.a && Number.isFinite(x.a.secs));
+  if (!timed.length) return '';
+  const avg = Math.round(timed.reduce((n, x) => n + x.a.secs, 0) / timed.length);
+  const slow = timed.filter(x => x.a.secs > 90).sort((a, b) => b.a.secs - a.a.secs || a.q.id.localeCompare(b.q.id));
+  return `<p class="small muted">Pace: Average ${avg} s per question · ${slow.length} over 90 s · exam budget is 141 s per question.</p>
+    ${slow.length ? `<ul class="rows">${slow.map(x => `<li class="rowcard"><div class="rowcard-main small">${esc(x.q.id)} · ${x.a.secs} s</div>
+      <div><button class="btn sm" type="button" data-act="practise-missed" data-ids="${esc(x.q.id)}" aria-label="Practise ${esc(x.q.id)} again">Practise</button></div></li>`).join('')}</ul>` : ''}`;
+}
 function practiceSummary(sess){
   const total = sess.queue.length;
   const correct = Object.values(sess.answers).filter(a => a.correct).length;
@@ -2217,6 +2291,7 @@ function practiceSummary(sess){
         <span class="muted">${correct} correct of ${total}${missed.length ? ' · ' + missed.length + ' to review' : ''}</span>
       </div>
       ${guesses ? `<p class="small muted">${guesses} correct answer(s) were guesses.</p>` : ''}
+      ${paceSummary(sess)}
       <p class="small muted">This describes this set only. It is not a predicted exam score.</p>
       <div class="row" style="margin-top:16px">
         <button class="btn primary" type="button" data-act="new-set">New set</button>
@@ -2829,6 +2904,7 @@ function render(){
   else if (S.mode === 'drill') html += drillView();
   else if (S.mode === 'recall') html += recallView();
   app.innerHTML = html;
+  if (S.mode === 'practice') paceBegin();
   if (S.mode === 'exam' && S.exam && !S.exam.finished) paintClock();
   if (pendingFocus){
     const el = $(pendingFocus);
@@ -2838,6 +2914,7 @@ function render(){
 }
 function setMode(mode){
   if (S.mode === 'exam' && mode !== 'exam') pauseDwell();
+  if (S.mode === 'practice' && mode !== 'practice') pacePause();
   S.mode = mode;
   S.status = '';
   S.statusKind = '';
@@ -2927,6 +3004,14 @@ app.addEventListener('click', async e => {
     S.mode = 'practice';
     pendingFocus = '#search';
     render();
+    return;
+  }
+  if (act === 'pace'){
+    if (S.pace) pacePause();
+    S.pace = !S.pace;
+    pendingFocus = '[data-act="pace"]';
+    render();
+    announce(S.pace ? 'Pace on.' : 'Pace off.');
     return;
   }
   if (act === 'code'){
@@ -3055,6 +3140,7 @@ app.addEventListener('click', async e => {
       ok: 'Start over'
     });
     if (ok){
+      paceReset(sess);
       sess.idx = 0;
       sess.picked = [];
       sess.guessed = false;
@@ -3375,6 +3461,9 @@ window.addEventListener('beforeunload', e => {
 });
 /* Dwell pauses while the app is closed or hidden; the exam deadline does not. */
 document.addEventListener('visibilitychange', () => {
+  // Pace runs before the exam guard: it applies whether or not an exam is live.
+  if (document.hidden) pacePause();
+  else if (S.mode === 'practice'){ paceBegin(); paceTick(); }
   if (!S.exam || S.exam.finished) return;
   if (document.hidden){
     pauseDwell();

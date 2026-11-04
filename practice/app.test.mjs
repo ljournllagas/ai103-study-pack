@@ -66,6 +66,8 @@ function load(store = {}) {
       for (const fn of docListeners.keydown ?? []) fn(e);
       return prevented;
     },
+    // Fires the document's listeners for an event type, e.g. visibilitychange.
+    fire(type) { for (const fn of docListeners[type] ?? []) fn({}); },
     // A real click through the #app listener, for an element with the given data attributes.
     async click(dataset) {
       const el = { dataset, disabled: false };
@@ -1240,4 +1242,100 @@ test('print always uses the light colour scheme, and import counts labs', async 
   const app = load();
   app.run('saved.labs = { "lab-1": "2026-10-01" }');
   assert.ok(app.run('importSummary()').endsWith("1 lab(s) done"));
+});
+
+/* ---------- pace practice ---------- */
+
+function paceApp() {
+  const app = load();
+  app.run("globalThis.__now = 1e12; Date.now = () => globalThis.__now");
+  app.run("S.mode = 'practice'; S.practice = { queue: QUESTIONS.slice(0, 3), idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false }");
+  return app;
+}
+const tickBy = (app, secs) => app.run(`globalThis.__now += ${secs * 1000}; paceTick()`);
+
+test("Pace counts time on the question, through re-renders, and pauses when hidden or away", async () => {
+  const app = paceApp();
+  await app.click({ act: "pace" });
+  assert.equal(app.run("S.pace"), true);
+  assert.equal(app.run("document.querySelector('#srStatus').textContent"), "Pace on.");
+  assert.match(app.run("practiceView()"), /id="paceClock"[^>]*>0:00</);
+  tickBy(app, 30);
+  assert.equal(app.run("paceSeconds()"), 30);
+  app.run("togglePick(0)");                 // a pick re-renders; time must survive
+  tickBy(app, 10);
+  assert.equal(app.run("paceSeconds()"), 40);
+
+  app.run("document.hidden = true"); app.fire("visibilitychange");
+  app.run("globalThis.__now += 600000");
+  app.run("document.hidden = false"); app.fire("visibilitychange");
+  assert.equal(app.run("paceSeconds()"), 40, "hidden time is not counted");
+  tickBy(app, 5);
+  assert.equal(app.run("paceSeconds()"), 45, "and it resumes");
+
+  app.run("setMode('progress')");
+  app.run("globalThis.__now += 300000");
+  app.run("setMode('practice')");
+  assert.equal(app.run("paceSeconds()"), 45, "away time is not counted");
+
+  await app.click({ act: "pace" });        // off
+  app.run("globalThis.__now += 100000");
+  await app.click({ act: "pace" });        // on again, same question
+  assert.equal(app.run("paceSeconds()"), 45, "time already counted is kept");
+});
+
+test("over 90 seconds warns once, and submit stores the seconds", async () => {
+  const app = paceApp();
+  await app.click({ act: "pace" });
+  tickBy(app, 90);
+  assert.doesNotMatch(app.run("practiceView()"), /Over 90 s/);
+  app.run("announce('')");
+  tickBy(app, 1);
+  assert.equal(app.run("document.querySelector('#srStatus').textContent"), "Over 90 seconds. Answer and move on.");
+  assert.match(app.run("practiceView()"), /class="timer warning" id="paceClock"[^>]*>1:31</);
+  assert.match(app.run("practiceView()"), /Over 90 s: answer and move on/);
+  app.run("announce('')");
+  tickBy(app, 5);
+  app.run("render()");
+  assert.equal(app.run("document.querySelector('#srStatus').textContent"), "", "announced once per question");
+
+  app.run("S.practice.picked = QUESTIONS[0].answer.slice(); submitAnswer()");
+  assert.equal(app.run("S.practice.answers[QUESTIONS[0].id].secs"), 96);
+  assert.doesNotMatch(app.run("practiceView()"), /id="paceClock"/, "no timer after submitting");
+  app.run("advance()");
+  assert.equal(app.run("paceSeconds()"), 0, "the next question starts at zero");
+  assert.equal(app.run("S.practice.paceWarned"), false);
+  assert.ok(!JSON.stringify(JSON.parse(app.store.get("ai103.progress.v1"))).includes("secs"), "time is never saved");
+});
+
+test("the summary reports pace, slowest first, and Clear all keeps Pace on", async () => {
+  const app = paceApp();
+  await app.click({ act: "pace" });
+  const answer = secs => { tickBy(app, secs); app.run("S.practice.picked = S.practice.queue[S.practice.idx].answer.slice(); submitAnswer(); advance()"); };
+  answer(20); answer(120); answer(95);
+  const html = app.run("practiceSummary(S.practice)");
+  assert.match(html, /Average 78 s per question · 2 over 90 s · exam budget is 141 s per question\./);
+  const ids = app.json("QUESTIONS.slice(0, 3).map(q => q.id)");
+  assert.ok(html.indexOf(ids[1] + " · 120 s") < html.indexOf(ids[2] + " · 95 s"), "slowest first");
+  assert.match(html, new RegExp('data-act="practise-missed" data-ids="' + ids[1] + '"'));
+
+  const none = load();
+  none.run("S.practice = { queue: QUESTIONS.slice(0, 1), idx: 0, picked: [], submitted: false, answers: {}, finished: false }");
+  none.run("S.practice.picked = QUESTIONS[0].answer.slice(); submitAnswer(); advance()");
+  assert.doesNotMatch(none.run("practiceSummary(S.practice)"), /Average/, "no pace line without timed answers");
+
+  const keep = paceApp();
+  await keep.click({ act: "pace" });
+  await keep.click({ act: "clear-filters" });
+  assert.equal(keep.run("S.pace"), true);
+});
+
+test("Pace never touches the exam clock, and only Practice shows it", async () => {
+  const app = paceApp();
+  app.run("startExam(); var examHandle = clockHandle; S.mode = 'practice'; S.practice = { queue: QUESTIONS.slice(0, 2), idx: 0, picked: [], submitted: false, answers: {}, finished: false }");
+  await app.click({ act: "pace" });
+  tickBy(app, 3);
+  app.run("setMode('progress')");
+  assert.equal(app.run("clockHandle === examHandle"), true);
+  assert.doesNotMatch(app.run("drillHome()"), /paceClock/);
 });
