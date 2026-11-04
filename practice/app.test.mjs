@@ -2003,3 +2003,46 @@ test("the Cloudflare config serves practice as assets and the worker sends / to 
   assert.equal(await asset.text(), "asset");
   assert.deepEqual(seen, ["https://study.example/quiz"]);
 });
+
+/* ---------- exam skill breakdown ---------- */
+
+test("exam skill rows count correct and missed, weakest ratio first", () => {
+  const app = load();
+  app.run("startExam()");
+  const untouched = app.json("examSkillRows(S.exam)");
+  assert.equal(untouched.reduce((n, r) => n + r.total, 0), 51);
+  assert.ok(untouched.every(r => r.correct === 0 && r.missed === r.total));
+
+  app.run("S.exam.picks = Object.fromEntries(S.exam.queue.slice(0, 10).map(q => [q.id, q.answer]))");
+  const mixed = app.json("examSkillRows(S.exam)");
+  assert.equal(mixed.reduce((n, r) => n + r.correct, 0), 10);
+  assert.equal(mixed.reduce((n, r) => n + r.missed, 0), 41);
+  for (let i = 1; i < mixed.length; i++){
+    const a = mixed[i - 1], b = mixed[i];
+    assert.ok(a.correct * b.total - b.correct * a.total <= 0, "rows are sorted by the correct ratio");
+  }
+});
+
+test("the skill panel shows no-answer, all-correct and capped missed states", async () => {
+  const app = load();
+  const skills = ["RAG", "Guardrails", "RBAC", "Translation", "Inpainting", "Speech to text", "Content Understanding", "Deployment types", "Evaluation"];
+  app.run(`S.exam = { queue: ${JSON.stringify(skills)}.map(s => QUESTIONS.find(q => q.skill === s)), picks: {}, flags: {}, dwell: {} };`);
+
+  assert.match(app.run("examSkillPanel(S.exam)"), /No answers were recorded in this attempt/);
+  assert.doesNotMatch(app.run("examSkillPanel(S.exam)"), /\d+ skills<\/span>/, "no miss count before any answer");
+
+  app.run("S.exam.picks = Object.fromEntries(S.exam.queue.map(q => [q.id, q.answer]))");
+  assert.match(app.run("examSkillPanel(S.exam)"), /Every skill in this attempt was fully correct/);
+
+  app.run("S.exam.picks = Object.fromEntries(S.exam.queue.map(q => [q.id, [q.options.findIndex((_, i) => !q.answer.includes(i))]]))");
+  const html = app.run("examSkillPanel(S.exam)");
+  assert.match(html, /Showing the 8 weakest of 9 skills with a miss/);
+  assert.equal((html.match(/data-act="skill"/g) || []).length, 8);
+  assert.match(html, /data-domain="genai" data-skill="RAG"/);
+  assert.match(app.run("examResults(S.exam)"), /Skills behind the misses/, "the panel is wired into the results screen");
+
+  await app.click({ act: "skill", domain: "genai", skill: "RAG" });
+  assert.equal(app.run("S.mode"), "practice");
+  assert.equal(app.run("S.filters.domain"), "genai");
+  assert.equal(app.run("S.filters.skill"), "RAG");
+});
