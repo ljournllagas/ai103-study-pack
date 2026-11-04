@@ -613,8 +613,9 @@ function recordExam(){
     const qs = ex.queue.filter(q => q.domain === d.id);
     if (qs.length) domains[d.id] = [qs.filter(q => sameSet(ex.picks[q.id] || [], q.answer)).length, qs.length];
   }
+  ex.recordedAt = Date.now();
   saved.exams.push({
-    at: Date.now(),
+    at: ex.recordedAt,
     correct: r.correct,
     total: r.total,
     answered: r.answered,
@@ -2503,9 +2504,23 @@ function examGrid(ex){
       </aside>
     </div>`;
 }
+/* The newest answered attempt before the one on screen. Anchored on its own timestamp,
+   so a merge or another tab adding later entries cannot change the comparison. */
+function previousAttempt(ex){
+  const at = ex && ex.recordedAt;
+  if (!at) return null;
+  return saved.exams.filter(e => e.at < at && e.answered > 0 && Object.keys(e.domains).length).pop() || null;
+}
+function pointsDelta(now, before){
+  const d = now - before;
+  return d > 0 ? '+' + d : d < 0 ? '−' + Math.abs(d) : '';
+}
 function examResults(ex){
   const r = examResult();
   const pass = r.pct >= PASS_MARK;
+  const prev = previousAttempt(ex);
+  const prevPct = prev ? Math.round(prev.correct / prev.total * 100) : null;
+  const prevWhen = prev ? todayKey(new Date(prev.at)) : '';
   const domainRows = DOMAINS.map(d => {
     const qs = ex.queue.filter(q => q.domain === d.id);
     if (!qs.length) return '';
@@ -2515,8 +2530,10 @@ function examResults(ex){
     }).length;
     const p = Math.round(c / qs.length * 100);
     const all = lifetimeAccuracy(d.id);
+    const before = prev && prev.domains[d.id] ? Math.round(prev.domains[d.id][0] / prev.domains[d.id][1] * 100) : null;
+    const change = before == null ? '' : ' · ' + (pointsDelta(p, before) ? pointsDelta(p, before) + ' vs last' : 'same as last');
     return `<div class="domainbar">
-      <span class="domain-label">${esc(d.label)}<br><span class="tiny muted">${c}/${qs.length} · all-time ${all == null ? '—' : all + '%'}</span></span>
+      <span class="domain-label">${esc(d.label)}<br><span class="tiny muted">${c}/${qs.length} · all-time ${all == null ? '—' : all + '%'}${change}</span></span>
       <div class="progress" role="progressbar" aria-label="${esc(d.label)} score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><span style="width:${p}%"></span></div>
       <b>${p}%</b>
     </div>`;
@@ -2553,6 +2570,7 @@ function examResults(ex){
           <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'PASS' : 'Below the pass mark'}</span>
           <div class="scoreline"><strong>${r.pct}%</strong><span class="muted">${r.correct} correct of ${r.total} · pass mark ${PASS_MARK}%</span></div>
           <p class="small muted">${r.unanswered ? r.unanswered + ' unanswered question(s) counted wrong. ' : ''}${r.flagged} question(s) flagged for review.</p>
+          ${prev ? `<p class="small">${pointsDelta(r.pct, prevPct) ? pointsDelta(r.pct, prevPct) + ' points since your attempt on ' + prevWhen + '.' : 'Same score as your attempt on ' + prevWhen + '.'}</p>` : ''}
         </div>
         <div class="callout" style="max-width:300px">This result describes this attempt only. It is not a prediction of your official exam score.</div>
       </div>

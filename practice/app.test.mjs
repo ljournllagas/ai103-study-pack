@@ -1456,3 +1456,47 @@ test("merge keeps an exam date that is still ahead over one that has passed", ()
   assert.deepEqual(plan({ examDate: dayKey(-5) }, { examDate: dayKey(-30) }), { examDate: dayKey(-30) }, "both passed: incoming wins");
   assert.deepEqual(plan({}, { examDate: dayKey(-3) }), { examDate: dayKey(-3) });
 });
+
+/* ---------- exam results compared with the previous attempt ---------- */
+
+function finishWith(app, history, rightIdx) {
+  app.run(`saved.exams = ${JSON.stringify(history)}`);
+  app.run("startExam()");
+  app.run(`(${JSON.stringify(rightIdx)}).forEach(i => { const q = S.exam.queue[i]; S.exam.picks[q.id] = q.answer.slice(); })`);
+  app.run("finishExam()");
+  return app.run("examResults(S.exam)");
+}
+const prev = (correct, domains, at = new Date(2026, 9, 1, 9).getTime(), answered = 51) =>
+  ({ at, correct, total: 51, answered, domains, missed: [], expiredAway: false });
+
+test("results compare the overall score with the previous answered attempt", () => {
+  const all = Array.from({ length: 51 }, (_, i) => i);
+  let html = finishWith(load(), [prev(20, { plan: [5, 14] })], all);           // 100% vs 39%
+  assert.match(html, /\+61 points since your attempt on 2026-10-01\./);
+  html = finishWith(load(), [prev(51, { plan: [14, 14] })], []);              // 0% vs 100%
+  assert.match(html, /−100 points since your attempt on 2026-10-01\./);
+  html = finishWith(load(), [prev(0, { plan: [0, 14] })], []);                // 0% vs 0%
+  assert.match(html, /Same score as your attempt on 2026-10-01\./);
+  html = finishWith(load(), [], all);
+  assert.doesNotMatch(html, /since your attempt|Same score|vs last|same as last/);
+});
+
+test("domain rows show the change, skip absent domains, and skip an unanswered previous attempt", () => {
+  const all = Array.from({ length: 51 }, (_, i) => i);
+  const history = [
+    prev(30, { plan: [7, 14], genai: [17, 17] }),
+    prev(0, { plan: [0, 14], genai: [0, 17], vision: [0, 7], text: [0, 7], info: [0, 6] }, new Date(2026, 9, 2, 9).getTime(), 0),
+  ];
+  const html = finishWith(load(), history, all);
+  assert.match(html, /since your attempt on 2026-10-01/, "the unanswered attempt is skipped");
+  assert.match(html, /Plan and manage<br><span class="tiny muted">14\/14 · all-time [^<]* · \+50 vs last/);
+  assert.match(html, /Generative AI and agents<br><span class="tiny muted">17\/17 · all-time [^<]* · same as last/);
+  assert.doesNotMatch(html, /Computer vision<br><span class="tiny muted">7\/7 · all-time [^<]* ·/, "absent from the previous attempt");
+});
+
+test("the comparison is anchored to the attempt on screen, not the newest entry", () => {
+  const app = load();
+  assert.match(finishWith(app, [prev(20, { plan: [5, 14] })], []), /−39 points since your attempt on 2026-10-01\./);
+  app.run(`saved.exams.push(${JSON.stringify(prev(51, { plan: [14, 14] }, Date.now() + 864e5))})`);  // e.g. merged from another device
+  assert.match(app.run("examResults(S.exam)"), /−39 points since your attempt on 2026-10-01\./);
+});
