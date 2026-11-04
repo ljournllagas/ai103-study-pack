@@ -2311,3 +2311,58 @@ test("notes export writes the note, code, answer and source", async () => {
   assert.equal(empty.run("S.status"), "No notes to export.");
   assert.equal(empty.run("globalThis.__out"), undefined, "an empty export writes no file");
 });
+
+/* ---------- note search ---------- */
+
+test("practice search also matches your notes, with the other filters", () => {
+  const app = load();
+  const id = app.json("QUESTIONS[0].id");
+  const otherDomain = app.json("QUESTIONS.find(q => q.domain !== QUESTIONS[0].domain).domain");
+  app.run(`saveNote(${JSON.stringify(id)}, 'Retry-After Zebra')`);
+  app.run("S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, code: false, search: 'zebra' }");
+  assert.deepEqual(app.json("filteredPool().map(q => q.id)"), [id]);
+
+  app.run("S.filters.search = 'penguin'");
+  assert.equal(app.json("filteredPool().length"), 0);
+
+  app.run(`S.filters = { domain: ${JSON.stringify(otherDomain)}, skill: 'all', mistakes: false, guesses: false, code: false, search: 'zebra' }`);
+  assert.equal(app.json("filteredPool().length"), 0, "the domain filter still applies");
+
+  app.run(`S.filters.domain = ${JSON.stringify(app.json("QUESTIONS[0].domain"))}`);
+  assert.deepEqual(app.json("filteredPool().map(q => q.id)"), [id]);
+
+  app.run("setMode('practice')");
+  assert.match(app.html(), /placeholder="Question text, id, skill, note, or code"/);
+});
+
+/* ---------- next due ---------- */
+
+test("Drill shows the next future due date and ignores past dues", () => {
+  const app = load();
+  app.run("setMode('drill')");
+  assert.equal(app.run("nextDue()"), null);
+  assert.match(app.html(), /Next due<\/span><b>—<\/b>/);
+
+  const id = app.json("QUESTIONS[0].id");
+  const other = app.json("QUESTIONS[1].id");
+  const third = app.json("QUESTIONS[2].id");
+  const midnight = n => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const dayKeyOf = ts => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const d1 = midnight(1), d2 = midnight(2), d3 = midnight(3);
+  app.run(`saved.questions = {
+    [${JSON.stringify(id)}]: { attempts: 1, wrongs: 0, box: 0, due: Date.now() - 86400000, lastCorrect: false, lastAnswered: 1 },
+    [${JSON.stringify(other)}]: { attempts: 1, wrongs: 0, box: 0, due: ${d3}, lastCorrect: true, lastAnswered: 1 },
+    [${JSON.stringify(third)}]: { attempts: 1, wrongs: 0, box: 0, due: ${d2}, lastCorrect: true, lastAnswered: 1 }
+  }`);
+  assert.equal(app.run("nextDue()"), d2, "the earliest future due wins");
+  app.run("render()");
+  const key2 = dayKeyOf(d2);
+  assert.match(app.html(), new RegExp(key2 + " \\(in 2 days\\)"));
+
+  app.run(`saved.questions[${JSON.stringify(other)}].due = ${d1}; render()`);
+  assert.match(app.html(), new RegExp(dayKeyOf(d1) + " \\(in 1 day\\)"));
+
+  app.run(`saved.questions = { [${JSON.stringify(id)}]: { attempts: 1, wrongs: 0, box: 0, due: Date.now() - 86400000, lastCorrect: false, lastAnswered: 1 } }; render()`);
+  assert.equal(app.run("nextDue()"), null);
+  assert.match(app.html(), /Next due<\/span><b>—<\/b>/);
+});
