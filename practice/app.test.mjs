@@ -209,6 +209,17 @@ test("recall runs in memory with a banner when storage is blocked", () => {
   assert.match(app.run("recallHome()"), /blocks local storage/);
 });
 
+test("space never scrolls the card view, and resuming announces the position", () => {
+  const app = load();
+  app.run("S.mode = 'recall'; startRecall('all'); revealCard()");
+  app.run("var prevented = 0; recallKey({ key: ' ', target: null, preventDefault() { prevented++; } })");
+  assert.equal(app.run("prevented"), 1, "space after reveal is prevented");
+  assert.equal(app.run("S.recall.idx"), 0, "and does not grade");
+
+  app.run("announce(''); S.recallAtHome = true; resumeRecall()");
+  assert.equal(app.run("document.querySelector('#srStatus').textContent"), "Card 1 of 20.");
+});
+
 test("inlineMd converts three marks and shows raw HTML as text", () => {
   const app = load();
   assert.equal(app.run("inlineMd('**a** `b_c` *d*')"), "<strong>a</strong> <code>b_c</code> <em>d</em>");

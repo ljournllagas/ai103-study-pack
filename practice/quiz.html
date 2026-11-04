@@ -1069,6 +1069,7 @@ function resumeRecall(){
   pendingFocus = '#cardHeading';
   render();
   window.scrollTo(0, 0);
+  announce('Card ' + (S.recall.idx + 1) + ' of ' + S.recall.queue.length + '.');
 }
 function openRecallHome(){
   if (S.recall && S.recall.finished) S.recall = null;
@@ -1084,7 +1085,8 @@ function recallKey(e){
   if (!sess || sess.finished || S.recallAtHome || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Enter' || e.key === ' '){
     if (e.target && e.target.tagName === 'BUTTON') return;   // the focused button handles it
-    if (!sess.revealed){ e.preventDefault(); revealCard(); }
+    e.preventDefault();
+    revealCard();
     return;
   }
   if (sess.revealed && (e.key === '1' || e.key === '2')) gradeCard(e.key === '2');

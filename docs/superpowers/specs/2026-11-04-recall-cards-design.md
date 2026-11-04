@@ -33,7 +33,7 @@ The cards are generated from the Markdown tables at build time, so the study pag
 - Stored in the progress key, not a new key: the contract says progress is the exported data, and card history must survive a machine switch. (default)
 - Card ids hash the front text, so editing a row's front resets that card's history. That is correct: the prompt changed. (default)
 - A section renumbered in `08-decision-tables.md` changes its card ids and resets that history. Accepted: sections are stable, and the cost is only a schedule restart. (default)
-- Session cap 20: long enough for a sitting, and it stops 175 new cards arriving at once. (default)
+- Session cap 20: long enough for a sitting, and it stops 173 new cards arriving at once. (default)
 - Recall sits inside the Drill destination, not in a sixth nav item, because `DESIGN-SYSTEM.md` sets five items as the maximum and Drill is already the "review what is due" destination. (default)
 - `nextAction()` puts due cards after due questions, active exams and active recall, because questions simulate the exam more closely, but before unfinished practice, because a due card is time-sensitive and an open practice queue is not. (default)
 - All decisions above were made by the implementer under the user's standing instruction to auto-accept recommended answers. The spec cleared review at 9/10 with zero blockers in round 3; approval was automatic under that same instruction, so the user has not read it.
