@@ -1054,7 +1054,7 @@ test("the final week, exam day, a passed date, and singular days", () => {
   assert.match(html, /3 days to your exam/);
   assert.match(html, /Day −3/);
   assert.match(html, /Quiz again, exam mode/);
-  assert.match(html, /From the final week plan in 12-exam-day\.md\./);
+  assert.match(html.replace(/<[^>]+>/g, ""), /From the final week plan in 12-exam-day\.md\./);
   assert.match(html, /160 questions not seen yet/);
   assert.doesNotMatch(html, /New questions:/);
 
@@ -1223,7 +1223,7 @@ test("the labs panel lists every lab and shows the done date", () => {
   assert.match(html, /0 of 12 done/);
   assert.equal(html.match(/type="checkbox"/g).length, 12);
   assert.match(html, /Lab 7 — Function calling, and prove who executes it/);
-  assert.match(html, /The steps and what to observe are in 11-labs\.md\./);
+  assert.match(html.replace(/<[^>]+>/g, ""), /The steps and what to observe are in 11-labs\.md\./);
   app.run("toggleLab('lab-7', true)");
   html = app.run("labsPanel()");
   assert.match(html, /1 of 12 done/);
@@ -1407,14 +1407,14 @@ test("day −6 and day −5 name the weakest domains, pages and labs", () => {
   at(6);
   assert.match(app.run("planPanel()"), /Answer some questions or sit an exam to see your weakest domains\./);
   app.run(`saved.exams = [{ at: ${new Date(2026, 9, 20, 10).getTime()}, correct: 30, total: 51, answered: 51, domains: { plan: [10, 14], genai: [9, 17], vision: [2, 7], text: [3, 7], info: [5, 6] }, missed: [], expiredAway: false }]`);
-  assert.match(app.run("planPanel()"), /Your two weakest: Computer vision \(05-computer-vision\.md\), Text analysis and speech \(06-language-speech\.md\), from your exam on 2026-10-20\./);
+  assert.match(app.run("planPanel()").replace(/<[^>]+>/g, ""), /Your two weakest: Computer vision \(05-computer-vision\.md\), Text analysis and speech \(06-language-speech\.md\), from your exam on 2026-10-20\./);
   at(5);
   app.run("saved.labs = { 'lab-10': '2026-10-01' }");
   assert.match(app.run("planPanel()"), /Your weakest: Computer vision, from your exam on 2026-10-20\. Labs that cover it: Lab 8, Lab 10 ✓, Lab 12\./);
   app.run("saved.exams[0].domains = { text: [0, 7] }");
   assert.match(app.run("planPanel()"), /Your weakest: Text analysis and speech[^.]*\. Labs that cover it: Lab 11\./);
   app.run("DATA.labs.splice(0, DATA.labs.length)");
-  assert.match(app.run("planPanel()"), /No lab in 11-labs\.md covers it\./);
+  assert.match(app.run("planPanel()").replace(/<[^>]+>/g, ""), /No lab in 11-labs\.md covers it\./);
   at(3);
   assert.doesNotMatch(app.run("planPanel()"), /weakest:/);
 });
@@ -1429,7 +1429,7 @@ test("an empty newest attempt is skipped, perfect domains are never weak, and ge
   assert.deepEqual(w.ids, ["genai", "text"], "the unanswered attempt is skipped");
   assert.equal(w.basis, "from your exam on 2026-10-20");
   app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(6))} }`);
-  assert.match(app.run("planPanel()"), /Generative AI and agents \(03-generative-ai-apps\.md and 04-agents\.md\)/);
+  assert.match(app.run("planPanel()").replace(/<[^>]+>/g, ""), /Generative AI and agents \(03-generative-ai-apps\.md and 04-agents\.md\)/);
 
   app.run("saved.exams = [{ at: 5, correct: 6, total: 6, answered: 6, domains: { info: [6, 6] }, missed: [], expiredAway: false }]");
   assert.deepEqual(app.json("weakestDomains(2)"), { ids: [], basis: "from your exam on " + app.run("todayKey(new Date(5))"), perfect: true });
@@ -3403,4 +3403,18 @@ test("a chapter offers a capped practice set from its own questions, and chapter
   const planIds = new Set(ids("02-foundry-platform"));
   assert.ok(app.json("S.practice.queue.map(q => q.id)").every(id => planIds.has(id)));
   assert.equal(new Set(app.json("S.practice.queue.map(q => q.id)")).size, 20);
+});
+
+test("page names in the final-week plan, the weak-domain hint and the labs note open the chapter in Study", async () => {
+  const app = load();
+  assert.equal(app.run("mdLinks('see 04-agents.md and 99-nope.md and 11-labs.md')"),
+    'see <a href="#" data-act="study-open" data-id="04-agents">04-agents.md</a> and 99-nope.md and <a href="#" data-act="study-open" data-id="11-labs">11-labs.md</a>');
+  assert.equal(app.run("mdLinks('plain text')"), "plain text");
+  const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  app.run(`saved.plan = { examDate: '${inDays(6)}' }`);
+  const html = app.run("planPanel()");
+  assert.match(html, /From the final week plan in <a href="#" data-act="study-open" data-id="12-exam-day">12-exam-day\.md<\/a>\./);
+  assert.match(app.run("labsPanel()"), /data-id="11-labs">11-labs\.md<\/a>/);
+  await app.click({ act: "study-open", id: "12-exam-day" });
+  assert.equal(app.run("S.study"), "12-exam-day");
 });

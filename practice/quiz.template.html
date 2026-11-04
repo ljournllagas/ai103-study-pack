@@ -2762,9 +2762,9 @@ function planPanel(){
     const hint = weakHint(st.days);
     const label = st.days === 0 ? 'Day 0' : 'Day −' + st.days;
     body = `<p style="margin:0 0 8px"><strong>${st.days === 0 ? 'Your exam is today.' : when(st.days)}</strong></p>
-      ${st.row ? `<div class="callout" style="margin:0 0 6px"><strong>${label}</strong> · ${inlineMd(st.row.text)}</div>
-      <p class="tiny muted" style="margin:0 0 6px">From the final week plan in 12-exam-day.md.</p>` : ''}
-      ${hint ? `<p class="small" style="margin:0 0 6px">${esc(hint)}</p>` : ''}
+      ${st.row ? `<div class="callout" style="margin:0 0 6px"><strong>${label}</strong> · ${mdLinks(inlineMd(st.row.text))}</div>
+      <p class="tiny muted" style="margin:0 0 6px">From the final week plan in ${mdLinks('12-exam-day.md')}.</p>` : ''}
+      ${hint ? `<p class="small" style="margin:0 0 6px">${mdLinks(esc(hint))}</p>` : ''}
       ${row('Due reviews', st.due)}
       ${st.unseen ? `<p class="small muted" style="margin:8px 0 0">${st.unseen} question${st.unseen === 1 ? '' : 's'} not seen yet. This close to the exam, favour your weakest domains over new material.</p>` : ''}`;
   } else {
@@ -2816,7 +2816,7 @@ function labsPanel(){
         </li>`;
       }).join('')}
     </ul>
-    <p class="small muted" style="margin:10px 0 0">The steps and what to observe are in 11-labs.md.</p>
+    <p class="small muted" style="margin:10px 0 0">The steps and what to observe are in ${mdLinks('11-labs.md')}.</p>
   </div>`;
 }
 function backupPanel(){
@@ -4034,13 +4034,12 @@ function studyView(){
 /* Case-study questions carry no domain, so they get no chapter link. */
 const DOMAIN_CHAPTER = { plan: '02-foundry-platform', genai: '03-generative-ai-apps', vision: '05-computer-vision', text: '06-language-speech', info: '07-information-extraction' };
 const AGENT_SKILLS = new Set(['Agents', 'Orchestration', 'Memory', 'Tools']);
-const DOMAIN_CHAPTERS = { plan: ['02-foundry-platform'], genai: ['03-generative-ai-apps', '04-agents'], vision: ['05-computer-vision'], text: ['06-language-speech'], info: ['07-information-extraction'] };
 /* The unread chapter to read next: the weakest domain's first (lowest solid share; all equal means pack order),
    then the rest in pack order. Null when every chapter is read. */
 function readNext(){
   const weakest = readiness().map((d, i) => ({ d, i })).sort((a, b) => a.d.solid / a.d.total - b.d.solid / b.d.total || a.i - b.i);
   for (const { d } of weakest){
-    const id = DOMAIN_CHAPTERS[d.id].find(id => !saved.read[id]);
+    const id = DOMAIN_PAGES[d.id].map(f => f.replace('.md', '')).find(id => !saved.read[id]);
     if (id) return { chapter: DATA.chapters.find(c => c.id === id), domain: d };
   }
   const rest = DATA.chapters.find(c => !saved.read[c.id]);
@@ -4060,6 +4059,11 @@ function readingPanel(){
 function chapterFor(q){
   const id = q.domain === 'genai' && AGENT_SKILLS.has(q.skill) ? '04-agents' : DOMAIN_CHAPTER[q.domain];
   return DATA.chapters.find(c => c.id === id) || null;
+}
+/* Turns "NN-name.md" in already-escaped HTML into a link that opens that chapter in Study. */
+function mdLinks(html){
+  return html.replace(/\b(\d\d-[a-z0-9-]+)\.md\b/g, (m, id) => DATA.chapters.some(c => c.id === id)
+    ? `<a href="#" data-act="study-open" data-id="${id}">${m}</a>` : m);
 }
 const CHAPTER_SET_SIZE = 20;
 function chapterQuestions(id){ return QUESTIONS.filter(q => { const c = chapterFor(q); return c && c.id === id; }); }
