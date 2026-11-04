@@ -1,6 +1,6 @@
 # Exam date and today's plan
 
-**Tier:** Spec-only · **Status:** draft · **Branch:** study-enhancements (from main)
+**Tier:** Spec-only · **Status:** approved · **Branch:** study-enhancements (from main)
 
 ## Purpose
 
@@ -13,13 +13,13 @@ The README's study plans depend on how long is left ("2 days", "1 week", "3–4 
 - **R3** Days left is the whole number of local calendar days from today to the exam date, so the exam day itself is 0. It is computed from local midnights and rounded, so a daylight-saving change cannot make it off by one.
 - **R4** On the first render of Progress on a new local day while an exam date is set, the app records the day snapshot: `day` = today, `unseenAtStart` = questions with no history, `freshCardsAtStart` = cards with no record. It is saved once per day and not changed again that day.
 - **R5** With more than 7 days left, the panel shows:
-  - **n days to your exam (YYYY-MM-DD)**, with **day** in the singular for 1. Dates are shown with `toLocaleDateString('en-CA')`.
+  - **n days to your exam (YYYY-MM-DD)**, with **day** in the singular for 1 here and in R6. The date is shown as the stored `YYYY-MM-DD` string, never re-parsed, so it cannot shift by a time zone.
   - **New questions: done of target**, where target = `ceil(unseenAtStart / (daysLeft − 7))` and done = `unseenAtStart` minus questions with no history now, clamped to `0..target`, so a **Reset history**, an import, or a rebuild mid-day can never show negative progress. All new material is planned to be seen by day −7, as `12-exam-day.md`'s final-week plan expects.
   - **New recall cards: done of target**, computed the same way from `freshCardsAtStart`.
   - **Due reviews: n**, the current `drillDue()` count, with no target.
   - **Practise new questions**, which starts a Practice set through `practiseIds` from a random sample of up to `target − done` questions with no history. A random sample lands close to the bank's own domain mix, rather than the bank's storage order, which runs one domain at a time. It is hidden when `target − done` is 0 or no question is unseen.
   - When `done` reaches the target, including a target of 0, the line shows **✓**. When no question is unseen, the questions line instead reads **Every question seen. Keep Drill due-free.** When no card is unseen, the cards line reads **Every recall card seen.**
-- **R6** With 1 to 7 days left, the panel shows **n days to your exam (YYYY-MM-DD)**, then that day's row from the **Final week plan** table in `12-exam-day.md`, labelled with its day (for example **Day −3**) and followed by the caption **From the final week plan in 12-exam-day.md.**, then **Due reviews: n**. If any question has no history, it adds **n questions not seen yet. This close to the exam, favour your weakest domains over new material.** On day 0 the first line is **Your exam is today.** and the **Day 0** row is shown the same way. No targets are shown.
+- **R6** With 1 to 7 days left, the panel shows **n days to your exam (YYYY-MM-DD)**, then that day's row from the **Final week plan** table in `12-exam-day.md`, labelled with its day (for example **Day −3**) and followed by the caption **From the final week plan in 12-exam-day.md.**, then **Due reviews: n**. If any question has no history, it adds **n questions not seen yet.** (**question** for 1)** This close to the exam, favour your weakest domains over new material.** On day 0 the first line is **Your exam is today.** and the **Day 0** row is shown the same way. No targets are shown.
 - **R7** When the exam date has passed, the panel shows **Your exam date has passed.** with **Clear date** and the date input to set a new one. With no exam date, the panel shows only **Set your exam date to get a daily plan.** and the Exam date controls.
 - **R8** `practice/cards.mjs` exports its table reader. `build-quiz.mjs` parses the first table under `## Final week plan` in `12-exam-day.md` into `finalWeek: [{ day: -7, text }, …, { day: 0, text }]` in the payload. It fails validation unless exactly the days −7 to −1 and 0 are present, each with non-empty text. Rows render through `inlineMd`.
 - **R9** The plan never shows a predicted score or pass likelihood, and never changes readiness, Drill, or the exam. It is not added to `nextAction()`.
@@ -33,7 +33,7 @@ The README's study plans depend on how long is left ("2 days", "1 week", "3–4 
 - Final-week text is parsed from `12-exam-day.md`, not copied, so the study page stays the only copy, as recall cards do. (default)
 - With 8 days left the questions target is every unseen question in one day. That is the honest arithmetic for planning to finish new material by day −7; the README's "2 days" and "1 week" plans cover short runways. (default)
 - Not added to `nextAction()`: due reviews already lead there, and the plan panel sits beside it on the same screen. (default)
-- All decisions were made by the implementer under the user's standing instruction to auto-accept recommended answers.
+- All decisions were made by the implementer under the user's standing instruction to auto-accept recommended answers. The spec cleared review at 8/10 with zero blockers in round 2; approval was automatic under that same instruction, so the user has not read it.
 
 ## Out of scope
 
