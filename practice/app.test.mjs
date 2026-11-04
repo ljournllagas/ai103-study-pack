@@ -3511,3 +3511,17 @@ test("in Study, [ and ] step between chapters and / reaches the search box, with
   app.key("]");
   assert.equal(app.run("S.study"), "12-exam-day", "other modes ignore the keys");
 });
+
+test("late questions keep their answer positions when more are added (a pinned snapshot)", () => {
+  // These were fixed when they shipped. A new late question goes in a new, higher-numbered q-*.json file and
+  // appends here; if this fails after an edit to the build, saved answers for these questions would no longer line up.
+  const pinned = {"PLAN-39":2,"PLAN-40":1,"PLAN-41":0,"PLAN-42":2,"PLAN-43":3,"PLAN-44":1,"PLAN-45":0,"GEN-48":3,"GEN-49":2,"GEN-50":0,"GEN-51":1,"GEN-52":2,"VIS-20":1,"VIS-21":2,"VIS-22":0,"VIS-23":3,"VIS-24":3,"VIS-25":0,"TXT-22":0,"TXT-23":1,"TXT-24":3,"TXT-25":2,"TXT-26":1,"TXT-27":0,"TXT-28":3};
+  const byId = new Map(bank.map(q => [q.id, q]));
+  for (const [id, index] of Object.entries(pinned)) {
+    assert.ok(byId.get(id)?.late, id + " is still marked late");
+    assert.deepEqual(byId.get(id).answer, [index], id);
+  }
+  const late = bank.filter(q => q.late && q.type === "single");
+  assert.ok(late.length >= Object.keys(pinned).length);
+  assert.ok(bank.filter(q => q.late).every(q => q.options.length === 4 && q.answer.length === 1));
+});
