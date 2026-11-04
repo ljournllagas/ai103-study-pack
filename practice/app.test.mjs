@@ -935,7 +935,7 @@ test("saving, rejecting and clearing the exam date", async () => {
 
   await saveDate(app, dayKey(-1));
   assert.deepEqual(app.json("saved.plan"), {});
-  assert.equal(app.run("S.status"), "Choose today or a later date.");
+  assert.equal(app.run("S.planError"), "Choose today or a later date.");
   await saveDate(app, "");
   assert.deepEqual(app.json("saved.plan"), {});
 
@@ -1056,4 +1056,55 @@ test('one unseen question is singular in the final week', () => {
   app.run('for (const q of QUESTIONS.slice(1)) recordAnswer(q.id, q.answer, true)');
   app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(2))} }`);
   assert.match(app.run('planPanel()'), /1 question not seen yet\./);
+});
+
+test("the first answer of a new day takes the snapshot, so it counts towards today", () => {
+  const app = load();
+  app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(30))}, day: ${JSON.stringify(dayKey(-1))}, unseenAtStart: 999, freshCardsAtStart: 999 }`);
+  app.run("recordAnswer(QUESTION_BY_ID.get('PLAN-01').id, [1], true)");
+  assert.equal(app.run("saved.plan.day"), dayKey(0));
+  assert.equal(app.run("saved.plan.unseenAtStart"), 160, "counted before the answer");
+  assert.equal(app.json("planState()").q.done, 1);
+
+  app.run(`saved.plan.day = ${JSON.stringify(dayKey(-1))}`);
+  app.run("startRecall('all'); revealCard(); gradeCard(true)");
+  assert.equal(app.run("saved.plan.day"), dayKey(0), "a recall card also starts the day");
+  assert.equal(app.run("saved.plan.freshCardsAtStart"), 173);
+});
+
+test("a rejected date keeps focus, keeps what was typed, and shows the error in the panel", async () => {
+  const app = load();
+  app.run("S.mode = 'progress'");
+  await saveDate(app, dayKey(-3));
+  const html = app.run("planPanel()");
+  assert.match(html, /id="planError"[^>]*>Choose today or a later date\./);
+  assert.match(html, /aria-describedby="planError"/);
+  assert.match(html, new RegExp('value="' + dayKey(-3) + '"'), "the typed value stays");
+  assert.equal(app.run("S.status"), "", "not a page-level warning");
+  await saveDate(app, dayKey(10));
+  assert.doesNotMatch(app.run("planPanel()"), /planError/);
+});
+
+test("the date field submits on Enter through its form", () => {
+  const app = load();
+  assert.match(app.run("planPanel()"), /<form[^>]*data-plan-form/);
+  app.run(`savePlanDate(${JSON.stringify(dayKey(12))})`);
+  assert.equal(app.run("saved.plan.examDate"), dayKey(12));
+});
+
+test("todayKey is zero-padded local YYYY-MM-DD", () => {
+  const app = load();
+  assert.equal(app.run("todayKey(new Date(2026, 0, 5, 23, 59))"), "2026-01-05");
+});
+
+test("an empty day cell in the final week fails the build", () => {
+  const md = readFileSync(path.join(dir, "..", "12-exam-day.md"), "utf8");
+  assert.match(parseFinalWeek(md.replace("| Day 0 |", "|  |")).errors.join(), /day cell/);
+});
+
+test("every recall card seen has its own line", () => {
+  const app = load();
+  app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(20))} }`);
+  app.run("for (const c of CARDS) saved.cards[c.id] = { box: 1, due: Date.now() + 864e5, attempts: 1, wrongs: 0, lastAnswered: 1 }");
+  assert.match(app.run("planPanel()"), /Every recall card seen\./);
 });

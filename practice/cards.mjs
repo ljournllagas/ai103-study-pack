@@ -71,10 +71,10 @@ export function parseFinalWeek(md) {
   const errors = [];
   const rows = tableAfter(md, "## Final week plan");
   if (!rows) return { finalWeek: [], errors: ["finalWeek: heading \"## Final week plan\" not found"] };
-  const finalWeek = rows.slice(2).map(([day = "", text = ""]) => ({
-    day: Number(day.replace(/^Day\s*/i, "").replace("−", "-")),
-    text,
-  }));
+  const finalWeek = rows.slice(2).map(([day = "", text = ""]) => {
+    if (!/^(Day\s*)?[−-]?\d+$/i.test(day)) errors.push(`finalWeek: bad day cell "${day}"`);
+    return { day: Number(day.replace(/^Day\s*/i, "").replace("−", "-")), text };
+  });
   const days = finalWeek.map(r => r.day).join(",");
   if (days !== "-7,-6,-5,-4,-3,-2,-1,0") errors.push(`finalWeek: expected days -7 to 0 in order, got ${days}`);
   for (const row of finalWeek) if (!row.text) errors.push(`finalWeek: day ${row.day} has no text`);
