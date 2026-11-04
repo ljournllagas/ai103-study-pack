@@ -1222,3 +1222,13 @@ test("labs survive sanitize, merge keeps the earlier date, and reset clears them
   app.run("toggleLab('lab-2', true)");
   assert.deepEqual(app.json("[weightedReadiness(), nextAction()]"), before);
 });
+
+test("a wrapped exam link is read whole, and the done date is described with its checkbox", () => {
+  const md = readFileSync(path.join(dir, "..", "11-labs.md"), "utf8");
+  const wrapped = parseLabs(md.replace("**Exam link:** tool selection, function vs OpenAPI vs MCP, tracing.", "**Exam link:** tool selection,\nfunction vs OpenAPI vs MCP, tracing."));
+  assert.equal(wrapped.labs[5].examLink, "tool selection, function vs OpenAPI vs MCP, tracing.");
+  const app = load();
+  app.run("toggleLab('lab-2', true)");
+  assert.match(app.run("labsPanel()"), /aria-describedby="lab-2-meta lab-2-done"/);
+  assert.match(app.run("labsPanel()"), /id="lab-2-done">Done /);
+});

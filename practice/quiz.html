@@ -757,7 +757,10 @@ if (window.addEventListener){
     if (!next) return;
     saved = next;
     paintNav();
-    const tag = document.activeElement && document.activeElement.tagName;
+    const active = document.activeElement;
+    const tag = active && active.tagName;
+    // A focused lab checkbox has nothing typed in it, so refresh and keep focus on it.
+    if (active && active.dataset && active.dataset.lab){ pendingFocus = '#' + active.id; render(); return; }
     if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
     render();
   });
@@ -1891,12 +1894,12 @@ function labsPanel(){
         return `<li class="rowcard">
           <div class="rowcard-main">
             <label class="row" style="gap:10px;align-items:flex-start;flex-wrap:nowrap">
-              <input type="checkbox" data-lab="${l.id}" id="${l.id}"${when ? ' checked' : ''} style="width:20px;height:20px;margin:2px 0 0;flex:0 0 auto" aria-describedby="${l.id}-meta" />
+              <input type="checkbox" data-lab="${l.id}" id="${l.id}"${when ? ' checked' : ''} style="width:20px;height:20px;margin:2px 0 0;flex:0 0 auto" aria-describedby="${l.id}-meta${when ? ' ' + l.id + '-done' : ''}" />
               <span><strong>Lab ${l.n} — ${esc(l.title)}</strong></span>
             </label>
             <div class="rowcard-meta" id="${l.id}-meta" style="margin:4px 0 0 30px">${esc(l.domains)} · Exam link: ${inlineMd(l.examLink)}</div>
           </div>
-          <div class="rowcard-value small">${when ? 'Done ' + esc(when) : ''}</div>
+          <div class="rowcard-value small"${when ? ` id="${l.id}-done"` : ''}>${when ? 'Done ' + esc(when) : ''}</div>
         </li>`;
       }).join('')}
     </ul>

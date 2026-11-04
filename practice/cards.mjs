@@ -148,7 +148,10 @@ export function parseLabs(md) {
     const m = lines[0].match(/^## Lab (\d+) — (.+) \(([^()]+)\)\s*$/);
     if (!m) { errors.push(`labs: heading "${lines[0]}" does not match "## Lab N — title (domain)"`); continue; }
     const n = Number(m[1]);
-    const examLink = (lines.find(l => l.startsWith("**Exam link:**")) || "").replace(/^\*\*Exam link:\*\*\s*/, "").trim();
+    // The exam link runs to the next blank line, so a wrapped paragraph is read whole.
+    const at = lines.findIndex(l => l.startsWith("**Exam link:**"));
+    const end = at < 0 ? -1 : lines.findIndex((l, i) => i > at && !l.trim());
+    const examLink = at < 0 ? "" : lines.slice(at, end < 0 ? undefined : end).join(" ").replace(/^\*\*Exam link:\*\*\s*/, "").trim();
     if (!examLink) { errors.push(`labs: lab ${n} has no exam link`); continue; }
     labs.push({ id: `lab-${n}`, n, title: m[2].trim(), domains: m[3].charAt(0).toUpperCase() + m[3].slice(1), examLink });
   }
