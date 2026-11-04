@@ -507,3 +507,187 @@ test("Enter on a link is left to the link", () => {
   assert.equal(recall.key("Enter", link), false);
   assert.equal(recall.run("S.recall.revealed"), false, "the skip link does not reveal a card");
 });
+
+/* ---------- confidence marking ---------- */
+
+function seedQuestion(app, box) {
+  app.run(`saved.questions[QUESTIONS[0].id] = { box: ${box}, due: 1, attempts: 3, wrongs: 0, lastPicked: [], lastAnswered: 1, lastCorrect: true, lastGuessed: false, note: '' }`);
+}
+const rec = app => app.json("saved.questions[QUESTIONS[0].id]");
+const tomorrow = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1); return d.getTime(); };
+
+test("a correct guess leaves solid and returns tomorrow; other answers are unchanged", () => {
+  for (const [from, to] of [[0, 0], [1, 1], [3, 1]]) {
+    const app = load();
+    seedQuestion(app, from);
+    app.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true, true)");
+    assert.equal(rec(app).box, to);
+    assert.equal(rec(app).due, tomorrow());
+    assert.equal(rec(app).lastGuessed, true);
+  }
+  const app = load();
+  seedQuestion(app, 3);
+  assert.equal(app.run("solidCount()"), 1);
+  app.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true, true)");
+  assert.equal(app.run("solidCount()"), 0, "no longer solid");
+
+  app.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true)"); // box 1 -> 2, unmarked
+  assert.equal(rec(app).box, 2);
+  assert.equal(rec(app).lastGuessed, false);
+  assert.equal(app.run("solidCount()"), 1, "right unmarked brings it back");
+
+  app.run("recordAnswer(QUESTIONS[0].id, [], false, true)"); // wrong guess
+  assert.equal(rec(app).box, 0);
+  assert.equal(rec(app).wrongs, 1);
+  assert.equal(rec(app).lastGuessed, false);
+  assert.equal(app.run("mistakeCount()"), 1);
+});
+
+test("lastGuessed survives sanitize, merge and reset, and old data loads as false", () => {
+  const app = load();
+  const id = app.json("QUESTIONS[0].id");
+  const base = { box: 1, due: 5, attempts: 1, wrongs: 0, lastPicked: [], lastAnswered: 100, lastCorrect: true, note: "" };
+  const clean = lastGuessed => app.json(`sanitizeProgress({ v: 1, questions: { ${JSON.stringify(id)}: ${JSON.stringify({ ...base, lastGuessed })} } }).questions[${JSON.stringify(id)}].lastGuessed`);
+  assert.equal(clean(true), true);
+  assert.equal(clean("yes"), false);
+  assert.equal(clean(undefined), false);
+
+  const merge = (a, b) => app.json(`mergeProgress(
+    { v: 1, cases: {}, cards: {}, exams: [], questions: { ${JSON.stringify(id)}: ${JSON.stringify(a)} } },
+    { v: 1, cases: {}, cards: {}, exams: [], questions: { ${JSON.stringify(id)}: ${JSON.stringify(b)} } }).questions[${JSON.stringify(id)}].lastGuessed`);
+  assert.equal(merge({ ...base, lastGuessed: false }, { ...base, lastAnswered: 200, lastGuessed: true }), true);
+  assert.equal(merge({ ...base, lastAnswered: 300, lastGuessed: false }, { ...base, lastAnswered: 200, lastGuessed: true }), false);
+
+  seedQuestion(app, 2);
+  app.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true, true); saved.questions[QUESTIONS[0].id].note = 'keep'; resetHistory(QUESTIONS[0].id)");
+  assert.equal(rec(app).lastGuessed, false);
+  assert.equal(rec(app).note, "keep");
+});
+
+function practiceOn(app, list = "[QUESTIONS[0], QUESTIONS[1]]") {
+  app.run(`S.mode = 'practice'; S.practice = { queue: ${list}, idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false }`);
+}
+
+test("the toggle marks one question only, and the feedback says so", () => {
+  const app = load();
+  practiceOn(app);
+  assert.match(app.run("practiceView()"), /data-act="guess" aria-pressed="false">I'm guessing/);
+  assert.match(app.run("practiceView()"), /G to mark a guess/);
+
+  app.key("g");
+  assert.equal(app.run("S.practice.guessed"), true);
+  assert.equal(app.run("document.querySelector('#srStatus').textContent"), "Marked as a guess.");
+  assert.match(app.run("practiceView()"), /class="chip active" type="button" data-act="guess" aria-pressed="true"/);
+  app.key("g", null, { ctrlKey: true });
+  assert.equal(app.run("S.practice.guessed"), true, "Ctrl+G is left to the browser");
+
+  app.run("S.practice.picked = QUESTIONS[0].answer.slice(); submitAnswer()");
+  const html = app.run("practiceView()");
+  assert.match(html, /✓ Correct · guess/);
+  assert.match(html, /badge warn/);
+  assert.match(html, /comes back tomorrow and does not count as solid/);
+  assert.doesNotMatch(html, /data-act="guess"/, "hidden after submitting");
+  assert.doesNotMatch(html, /Copy re-learn prompt/);
+  assert.match(app.run("document.querySelector('#srStatus').textContent"), /^Correct, marked as a guess\. Correct answer /);
+
+  app.run("resetHistory(QUESTIONS[0].id)");
+  assert.doesNotMatch(app.run("practiceView()"), /comes back tomorrow/, "the sentence follows the record");
+
+  app.run("advance()");
+  assert.equal(app.run("S.practice.guessed"), false, "off for the next question");
+  app.run("S.practice.guessed = false; S.practice.picked = [(QUESTIONS[1].answer[0] + 1) % QUESTIONS[1].options.length]; toggleGuess(); submitAnswer()");
+  assert.equal(app.json("S.practice.answers[QUESTIONS[1].id].guessed"), false, "a wrong guess is just wrong");
+  assert.match(app.run("practiceView()"), /Copy re-learn prompt/);
+});
+
+test("Enter on the toggle toggles it, and Enter elsewhere still submits", () => {
+  const app = load();
+  practiceOn(app);
+  app.key("1");
+  const toggle = { tagName: "BUTTON", dataset: { act: "guess" } };
+  app.key("Enter", toggle);
+  assert.equal(app.run("S.practice.submitted"), false, "the toggle owns its Enter");
+  app.key("Enter");
+  assert.equal(app.run("S.practice.submitted"), true);
+});
+
+test("G does nothing on Drill home, a summary, or in Exam", () => {
+  const app = load();
+  seedQuestion(app, 0);
+  app.run("startDrill(); S.drillAtHome = true");
+  app.key("g");
+  assert.equal(app.run("S.drill.guessed"), false, "Drill home has no visible question");
+
+  const done = load();
+  practiceOn(done);
+  done.run("S.practice.finished = true");
+  done.key("g");
+  assert.equal(done.run("S.practice.guessed"), false);
+
+  const exam = load();
+  exam.run("startExam()");
+  exam.key("g");
+  assert.equal(exam.run("S.exam.guessed"), undefined);
+  assert.doesNotMatch(exam.run("examQuestion(S.exam)"), /I'm guessing/);
+});
+
+test("summaries count guesses: every correct guess in Practice, first tries only in Drill", () => {
+  const app = load();
+  practiceOn(app);
+  app.run("S.practice.guessed = true; S.practice.picked = QUESTIONS[0].answer.slice(); submitAnswer(); advance()");
+  app.run("S.practice.picked = QUESTIONS[1].answer.slice(); submitAnswer(); advance()");
+  assert.match(app.run("practiceSummary(S.practice)"), /100%[\s\S]*1 correct answer\(s\) were guesses/);
+
+  const none = load();
+  practiceOn(none, "[QUESTIONS[0]]");
+  none.run("S.practice.picked = QUESTIONS[0].answer.slice(); submitAnswer(); advance()");
+  assert.doesNotMatch(none.run("practiceSummary(S.practice)"), /guesses/);
+
+  const drill = load();
+  drill.run("for (const q of QUESTIONS.slice(0, 2)) recordAnswer(q.id, [], false)");
+  drill.run("startDrill()");
+  const [a, b] = drill.json("S.drill.queue.map(q => q.id)");
+  const answer = (id, right, guess) => drill.run(`(() => {
+    const q = QUESTION_BY_ID.get(${JSON.stringify(id)});
+    S.drill.guessed = ${guess};
+    S.drill.picked = ${right} ? q.answer.slice() : [(q.answer[0] + 1) % q.options.length];
+    submitAnswer(); advance();
+  })()`);
+  answer(a, false, false); // missed, so it requeues
+  answer(b, true, true);   // a first-try correct guess: counted, and not requeued
+  assert.equal(drill.run("S.drill.queue.length"), 3);
+  answer(a, true, true);   // a correct guess on the retry: not a first-try guess
+  assert.equal(drill.run("S.drill.finished"), true);
+  assert.match(drill.run("drillSummary()"), /1 of 2 right on the first try/);
+  assert.match(drill.run("drillSummary()"), /1 first-try answer\(s\) were guesses/);
+});
+
+test("My guesses filters, combines, and clears", () => {
+  const app = load();
+  assert.match(app.run("(S.mode = 'practice', practiceView())"), /aria-pressed="false" disabled>My guesses \(0\)/);
+  app.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true, true)");
+  const domain = app.json("QUESTIONS[0].domain");
+  const other = app.json("DOMAINS.map(d => d.id)").find(d => d !== domain);
+  assert.equal(app.run("guessCount()"), 1);
+  app.run("S.filters.guesses = true");
+  assert.deepEqual(app.json("filteredPool().map(q => q.id)"), [app.json("QUESTIONS[0].id")]);
+  app.run(`S.filters.domain = ${JSON.stringify(other)}`);
+  assert.equal(app.run("filteredPool().length"), 0);
+  app.run("S.filters.domain = 'all'; S.filters.mistakes = true");
+  assert.equal(app.run("filteredPool().length"), 0, "both chips must match");
+  app.run("buildPracticeSet()");
+  const empty = app.run("practiceView()");
+  assert.match(empty, /mistake, guess, and search combination/);
+  assert.match(empty, /my mistakes · my guesses/);
+  assert.match(empty, /aria-pressed="true">My guesses \(1\)/);
+  app.run("practiseIds([QUESTIONS[1].id])");
+  assert.equal(app.run("S.filters.guesses"), false, "practiseIds clears it");
+});
+
+test("the note explains guesses, and guesses are not mistakes", () => {
+  const app = load();
+  assert.match(app.run("progressView()"), /takes the question out of solid until you get it right unmarked\. This is a study indicator/);
+  app.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true, true)");
+  assert.equal(app.run("mistakeCount()"), 0);
+  assert.match(app.run("drillHome()"), /A correct answer marked as a guess comes back the next day/);
+});

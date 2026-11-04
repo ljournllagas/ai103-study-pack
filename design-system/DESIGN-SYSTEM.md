@@ -256,7 +256,7 @@ The interactive HTML contains the visual layouts. Use this table as the implemen
 ### 7.4 Drill due → miss → requeue
 1. Drill home reports due count and domain spread; max 25 in a set.
 2. Start drill creates queue; an active queue returns as Resume drill (n left).
-3. Correct answer advances schedule through 1/3/7/21-day intervals.
+3. Correct answer advances schedule through 1/3/7/21-day intervals. Exception: a correct answer marked **I'm guessing** caps the box at 1 and returns the next day.
 4. Missed question is reinserted once later in the same set.
 5. Switching modes preserves queue; End drill is explicit.
 
@@ -297,6 +297,9 @@ The interactive HTML contains the visual layouts. Use this table as the implemen
 | `1`–`9` | Select corresponding option | Focused question; do not intercept while typing in a field |
 | `Enter` | Submit or advance when action is available | Question screen |
 | `F` | Toggle flag for review | Exam question |
+| `G` | Toggle **I'm guessing** | Unanswered Practice or Drill question |
+| `Space` or `Enter` | Show answer | Recall card, before reveal |
+| `1` / `2` | Missed it / Got it | Recall card, after reveal |
 | `Tab` / `Shift+Tab` | Move through controls | All screens |
 | `Escape` | Close dialog/sheet | Modal only |
 

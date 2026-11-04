@@ -453,6 +453,7 @@ function sanitizeProgress(p){
       lastAnswered: Number(r.lastAnswered) || 0,
       // null = written before lastCorrect existed, so "wrong" is unknown, not false
       lastCorrect: r.lastCorrect === true ? true : r.lastCorrect === false ? false : null,
+      lastGuessed: r.lastGuessed === true,
       note: typeof r.note === 'string' ? r.note.trim().slice(0, 500) : ''
     };
   }
@@ -528,14 +529,19 @@ function fromToday(days){
   d.setDate(d.getDate() + days);
   return d.getTime();
 }
-function recordAnswer(qid, picked, correct){
+function recordAnswer(qid, picked, correct, guessed = false){
   const r = saved.questions[qid] ||
-    (saved.questions[qid] = { box: 0, due: 0, attempts: 0, wrongs: 0, lastPicked: [], lastAnswered: 0, lastCorrect: null, note: '' });
+    (saved.questions[qid] = { box: 0, due: 0, attempts: 0, wrongs: 0, lastPicked: [], lastAnswered: 0, lastCorrect: null, lastGuessed: false, note: '' });
   r.attempts++;
   r.lastPicked = picked.slice();
   r.lastAnswered = Date.now();
   r.lastCorrect = correct;
-  if (correct){
+  r.lastGuessed = guessed && correct;
+  if (r.lastGuessed){
+    // A lucky guess is not learned: it leaves solid (box >= 2) and comes back tomorrow.
+    r.box = Math.min(r.box, 1);
+    r.due = fromToday(1);
+  } else if (correct){
     r.box = Math.min(r.box + 1, BOX_DAYS.length - 1);
     r.due = fromToday(BOX_DAYS[r.box]);
   } else {
@@ -595,7 +601,7 @@ function saveNote(qid, value){
   } else {
     if (!note) return;
     saved.questions[qid] = {
-      box: 0, due: 0, attempts: 0, wrongs: 0, lastPicked: [], lastAnswered: 0, lastCorrect: null, note
+      box: 0, due: 0, attempts: 0, wrongs: 0, lastPicked: [], lastAnswered: 0, lastCorrect: null, lastGuessed: false, note
     };
   }
   saveProgress();
@@ -610,6 +616,7 @@ function resetHistory(qid){
   r.box = 0;
   r.due = 0;
   r.lastCorrect = null;
+  r.lastGuessed = false;
   r.lastPicked = [];
   r.lastAnswered = 0;
   if (!r.note) delete saved.questions[qid];
@@ -638,6 +645,12 @@ function mistakeCount(){
   return QUESTIONS.filter(q => {
     const r = saved.questions[q.id];
     return hasHistory(r) && r.lastCorrect === false;
+  }).length;
+}
+function guessCount(){
+  return QUESTIONS.filter(q => {
+    const r = saved.questions[q.id];
+    return hasHistory(r) && r.lastGuessed === true;
   }).length;
 }
 function lifetimeAccuracy(domain){
@@ -718,7 +731,7 @@ const S = {
   mode: 'progress',
   status: '',
   statusKind: '',
-  filters: { domain: 'all', skill: 'all', mistakes: false, search: '' },
+  filters: { domain: 'all', skill: 'all', mistakes: false, guesses: false, search: '' },
   practice: null,     // { queue, idx, picked, submitted, answers, finished }
   exam: null,         // { queue, picks, flags, recorded, dwell, idx, endsAt, enteredAt, finished, view, expiredAway, milestones }
   drill: null,        // { queue, idx, picked, submitted, answers, requeued, firstTry, firstPick, finished }
@@ -1007,6 +1020,12 @@ function filteredPool(){
       return hasHistory(r) && r.lastCorrect === false;
     });
   }
+  if (S.filters.guesses){
+    pool = pool.filter(q => {
+      const r = saved.questions[q.id];
+      return hasHistory(r) && r.lastGuessed === true;
+    });
+  }
   const term = S.filters.search.trim().toLowerCase();
   if (term){
     pool = pool.filter(q =>
@@ -1019,6 +1038,7 @@ function buildPracticeSet(){
     queue: shuffle(filteredPool()),
     idx: 0,
     picked: [],
+    guessed: false,
     submitted: false,
     answers: {},
     finished: false
@@ -1053,11 +1073,13 @@ function startDrill(){
     queue: pool,
     idx: 0,
     picked: [],
+    guessed: false,
     submitted: false,
     answers: {},
     requeued: {},
     firstTry: {},
     firstPick: {},
+    firstGuessed: {},
     finished: false
   };
   S.drillAtHome = false;
@@ -1226,10 +1248,15 @@ function submitAnswer(){
   if (!sess || !q || sess.submitted || !sess.picked.length) return;
   sess.submitted = true;
   const correct = sameSet(sess.picked, q.answer);
-  sess.answers[q.id] = { picked: sess.picked.slice(), correct };
-  recordAnswer(q.id, sess.picked.slice(), correct);
+  const guessed = !!sess.guessed && correct;
+  sess.answers[q.id] = { picked: sess.picked.slice(), correct, guessed };
+  recordAnswer(q.id, sess.picked.slice(), correct, !!sess.guessed);
   if (S.mode === 'drill'){
-    if (!(q.id in sess.firstTry)){ sess.firstTry[q.id] = correct; sess.firstPick[q.id] = sess.picked.slice(); }
+    if (!(q.id in sess.firstTry)){
+      sess.firstTry[q.id] = correct;
+      sess.firstPick[q.id] = sess.picked.slice();
+      sess.firstGuessed[q.id] = guessed;
+    }
     // one recall of a missed question before the set ends
     if (!correct && !sess.requeued[q.id]){
       sess.requeued[q.id] = 1;
@@ -1237,11 +1264,27 @@ function submitAnswer(){
     }
   }
   const partial = q.type === 'multi' && !correct && sess.picked.some(i => q.answer.includes(i));
-  announce((correct ? 'Correct. ' : partial ? 'Partially correct. ' : 'Incorrect. ') +
+  announce((guessed ? 'Correct, marked as a guess. ' : correct ? 'Correct. ' : partial ? 'Partially correct. ' : 'Incorrect. ') +
     'Correct answer ' + q.answer.map(letter).join(', ') + '.');
   pendingFocus = '#fbHeading';
   render();
   reveal($('#fbHeading'));
+}
+function guessClass(on){ return 'chip' + (on ? ' active' : ''); }
+function toggleGuess(){
+  const sess = S.mode === 'drill' ? S.drill : S.mode === 'practice' ? S.practice : null;
+  if (!sess || sess.finished || sess.submitted || (S.mode === 'drill' && S.drillAtHome)) return;
+  sess.guessed = !sess.guessed;
+  // Updated in place, not rendered, so focus stays where it is for keyboard users.
+  const el = $('[data-act="guess"]');
+  if (el){
+    el.setAttribute('aria-pressed', String(sess.guessed));
+    el.className = guessClass(sess.guessed);
+  }
+  announce(sess.guessed ? 'Marked as a guess.' : 'Guess mark removed.');
+}
+function guessToggle(sess){
+  return `<button class="${guessClass(sess.guessed)}" type="button" data-act="guess" aria-pressed="${!!sess.guessed}">I'm guessing</button>`;
 }
 function advance(){
   const sess = S.mode === 'drill' ? S.drill : S.practice;
@@ -1249,6 +1292,7 @@ function advance(){
   if (sess.idx < sess.queue.length - 1){
     sess.idx++;
     sess.picked = [];
+    sess.guessed = false;
     sess.submitted = false;
     pendingFocus = '#qHeading';
     render();
@@ -1265,8 +1309,8 @@ function advance(){
 function practiseIds(ids){
   const set = ids.map(id => QUESTION_BY_ID.get(id)).filter(Boolean);
   if (!set.length) return;
-  S.filters = { domain: 'all', skill: 'all', mistakes: false, search: '' };
-  S.practice = { queue: shuffle(set), idx: 0, picked: [], submitted: false, answers: {}, finished: false };
+  S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, search: '' };
+  S.practice = { queue: shuffle(set), idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false };
   S.mode = 'practice';
   S.status = '';
   pendingFocus = '#qHeading';
@@ -1274,7 +1318,7 @@ function practiseIds(ids){
   window.scrollTo(0, 0);
 }
 function startSkill(domain, skill){
-  S.filters = { domain, skill, mistakes: false, search: '' };
+  S.filters = { domain, skill, mistakes: false, guesses: false, search: '' };
   S.practice = null;
   ensurePractice();
   S.mode = 'practice';
@@ -1373,6 +1417,7 @@ function mergeProgress(base, incoming){
       lastPicked: newer.lastPicked,
       lastAnswered: Math.max(a.lastAnswered, b.lastAnswered),
       lastCorrect: newer.lastCorrect,
+      lastGuessed: newer.lastGuessed === true,
       note: newer.note || a.note || b.note || ''
     };
   }
@@ -1755,7 +1800,7 @@ function progressView(){
         <b>${Math.round(d.solid / d.total * 100)}%</b>
       </div>`).join('')}
     </div>
-    <p class="small muted" style="margin:12px 0 0">Solid = answered correctly twice in a row. This is a study indicator, not a predicted exam score.</p>
+    <p class="small muted" style="margin:12px 0 0">Solid = answered correctly twice in a row. Marking an answer as a guess takes the question out of solid until you get it right unmarked. This is a study indicator, not a predicted exam score.</p>
   </div>`;
 
   return `<div class="pagehead">
@@ -1868,15 +1913,19 @@ function practiceView(){
     : [...new Set(byDomain(QUESTIONS, S.filters.domain).map(q => q.skill))].sort();
   const active = [];
   if (S.filters.mistakes) active.push('my mistakes');
+  if (S.filters.guesses) active.push('my guesses');
   if (S.filters.domain !== 'all') active.push(domainLabelOf(S.filters.domain));
   if (S.filters.skill !== 'all') active.push('skill: ' + S.filters.skill);
   if (S.filters.search.trim()) active.push('search: “' + S.filters.search.trim() + '”');
   const mcount = mistakeCount();
+  const gcount = guessCount();
 
   const filterPanel = `<div class="panel">
     <div class="filters">
       <button class="chip ${S.filters.mistakes ? 'active' : ''}" type="button" data-act="mistakes"
         aria-pressed="${S.filters.mistakes}"${!mcount && !S.filters.mistakes ? ' disabled' : ''}>My mistakes (${mcount})</button>
+      <button class="chip ${S.filters.guesses ? 'active' : ''}" type="button" data-act="guesses"
+        aria-pressed="${S.filters.guesses}"${!gcount && !S.filters.guesses ? ' disabled' : ''}>My guesses (${gcount})</button>
       ${['all', ...DOMAINS.map(d => d.id)].map(id => {
         const label = id === 'all' ? 'All domains' : domainLabelOf(id);
         return `<button class="chip ${S.filters.domain === id ? 'active' : ''}" type="button" data-act="domain" data-value="${id}" aria-pressed="${S.filters.domain === id}">${esc(label)}</button>`;
@@ -1908,7 +1957,7 @@ function practiceView(){
       filterPanel +
       `<div class="panel" style="margin-top:16px">
         <h2>No questions match this filter</h2>
-        <p class="muted">Nothing in the bank matches the current domain, skill, mistake, and search combination.</p>
+        <p class="muted">Nothing in the bank matches the current domain, skill, mistake, guess, and search combination.</p>
         <div class="row"><button class="btn" type="button" data-act="clear-filters">Clear all filters</button></div>
       </div>`;
   }
@@ -1931,7 +1980,7 @@ function practiceView(){
         <span class="small muted">${esc(q.skill || '')}${hasHistory(rec) ? ' · seen ' + rec.attempts + '× · missed ' + rec.wrongs + '×' : ''}</span>
       </div>
       <h2 id="qHeading" class="question-text" tabindex="-1">${esc(q.stem)}</h2>
-      <p class="small muted">${multi ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · Enter to ${sess.submitted ? 'continue' : 'submit'}</p>
+      <p class="small muted">${multi ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · Enter to ${sess.submitted ? 'continue' : 'submit · G to mark a guess'}</p>
       <div class="options" role="group" aria-labelledby="qHeading">
         ${optionRows(q, sess.picked, { feedback: sess.submitted, disabled: sess.submitted })}
       </div>
@@ -1942,7 +1991,8 @@ function practiceView(){
           <button class="btn ghost" type="button" data-act="start-over">Start over</button>
           ${sess.submitted
             ? `<button class="btn primary" type="button" data-act="next">${sess.idx === sess.queue.length - 1 ? 'See summary' : 'Next'}</button>`
-            : `<button class="btn primary" type="button" data-act="submit"${sess.picked.length ? '' : ' disabled'}>Submit answer</button>`}
+            : `${guessToggle(sess)}
+             <button class="btn primary" type="button" data-act="submit"${sess.picked.length ? '' : ' disabled'}>Submit answer</button>`}
         </div>
       </div>
     </div>`;
@@ -1951,13 +2001,15 @@ function practiceFeedback(q, sess, rec){
   const res = sess.answers[q.id];
   const correct = !!res && res.correct;
   const partial = q.type === 'multi' && !correct && res && res.picked.some(i => q.answer.includes(i));
-  const label = correct ? 'Correct' : partial ? 'Partially correct' : 'Incorrect';
-  const badge = correct ? 'good' : 'bad';
+  const guessed = correct && res.guessed;
+  const label = guessed ? 'Correct · guess' : correct ? 'Correct' : partial ? 'Partially correct' : 'Incorrect';
+  const badge = guessed ? 'warn' : correct ? 'good' : 'bad';
   return `<div class="feedback${correct ? '' : ' error'}" role="group" aria-labelledby="fbHeading">
     <h3 class="fb-title" id="fbHeading" tabindex="-1">
       <span class="badge ${badge}">${correct ? '✓' : '✕'} ${label}</span>
       <span>Answer: ${q.answer.map(letter).join(', ')}</span>
     </h3>
+    ${guessed && rec && rec.lastGuessed ? '<p><strong>You marked this as a guess. It comes back tomorrow and does not count as solid.</strong></p>' : ''}
     <p>${esc(q.explanation)}</p>
     ${q.source ? `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
     ${noteBlock(q, rec)}
@@ -1970,6 +2022,7 @@ function practiceFeedback(q, sess, rec){
 function practiceSummary(sess){
   const total = sess.queue.length;
   const correct = Object.values(sess.answers).filter(a => a.correct).length;
+  const guesses = Object.values(sess.answers).filter(a => a.correct && a.guessed).length;
   const pct = total ? Math.round(correct / total * 100) : 0;
   const missed = sess.queue
     .filter(q => !sess.answers[q.id] || !sess.answers[q.id].correct)
@@ -1986,6 +2039,7 @@ function practiceSummary(sess){
         <strong>${pct}%</strong>
         <span class="muted">${correct} correct of ${total}${missed.length ? ' · ' + missed.length + ' to review' : ''}</span>
       </div>
+      ${guesses ? `<p class="small muted">${guesses} correct answer(s) were guesses.</p>` : ''}
       <p class="small muted">This describes this set only. It is not a predicted exam score.</p>
       <div class="row" style="margin-top:16px">
         <button class="btn primary" type="button" data-act="new-set">New set</button>
@@ -2356,7 +2410,7 @@ function drillHome(){
       <aside class="sidecol">
         <div class="panel">
           <h3>Drill schedule</h3>
-          <p class="small muted">Correct answers move through 1 / 3 / 7 / 21-day intervals. A missed question returns once later in the same set.</p>
+          <p class="small muted">Correct answers move through 1 / 3 / 7 / 21-day intervals. A correct answer marked as a guess comes back the next day. A missed question returns once later in the same set.</p>
           <div class="row between small"><span>Next interval</span><b>1 day</b></div>
           <div class="row between small" style="margin-top:6px"><span>Set cap</span><b>25 questions</b></div>
         </div>
@@ -2384,7 +2438,7 @@ function drillQuestion(){
         <span class="small muted">${esc(q.skill || '')}${hasHistory(rec) ? ' · seen ' + rec.attempts + '× · missed ' + rec.wrongs + '×' : ''}</span>
       </div>
       <h2 id="qHeading" class="question-text" tabindex="-1">${esc(q.stem)}</h2>
-      <p class="small muted">${q.type === 'multi' ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · Enter to ${sess.submitted ? 'continue' : 'submit'}</p>
+      <p class="small muted">${q.type === 'multi' ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · Enter to ${sess.submitted ? 'continue' : 'submit · G to mark a guess'}</p>
       <div class="options" role="group" aria-labelledby="qHeading">
         ${optionRows(q, sess.picked, { feedback: sess.submitted, disabled: sess.submitted })}
       </div>
@@ -2395,7 +2449,8 @@ function drillQuestion(){
           <button class="btn ghost" type="button" data-act="end-drill">End drill</button>
           ${sess.submitted
             ? `<button class="btn primary" type="button" data-act="next">${sess.idx === sess.queue.length - 1 ? 'See summary' : 'Next'}</button>`
-            : `<button class="btn primary" type="button" data-act="submit"${sess.picked.length ? '' : ' disabled'}>Submit answer</button>`}
+            : `${guessToggle(sess)}
+             <button class="btn primary" type="button" data-act="submit"${sess.picked.length ? '' : ' disabled'}>Submit answer</button>`}
         </div>
       </div>
     </div>`;
@@ -2404,6 +2459,7 @@ function drillSummary(){
   const sess = S.drill;
   const ids = Object.keys(sess.firstTry);
   const correct = ids.filter(id => sess.firstTry[id]).length;
+  const guesses = ids.filter(id => sess.firstTry[id] && sess.firstGuessed[id]).length;
   const pct = ids.length ? Math.round(correct / ids.length * 100) : 0;
   const stillDue = drillDue().length;
   const missed = [];
@@ -2423,6 +2479,7 @@ function drillSummary(){
     </div>
     <div class="panel">
       <div class="scoreline"><strong>${pct}%</strong><span class="muted">${correct} of ${ids.length} right on the first try · ${stillDue} question(s) still due.</span></div>
+      ${guesses ? `<p class="small muted">${guesses} first-try answer(s) were guesses.</p>` : ''}
       <div class="row" style="margin-top:16px">
         <button class="btn primary" type="button" data-act="new-drill"${stillDue ? '' : ' disabled'}>New set</button>
         <button class="btn ghost" type="button" data-act="drill-home">Drill home</button>
@@ -2655,8 +2712,15 @@ app.addEventListener('click', async e => {
     render();
     return;
   }
+  if (act === 'guesses'){
+    S.filters.guesses = !S.filters.guesses;
+    buildPracticeSet();
+    S.mode = 'practice';
+    render();
+    return;
+  }
   if (act === 'clear-filters'){
-    S.filters = { domain: 'all', skill: 'all', mistakes: false, search: '' };
+    S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, search: '' };
     buildPracticeSet();
     S.mode = 'practice';
     pendingFocus = '#search';
@@ -2664,6 +2728,7 @@ app.addEventListener('click', async e => {
     return;
   }
   if (act === 'pick'){ togglePick(Number(el.dataset.i), !viaPointer); return; }
+  if (act === 'guess'){ toggleGuess(); return; }
   if (act === 'submit'){ submitAnswer(); return; }
   if (act === 'next'){
     if (S.mode === 'exam'){ advanceExam(); return; }
@@ -2774,6 +2839,7 @@ app.addEventListener('click', async e => {
     if (ok){
       sess.idx = 0;
       sess.picked = [];
+      sess.guessed = false;
       sess.submitted = false;
       sess.answers = {};
       sess.finished = false;
@@ -3031,6 +3097,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (S.mode === 'exam'){ examKey(e); return; }
+  if ((e.key === 'g' || e.key === 'G') && !e.ctrlKey && !e.metaKey && !e.altKey){ toggleGuess(); return; }
   if (/^[1-9]$/.test(e.key)){
     if ((S.mode === 'practice' && !S.practice.submitted) || (S.mode === 'drill' && !S.drill.submitted)){
       const i = Number(e.key) - 1;
@@ -3039,6 +3106,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Enter'){
+    if (t && t.dataset && t.dataset.act === 'guess') return;   // the toggle owns its Enter
     const sess = S.mode === 'drill' ? S.drill : S.practice;
     if (sess && !sess.submitted && sess.picked.length){ e.preventDefault(); submitAnswer(); return; }
     if (sess && sess.submitted){ e.preventDefault(); advance(); }
