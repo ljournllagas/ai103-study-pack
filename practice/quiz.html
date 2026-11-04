@@ -714,6 +714,13 @@ function guessCount(){
     return hasHistory(r) && r.lastGuessed === true;
   }).length;
 }
+/* Most recent answer first; a note written before any answer sorts last. */
+function notesList(){
+  return QUESTIONS
+    .map(q => ({ q, rec: saved.questions[q.id] }))
+    .filter(x => x.rec && x.rec.note)
+    .sort((a, b) => (b.rec.lastAnswered || 0) - (a.rec.lastAnswered || 0) || a.q.id.localeCompare(b.q.id));
+}
 /* Unrounded share right, 0 to 1, or null with no history. lifetimeAccuracy rounds to a percentage. */
 function lifetimeRatio(domain){
   let attempts = 0, wrongs = 0;
@@ -2115,6 +2122,29 @@ function coveragePanel(){
     <p class="tiny muted" style="margin:10px 0 0">A coverage gap is not a score. It is a list of what the bank has not asked you yet.</p>
   </div>`;
 }
+function notesPanel(){
+  const notes = notesList();
+  if (!notes.length) return '';
+  const shown = notes.slice(0, 10);
+  return `<div class="panel">
+    <div class="row between">
+      <h2 style="margin:0">Your notes</h2>
+      <span class="small muted">${notes.length} note${notes.length === 1 ? '' : 's'}</span>
+    </div>
+    <ul class="rows" style="margin-top:8px">
+      ${shown.map(({ q, rec }) => `<li class="rowcard">
+        <div class="rowcard-main">
+          <div class="small muted">${esc(domainLabelOf(q.domain))} · ${esc(q.id)}</div>
+          <div style="font-size:calc(14px * var(--ts));margin:2px 0 4px">${esc(rec.note)}</div>
+          <div class="small muted">${esc(q.stem.length > 110 ? q.stem.slice(0, 110) + '…' : q.stem)}</div>
+        </div>
+      </li>`).join('')}
+    </ul>
+    ${notes.length > shown.length ? `<p class="small muted" style="margin:8px 0 0">Showing the 10 most recent of ${notes.length}.</p>` : ''}
+    <button class="btn" type="button" style="margin-top:12px" data-act="notes-set">Practise noted questions (${notes.length})</button>
+    <p class="tiny muted" style="margin:8px 0 0">Notes stay on this device and travel with Export progress.</p>
+  </div>`;
+}
 function examHistoryPanel(){
   const list = saved.exams;
   const pct = e => Math.round(e.correct / e.total * 100);
@@ -2311,6 +2341,7 @@ function progressView(){
         ${domainPanel}
         ${weakSkillsPanel()}
         ${coveragePanel()}
+        ${notesPanel()}
         ${labsPanel()}
         ${saved.exams.length ? examHistoryPanel() : ''}
       </div>
@@ -3488,6 +3519,18 @@ app.addEventListener('click', async e => {
     if (!queue.length) return;
     practiseIds(queue.map(q => q.id));
     S.status = 'Gap set: ' + queue.length + ' question' + (queue.length === 1 ? '' : 's') + ' from your least-covered skills.';
+    S.statusKind = '';
+    pendingFocus = '#qHeading';
+    render();
+    window.scrollTo(0, 0);
+    announce(S.status);
+    return;
+  }
+  if (act === 'notes-set'){
+    const ids = notesList().map(x => x.q.id);
+    if (!ids.length) return;
+    practiseIds(ids);
+    S.status = 'Notes set: ' + ids.length + ' question' + (ids.length === 1 ? '' : 's') + '.';
     S.statusKind = '';
     pendingFocus = '#qHeading';
     render();

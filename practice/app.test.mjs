@@ -1905,3 +1905,78 @@ test("the pace badge renders in the question and grid views and updates in place
   app.run("S.exam.view = 'grid'; render()");
   assert.match(app.html(), /id="paceBadge"/);
 });
+
+/* ---------- notes review ---------- */
+
+test("notes list keeps note-only records and sorts by the latest answer", () => {
+  const app = load();
+  assert.deepEqual(app.json("notesList()"), []);
+  app.run(`saved.questions = {
+    [QUESTIONS[0].id]: { attempts: 1, wrongs: 0, box: 0, due: 0, lastAnswered: 100, lastCorrect: true, lastGuessed: false, note: "older" },
+    [QUESTIONS[1].id]: { attempts: 1, wrongs: 0, box: 0, due: 0, lastAnswered: 200, lastCorrect: true, lastGuessed: false, note: "newer" },
+    [QUESTIONS[2].id]: { attempts: 0, wrongs: 0, box: 0, due: 0, lastAnswered: 0, lastCorrect: null, lastGuessed: false, note: "note only" }
+  }`);
+  const notes = app.json("notesList().map(x => x.rec.note)");
+  assert.deepEqual(notes, ["newer", "older", "note only"]);
+});
+
+test("Progress lists recent notes, escapes them and caps the visible rows", () => {
+  const app = load();
+  assert.doesNotMatch(app.html(), /Your notes/);
+  const ids = app.json("QUESTIONS.slice(0, 11).map(q => q.id)");
+  const names = ["note-alpha", "note-bravo", "note-charlie", "note-delta", "note-echo", "note-foxtrot",
+    "note-golf", "note-hotel", "note-india", "note-juliet", "note-<b>kappa</b>"];
+  app.run(`saved.questions = Object.fromEntries(${JSON.stringify(ids)}.map((id, i) => [id, { attempts: 1, wrongs: 0, box: 0, due: 0, lastAnswered: i + 1, lastCorrect: true, lastGuessed: false, note: ${JSON.stringify(names)}[i] }]))`);
+
+  const html = app.run("progressView()");
+  assert.ok(html.indexOf("Blueprint coverage") < html.indexOf("Your notes"), "notes come after coverage");
+  assert.ok(html.indexOf("Your notes") < html.indexOf("Hands-on labs"), "notes come before labs");
+  assert.match(html, /Your notes/);
+  assert.match(html, /11 notes/);
+  assert.match(html, /Showing the 10 most recent of 11\./);
+  assert.match(html, /Practise noted questions \(11\)/);
+  assert.match(html, /data-act="notes-set"/);
+  assert.doesNotMatch(html, /note-alpha/, "the oldest note is outside the ten shown");
+  assert.match(html, /note-juliet/);
+  assert.match(html, /note-&lt;b&gt;kappa&lt;\/b&gt;/, "note text is escaped");
+  assert.doesNotMatch(html, /note-<b>kappa/);
+});
+
+test("the notes button practises every noted question and announces it", async () => {
+  const app = load();
+  app.run("saveNote(QUESTIONS[0].id, 'first')");
+  app.run("saveNote(QUESTIONS[3].id, 'second')");
+  const ids = app.json("QUESTIONS.slice(0, 4).map(q => q.id)");
+  const expected = [ids[0], ids[3]].sort();
+
+  await app.click({ act: "notes-set" });
+  assert.equal(app.run("S.mode"), "practice");
+  assert.deepEqual(app.json("S.practice.queue.map(q => q.id)").sort(), expected);
+  assert.equal(app.run("S.status"), "Notes set: 2 questions.");
+  assert.equal(app.run("document.querySelector('#srStatus').textContent"), "Notes set: 2 questions.");
+
+  const one = load();
+  one.run("saveNote(QUESTIONS[0].id, 'only')");
+  await one.click({ act: "notes-set" });
+  assert.equal(one.run("S.status"), "Notes set: 1 question.");
+
+  const empty = load();
+  await empty.click({ act: "notes-set" });
+  assert.equal(empty.run("S.mode"), "progress");
+  assert.equal(empty.run("S.status"), "");
+});
+
+test("the notes button uses every note, and equal timestamps sort by id", async () => {
+  const app = load();
+  const ids = app.json("QUESTIONS.slice(0, 11).map(q => q.id)");
+  app.run(`saved.questions = Object.fromEntries(${JSON.stringify(ids)}.map((id, i) => [id, { attempts: 1, wrongs: 0, box: 0, due: 0, lastAnswered: i + 1, lastCorrect: true, lastGuessed: false, note: 'note-' + i }]))`);
+
+  await app.click({ act: "notes-set" });
+  assert.equal(app.json("S.practice.queue.length"), 11, "the ten shown do not cap the practice set");
+  assert.equal(app.run("S.status"), "Notes set: 11 questions.");
+
+  const tie = load();
+  const tieIds = tie.json("QUESTIONS.slice(3, 5).map(q => q.id)").sort();
+  tie.run(`saved.questions = Object.fromEntries(${JSON.stringify(tieIds)}.map((id, i) => [id, { attempts: 1, wrongs: 0, box: 0, due: 0, lastAnswered: 300, lastCorrect: true, lastGuessed: false, note: 'tie-' + i }]))`);
+  assert.deepEqual(tie.json("notesList().map(x => x.q.id)"), tieIds);
+});
