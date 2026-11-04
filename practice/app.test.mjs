@@ -1320,8 +1320,10 @@ test("the summary reports pace, slowest first, and Clear all keeps Pace on", asy
   assert.match(html, new RegExp('data-act="practise-missed" data-ids="' + ids[1] + '"'));
 
   const none = load();
-  none.run("S.practice = { queue: QUESTIONS.slice(0, 1), idx: 0, picked: [], submitted: false, answers: {}, finished: false }");
+  none.run("S.mode = 'practice'; S.practice = { queue: QUESTIONS.slice(0, 1), idx: 0, picked: [], submitted: false, answers: {}, finished: false }");
   none.run("S.practice.picked = QUESTIONS[0].answer.slice(); submitAnswer(); advance()");
+  assert.equal(none.run("Object.keys(S.practice.answers).length"), 1);
+  assert.equal(none.run("'secs' in Object.values(S.practice.answers)[0]"), false);
   assert.doesNotMatch(none.run("practiceSummary(S.practice)"), /Average/, "no pace line without timed answers");
 
   const keep = paceApp();
@@ -1337,5 +1339,21 @@ test("Pace never touches the exam clock, and only Practice shows it", async () =
   tickBy(app, 3);
   app.run("setMode('progress')");
   assert.equal(app.run("clockHandle === examHandle"), true);
-  assert.doesNotMatch(app.run("drillHome()"), /paceClock/);
+
+  const drill = paceApp();
+  drill.run("S.pace = true; S.practice.paceSpent = 7000; recordAnswer(QUESTIONS[0].id, [], false); startDrill()");
+  assert.doesNotMatch(drill.run("drillView()"), /paceClock/);
+  drill.run("S.drill.picked = S.drill.queue[0].answer.slice(); submitAnswer(); advance()");
+  assert.equal(drill.run("'secs' in Object.values(S.drill.answers)[0]"), false, "Drill answers are never timed");
+  assert.equal(drill.run("S.practice.paceSpent"), 7000, "Drill leaves Practice time alone");
+});
+
+test("a stopped timer never announces the 90-second warning", async () => {
+  const app = paceApp();
+  await app.click({ act: "pace" });
+  app.run("globalThis.__now += 91000");   // crosses 90 s between ticks
+  app.run("S.practice.picked = QUESTIONS[0].answer.slice(); submitAnswer(); announce('')");
+  app.run("document.hidden = true"); app.fire("visibilitychange");
+  app.run("document.hidden = false"); app.fire("visibilitychange");
+  assert.equal(app.run("document.querySelector('#srStatus').textContent"), "");
 });

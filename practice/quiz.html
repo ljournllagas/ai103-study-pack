@@ -150,6 +150,7 @@ try {
   .timer.warning{color:var(--warning)}
   .timer.critical{color:var(--danger)}
   .timerblock .tiny{margin-top:2px;display:block}
+  .paceblock{display:inline-block;min-width:0;margin:0 0 14px}
   .grid51{display:grid;grid-template-columns:repeat(9,minmax(34px,1fr));gap:7px}
   .jump{aspect-ratio:1;min-height:42px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);border-radius:8px;font-size:12.5px;font-weight:700;position:relative;display:grid;place-items:center}
   .jump.done{background:var(--success-bg);color:var(--success);border-color:var(--success)}
@@ -1174,6 +1175,7 @@ function paceReset(sess){
 function paceTick(){
   const sess = S.practice;
   if (S.mode !== 'practice' || !sess){ pacePause(); return; }
+  if (!sess.paceStart) return;   // stopped: nothing to repaint or announce
   const secs = paceSeconds();
   const over = secs > 90;
   const clock = $('#paceClock'), label = $('#paceLabel');
@@ -1187,7 +1189,7 @@ function paceTick(){
 function paceBlock(){
   const secs = paceSeconds();
   const over = secs > 90;
-  return `<div class="timerblock" aria-live="off" style="margin:0 0 14px;min-width:0;display:inline-block">
+  return `<div class="timerblock paceblock" aria-live="off">
     <span class="tiny muted" id="paceLabel">${over ? 'Over 90 s: answer and move on' : 'Time on this question'}</span>
     <div class="timer${over ? ' warning' : ''}" id="paceClock">${fmtPace(secs)}</div>
   </div>`;
