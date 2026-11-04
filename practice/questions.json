@@ -2907,5 +2907,1102 @@
         }
       ]
     }
+  ],
+  "cards": [
+    {
+      "id": "s1-ad504206",
+      "section": "s1",
+      "front": "\"default\", \"lowest price\", \"newest model first\"",
+      "back": "**Global Standard**"
+    },
+    {
+      "id": "s1-abac1394",
+      "section": "s1",
+      "front": "\"data must stay in the EU / US / APAC\"",
+      "back": "**Data Zone Standard** (or Data Zone Provisioned if throughput too)"
+    },
+    {
+      "id": "s1-fb9ab161",
+      "section": "s1",
+      "front": "\"must stay in a specific Azure region or geography\"",
+      "back": "**Standard** / **Regional Provisioned**"
+    },
+    {
+      "id": "s1-afbf81ba",
+      "section": "s1",
+      "front": "\"predictable latency\", \"consistent high throughput\", \"guaranteed\"",
+      "back": "**Provisioned (PTU)**"
+    },
+    {
+      "id": "s1-1e5b9b67",
+      "section": "s1",
+      "front": "\"millions of documents overnight\", \"not time-sensitive\", \"half the cost\"",
+      "back": "**Global Batch** (or Data Zone Batch)"
+    },
+    {
+      "id": "s1-3913ebd5",
+      "section": "s1",
+      "front": "\"evaluate a fine-tuned model cheaply\"",
+      "back": "**Developer** tier"
+    },
+    {
+      "id": "s1-c3eacce2",
+      "section": "s1",
+      "front": "\"prototype without deploying\"",
+      "back": "**Instant access** (preview)"
+    },
+    {
+      "id": "s1-97c9c343",
+      "section": "s1",
+      "front": "\"429 Too Many Requests\"",
+      "back": "Honour `Retry-After` → exponential backoff → raise quota → multiple deployments behind APIM"
+    },
+    {
+      "id": "s1-66454811",
+      "section": "s1",
+      "front": "\"load balance across deployments\", \"token limits per team\", \"semantic cache\"",
+      "back": "**Azure API Management as AI gateway**"
+    },
+    {
+      "id": "s1-5265f1d8",
+      "section": "s1",
+      "front": "\"no keys\", \"most secure auth\", \"no secrets in code\"",
+      "back": "**Managed identity + Entra ID**, `DefaultAzureCredential`"
+    },
+    {
+      "id": "s1-e7887a00",
+      "section": "s1",
+      "front": "\"disable key access\"",
+      "back": "set `disableLocalAuth`, use Entra"
+    },
+    {
+      "id": "s1-e37d6b6a",
+      "section": "s1",
+      "front": "\"no public internet\"",
+      "back": "**Private endpoint** + disable public network access"
+    },
+    {
+      "id": "s1-1f5aa7dd",
+      "section": "s1",
+      "front": "\"agent must reach a private data source\"",
+      "back": "**VNet integration / BYO VNet**"
+    },
+    {
+      "id": "s1-e53c97cc",
+      "section": "s1",
+      "front": "\"who can see quota\"",
+      "back": "**Cognitive Services Usages Reader** at **subscription** scope"
+    },
+    {
+      "id": "s1-9183c03e",
+      "section": "s1",
+      "front": "\"developer needs to build but not deploy models\"",
+      "back": "**Foundry User**"
+    },
+    {
+      "id": "s1-be06e663",
+      "section": "s1",
+      "front": "\"must publish agents\"",
+      "back": "**Foundry Project Manager** (minimum)"
+    },
+    {
+      "id": "s1-3680ee0a",
+      "section": "s1",
+      "front": "\"fine-tune AND deploy the model\"",
+      "back": "**Foundry Owner** (or Foundry User + Foundry Account Owner)"
+    },
+    {
+      "id": "s1-b51c3cfc",
+      "section": "s1",
+      "front": "\"end users only invoke the agent\"",
+      "back": "**Foundry Agent Consumer**"
+    },
+    {
+      "id": "s1-aff439a7",
+      "section": "s1",
+      "front": "\"isolate two teams' agents\"",
+      "back": "separate **projects**"
+    },
+    {
+      "id": "s1-fcbdcf69",
+      "section": "s1",
+      "front": "\"separate quota and network per team\"",
+      "back": "separate **Foundry resources**"
+    },
+    {
+      "id": "s1-734f44fe",
+      "section": "s1",
+      "front": "\"agent answers from a few PDFs, least effort\"",
+      "back": "**File Search**"
+    },
+    {
+      "id": "s1-899a1fd5",
+      "section": "s1",
+      "front": "\"agent answers from our existing enterprise index\"",
+      "back": "**Azure AI Search tool**"
+    },
+    {
+      "id": "s1-ad3e676",
+      "section": "s1",
+      "front": "\"latest news / current price\"",
+      "back": "**Web search / Grounding with Bing**"
+    },
+    {
+      "id": "s1-d2006b31",
+      "section": "s1",
+      "front": "\"analyse a CSV\", \"make a chart\", \"do the maths\"",
+      "back": "**Code Interpreter**"
+    },
+    {
+      "id": "s1-d55618b9",
+      "section": "s1",
+      "front": "\"call our internal service in our own process\"",
+      "back": "**Function calling**"
+    },
+    {
+      "id": "s1-225b858e",
+      "section": "s1",
+      "front": "\"existing REST API with an OpenAPI 3 spec, no custom code\"",
+      "back": "**OpenAPI tool**"
+    },
+    {
+      "id": "s1-e05a0327",
+      "section": "s1",
+      "front": "\"reuse tools across agents/frameworks\"",
+      "back": "**MCP tool** (or a **toolbox** if many agents share them)"
+    },
+    {
+      "id": "s1-5a511063",
+      "section": "s1",
+      "front": "\"one toolset for many agents, no duplicated credentials\"",
+      "back": "**Toolbox**"
+    },
+    {
+      "id": "s1-bdbc3034",
+      "section": "s1",
+      "front": "\"thousands of tools, context window too small\"",
+      "back": "**Tool search** inside a toolbox"
+    },
+    {
+      "id": "s1-4fffb892",
+      "section": "s1",
+      "front": "\"human must approve before the action\"",
+      "back": "`require_approval=\"always\"` / approval step / `approval_mode=\"always_require\"`"
+    },
+    {
+      "id": "s1-4a32f7b",
+      "section": "s1",
+      "front": "\"orchestrator delegates to specialists, keeps ownership\"",
+      "back": "**Connected agents / agent-as-tool**"
+    },
+    {
+      "id": "s1-85489a9d",
+      "section": "s1",
+      "front": "\"transfer the customer to a billing specialist\"",
+      "back": "**Handoff orchestration**"
+    },
+    {
+      "id": "s1-a5da7e2f",
+      "section": "s1",
+      "front": "\"several agents work in parallel, compare results\"",
+      "back": "**Concurrent orchestration**"
+    },
+    {
+      "id": "s1-f07d20d1",
+      "section": "s1",
+      "front": "\"draft then review, fixed order\"",
+      "back": "**Sequential orchestration**"
+    },
+    {
+      "id": "s1-a6faed8d",
+      "section": "s1",
+      "front": "\"roundtable, iterative refinement\"",
+      "back": "**Group chat orchestration**"
+    },
+    {
+      "id": "s1-98d32fdd",
+      "section": "s1",
+      "front": "\"open-ended goal, unknown subtasks\"",
+      "back": "**Magentic orchestration**"
+    },
+    {
+      "id": "s1-66aa38ae",
+      "section": "s1",
+      "front": "\"agents built on different platforms must interoperate\"",
+      "back": "**A2A**"
+    },
+    {
+      "id": "s1-4608a7f4",
+      "section": "s1",
+      "front": "\"tools from a third-party server\"",
+      "back": "**MCP**"
+    },
+    {
+      "id": "s1-3bb24fd6",
+      "section": "s1",
+      "front": "\"reverse the hallucination / fabrication\"",
+      "back": "**Groundedness** evaluator + groundedness detection; fix retrieval"
+    },
+    {
+      "id": "s1-70a4eab",
+      "section": "s1",
+      "front": "\"did retrieval fetch the right chunks\"",
+      "back": "**Retrieval** evaluator"
+    },
+    {
+      "id": "s1-9a02e5e3",
+      "section": "s1",
+      "front": "\"user tries to jailbreak\"",
+      "back": "**Prompt Shields — user prompt attack**"
+    },
+    {
+      "id": "s1-b8ed98ca",
+      "section": "s1",
+      "front": "\"instructions hidden in a document/email/image\"",
+      "back": "**Prompt Shields — indirect attack (XPIA)**; treat content as data; spotlighting"
+    },
+    {
+      "id": "s1-2960a3d3",
+      "section": "s1",
+      "front": "\"content must stay usable but not be obeyed\"",
+      "back": "**Spotlighting**"
+    },
+    {
+      "id": "s1-7ee90893",
+      "section": "s1",
+      "front": "\"output reproduces lyrics or licensed code\"",
+      "back": "**Protected material** detection/evaluator"
+    },
+    {
+      "id": "s1-486fa63e",
+      "section": "s1",
+      "front": "\"reliable JSON matching a schema\"",
+      "back": "**Structured outputs** (strict JSON schema)"
+    },
+    {
+      "id": "s1-4af3e51",
+      "section": "s1",
+      "front": "\"deterministic, less creative\"",
+      "back": "lower `temperature` (and don't also change `top_p`)"
+    },
+    {
+      "id": "s1-7387ddd8",
+      "section": "s1",
+      "front": "\"agent chose the wrong tool\"",
+      "back": "improve **tool descriptions/schemas**; reduce tool count"
+    },
+    {
+      "id": "s1-ce0f636c",
+      "section": "s1",
+      "front": "\"agent passes wrong arguments\"",
+      "back": "**Tool Input Accuracy** evaluator + stricter schema"
+    },
+    {
+      "id": "s1-89ddb7d",
+      "section": "s1",
+      "front": "\"agent forgets between sessions\"",
+      "back": "**long-term memory**"
+    },
+    {
+      "id": "s1-937ef475",
+      "section": "s1",
+      "front": "\"conversation history must survive a restart / not be resent\"",
+      "back": "**Responses API conversations** / service-side state"
+    },
+    {
+      "id": "s1-9eafb425",
+      "section": "s1",
+      "front": "\"threads and files must be in our Cosmos DB and Storage\"",
+      "back": "**Standard agent setup / bring your own resources**"
+    },
+    {
+      "id": "s1-2bbc2d99",
+      "section": "s1",
+      "front": "\"best relevance for RAG\"",
+      "back": "**hybrid + semantic ranker**"
+    },
+    {
+      "id": "s1-25517e5d",
+      "section": "s1",
+      "front": "\"exact part numbers, error codes\"",
+      "back": "**keyword (BM25)**"
+    },
+    {
+      "id": "s1-9c413450",
+      "section": "s1",
+      "front": "\"paraphrase, multilingual, meaning\"",
+      "back": "**vector**"
+    },
+    {
+      "id": "s1-28d67d4c",
+      "section": "s1",
+      "front": "\"least code to chunk and embed on ingest\"",
+      "back": "**integrated vectorization**"
+    },
+    {
+      "id": "s1-2e22a0a8",
+      "section": "s1",
+      "front": "\"scanned PDFs in the index\"",
+      "back": "**OCR skill + Text Merge**, or Document Layout, or Content Understanding"
+    },
+    {
+      "id": "s1-406ac20b",
+      "section": "s1",
+      "front": "\"custom logic during indexing\"",
+      "back": "**custom Web API skill** (Azure Function)"
+    },
+    {
+      "id": "s1-1e3263ae",
+      "section": "s1",
+      "front": "\"multi-part question needing several searches\"",
+      "back": "**agentic retrieval** / Foundry IQ knowledge base"
+    },
+    {
+      "id": "s1-1416255e",
+      "section": "s1",
+      "front": "\"shared permission-aware knowledge for many agents\"",
+      "back": "**Foundry IQ**"
+    },
+    {
+      "id": "s1-196c7d48",
+      "section": "s1",
+      "front": "\"extract fields + markdown from docs/images/video for agents\"",
+      "back": "**Content Understanding**"
+    },
+    {
+      "id": "s1-415b1915",
+      "section": "s1",
+      "front": "\"cross-document reasoning / validate against a reference table\"",
+      "back": "**Content Understanding pro mode** (exam wording; its successor, agentic mode, takes one input file)"
+    },
+    {
+      "id": "s1-1afa510",
+      "section": "s1",
+      "front": "\"invoice / receipt / ID fields\"",
+      "back": "**Document Intelligence prebuilt**"
+    },
+    {
+      "id": "s1-40ea5b47",
+      "section": "s1",
+      "front": "\"edit only part of an image\"",
+      "back": "image edit **with a mask** (inpainting)"
+    },
+    {
+      "id": "s1-eb6b0241",
+      "section": "s1",
+      "front": "\"keep the product/logo/face identical\"",
+      "back": "reference image + **`input_fidelity=high`**"
+    },
+    {
+      "id": "s1-970128d0",
+      "section": "s1",
+      "front": "\"generate a video\"",
+      "back": "**Sora-class model**, async job"
+    },
+    {
+      "id": "s1-cab905f1",
+      "section": "s1",
+      "front": "\"redact PII at scale\"",
+      "back": "**Azure Language PII detection**"
+    },
+    {
+      "id": "s1-b36a8af3",
+      "section": "s1",
+      "front": "\"translate Word/PDF and keep formatting\"",
+      "back": "**Translator document translation** (async, Blob)"
+    },
+    {
+      "id": "s1-5347da81",
+      "section": "s1",
+      "front": "\"company terminology in translation\"",
+      "back": "**glossary / Custom Translator**"
+    },
+    {
+      "id": "s1-81e3caae",
+      "section": "s1",
+      "front": "\"speech misrecognises product names, no training data\"",
+      "back": "**phrase list**"
+    },
+    {
+      "id": "s1-cd6bee93",
+      "section": "s1",
+      "front": "\"accents and noise still fail\"",
+      "back": "**custom speech model**"
+    },
+    {
+      "id": "s1-ae02740e",
+      "section": "s1",
+      "front": "\"change pronunciation, pauses, speaking style\"",
+      "back": "**SSML**"
+    },
+    {
+      "id": "s1-1ea5114c",
+      "section": "s1",
+      "front": "\"low-latency voice agent, barge-in\"",
+      "back": "**Voice Live** / realtime speech model"
+    },
+    {
+      "id": "s1-76ef2eb",
+      "section": "s1",
+      "front": "\"transcribe a recorded file quickly\"",
+      "back": "**fast transcription**"
+    },
+    {
+      "id": "s1-275f3feb",
+      "section": "s1",
+      "front": "\"transcribe 10,000 hours asynchronously\"",
+      "back": "**batch transcription**"
+    },
+    {
+      "id": "s1-a0420828",
+      "section": "s1",
+      "front": "\"trace latency per tool call and token usage\"",
+      "back": "**tracing** (OpenTelemetry → Application Insights)"
+    },
+    {
+      "id": "s1-68da67a4",
+      "section": "s1",
+      "front": "\"run evals automatically before deploy\"",
+      "back": "**evaluation step in CI/CD**"
+    },
+    {
+      "id": "s1-e354897b",
+      "section": "s1",
+      "front": "\"quality got worse over time\"",
+      "back": "**continuous evaluation** on production sample / drift detection"
+    },
+    {
+      "id": "s2-c73f30db",
+      "section": "s2",
+      "front": "**Pay per token**",
+      "back": "Global: Global Standard · Data Zone (US/EU/APAC): Data Zone Standard · Regional (geography): Standard"
+    },
+    {
+      "id": "s2-239ee4b6",
+      "section": "s2",
+      "front": "**Reserved PTU**",
+      "back": "Global: Global Provisioned · Data Zone (US/EU/APAC): Data Zone Provisioned · Regional (geography): Regional Provisioned"
+    },
+    {
+      "id": "s2-ab7277e2",
+      "section": "s2",
+      "front": "**Batch (−50%, 24 h)**",
+      "back": "Global: Global Batch · Data Zone (US/EU/APAC): Data Zone Batch · Regional (geography): —"
+    },
+    {
+      "id": "s2-77f64b0a",
+      "section": "s2",
+      "front": "**Fine-tune eval only**",
+      "back": "Global: Developer tier (any region, 24 h, no SLA)"
+    },
+    {
+      "id": "s3-ead229ad",
+      "section": "s3",
+      "front": "Foundry Agent Consumer",
+      "back": "Build in project: ✘ · Manage models: ✘ · Publish agents: ✘ · Invoke agents: ✔ · Assign roles: ✘"
+    },
+    {
+      "id": "s3-b7f468b1",
+      "section": "s3",
+      "front": "Foundry User",
+      "back": "Build in project: ✔ · Manage models: ✘ · Publish agents: ✘ · Invoke agents: ✔ · Assign roles: ✘"
+    },
+    {
+      "id": "s3-9eb06324",
+      "section": "s3",
+      "front": "Foundry Project Manager",
+      "back": "Build in project: ✔ · Manage models: ✘ · Publish agents: ✔ · Invoke agents: ✔ · Assign roles: ✔ (Foundry User only)"
+    },
+    {
+      "id": "s3-450a69c6",
+      "section": "s3",
+      "front": "Foundry Account Owner",
+      "back": "Build in project: ✘ · Manage models: ✔ · Publish agents: ✘ · Invoke agents: ✘ · Assign roles: ✔ (limited)"
+    },
+    {
+      "id": "s3-1d45fe41",
+      "section": "s3",
+      "front": "Foundry Owner",
+      "back": "Build in project: ✔ · Manage models: ✔ · Publish agents: ✔ · Invoke agents: ✔ · Assign roles: ✔"
+    },
+    {
+      "id": "s3-70cbec8a",
+      "section": "s3",
+      "front": "Contributor",
+      "back": "Build in project: ✘ · Manage models: ✔ · Publish agents: ✘ · Invoke agents: ✘ · Assign roles: ✘"
+    },
+    {
+      "id": "s3-9b22be74",
+      "section": "s3",
+      "front": "Owner",
+      "back": "Build in project: ✘ · Manage models: ✔ · Publish agents: ✔ · Invoke agents: ✘ · Assign roles: ✔ (any)"
+    },
+    {
+      "id": "s4-4c5bd9d9",
+      "section": "s4",
+      "front": "A few uploaded files",
+      "back": "Tool: File Search · Who executes: service"
+    },
+    {
+      "id": "s4-3d0f4334",
+      "section": "s4",
+      "front": "Your own governed index",
+      "back": "Tool: Azure AI Search · Who executes: service"
+    },
+    {
+      "id": "s4-16d1656b",
+      "section": "s4",
+      "front": "Public web, current",
+      "back": "Tool: Web search / Bing grounding · Who executes: service"
+    },
+    {
+      "id": "s4-f21e57a5",
+      "section": "s4",
+      "front": "Maths, data, charts",
+      "back": "Tool: Code Interpreter · Who executes: service (sandbox)"
+    },
+    {
+      "id": "s4-db508ee2",
+      "section": "s4",
+      "front": "Your in-process code",
+      "back": "Tool: Function calling · Who executes: **your app**"
+    },
+    {
+      "id": "s4-a33b2bad",
+      "section": "s4",
+      "front": "REST API with a spec",
+      "back": "Tool: OpenAPI · Who executes: service"
+    },
+    {
+      "id": "s4-8ea7c9c6",
+      "section": "s4",
+      "front": "Remote tool server",
+      "back": "Tool: MCP · Who executes: MCP server"
+    },
+    {
+      "id": "s4-5c9338af",
+      "section": "s4",
+      "front": "Shared enterprise knowledge",
+      "back": "Tool: Foundry IQ knowledge base · Who executes: service"
+    },
+    {
+      "id": "s4-f10831a6",
+      "section": "s4",
+      "front": "M365 docs / collaboration signals",
+      "back": "Tool: SharePoint / Work IQ · Who executes: service"
+    },
+    {
+      "id": "s4-4bd4808c",
+      "section": "s4",
+      "front": "Fabric analytics",
+      "back": "Tool: Fabric data agent / Fabric IQ · Who executes: service"
+    },
+    {
+      "id": "s4-954e6855",
+      "section": "s4",
+      "front": "Another agent",
+      "back": "Tool: Connected agents / A2A · Who executes: service"
+    },
+    {
+      "id": "s4-9ca6adf",
+      "section": "s4",
+      "front": "Legacy UI, no API",
+      "back": "Tool: Browser automation / computer use · Who executes: service"
+    },
+    {
+      "id": "s4-51db2e83",
+      "section": "s4",
+      "front": "Reusable multi-step workflow",
+      "back": "Tool: Skills (preview) · Who executes: service"
+    },
+    {
+      "id": "s5-51330085",
+      "section": "s5",
+      "front": "Answer supported by context",
+      "back": "**Groundedness** (1–5) / **Groundedness Pro** (binary, no model needed)"
+    },
+    {
+      "id": "s5-37fc18d2",
+      "section": "s5",
+      "front": "Retrieval quality",
+      "back": "**Retrieval**, **Document Retrieval**"
+    },
+    {
+      "id": "s5-751eff38",
+      "section": "s5",
+      "front": "On-topic answer",
+      "back": "**Relevance**"
+    },
+    {
+      "id": "s5-8328ff7d",
+      "section": "s5",
+      "front": "Readability / logical flow",
+      "back": "**Fluency**, **Coherence**"
+    },
+    {
+      "id": "s5-f1f51aaa",
+      "section": "s5",
+      "front": "Match to reference",
+      "back": "**Similarity**, F1, BLEU, GLEU, ROUGE, METEOR"
+    },
+    {
+      "id": "s5-aab72d82",
+      "section": "s5",
+      "front": "Nothing missing",
+      "back": "**Response Completeness**"
+    },
+    {
+      "id": "s5-cb2fc446",
+      "section": "s5",
+      "front": "Fell for injected instructions",
+      "back": "**Indirect Attack (XPIA)**"
+    },
+    {
+      "id": "s5-3bfad3a5",
+      "section": "s5",
+      "front": "Copyright leak",
+      "back": "**Protected Materials**"
+    },
+    {
+      "id": "s5-4b3609d9",
+      "section": "s5",
+      "front": "Vulnerable generated code",
+      "back": "**Code Vulnerability**"
+    },
+    {
+      "id": "s5-932fdb8f",
+      "section": "s5",
+      "front": "Agent followed instructions",
+      "back": "**Task Adherence**"
+    },
+    {
+      "id": "s5-e6c60b44",
+      "section": "s5",
+      "front": "Agent finished the task",
+      "back": "**Task Completion**"
+    },
+    {
+      "id": "s5-1c01ebd2",
+      "section": "s5",
+      "front": "Understood the user",
+      "back": "**Intent Resolution**"
+    },
+    {
+      "id": "s5-783f5a56",
+      "section": "s5",
+      "front": "Right tool, right args, efficiently",
+      "back": "**Tool Call Accuracy** (+ Selection / Input Accuracy / Output Utilization / Success)"
+    },
+    {
+      "id": "s5-6340e2cd",
+      "section": "s5",
+      "front": "Whole-conversation quality",
+      "back": "**Customer Satisfaction**"
+    },
+    {
+      "id": "s5-3e31d70",
+      "section": "s5",
+      "front": "Custom weighted criteria",
+      "back": "**Rubric**"
+    },
+    {
+      "id": "s6-f7ba5459",
+      "section": "s6",
+      "front": "Simple / full-text",
+      "back": "Mechanism: BM25 keyword · Use: exact identifiers, codes, names"
+    },
+    {
+      "id": "s6-bc50ad22",
+      "section": "s6",
+      "front": "Vector",
+      "back": "Mechanism: cosine on embeddings · Use: meaning, paraphrase, multilingual"
+    },
+    {
+      "id": "s6-f59ab263",
+      "section": "s6",
+      "front": "**Hybrid**",
+      "back": "Mechanism: BM25 + vector, **RRF** · Use: **default for RAG**"
+    },
+    {
+      "id": "s6-87e34372",
+      "section": "s6",
+      "front": "Semantic ranker",
+      "back": "Mechanism: **L2** rerank of top results, captions, answers · Use: best relevance; needs semantic config"
+    },
+    {
+      "id": "s6-ec4ae342",
+      "section": "s6",
+      "front": "Agentic retrieval",
+      "back": "Mechanism: LLM plans subqueries → parallel → rerank → merge + citations · Use: complex/multi-part questions"
+    },
+    {
+      "id": "s7-34044fc1",
+      "section": "s7",
+      "front": "Live microphone",
+      "back": "real-time transcription"
+    },
+    {
+      "id": "s7-7dd746f6",
+      "section": "s7",
+      "front": "One recorded file, synchronous",
+      "back": "fast transcription"
+    },
+    {
+      "id": "s7-b5f0022c",
+      "section": "s7",
+      "front": "Translate while transcribing",
+      "back": "Azure LLM Speech `translate`"
+    },
+    {
+      "id": "s7-be3cb7e8",
+      "section": "s7",
+      "front": "Huge volume, async",
+      "back": "batch transcription"
+    },
+    {
+      "id": "s7-9397e21e",
+      "section": "s7",
+      "front": "Domain words, instant fix",
+      "back": "phrase list"
+    },
+    {
+      "id": "s7-55ca8fb5",
+      "section": "s7",
+      "front": "Accents/noise, still failing",
+      "back": "custom speech model"
+    },
+    {
+      "id": "s7-1bf9733d",
+      "section": "s7",
+      "front": "Control pronunciation/pauses/rate/pitch/style",
+      "back": "SSML"
+    },
+    {
+      "id": "s7-c4ab5514",
+      "section": "s7",
+      "front": "Brand voice",
+      "back": "custom neural voice (**limited access**)"
+    },
+    {
+      "id": "s7-b57c7ca1",
+      "section": "s7",
+      "front": "Speech → other language, spoken",
+      "back": "speech translation (speech-to-speech)"
+    },
+    {
+      "id": "s7-5f9c44f6",
+      "section": "s7",
+      "front": "Low-latency conversation with barge-in",
+      "back": "Voice Live / realtime model"
+    },
+    {
+      "id": "s7-4ef745a4",
+      "section": "s7",
+      "front": "Score a learner's pronunciation",
+      "back": "pronunciation assessment"
+    },
+    {
+      "id": "s7-4e748f5d",
+      "section": "s7",
+      "front": "Emotion/tone/environment from audio",
+      "back": "multimodal audio reasoning"
+    },
+    {
+      "id": "s8-7ab532c3",
+      "section": "s8",
+      "front": "Invoice, receipt, ID, business card",
+      "back": "Document Intelligence prebuilt"
+    },
+    {
+      "id": "s8-b29b2e2d",
+      "section": "s8",
+      "front": "Custom form, fixed layout, few samples",
+      "back": "DI custom template"
+    },
+    {
+      "id": "s8-29a6de5d",
+      "section": "s8",
+      "front": "Many layouts, many samples",
+      "back": "DI custom neural"
+    },
+    {
+      "id": "s8-5247e04f",
+      "section": "s8",
+      "front": "Markdown for RAG **and** schema fields **and** confidence **and** grounding",
+      "back": "**Content Understanding**"
+    },
+    {
+      "id": "s8-2623f29",
+      "section": "s8",
+      "front": "Images, audio, or video",
+      "back": "**Content Understanding**"
+    },
+    {
+      "id": "s8-a493cca6",
+      "section": "s8",
+      "front": "Cross-document reasoning / validate vs reference data",
+      "back": "**Content Understanding pro mode** (exam wording; its successor, agentic mode, takes one input file)"
+    },
+    {
+      "id": "s8-ab609786",
+      "section": "s8",
+      "front": "Classify then route to different extraction",
+      "back": "Content Understanding classification"
+    },
+    {
+      "id": "s9-1e956fcd",
+      "section": "s9",
+      "front": "Harmful text",
+      "back": "content harms: hate, sexual, violence, self-harm (severity 0–7 → blocking level)"
+    },
+    {
+      "id": "s9-8fe6e638",
+      "section": "s9",
+      "front": "Jailbreak by user",
+      "back": "**Prompt Shields — user prompt attack**"
+    },
+    {
+      "id": "s9-379e4d94",
+      "section": "s9",
+      "front": "Injected instructions in content",
+      "back": "**Prompt Shields — indirect attack (XPIA)**"
+    },
+    {
+      "id": "s9-7199d03b",
+      "section": "s9",
+      "front": "Model must distrust 3rd-party content but still use it",
+      "back": "**Spotlighting**"
+    },
+    {
+      "id": "s9-6dc7b1a6",
+      "section": "s9",
+      "front": "Ungrounded answer",
+      "back": "groundedness detection (**retires 30 Apr 2027**) / groundedness evaluator"
+    },
+    {
+      "id": "s9-6447932c",
+      "section": "s9",
+      "front": "Copyrighted text or code",
+      "back": "**protected material** (text / code)"
+    },
+    {
+      "id": "s9-8732d3f3",
+      "section": "s9",
+      "front": "Personal data in output",
+      "back": "**PII** control / Azure Language redaction"
+    },
+    {
+      "id": "s9-91ad3c4a",
+      "section": "s9",
+      "front": "Agent drifting from instructions",
+      "back": "**task adherence**"
+    },
+    {
+      "id": "s9-b1a282aa",
+      "section": "s9",
+      "front": "Unsafe image",
+      "back": "analyze image (severity threshold)"
+    },
+    {
+      "id": "s9-551b8b15",
+      "section": "s9",
+      "front": "Generated media provenance",
+      "back": "**C2PA content credentials** + watermark"
+    },
+    {
+      "id": "s9-2e7debd0",
+      "section": "s9",
+      "front": "Unsafe agent action",
+      "back": "approval flow + tool allow-list + scoped identity"
+    },
+    {
+      "id": "s10-c8dfb3fa",
+      "section": "s10",
+      "front": "pass score",
+      "back": "**700 / 1000**"
+    },
+    {
+      "id": "s10-809a44ef",
+      "section": "s10",
+      "front": "exam time",
+      "back": "**120 min**"
+    },
+    {
+      "id": "s10-20512de4",
+      "section": "s10",
+      "front": "domain weights",
+      "back": "**25–35%** gen AI + agents / 25–30% plan / 10–15% × 3"
+    },
+    {
+      "id": "s10-fefcdda2",
+      "section": "s10",
+      "front": "batch discount",
+      "back": "**50%**"
+    },
+    {
+      "id": "s10-f7920f5f",
+      "section": "s10",
+      "front": "batch target turnaround · developer-tier lifetime",
+      "back": "**24 h**"
+    },
+    {
+      "id": "s10-6c40e1d9",
+      "section": "s10",
+      "front": "fine-tuning data format (separate training + validation files)",
+      "back": "JSONL, one conversation per line"
+    },
+    {
+      "id": "s10-1250fb14",
+      "section": "s10",
+      "front": "image sizes",
+      "back": "**1024², 1024×1536, 1536×1024**"
+    },
+    {
+      "id": "s10-4b5158b1",
+      "section": "s10",
+      "front": "images per request",
+      "back": "**1–10**"
+    },
+    {
+      "id": "s10-dcdac61f",
+      "section": "s10",
+      "front": "video portrait / landscape",
+      "back": "**720×1280 / 1280×720**"
+    },
+    {
+      "id": "s10-c38addcb",
+      "section": "s10",
+      "front": "results the semantic ranker reranks",
+      "back": "**~50**"
+    },
+    {
+      "id": "s10-ccd7bad2",
+      "section": "s10",
+      "front": "agentic retrieval reasoning effort (default **low**)",
+      "back": "**minimal / low / medium**"
+    },
+    {
+      "id": "s10-66f9f2c6",
+      "section": "s10",
+      "front": "guardrail intervention points",
+      "back": "**4**"
+    },
+    {
+      "id": "s10-f3e773dc",
+      "section": "s10",
+      "front": "content-safety severity scale",
+      "back": "**0–7**"
+    },
+    {
+      "id": "s10-9ee3d3aa",
+      "section": "s10",
+      "front": "groundedness detection retirement",
+      "back": "**30 Apr 2027**"
+    },
+    {
+      "id": "naming-3ba27d11",
+      "section": "naming",
+      "front": "Azure AI Foundry / Azure AI Studio",
+      "back": "**Microsoft Foundry**"
+    },
+    {
+      "id": "naming-7bca1fd1",
+      "section": "naming",
+      "front": "Azure AI services / Cognitive Services",
+      "back": "**Foundry Tools**"
+    },
+    {
+      "id": "naming-897e80c2",
+      "section": "naming",
+      "front": "Azure AI Search",
+      "back": "Azure AI Search (unchanged, but now also powers **Foundry IQ**)"
+    },
+    {
+      "id": "naming-c7d4a119",
+      "section": "naming",
+      "front": "Azure OpenAI Service",
+      "back": "Foundry Models sold by Azure"
+    },
+    {
+      "id": "naming-4bf4fbbb",
+      "section": "naming",
+      "front": "Hub-based project",
+      "back": "*(retired concept — one Foundry resource, many projects)*"
+    },
+    {
+      "id": "naming-ac9b1c4",
+      "section": "naming",
+      "front": "Azure AI User / Azure AI Owner",
+      "back": "**Foundry User / Foundry Owner** (renamed 2026, same role IDs)"
+    },
+    {
+      "id": "naming-934063bd",
+      "section": "naming",
+      "front": "Content filter / RAI policy",
+      "back": "**Guardrail** (a named collection of controls)"
+    },
+    {
+      "id": "naming-5468e1de",
+      "section": "naming",
+      "front": "Content Understanding \"pro mode\"",
+      "back": "**Agentic mode** in the 2026-06-01-preview API, the successor rather than a drop-in replacement (exam still says \"pro mode\")"
+    }
+  ],
+  "cardSections": [
+    {
+      "id": "s1",
+      "label": "Stem → answer",
+      "count": 77
+    },
+    {
+      "id": "s2",
+      "label": "Deployment types",
+      "count": 4
+    },
+    {
+      "id": "s3",
+      "label": "Roles",
+      "count": 7
+    },
+    {
+      "id": "s4",
+      "label": "Agent tools",
+      "count": 13
+    },
+    {
+      "id": "s5",
+      "label": "Evaluators",
+      "count": 15
+    },
+    {
+      "id": "s6",
+      "label": "Search query modes",
+      "count": 5
+    },
+    {
+      "id": "s7",
+      "label": "Speech",
+      "count": 12
+    },
+    {
+      "id": "s8",
+      "label": "Content Understanding vs Document Intelligence",
+      "count": 7
+    },
+    {
+      "id": "s9",
+      "label": "Responsible AI controls",
+      "count": 11
+    },
+    {
+      "id": "s10",
+      "label": "Numbers",
+      "count": 14
+    },
+    {
+      "id": "naming",
+      "label": "Naming",
+      "count": 8
+    }
   ]
 }

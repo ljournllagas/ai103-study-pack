@@ -131,6 +131,9 @@ try {
   .feedback .fb-title{margin:0 0 8px;font-size:15px;letter-spacing:.02em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .feedback p{font-size:calc(15px * var(--ts));line-height:1.6}
   .feedback .source{font-size:13px}
+  .answer{border-left:4px solid var(--accent);background:var(--surface-2);padding:16px;border-radius:0 12px 12px 0;margin-top:18px;max-width:var(--reading)}
+  .answer p{font-size:calc(16px * var(--ts));line-height:1.6;margin:0;overflow-wrap:anywhere}
+  code{font-family:Consolas,ui-monospace,monospace;font-size:.92em}
   .notewrap{display:block;margin-top:14px}
   .notewrap textarea{min-height:84px;resize:vertical;width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:calc(14px * var(--ts));line-height:1.5}
   .notecount{display:block;margin-top:4px;font-size:11.5px;color:var(--muted);text-align:right}
@@ -308,6 +311,10 @@ const DATA = /*__DATA__*/;
 const DOMAINS = DATA.domains;
 const QUESTIONS = DATA.questions;
 const CASES = DATA.cases;
+const CARDS = DATA.cards;
+const CARD_SECTIONS = DATA.cardSections;
+const CARD_IDS = new Set(CARDS.map(c => c.id));
+const RECALL_CAP = 20;
 const QUESTION_BY_ID = new Map(QUESTIONS.map(q => [q.id, q]));
 const EXAM_SIZE = 51;
 const EXAM_MINUTES = 120;
@@ -421,7 +428,7 @@ applyPrefs();
 
 /* ---------- progress: local only, never leaves the browser ---------- */
 
-let saved = { v: 1, questions: {}, cases: {} };
+let saved = { v: 1, questions: {}, cases: {}, cards: {} };
 try {
   const raw = localStorage.getItem(KEY_PROGRESS);
   if (raw) saved = sanitizeProgress(JSON.parse(raw)) || saved;
@@ -462,7 +469,22 @@ function sanitizeProgress(p){
       attempts: Math.max(0, Math.min(9999, Math.floor(Number(c.attempts) || 0)))
     };
   }
-  return { v: 1, questions: out, cases };
+  const cards = {};
+  const srcCards = p.cards && typeof p.cards === 'object' ? p.cards : {};
+  for (const [id, r] of Object.entries(srcCards)){
+    if (!CARD_IDS.has(id)) continue;
+    if (!r || typeof r !== 'object' || !Number.isFinite(r.due)) continue;
+    const attempts = Math.max(0, Math.floor(Number(r.attempts) || 0));
+    if (!attempts) continue;
+    cards[id] = {
+      box: Math.max(0, Math.min(BOX_DAYS.length - 1, Math.floor(Number(r.box) || 0))),
+      due: Number(r.due),
+      attempts,
+      wrongs: Math.min(attempts, Math.max(0, Math.floor(Number(r.wrongs) || 0))),
+      lastAnswered: Number(r.lastAnswered) || 0
+    };
+  }
+  return { v: 1, questions: out, cases, cards };
 }
 
 function saveProgress(){
@@ -484,6 +506,20 @@ function recordAnswer(qid, picked, correct){
   r.lastAnswered = Date.now();
   r.lastCorrect = correct;
   if (correct){
+    r.box = Math.min(r.box + 1, BOX_DAYS.length - 1);
+    r.due = fromToday(BOX_DAYS[r.box]);
+  } else {
+    r.wrongs++;
+    r.box = 0;
+    r.due = Date.now();
+  }
+  saveProgress();
+}
+function recordCard(id, gotIt){
+  const r = saved.cards[id] || (saved.cards[id] = { box: 0, due: 0, attempts: 0, wrongs: 0, lastAnswered: 0 });
+  r.attempts++;
+  r.lastAnswered = Date.now();
+  if (gotIt){
     r.box = Math.min(r.box + 1, BOX_DAYS.length - 1);
     r.due = fromToday(BOX_DAYS[r.box]);
   } else {
@@ -637,6 +673,9 @@ const S = {
   exam: null,         // { queue, picks, flags, recorded, dwell, idx, endsAt, enteredAt, finished, view, expiredAway, milestones }
   drill: null,        // { queue, idx, picked, submitted, answers, requeued, firstTry, firstPick, finished }
   drillAtHome: false, // Drill tab lands on its home so Resume/End are explicit
+  recall: null,       // { queue, idx, revealed, section, requeued, firstTry, finished }
+  recallAtHome: false,
+  recallSection: 'all',
   caseId: CASES[0].id,
   casePicks: {},      // caseId -> { qid: [optionIndex] }
   caseScored: {}      // caseId -> true
@@ -942,6 +981,115 @@ function endDrill(){
   window.scrollTo(0, 0);
 }
 
+/* ---------- recall cards ---------- */
+
+function cardsIn(section){
+  return section === 'all' ? CARDS : CARDS.filter(c => c.section === section);
+}
+function cardStats(section){
+  const now = Date.now();
+  let due = 0, fresh = 0, solid = 0, nextDue = Infinity;
+  for (const c of cardsIn(section)){
+    const r = saved.cards[c.id];
+    if (!r){ fresh++; continue; }
+    if (r.due <= now) due++;
+    else nextDue = Math.min(nextDue, r.due);
+    if (r.box >= 2) solid++;
+  }
+  return { due, fresh, solid, nextDue };
+}
+function cardPool(section, dueOnly = false){
+  const now = Date.now();
+  const cards = cardsIn(section);
+  const due = cards
+    .filter(c => saved.cards[c.id] && saved.cards[c.id].due <= now)
+    .sort((a, b) => saved.cards[b.id].wrongs - saved.cards[a.id].wrongs || a.id.localeCompare(b.id));
+  const fresh = dueOnly ? [] : shuffle(cards.filter(c => !saved.cards[c.id]));
+  return [...due, ...fresh].slice(0, RECALL_CAP);
+}
+function startRecall(section, dueOnly = false){
+  const queue = cardPool(section, dueOnly);
+  if (!queue.length){
+    S.status = 'Nothing is due today. Recall unlocks again on its own schedule.';
+    render();
+    return;
+  }
+  S.recall = { queue, idx: 0, revealed: false, section, requeued: {}, firstTry: {}, finished: false };
+  S.recallAtHome = false;
+  S.mode = 'recall';
+  S.status = '';
+  pendingFocus = '#cardHeading';
+  render();
+  window.scrollTo(0, 0);
+  announce('Recall started. Card 1 of ' + queue.length + '.');
+}
+function endRecall(){
+  S.recall = null;
+  S.recallAtHome = true;
+  S.mode = 'recall';
+  S.status = 'Recall ended. Card schedules stay as they are.';
+  render();
+  window.scrollTo(0, 0);
+}
+function revealCard(){
+  const sess = S.recall;
+  if (!sess || sess.finished || sess.revealed) return;
+  sess.revealed = true;
+  pendingFocus = '#cardAnswer';
+  render();
+  announce('Answer shown.');
+}
+function gradeCard(gotIt){
+  const sess = S.recall;
+  if (!sess || sess.finished || !sess.revealed) return;
+  const card = sess.queue[sess.idx];
+  recordCard(card.id, gotIt);
+  if (!(card.id in sess.firstTry)) sess.firstTry[card.id] = gotIt;
+  if (!gotIt && !sess.requeued[card.id]){
+    sess.requeued[card.id] = 1;
+    sess.queue.push(card);
+  }
+  if (sess.idx < sess.queue.length - 1){
+    sess.idx++;
+    sess.revealed = false;
+    pendingFocus = '#cardHeading';
+    render();
+    announce('Card ' + (sess.idx + 1) + ' of ' + sess.queue.length + '.');
+  } else {
+    sess.finished = true;
+    pendingFocus = '#summaryHeading';
+    render();
+    window.scrollTo(0, 0);
+  }
+}
+function resumeRecall(){
+  S.recallAtHome = false;
+  S.mode = 'recall';
+  S.status = '';
+  pendingFocus = '#cardHeading';
+  render();
+  window.scrollTo(0, 0);
+}
+function openRecallHome(){
+  if (S.recall && S.recall.finished) S.recall = null;
+  S.recallAtHome = true;
+  S.mode = 'recall';
+  S.status = '';
+  pendingFocus = '#pageHeading';
+  render();
+  window.scrollTo(0, 0);
+}
+function recallKey(e){
+  const sess = S.recall;
+  if (!sess || sess.finished || S.recallAtHome || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Enter' || e.key === ' '){
+    if (e.target && e.target.tagName === 'BUTTON') return;   // the focused button handles it
+    if (!sess.revealed){ e.preventDefault(); revealCard(); }
+    return;
+  }
+  if (sess.revealed && (e.key === '1' || e.key === '2')) gradeCard(e.key === '2');
+}
+
 /* ---------- shared question actions ---------- */
 
 function togglePick(i, refocus = true){
@@ -1093,7 +1241,20 @@ function exportMistakes(){
   announce(S.status);
 }
 function mergeProgress(base, incoming){
-  const out = { v: 1, questions: {}, cases: {} };
+  const out = { v: 1, questions: {}, cases: {}, cards: {} };
+  const cardIds = new Set([...Object.keys(base.cards), ...Object.keys(incoming.cards)]);
+  for (const id of cardIds){
+    const a = base.cards[id], b = incoming.cards[id];
+    if (!a || !b){ out.cards[id] = a || b; continue; }
+    const newer = (b.lastAnswered || 0) >= (a.lastAnswered || 0) ? b : a;
+    out.cards[id] = {
+      box: newer.box,
+      due: newer.due,
+      attempts: a.attempts + b.attempts,
+      wrongs: a.wrongs + b.wrongs,
+      lastAnswered: Math.max(a.lastAnswered, b.lastAnswered)
+    };
+  }
   const ids = new Set([...Object.keys(base.questions), ...Object.keys(incoming.questions)]);
   for (const id of ids){
     const a = base.questions[id], b = incoming.questions[id];
@@ -1286,6 +1447,13 @@ function ask({ title, text, ok }){
 
 /* ---------- helpers shared by views ---------- */
 
+/* Escapes first, so raw HTML in a table cell shows as text; only these three marks convert. */
+function inlineMd(s){
+  return esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
+}
 function pageHead(eyebrow, title, lead, extra = ''){
   return `<div class="pagehead">
     <div>
@@ -1499,6 +1667,23 @@ function nextAction(){
       copy: 'The deadline is absolute and keeps running while the app is closed.',
       label: 'Resume exam',
       mode: 'exam'
+    };
+  }
+  if (S.recall && !S.recall.finished){
+    return {
+      title: 'Continue your recall',
+      copy: 'Your card queue is exactly where you left it.',
+      label: 'Resume recall (' + Math.max(0, S.recall.queue.length - S.recall.idx) + ' left)',
+      mode: 'recall'
+    };
+  }
+  const cardsDue = cardStats('all').due;
+  if (cardsDue){
+    return {
+      title: 'Review ' + cardsDue + ' recall card' + (cardsDue === 1 ? '' : 's'),
+      copy: 'Bring back the decision-table rows that are ready for another pass.',
+      label: 'Start recall (' + Math.min(cardsDue, RECALL_CAP) + ')',
+      mode: 'recall'
     };
   }
   if (S.practice && !S.practice.finished && S.practice.queue.length){
@@ -2009,6 +2194,7 @@ function drillHome(){
           ${!tracked ? '<p class="small muted" style="margin:12px 0 0">No answers tracked yet. Do a practice set or an exam first — the drill is built only from questions you have already answered.</p>' : ''}
           ${tracked && !due.length ? '<p class="small muted" style="margin:12px 0 0">Every tracked question is scheduled for later. Drill unlocks again on its own schedule.</p>' : ''}
         </div>
+        ${recallPanel()}
         ${weakSkillsPanel()}
       </div>
       <aside class="sidecol">
@@ -2092,12 +2278,145 @@ function drillSummary(){
     </div>`;
 }
 
+/* ---------- Recall views ---------- */
+
+function recallLeft(){
+  return S.recall ? Math.max(0, S.recall.queue.length - S.recall.idx) : 0;
+}
+function sectionLabel(id){
+  return (CARD_SECTIONS.find(s => s.id === id) || {}).label || 'All sections';
+}
+function recallPanel(){
+  const stats = cardStats('all');
+  const active = S.recall && !S.recall.finished;
+  return `<div class="panel">
+    <div class="row between">
+      <h2 style="margin:0">Recall cards</h2>
+      <span class="small muted">${stats.due} due · ${stats.fresh} new</span>
+    </div>
+    <p class="small muted" style="margin:10px 0 14px">The decision tables as flashcards. Produce the answer from memory, with no options to recognise it from.</p>
+    <div class="row">
+      ${active ? `<button class="btn primary" type="button" data-act="resume-recall">Resume recall (${recallLeft()} left)</button>` : ''}
+      <button class="btn${active ? '' : ' primary'}" type="button" data-act="open-recall">Open recall cards</button>
+    </div>
+  </div>`;
+}
+function recallView(){
+  if (!S.recall || S.recallAtHome) return recallHome();
+  return S.recall.finished ? recallSummary() : recallCard();
+}
+function recallHome(){
+  const section = S.recallSection;
+  const stats = cardStats(section);
+  const n = Math.min(RECALL_CAP, stats.due + stats.fresh);
+  const active = S.recall && !S.recall.finished;
+  const chip = (id, label, count) => `<button class="chip ${section === id ? 'active' : ''}" type="button" data-act="recall-section" data-value="${id}" aria-pressed="${section === id}">${esc(label)} (${count})</button>`;
+
+  return pageHead('Drill · recall cards', 'Recall it from memory.',
+      'Each card is a row of the decision tables. Say the answer before you reveal it, then grade yourself honestly.') +
+    `${storageBanner()}
+    <div class="stats">
+      <div class="stat"><strong>${stats.due}</strong><span>Due today</span></div>
+      <div class="stat"><strong>${stats.fresh}</strong><span>New</span></div>
+      <div class="stat"><strong>${stats.solid}</strong><span>Solid cards</span></div>
+    </div>
+    <div class="layout" style="margin-top:18px">
+      <div class="maincol">
+        <div class="panel">
+          <h2 style="margin:0">Choose a section</h2>
+          <div class="filters">
+            ${chip('all', 'All sections', CARDS.length)}
+            ${CARD_SECTIONS.map(s => chip(s.id, s.label, s.count)).join('')}
+          </div>
+          <div class="row">
+            ${active
+              ? `<button class="btn primary" type="button" data-act="resume-recall">Resume recall (${recallLeft()} left)</button>
+                 <button class="btn ghost" type="button" data-act="end-recall">End recall</button>`
+              : `<button class="btn primary" type="button" data-act="start-recall"${n ? '' : ' disabled'}>${n ? 'Start recall (' + n + ')' : 'Nothing due today'}</button>`}
+            <button class="btn ghost" type="button" data-act="recall-back">Back to Drill</button>
+          </div>
+          ${!active && !n && stats.nextDue !== Infinity ? `<p class="small muted" style="margin:12px 0 0">Next card in this section is due in ${daysUntil(stats.nextDue)} day(s).</p>` : ''}
+        </div>
+      </div>
+      <aside class="sidecol">
+        <div class="panel">
+          <h3>Card schedule</h3>
+          <p class="small muted">Got it moves a card through 1 / 3 / 7 / 21-day intervals. Missed it comes back once later in the same session. Due cards come first, then new ones, up to ${RECALL_CAP}.</p>
+          <p class="small muted" style="margin:0">Cards do not change exam readiness, which only counts questions.</p>
+        </div>
+      </aside>
+    </div>`;
+}
+function recallCard(){
+  const sess = S.recall;
+  const card = sess.queue[sess.idx];
+  const rec = saved.cards[card.id];
+  const pct = (sess.idx / sess.queue.length) * 100;
+  return pageHead('Recall · card ' + (sess.idx + 1) + ' of ' + sess.queue.length,
+      'Recall it from memory.',
+      'Say the answer before you reveal it.') +
+    `<div class="panel">
+      ${progressLine('Recall · card ' + (sess.idx + 1) + ' of ' + sess.queue.length, pct)}
+      <div class="question-meta">
+        <span class="badge accent">${esc(sectionLabel(card.section))}</span>
+        ${rec ? `<span class="small muted">seen ${rec.attempts}× · missed ${rec.wrongs}×</span>` : '<span class="small muted">New card</span>'}
+      </div>
+      <h2 id="cardHeading" class="question-text" tabindex="-1">${inlineMd(card.front)}</h2>
+      <p class="small muted">${sess.revealed ? 'Key 1 = Missed it · key 2 = Got it' : 'Space or Enter to show the answer'}</p>
+      ${sess.revealed ? `<div class="answer">
+        <h3 id="cardAnswer" tabindex="-1">Answer</h3>
+        <p>${inlineMd(card.back)}</p>
+      </div>` : ''}
+      <div class="actionbar">
+        <button class="btn ghost" type="button" data-act="end-recall">End recall</button>
+        <div class="actions">
+          ${sess.revealed
+            ? `<button class="btn" type="button" data-act="recall-grade" data-got="0">Missed it</button>
+               <button class="btn primary" type="button" data-act="recall-grade" data-got="1">Got it</button>`
+            : `<button class="btn primary" type="button" data-act="recall-reveal">Show answer</button>`}
+        </div>
+      </div>
+    </div>`;
+}
+function recallSummary(){
+  const sess = S.recall;
+  const ids = Object.keys(sess.firstTry);
+  const correct = ids.filter(id => sess.firstTry[id]).length;
+  const pct = ids.length ? Math.round(correct / ids.length * 100) : 0;
+  const missed = CARDS.filter(c => sess.firstTry[c.id] === false);
+  const stillDue = cardStats(sess.section).due;
+  return `<div class="pagehead">
+      <div>
+        <p class="eyebrow">Recall · ${esc(sectionLabel(sess.section))} · set complete</p>
+        <h1 id="summaryHeading" tabindex="-1">${pct >= PASS_MARK ? 'Good work. Here is what held.' : 'Here is what needs another pass.'}</h1>
+        <p class="lead">First-try recall is the honest signal. Missed cards stay due until you get them right.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="scoreline"><strong>${pct}%</strong><span class="muted">${correct} of ${ids.length} recalled on the first try · ${stillDue} card(s) still due.</span></div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn primary" type="button" data-act="new-recall"${cardPool(sess.section).length ? '' : ' disabled'}>New set</button>
+        <button class="btn ghost" type="button" data-act="open-recall">Recall home</button>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>${missed.length ? 'Missed on the first try' : 'Nothing missed on the first try'}</h2>
+      ${missed.length ? `<ul class="rows">${missed.map(c => `<li class="rowcard">
+        <div class="rowcard-main">
+          <div>${inlineMd(c.front)}</div>
+          <div class="rowcard-meta">${inlineMd(c.back)}</div>
+        </div>
+      </li>`).join('')}</ul>` : '<p class="muted">Every card in this set came back the first time.</p>'}
+    </div>`;
+}
+
 /* ---------- render ---------- */
 
 function paintNav(){
   const due = drillDue().length;
+  const current = S.mode === 'recall' ? 'drill' : S.mode;   // Recall lives inside the Drill destination
   document.querySelectorAll('.navbtn[data-mode]').forEach(b => {
-    if (b.dataset.mode === S.mode) b.setAttribute('aria-current', 'page');
+    if (b.dataset.mode === current) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
   const badge = $('#drillBadge');
@@ -2115,6 +2434,7 @@ function render(){
   else if (S.mode === 'exam') html += examView();
   else if (S.mode === 'case') html += caseView();
   else if (S.mode === 'drill') html += drillView();
+  else if (S.mode === 'recall') html += recallView();
   app.innerHTML = html;
   if (S.mode === 'exam' && S.exam && !S.exam.finished) paintClock();
   if (pendingFocus){
@@ -2139,6 +2459,17 @@ function setMode(mode){
 
 /* ---------- events ---------- */
 
+function resetAllProgress(){
+  saved = { v: 1, questions: {}, cases: {}, cards: {} };
+  saveProgress();
+  S.practice = null;
+  S.drill = null;
+  S.recall = null;
+  S.recallAtHome = false;
+  S.casePicks = {};
+  S.caseScored = {};
+  S.status = 'Progress cleared.';
+}
 function findQuestion(id){
   return QUESTION_BY_ID.get(id) || CASES.flatMap(c => c.questions).find(q => q.id === id);
 }
@@ -2349,7 +2680,34 @@ app.addEventListener('click', async e => {
     return;
   }
   if (act === 'skill'){ startSkill(el.dataset.domain, el.dataset.skill); return; }
+  if (act === 'open-recall'){ openRecallHome(); return; }
+  if (act === 'resume-recall'){ resumeRecall(); return; }
+  if (act === 'start-recall'){ startRecall(S.recallSection); return; }
+  if (act === 'end-recall'){ endRecall(); return; }
+  if (act === 'recall-back'){ setMode('drill'); return; }
+  if (act === 'recall-reveal'){ revealCard(); return; }
+  if (act === 'recall-grade'){ gradeCard(el.dataset.got === '1'); return; }
+  if (act === 'recall-section'){
+    S.recallSection = el.dataset.value;
+    pendingFocus = '[data-act="recall-section"][data-value="' + el.dataset.value + '"]';
+    render();
+    return;
+  }
+  if (act === 'new-recall'){
+    const ok = await ask({
+      title: 'Start a new set?',
+      text: 'Replaces this completed recall set with a fresh draw from the same section.',
+      ok: 'New set'
+    });
+    if (ok) startRecall(S.recall ? S.recall.section : S.recallSection);
+    return;
+  }
   if (act === 'go'){
+    if (el.dataset.mode === 'recall'){
+      if (S.recall && !S.recall.finished) resumeRecall();
+      else startRecall('all', true);
+      return;
+    }
     if (el.dataset.mode === 'drill'){
       if (S.drill && !S.drill.finished){
         S.drillAtHome = false;
@@ -2429,17 +2787,11 @@ app.addEventListener('click', async e => {
   if (act === 'reset-all'){
     const ok = await ask({
       title: 'Reset all progress?',
-      text: 'Deletes every saved answer, note, and Drill schedule on this device. Export a backup first if you need it. This cannot be undone.',
+      text: 'Deletes every saved answer, note, recall card history, and Drill schedule on this device. Export a backup first if you need it. This cannot be undone.',
       ok: 'Reset'
     });
     if (!ok) return;
-    saved = { v: 1, questions: {}, cases: {} };
-    saveProgress();
-    S.practice = null;
-    S.drill = null;
-    S.casePicks = {};
-    S.caseScored = {};
-    S.status = 'Progress cleared.';
+    resetAllProgress();
     render();
     announce(S.status);
     return;
@@ -2527,6 +2879,7 @@ document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   const t = e.target;
   if (t && (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+  if (S.mode === 'recall'){ recallKey(e); return; }
   if (S.mode !== 'practice' && S.mode !== 'drill' && S.mode !== 'exam') return;
   const q = currentQuestion();
   if (!q) return;

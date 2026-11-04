@@ -1,6 +1,7 @@
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { parseCards } from "./cards.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -175,7 +176,17 @@ let cases = [];
   }
 }
 
-const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases };
+/* ---------- recall cards ---------- */
+const { cards, sections: cardSections, errors: cardErrors } = parseCards(
+  await readFile(path.join(dir, "..", "08-decision-tables.md"), "utf8"),
+  await readFile(path.join(dir, "..", "README.md"), "utf8")
+);
+if (cardErrors.length) {
+  console.error("VALIDATION FAILED\n" + cardErrors.map(e => " - " + e).join("\n"));
+  process.exit(1);
+}
+
+const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections };
 
 /* Post-transform guard: balancing must never leave an invalid answer index. */
 for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {
@@ -240,7 +251,8 @@ if (!template.includes("/*__DATA__*/")) {
   console.error("Template placeholder /*__DATA__*/ not found.");
   process.exit(1);
 }
-const html = template.replace("/*__DATA__*/", JSON.stringify(payload));
+// Escaped and via a replacer: no data value can close the script tag or trigger $-patterns.
+const html = template.replace("/*__DATA__*/", () => JSON.stringify(payload).replace(/</g, "\\u003c"));
 await writeFile(path.join(dir, "quiz.html"), html, "utf8");
 
 /* ---------- report ---------- */
@@ -259,6 +271,7 @@ const spreadStr = Object.keys(spread).sort().map(k => `${k}:${spread[k]}`).join(
 
 console.log(`OK  ${questions.length} questions  (${perDomain})`);
 console.log(`    ${cases.length} case studies, ${cases.reduce((n, c) => n + c.questions.length, 0)} linked questions`);
+console.log(`    ${cards.length} recall cards in ${cardSections.length} sections`);
 console.log(`    answer spread (single-answer) ${spreadStr}`);
 console.log(`    questions.json   ${(JSON.stringify(payload).length / 1024).toFixed(1)} KB`);
 console.log(`    question-bank.md ${(lines.join("\n").length / 1024).toFixed(1)} KB`);

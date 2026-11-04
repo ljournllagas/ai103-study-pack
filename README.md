@@ -36,7 +36,7 @@ Everything here is offline-readable Markdown plus one zero-dependency HTML quiz.
 | `11-labs.md` | Hands-on exercises with the exact thing to observe in each, plus free Microsoft lab sites | all |
 | `12-exam-day.md` | Logistics, timing, question strategy, in-exam Microsoft Learn use | all |
 | `practice/questions.json` | 144 original questions with answers, explanations and source links, plus 3 case studies (159 items) | all |
-| `practice/quiz.html` | Offline study app: **practice** (instant feedback), **exam** (51 questions, timed, scored), **case study** (scenario + locked requirement list) and **drill** (spaced repetition of the questions you got wrong) modes | all |
+| `practice/quiz.html` | Offline study app: **practice** (instant feedback), **exam** (51 questions, timed, scored), **case study** (scenario + locked requirement list) and **drill** (spaced repetition of the questions you got wrong) modes, plus **recall cards** (173 flashcards generated from `08-decision-tables.md` and the naming table below) | all |
 | `practice/question-bank.md` | The questions as readable Markdown, generated from the JSON | all |
 | `practice/case-studies.md` | The three case studies as readable Markdown | all |
 | `practice/video-ai103-50-extract.md` | Item-by-item triage of the 50-question practice video: what was added, what was already covered, and which answers were wrong | all |
@@ -166,7 +166,7 @@ Every individual question cites its own exact page in the `source` field of `pra
 2. Double-click **`quiz.html`** — or right-click it, choose *Open with*, and pick a browser.
 3. Pick a destination at the top: **Progress**, **Practice**, **Exam**, **Case study**, or **Drill**. Keys `1`–`4` select an option, `Enter` submits and advances, `F` flags the current exam question, `Escape` closes dialogs. **Theme** and **Text size** follow your device until you choose otherwise. Printing the current screen gives a clean light-background copy with source URLs.
 
-Answers to the question bank are saved in this browser's local storage — never sent anywhere — so **Drill** knows what you got wrong. Three separate keys are used: `ai103.progress.v1` (answers and notes), `ai103.exam.v1` (a live exam snapshot), and `ai103.prefs.v1` (theme and text size). Only progress is exported or imported; exam snapshots and preferences never leave the device. Clearing site data or switching machines loses progress; use **Export progress** / **Import** on Progress or Drill to carry it across — **Merge import** combines a file with what this browser already has instead of replacing it (totals are summed, scheduling follows the most recently answered record). Two tabs stay in step: a save in one refreshes the others (if both write at the same moment, the later write wins). The page makes no network requests at all.
+Answers to the question bank are saved in this browser's local storage — never sent anywhere — so **Drill** knows what you got wrong. Three separate keys are used: `ai103.progress.v1` (answers, notes and recall card history), `ai103.exam.v1` (a live exam snapshot), and `ai103.prefs.v1` (theme and text size). Only progress is exported or imported; exam snapshots and preferences never leave the device. Clearing site data or switching machines loses progress; use **Export progress** / **Import** on Progress or Drill to carry it across — **Merge import** combines a file with what this browser already has instead of replacing it (totals are summed, scheduling follows the most recently answered record). Two tabs stay in step: a save in one refreshes the others (if both write at the same moment, the later write wins). The page makes no network requests at all.
 
 | Destination | What it does |
 |---|---|
@@ -175,6 +175,7 @@ Answers to the question bank are saved in this browser's local storage — never
 | **Exam** | 51 questions drawn at the real domain weights (14 / 17 / 7 / 7 / 6), an absolute 120-minute countdown, and a score plus per-domain breakdown at the end. The snapshot is saved on every answer, flag, and jump, so closing the app and reopening resumes the same paper — or, if the deadline passed, finalises it and reports “time expired while you were away”. Abandoning is explicit |
 | **Case study** | three scenarios with requirements R1–R5 and five linked questions, scored together, with your best score kept per case. Partial picks survive case and mode switches |
 | **Drill** | only questions you have already answered and are due today, scheduled 1 / 3 / 7 / 21 days after each correct answer; a miss comes back once more before the set ends. An active drill shows **Resume drill (n left)** and a separate **End drill**. The home screen also ranks your eight weakest skills and starts practice on any of them |
+| **Drill → Recall cards** | one row of the decision tables at a time, with no options to recognise the answer from. `Space` or `Enter` reveals, then key `1` = Missed it and `2` = Got it. Up to 20 cards a set, due ones first, on the same 1 / 3 / 7 / 21-day schedule. Filter by section. Cards do not count toward exam readiness |
 
 On a wrong answer, Practice, Drill, exam review and case-study feedback show a **Copy re-learn prompt** button. It copies a prompt containing your answer, the correct answer with full text, the explanation and the Microsoft source; paste it into any AI agent for a plain-English, ELI5 and worked-scenario walkthrough.
 
@@ -197,7 +198,10 @@ node build-quiz.mjs     # validates + builds questions.json, quiz.html, the two 
 node audit.mjs          # answer-key consistency check
 node coverage.mjs       # topic coverage table
 node verify-sources.mjs # needs internet: each question's quote is still on its cited page
+node --test app.test.mjs # app logic, run against the built quiz.html
 ```
+
+Editing a row in `08-decision-tables.md` or the naming table updates its recall card on the next build. Changing a card's prompt resets that card's schedule.
 
 ---
 
