@@ -2069,6 +2069,12 @@ function fakeD1(){
             history.push({ id: nextId++, code: args[0], payload: args[1], updatedAt: args[2] });
             return { meta: { changes: 1 } };
           }
+          if (sql.includes("DELETE FROM progress_history") && sql.includes("id = ?")){
+            const idx = history.findIndex(h => h.id === args[0] && h.code === args[1]);
+            if (idx < 0) return { meta: { changes: 0 } };
+            history.splice(idx, 1);
+            return { meta: { changes: 1 } };
+          }
           if (sql.includes("DELETE FROM progress_history")){
             const own = history.filter(h => h.code === args[0]).sort((a, b) => b.id - a.id);
             const keep = new Set(own.slice(0, 10).map(h => h.id));
@@ -2150,6 +2156,15 @@ test("the D1 API stores and returns a progress record by bearer code", async () 
 
   const foreign = await worker.fetch(new Request(url + "/history/" + versions[0].id, { headers: { authorization: "Bearer AI103-ZZZZ-ZZZZ-ZZZZ-ZZZZ" } }), env);
   assert.equal(foreign.status, 404, "versions are scoped to their sync code");
+
+  const foreignDelete = await worker.fetch(new Request(url + "/history/" + versions[0].id, { method: "DELETE", headers: { authorization: "Bearer AI103-ZZZZ-ZZZZ-ZZZZ-ZZZZ" } }), env);
+  assert.equal(foreignDelete.status, 404, "another code cannot delete it");
+
+  const del = await worker.fetch(new Request(url + "/history/" + versions[0].id, { method: "DELETE", headers: { authorization: "Bearer " + code } }), env);
+  assert.equal(del.status, 200);
+  assert.deepEqual(await del.json(), { deleted: true });
+  const gone = await worker.fetch(new Request(url + "/history/" + versions[0].id, { headers: { authorization: "Bearer " + code } }), env);
+  assert.equal(gone.status, 404, "the deleted version is gone");
 
   const missing = await worker.fetch(new Request(url, { headers: { authorization: "Bearer AI103-ZZZZ-ZZZZ-ZZZZ-ZZZZ" } }), env);
   assert.equal(missing.status, 404);
@@ -2322,6 +2337,9 @@ test("cloud backups can be listed and restored through the API", async () => {  
       return new Response(JSON.stringify({ versions: [{ id: 7, updatedAt: 123 }] }), { status: 200 });
     }
     if (url.endsWith("/api/progress/history/7")){
+      if ((init.method || "GET") === "DELETE"){
+        return new Response(JSON.stringify({ deleted: true }), { status: 200 });
+      }
       return new Response(JSON.stringify({ payload: original, updatedAt: 100 }), { status: 200 });
     }
     if (method === "PUT"){
@@ -2341,6 +2359,48 @@ test("cloud backups can be listed and restored through the API", async () => {  
   assert.match(app.run("S.status"), /Restored the cloud backup/);
   assert.deepEqual(app.json("saved.plan"), {});
   assert.equal(calls.some(c => c.method === "PUT"), true, "the restored copy is uploaded before it is adopted");
+
+  app.run("cloud.versions = [{ id: 7, updatedAt: 123 }, { id: 8, updatedAt: 124 }]");
+  assert.equal(await app.run("cloudDeleteNow('AI103-FFFF-FFFF-FFFF-FFFF', cloudGen, 7)"), true);
+  assert.deepEqual(app.json("cloud.versions"), [{ id: 8, updatedAt: 124 }]);
+  assert.match(app.run("S.status"), /Cloud backup deleted/);
+  assert.equal(calls.some(c => c.method === "DELETE" && c.url.endsWith("/history/7")), true, "a real DELETE is sent");
+});
+
+test("deleting one backup leaves the current progress and the other backup", async () => {
+  const db = fakeD1();
+  const env = { DB: db, ASSETS: { fetch: async () => new Response("asset") } };
+  const code = "AI103-DELT-DELT-DELT-DELT";
+  const url = "https://study.example/api/progress";
+  let base = 0;
+
+  for (let i = 0; i < 3; i++){
+    const body = JSON.stringify({ v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: { i }, labs: {} });
+    const res = await worker.fetch(new Request(url, {
+      method: "PUT",
+      headers: { authorization: "Bearer " + code, "content-type": "application/json", "x-base-updated-at": String(base) },
+      body
+    }), env);
+    assert.equal(res.status, 200);
+    base = (await res.json()).updatedAt;
+    await new Promise(resolve => setTimeout(resolve, 2));
+  }
+
+  const before = (await (await worker.fetch(new Request(url + "/history", { headers: { authorization: "Bearer " + code } }), env)).json()).versions;
+  assert.equal(before.length, 2, "two replacements, two backups");
+
+  const del = await worker.fetch(new Request(url + "/history/" + before[0].id, { method: "DELETE", headers: { authorization: "Bearer " + code } }), env);
+  assert.equal(del.status, 200);
+
+  const after = (await (await worker.fetch(new Request(url + "/history", { headers: { authorization: "Bearer " + code } }), env)).json()).versions;
+  assert.equal(after.length, 1, "only the selected backup is removed");
+  assert.equal(after[0].id, before[1].id, "the other backup survives");
+
+  const current = await (await worker.fetch(new Request(url, { headers: { authorization: "Bearer " + code } }), env)).json();
+  assert.deepEqual(current.payload.plan, { i: 2 }, "the current progress row is untouched");
+
+  const old = await worker.fetch(new Request(url + "/history/" + before[1].id, { headers: { authorization: "Bearer " + code } }), env);
+  assert.deepEqual((await old.json()).payload.plan, { i: 0 }, "the surviving backup is still readable");
 });
 
 test("cloud history keeps only the ten newest versions", async () => {

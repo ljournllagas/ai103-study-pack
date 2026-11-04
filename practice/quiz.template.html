@@ -762,29 +762,32 @@ async function cloudDownloadNow(code, gen, rev){
     return false;
   }
 }
-async function cloudHistory(){
-  if (!cloud.code) return false;
+function cloudHistory(){
   const code = cloud.code, gen = cloudGen;
-  cloud.historyState = 'loading';
-  render();
-  try {
-    const data = await cloudRequest('GET', null, { code, path: '/api/progress/history' });
-    if (cloudGen !== gen || cloud.code !== code) return false;
-    cloud.versions = (Array.isArray(data.versions) ? data.versions : [])
-      .filter(v => Number.isInteger(v.id) && Number.isFinite(v.updatedAt))
-      .slice(0, 10);
-    cloud.historyState = 'ready';
+  if (!code) return Promise.resolve(false);
+  return cloudEnqueue(async () => {
+    if (cloud.code !== code || cloudGen !== gen) return false;
+    cloud.historyState = 'loading';
     render();
-    return true;
-  } catch (e) {
-    if (cloudGen !== gen || cloud.code !== code) return false;
-    cloud.historyState = 'error';
-    S.status = 'Could not load cloud backups (' + (e.message || 'network') + ').';
-    S.statusKind = 'bad';
-    render();
-    announce(S.status);
-    return false;
-  }
+    try {
+      const data = await cloudRequest('GET', null, { code, path: '/api/progress/history' });
+      if (cloudGen !== gen || cloud.code !== code) return false;
+      cloud.versions = (Array.isArray(data.versions) ? data.versions : [])
+        .filter(v => Number.isInteger(v.id) && Number.isFinite(v.updatedAt))
+        .slice(0, 10);
+      cloud.historyState = 'ready';
+      render();
+      return true;
+    } catch (e) {
+      if (cloudGen !== gen || cloud.code !== code) return false;
+      cloud.historyState = 'error';
+      S.status = 'Could not load cloud backups (' + (e.message || 'network') + ').';
+      S.statusKind = 'bad';
+      render();
+      announce(S.status);
+      return false;
+    }
+  });
 }
 async function cloudRestore(id){
   const code = cloud.code, gen = cloudGen, rev = progressRev;
@@ -854,6 +857,40 @@ async function cloudRestoreNow(code, gen, id, rev){
   } catch (e) {
     if (cloudGen !== gen || cloud.code !== code) return false;
     S.status = 'Cloud restore failed (' + (e.message || 'network') + '). Local progress is unchanged.';
+    S.statusKind = 'bad';
+    render();
+    announce(S.status);
+    return false;
+  }
+}
+async function cloudDelete(id){
+  const code = cloud.code, gen = cloudGen;
+  if (!code) return false;
+  const ok = await ask({
+    title: 'Delete this cloud backup?',
+    text: 'Only this archived version is removed. The current cloud copy and every other backup stay.',
+    ok: 'Delete backup'
+  });
+  if (!ok) return false;
+  if (cloud.code !== code || cloudGen !== gen) return false;
+  return cloudEnqueue(async () => {
+    if (cloud.code !== code || cloudGen !== gen) return false;
+    return cloudDeleteNow(code, gen, id);
+  });
+}
+async function cloudDeleteNow(code, gen, id){
+  try {
+    await cloudRequest('DELETE', null, { code, path: '/api/progress/history/' + id });
+    if (cloudGen !== gen || cloud.code !== code) return false;
+    cloud.versions = cloud.versions.filter(v => v.id !== id);
+    S.status = 'Cloud backup deleted.';
+    S.statusKind = '';
+    render();
+    announce(S.status);
+    return true;
+  } catch (e) {
+    if (cloudGen !== gen || cloud.code !== code) return false;
+    S.status = 'Could not delete the cloud backup (' + (e.message || 'network') + ').';
     S.statusKind = 'bad';
     render();
     announce(S.status);
@@ -2769,6 +2806,7 @@ function cloudPanel(){
             <div class="rowcard-meta">Backup version ${v.id}</div>
           </div>
           <button class="btn sm" type="button" data-act="cloud-restore" data-id="${v.id}">Restore</button>
+          <button class="btn sm ghost" type="button" data-act="cloud-delete" data-id="${v.id}">Delete</button>
         </li>`).join('')}
       </ul>` : ''}
       ${cloud.historyState === 'ready' && !cloud.versions.length ? '<p class="small muted" style="margin:8px 0 0">No backups yet. Upload this device to start the history.</p>' : ''}
@@ -4417,6 +4455,11 @@ app.addEventListener('click', async e => {
   if (act === 'cloud-restore'){
     const id = Number(el.dataset.id);
     if (Number.isInteger(id) && id > 0) await cloudRestore(id);
+    return;
+  }
+  if (act === 'cloud-delete'){
+    const id = Number(el.dataset.id);
+    if (Number.isInteger(id) && id > 0) await cloudDelete(id);
     return;
   }
   if (act === 'export-progress'){ exportProgress(); return; }

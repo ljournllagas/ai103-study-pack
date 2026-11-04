@@ -46,9 +46,23 @@ async function historyVersion(request, env, rawId){
   if (!env.DB) return json({ error: "database_unavailable" }, 503);
   const code = bearer(request);
   if (!code) return json({ error: "bad_code" }, 400);
-  if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, { allow: "GET" });
+  if (request.method !== "GET" && request.method !== "DELETE"){
+    return json({ error: "method_not_allowed" }, 405, { allow: "GET, DELETE" });
+  }
   const id = Number(rawId);
   if (!Number.isInteger(id) || id <= 0) return json({ error: "bad_id" }, 400);
+  if (request.method === "DELETE"){
+    try {
+      const result = await env.DB.prepare(
+        "DELETE FROM progress_history WHERE id = ? AND code = ?"
+      ).bind(id, code).run();
+      const changes = (result && result.meta && result.meta.changes) || 0;
+      if (!changes) return json({ error: "not_found" }, 404);
+      return json({ deleted: true });
+    } catch (_) {
+      return json({ error: "database_error" }, 503);
+    }
+  }
   try {
     const row = await env.DB.prepare(
       "SELECT payload, updated_at FROM progress_history WHERE id = ? AND code = ?"
