@@ -18,6 +18,7 @@ const DOMAIN_IDS = new Set(DOMAINS.map(d => d.id));
 
 const errors = [];
 const ids = new Set();
+const lateOrder = new Map();   // id -> [number in the file name, position in the file]: the order late questions were added
 let questions = [];
 
 // Every q-*.json is loaded; a file may contain any mix of domains.
@@ -32,6 +33,7 @@ for (const file of qFiles) {
     errors.push(`${file}: invalid JSON — ${e.message}`);
     continue;
   }
+  parsed.forEach((q, i) => lateOrder.set(q.id, [Number((file.match(/\d+/) || [0])[0]), i]));
   for (const q of parsed) {
     if (!q.id || ids.has(q.id)) errors.push(`${file}: missing or duplicate id ${q.id}`);
     else if (!/^[A-Za-z0-9._-]+$/.test(q.id)) errors.push(`${q.id}: id may only use letters, digits, dot, underscore and hyphen`);
@@ -237,11 +239,13 @@ if (cardErrors.length || weekErrors.length || traps.errors.length || labErrors.l
   });
 }
 
-/* Late questions: blocks of four in id order, each letter once per block, on their own seed. A later
-   late question appends to the sequence, so earlier ones never move. */
+/* Late questions: blocks of four in the order they were added (file number, then position in the file,
+   not id, because ids sort by domain), each letter once per block, on their own seed. A new late question
+   goes in a new or later file, so it appends to the sequence and earlier ones never move. */
 {
   const r = rng(seedFrom("late-balance-v1"));
-  const lateQs = questions.filter(q => q.type === "single" && q.late && !q.code).sort((a, b) => a.id.localeCompare(b.id));
+  const lateQs = questions.filter(q => q.type === "single" && q.late && !q.code)
+    .sort((a, b) => lateOrder.get(a.id)[0] - lateOrder.get(b.id)[0] || lateOrder.get(a.id)[1] - lateOrder.get(b.id)[1]);
   let block = [];
   lateQs.forEach((q, i) => {
     if (i % 4 === 0) {
