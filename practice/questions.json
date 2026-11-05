@@ -5838,6 +5838,24 @@
       "back": "**Sora-class model**, async job"
     },
     {
+      "id": "s1-f7113c7b",
+      "section": "s1",
+      "front": "\"small targeted change to a generated clip\"",
+      "back": "**remix** (not regenerate)"
+    },
+    {
+      "id": "s1-7c868682",
+      "section": "s1",
+      "front": "\"video job failed\"",
+      "back": "read **`failure_reason`**; reword the prompt if content filtering fired"
+    },
+    {
+      "id": "s1-d90ca9af",
+      "section": "s1",
+      "front": "\"Sora job rejected; reference photo shows a person\"",
+      "back": "**input images with human faces are rejected**"
+    },
+    {
       "id": "s1-cab905f1",
       "section": "s1",
       "front": "\"redact PII at scale\"",
@@ -5908,6 +5926,24 @@
       "section": "s1",
       "front": "\"quality got worse over time\"",
       "back": "**continuous evaluation** on production sample / drift detection"
+    },
+    {
+      "id": "s1-c6cf4543",
+      "section": "s1",
+      "front": "\"evaluator scores on live traffic, capped per hour\"",
+      "back": "**continuous evaluation rule** + **`max_hourly_runs`** (default 100/h)"
+    },
+    {
+      "id": "s1-1d8e7487",
+      "section": "s1",
+      "front": "\"enriched skill text must appear in the index\"",
+      "back": "**output field mappings** (field mappings copy as-is, before enrichment)"
+    },
+    {
+      "id": "s1-22a77a58",
+      "section": "s1",
+      "front": "\"index changes searchable within minutes, no push code\"",
+      "back": "**indexer on a schedule** (as often as every five minutes)"
     },
     {
       "id": "s2-c73f30db",
@@ -6408,6 +6444,24 @@
       "back": "**720×1280 / 1280×720**"
     },
     {
+      "id": "s10-d5122d3d",
+      "section": "s10",
+      "front": "typical Sora render time; raise the polling timeout, do not treat it as a failure",
+      "back": "**1–5 minutes**"
+    },
+    {
+      "id": "s10-2575e61c",
+      "section": "s10",
+      "front": "default cap on continuous evaluation runs (`max_hourly_runs`)",
+      "back": "**100 per hour**"
+    },
+    {
+      "id": "s10-d3766e9b",
+      "section": "s10",
+      "front": "shortest indexer schedule; faster means the push model",
+      "back": "**5 minutes**"
+    },
+    {
       "id": "s10-c38addcb",
       "section": "s10",
       "front": "results the semantic ranker reranks",
@@ -6634,7 +6688,7 @@
     {
       "id": "s1",
       "label": "Stem → answer",
-      "count": 77
+      "count": 83
     },
     {
       "id": "s2",
@@ -6679,7 +6733,7 @@
     {
       "id": "s10",
       "label": "Numbers",
-      "count": 14
+      "count": 17
     },
     {
       "id": "naming",

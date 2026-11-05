@@ -75,6 +75,9 @@ Read the **last sentence** of the question first. It contains the constraint (ch
 | "edit only part of an image" | image edit **with a mask** (inpainting) |
 | "keep the product/logo/face identical" | reference image + **`input_fidelity=high`** |
 | "generate a video" | **Sora-class model**, async job |
+| "small targeted change to a generated clip" | **remix** (not regenerate) |
+| "video job failed" | read **`failure_reason`**; reword the prompt if content filtering fired |
+| "Sora job rejected; reference photo shows a person" | **input images with human faces are rejected** |
 | "redact PII at scale" | **Azure Language PII detection** |
 | "translate Word/PDF and keep formatting" | **Translator document translation** (async, Blob) |
 | "company terminology in translation" | **glossary / Custom Translator** |
@@ -87,6 +90,9 @@ Read the **last sentence** of the question first. It contains the constraint (ch
 | "trace latency per tool call and token usage" | **tracing** (OpenTelemetry → Application Insights) |
 | "run evals automatically before deploy" | **evaluation step in CI/CD** |
 | "quality got worse over time" | **continuous evaluation** on production sample / drift detection |
+| "evaluator scores on live traffic, capped per hour" | **continuous evaluation rule** + **`max_hourly_runs`** (default 100/h) |
+| "enriched skill text must appear in the index" | **output field mappings** (field mappings copy as-is, before enrichment) |
+| "index changes searchable within minutes, no push code" | **indexer on a schedule** (as often as every five minutes) |
 
 ---
 
@@ -242,6 +248,9 @@ Canonical bundles: RAG → *Retrieval + Groundedness + Relevance + safety*. Agen
 | **1024², 1024×1536, 1536×1024** | image sizes |
 | **1–10** | images per request |
 | **720×1280 / 1280×720** | video portrait / landscape |
+| **1–5 minutes** | typical Sora render time; raise the polling timeout, do not treat it as a failure |
+| **100 per hour** | default cap on continuous evaluation runs (`max_hourly_runs`) |
+| **5 minutes** | shortest indexer schedule; faster means the push model |
 | **~50** | results the semantic ranker reranks |
 | **minimal / low / medium** | agentic retrieval reasoning effort (default **low**) |
 | **4** | guardrail intervention points |

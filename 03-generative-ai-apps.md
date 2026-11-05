@@ -282,6 +282,14 @@ Deterministic work belongs in code: tax tables, discount rules, eligibility chec
 - **Safety signals** — guardrail detections attached to the trace.
 - Export via **OpenTelemetry to Application Insights**.
 
+**Monitoring a deployed agent (the Monitor tab):**
+
+- **Scheduled evaluation** runs on a fixed schedule; **continuous evaluation** samples **live traffic** as it occurs. Red team scans (adversarial tests) and alerts (latency, token use, evaluation scores) are separate settings, and recurring evaluations, red team scans and alerts are preview features.
+- A continuous evaluation rule is capped by **`max_hourly_runs`**; the default is **100 runs per hour**. Runs skipped with an hourly-limit message are fixed by raising it or waiting for the next hour.
+- Monitoring data lives in the connected **Application Insights** resource, so **retention and billing follow that resource**. Log-based views also need the Log Analytics workspace.
+- Roles: **Log Analytics Reader** for log access, plus **Privileged Monitoring Data Reader** if the tables are protected; the **project managed identity needs Foundry User** for continuous evaluation rules.
+- An agent running **outside Foundry** can be monitored too: onboard it, follow the OpenTelemetry generative AI semantic conventions, and send telemetry to the **same Application Insights instance** as the project.
+
 ---
 
 ## 10. Traps in this domain

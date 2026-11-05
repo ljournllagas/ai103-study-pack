@@ -30,6 +30,21 @@ INDEX                fields with attributes + vector fields + semantic configura
 | Index | the queryable shape | wrong field attributes → filters/sorts/facets silently unavailable |
 | Knowledge store | reuse enriched data outside search | misconfigured projections |
 
+**What an indexer does to each document, in order:**
+
+1. **Document cracking** — open the file and extract text (and, if enabled, images and metadata).
+2. **Field mappings** — send a source field to an index field. They run *after* cracking and *before* any transformation, and the value is copied **as-is**.
+3. **Skillset execution** — optional AI enrichment (OCR, translation, key phrases, chunking, embeddings), the "pipeline within the pipeline".
+4. **Output field mappings** — map parts of the skillset's internal *enriched document* into index fields. **Required for any transformed content you want in the index**; plain field mappings cannot carry skill output.
+
+Indexer facts that decide answers:
+
+- One indexer uses **one data source** and writes to **one index**; many indexers can share a data source or write to the same index.
+- The **index must already exist** with matching field names and types (or use field mappings); an indexer does not create it.
+- A schedule can run **as often as every five minutes**. Anything more frequent means the **push model** (your code adds documents), not an indexer.
+- Blob **change detection is automatic**; for Azure SQL and Cosmos DB you must enable it.
+- Indexers do not have dedicated resources, so run times are not predictable and a status of idle before running is normal.
+
 > **Monitoring answer:** "the index is missing documents" → check **indexer execution history** first, not the query. "Search returns nothing relevant" → check field attributes, analysers, and the semantic configuration.
 
 ---

@@ -48,6 +48,17 @@ If a prompt violates policy you get a **`contentFilter` error** rather than an i
 - Pricing is **per second of generated video**, which makes duration the main cost lever.
 - Content filters apply to **inputs** (text, image, video prompts) **and outputs** (frames and audio).
 - Editing an existing generated video = the same job pattern with a video reference (`remix` / edit).
+- **Remix** makes *targeted adjustments* to an existing video instead of regenerating it from scratch. Input combinations: text alone makes a new clip, **image + text** animates a still or sets the starting frame, **video + text** extends or modifies existing footage (for example adding visual effects).
+- A render typically takes **1 to 5 minutes**, so a short polling timeout cuts off healthy jobs. In the REST job API statuses move through queued, preprocessing, running, processing, then succeeded (or failed or cancelled); the SDK video API uses different status names.
+- **Content restrictions:** only content suitable for audiences under 18, copyrighted characters and music are rejected, real people (including public figures) cannot be generated, and **input images with human faces are rejected**.
+
+| Symptom | Documented fix |
+|---|---|
+| Job status **failed** | read `failure_reason`; reword the prompt if it triggered content filtering |
+| **Timeout** during polling | videos can take up to 5 minutes; raise the polling timeout or check status manually |
+| **429 Too Many Requests** | wait and retry, or request a quota increase |
+| **400** dimension error | use a supported resolution |
+| Missing role assignment | assign the **Cognitive Services User** role |
 
 | Question says | Answer |
 |---|---|

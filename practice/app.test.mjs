@@ -19,6 +19,7 @@ const html = readFileSync(path.join(dir, "quiz.html"), "utf8");
 /* Bank-size facts come from the data, so adding questions never breaks the tests that count them. */
 const bank = JSON.parse(readFileSync(path.join(dir, "questions.json"), "utf8")).questions;
 const BANK = bank.length;
+const CARD_COUNT = JSON.parse(readFileSync(path.join(dir, "questions.json"), "utf8")).cards.length;   // recall cards come from the decision tables, so the count moves when rows are added
 const SKILLS = new Set(bank.map(q => q.domain + "|" + q.skill)).size;
 const byDomainCount = d => bank.filter(q => q.domain === d).length;
 const TARGET = Math.ceil(BANK / 10);   // a 17-day plan: everything unseen over the 10 days before day -7
@@ -3185,7 +3186,7 @@ test("cheat sheet section chips, search, and clear narrow the reference", async 
   app.run("S.cheatSection = 'all'; S.cheatSearch = 'retry-after'");
   assert.ok(app.run("cheatCards().length") >= 1);
   assert.ok(app.run("cheatCards().every(c => (c.front + ' ' + c.back).toLowerCase().includes('retry-after'))"));
-  assert.match(app.run("cheatView()"), /Showing \d+ of 197 rows for “retry-after”/);
+  assert.match(app.run("cheatView()"), new RegExp("Showing " + String.fromCharCode(92) + "d+ of " + CARD_COUNT + " rows for “retry-after”"));
 
   app.run("S.cheatSearch = 'zzzz-no-such-term'; render()");
   assert.match(app.html(), /No rows match/);
@@ -3215,7 +3216,7 @@ test("cheat search waits for IME composition to finish before rerendering", asyn
   assert.equal(app.html(), before, "the composing input element is not replaced");
 
   await app.input("cheatSearch", "429", false);
-  assert.match(app.html(), /Showing \d+ of 197 rows for “429”/);
+  assert.match(app.html(), new RegExp("Showing " + String.fromCharCode(92) + "d+ of " + CARD_COUNT + " rows for “429”"));
 });
 
 
