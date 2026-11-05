@@ -43,7 +43,7 @@ function load(store = {}, opts = {}) {
   const document = {
     documentElement: { dataset: {} },
     querySelector: sel => {
-      if (sel === "dialog[open]") return null;
+      if (sel === "dialog[open]") return opts.dialogOpen ? {} : null;
       if (!els.has(sel)) els.set(sel, stubEl());
       return els.get(sel);
     },
@@ -4412,15 +4412,28 @@ test("open book review fix: the search label names only the input", () => {
   assert.match(app.html(), /<label[^>]*for="lookupTerms"[^>]*>Search Microsoft Learn<\/label>/);
 });
 
-test("shortcuts overlay: ? opens it outside text boxes, not inside one, and never reaches a question", () => {
-  const app = load();
+test("shortcuts overlay: ? opens it from every mode, never inside a text box, a modal or with a modifier", () => {
+  const opts = {};
+  const app = load({}, opts);
   let opened = 0;
   app.run("$('#keysDlg')").showModal = () => { opened++; };
-  assert.equal(app.key("?"), true);
-  assert.equal(opened, 1);
+  for (const mode of ["progress", "practice", "recall", "study"]) {
+    app.run(`S.mode = ${JSON.stringify(mode)}`);
+    assert.equal(app.key("?"), true, mode);
+  }
+  app.run("S.mode = 'practice'; startExam(); S.mode = 'exam'");
+  assert.equal(app.key("?"), true, "exam");
+  assert.equal(opened, 5);
   app.key("?", { tagName: "INPUT" });
   app.key("?", { tagName: "TEXTAREA" });
   app.key("?", null, { ctrlKey: true });
-  assert.equal(opened, 1, "a text box, or a held modifier, keeps its own ?");
-  assert.match(html, /id="keysDlg"[\s\S]*Recall cards[\s\S]*Study chapter list/, "the list covers every mode with keys");
+  opts.dialogOpen = true;
+  app.key("?");
+  assert.equal(opened, 5, "a text box, a modifier or an open modal keeps its own ?");
+});
+
+test("shortcuts overlay: every row of the table is in the page, with Enter split by what it does", () => {
+  for (const row of [/Recall cards<\/th><td><kbd>Space<\/kbd> \/ <kbd>Enter<\/kbd>/, /Study chapter list<\/th><td><kbd>\/<\/kbd>/, /Exam<\/th><td><kbd>Enter<\/kbd><\/td><td>next question/, /Practice, Drill<\/th><td><kbd>G<\/kbd>/, /id="keysBtn"/, /data-close-keys/]) {
+    assert.match(html, row);
+  }
 });

@@ -504,7 +504,7 @@ html[data-text="large"] { --ts: 1.12; }
   body { background: #fff; color: #111; font-size: 11pt; }
   .topbar, .prefs, .skip, .filters, .actionbar, .btn, .linkbtn, .iconbtn, .sidecol, .status .linkbtn,
   .nextup, .filterbar, .filterpanel, .casenav, .stickybar, .quickgrid, .quickcard, .settingsbtn, .examfacts,
-  .notewrap, .notecount, .panel > summary.panel-summary { display: none !important; }
+  .notewrap, .notecount, .fsep, .panel > summary.panel-summary { display: none !important; }
   .page { max-width: none; padding: 0; }
   .layout { display: block; }
   .panel { break-inside: avoid; box-shadow: none; border: 1px solid var(--border); padding: 14px; margin-bottom: 12px; }
