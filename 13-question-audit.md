@@ -779,3 +779,9 @@ The bullet report listed "implement video analysis workflows that interpret vide
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all eight quotes on the live page.
 - Adding a rows question to the vision domain exposed a test that assumed none existed (the weak-spot draw test); it now sorts ordering and rows questions out of the seeded set.
+
+## 24. Network isolation (2026-11-05)
+
+The bullet report listed "design Azure infrastructure for AI apps" with no touching question, and the pack had two private-endpoint questions. Thirteen were added (`practice/q-extra26.json`, `PLAN-61` to `PLAN-73`, one in the per-row format) from the network isolation page: the three areas, the public network access settings, VNet injection (subnet delegation and size, private endpoints not auto-created, the project-level capability host), tool traffic flows, public-endpoint tools, trusted services, removing versus enabling endpoints, the indexer execution environment, the access methods for a private resource, the Pending approval state, and Azure Firewall. `02-foundry-platform.md` §6 now teaches them.
+
+- All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all thirteen quotes on the live page. The tool-support table on that page marks several tools "under development", so no question depends on a not-supported entry.

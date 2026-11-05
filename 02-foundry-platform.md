@@ -215,6 +215,16 @@ Key facts the exam tests:
 
 > "Standard agent setup" (bring your own Cosmos DB / Storage / Search) is the answer when the requirement is *your* storage for threads, files, and vectors — for compliance, residency, or private networking. The default ("basic") setup uses Microsoft-managed storage.
 
+#### Network isolation in detail
+
+Three areas: **inbound** to the Foundry resource, **outbound** from the resource to other Azure services (Private Link), and **outbound from the Agent client** (VNet injection).
+
+- **Inbound:** the public network access (PNA) flag is *Disabled* (private endpoint required), *Enabled from selected IP addresses*, or all networks. An unapproved private endpoint stays **Pending** until the resource owner approves it. Without a reachable client network, use a VPN gateway (**point-to-site** for one client, site-to-site for a network), ExpressRoute, or a Bastion jump box.
+- **Removing vs enabling:** removing private endpoints does **not** make a project public, and enabling public access does **not** remove private endpoints.
+- **Trusted Azure services** (Foundry Tools, Azure AI Search, Azure Machine Learning) get through a restricted project with a **network rule exception** plus a managed identity that holds a role.
+- **Agent VNet injection:** the subnet is delegated to `Microsoft.App/environments` and is **/27 or larger**. Private endpoints to Search, Storage and Cosmos DB are **not auto-created**. Tool calls to endpoints outside Foundry also need a **project-level capability host** (account level alone is not enough). Secure egress with **Azure Firewall**, often in a hub-and-spoke layout.
+- **Tool traffic:** MCP, OpenAPI, Azure Functions and A2A go through your VNet subnet; File Search through a private endpoint (the page lists Azure AI Search under both the private endpoint and the VNet subnet flows; the search service needs a private endpoint either way); Code Interpreter and function calling stay on the Microsoft backbone; **Bing Grounding, web search and SharePoint grounding use public endpoints** (block them with Azure policy if that is not allowed). An indexer that must use private endpoints needs `executionEnvironment: "Private"`, or it silently indexes nothing.
+
 ### CI/CD
 
 The pattern the exam wants:

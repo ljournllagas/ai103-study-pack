@@ -308,5 +308,18 @@
   "VIS-35": "The analyzer inspects about one frame per second.",
   "VIS-36": "Identifies segments of the video aligned with shot boundaries where possible",
   "VIS-37": "Avoid transcription quality issues by ensuring that you configure locales when not using a multilingual transcription supported locale!",
-  "VIS-38": "Inline transcripts in standard WEBVTT format"
+  "VIS-38": "Inline transcripts in standard WEBVTT format",
+  "PLAN-61": "The Agent client is injected into a customer-managed virtual network subnet",
+  "PLAN-62": "This setting allows access to your project from the IP addresses you specify.",
+  "PLAN-63": "with a subnet size of /27 or larger",
+  "PLAN-64": "are NOT auto-created when you deploy your Foundry resource.",
+  "PLAN-65": "Currently, provisioning a capability host only at the Foundry account level is insufficient.",
+  "PLAN-66": "Public endpoint tools (Bing Grounding, Websearch, SharePoint Grounding) work in network-isolated environments but communicate over the public internet.",
+  "PLAN-67": "If your organization requires that all traffic remain within a private network, these tools may not meet your compliance requirements.",
+  "PLAN-68": "Grant networking access to trusted Azure services by creating a network rule exception using the REST API or Azure portal.",
+  "PLAN-69": "Removing the private endpoints for a project doesn't make it publicly accessible",
+  "PLAN-70": "Otherwise, the indexer defaults to multitenant execution",
+  "PLAN-71": "Each client computer uses a VPN client to connect to the virtual network.",
+  "PLAN-72": "the private endpoint connection stays in a Pending state until the resource owner approves it.",
+  "PLAN-73": "To secure egress (outbound) traffic through network injection, configure an Azure Firewall or another firewall solution."
 }
