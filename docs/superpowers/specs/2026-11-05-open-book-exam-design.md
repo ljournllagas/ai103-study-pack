@@ -11,49 +11,72 @@ what they cost.
 
 ## Requirements
 
-- **R1** Exam home has an **Open book** toggle (`data-act="open-book"`, `aria-pressed`), off by default
-  and not persisted, that applies to both **Start new exam** and **Start weak-spot exam**. Starting with it
-  on sets `ex.openBook = true`; the draw, size, clock and domain weights are unchanged.
+- **R1** Exam home has an **Open book** toggle (`data-act="open-book"`, `aria-pressed`) backed by the
+  session flag `S.openBook`. The flag is off at boot and is not persisted. `startExam(focus)` reads it, so
+  it applies to every start path: **Start new exam** and **Start weak-spot exam** on Exam home, and both
+  **New exam** buttons on the results page. While the flag is on, those buttons read
+  "… (open book)". Starting with it on sets `ex.openBook = true`; the draw, size, clock and domain
+  weights are unchanged.
 - **R2** In an open-book exam the question panel shows an "Open book" badge in its meta row and a search
-  form under the options: a text input (`id="lookupTerms"`, label "Search Microsoft Learn", maxlength 200)
-  and a **Search Learn** button (`data-act="lookup"`). Submitting trimmed, non-empty terms opens
+  form under the options: `<form data-lookup-form>` holding a text input (`id="lookupTerms"`, label
+  "Search Microsoft Learn", maxlength 200) and a `type="submit"` **Search Learn** button with no
+  `data-act`. The existing `submit` listener gets a `[data-lookup-form]` branch that calls
+  `preventDefault()` and then `lookup(terms)`, so a click and Enter take the same path, once. Submitting
+  trimmed, non-empty terms opens
   `https://learn.microsoft.com/en-us/search/?terms=<encodeURIComponent(terms)>` in a new tab with
   `noopener`, clears the input and records the lookup (R3). Empty terms open nothing and set the status
   line to "Type what to search for". The exam question view never renders the question's `source` URL,
-  in open-book or closed-book exams, and the input does not trigger the exam's 1–9 / F / Enter keys.
+  in open-book or closed-book exams. Typing in the input does not trigger the exam's 1–9 / F / Enter
+  keys. The existing keydown listener already ignores INPUT targets, so no new guard is needed.
 - **R3** Lookups are kept per question as `ex.lookups[qid] = { terms: [string…], before: [index…] }`:
   `terms` appends each search, `before` is a copy of the question's pick at its first lookup (empty if
-  unanswered then). Searching the same terms twice records them twice.
+  unanswered then). Searching the same terms twice records them twice. Each lookup calls `saveExam()`.
 - **R4** Time away is counted per question in open-book exams only: it starts when the window blurs or
   the document becomes hidden while a question is on screen (`ex.awayFrom = Date.now()`,
   `ex.awayQ = qid`), and ends at the next window focus, visible document, or finish, adding
   `(min(now, endsAt) − awayFrom) / 1000` seconds to `ex.away[qid]`. A second start while already away is
-  ignored. Closed-book exams never set these fields.
+  ignored. Away start and away end each call `saveExam()`. Closed-book exams never set these fields.
 - **R5** The exam snapshot saves and restores `openBook`, `lookups`, `away`, `awayFrom` and `awayQ`.
   Restore keeps `openBook` only when `=== true`; keeps lookups and away entries only for question ids in
-  the paper, with `terms` filtered to strings (each cut to 200 characters), `before` filtered like picks,
+  the paper, with `terms` filtered to strings (each cut to 200 characters), `before` filtered with the pick rules (an empty `before` is kept; an entry whose `terms` ends up empty
+  is dropped),
   and `away` values clamped to non-negative finite numbers; drops `awayFrom` unless finite and `awayQ` is
-  in the paper. A restored open-book exam that is away ends the away period on load, so time the app
-  was closed counts as away. Old snapshots without these fields restore as closed-book.
+  in the paper. Only `boot()` ends a restored away period, so time the app was closed counts as away.
+  The cross-tab adopt in the storage listener replaces `S.exam` wholesale, as it does today, and does not
+  end it. Old snapshots without these fields restore as closed-book.
 - **R6** An open-book exam does not record answers to practice progress while it runs. On finish
-  (including time expiry), every answered question is recorded once with `recordAnswer`: questions with a
-  lookup pass `guessed = true` (a right answer is not counted as learned and comes back tomorrow), others
-  pass `null`. Abandoning records nothing. Closed-book exams keep recording as today.
-- **R7** Open-book results add a **Lookups** panel:
-  - A summary line: searches made, questions searched, total time away, and how many answers changed
-    after a lookup (wrong→right, right→wrong, other changes).
+  (including time expiry), every question with a non-empty pick is recorded once with `recordAnswer`.
+  Questions with a lookup, or with `away[qid] >= 10` seconds, pass `guessed = true`: a right answer is
+  not counted as learned and comes back tomorrow. Others pass `null`. Abandoning records nothing. Closed-book exams keep recording as today.
+- **R7** Open-book results add a **Lookups** panel. For each question with a lookup, its state before
+  and after is one of three:
+  - **unanswered**: `pickComplete` is false, which covers an empty or partial order/rows pick
+  - **right**: `isRight` is true
+  - **wrong**: any other pick
+
+  "Before" is `before`, and "after" is the final pick.
+
+  The panel has:
+  - A summary line: searches made, questions searched, total time away, then three outcome counts.
+    "Answered after searching" counts unanswered→right or wrong, and says how many were right.
+    "Changed after a lookup" counts answered→a different pick, split into wrong→right, right→wrong and
+    wrong→other wrong. "Unchanged" counts the same pick.
   - One row per question with a lookup or time away, in paper order, showing:
     - the id
     - the search terms, joined with " · "
     - the time away, as `m min s s` or `s s`
-    - the pick before its first lookup and the final pick, as letters with ✓/✕, or "Answer unchanged"
+    - the pick before its first lookup and the final pick, each written with `ansStr` plus ✓ or ✕, or
+      "Not answered" when unanswered; when the two picks are equal, "Answer unchanged"
   - A question with time away but no lookup reads "No search".
 
   The panel replaces nothing that is already on the page.
 - **R8** The exam history entry carries `openBook: true` for open-book attempts (kept by `sanitizeExams`
-  only when `=== true`). History rows show an "Open book" badge. Open-book attempts are compared only
-  with other open-book attempts (as weak-spot papers are), and are left out of the trend chart, the Best /
-  Latest figures and `weakestDomains`.
+  only when `=== true`). Rules for these attempts:
+  - History rows (the five newest) and the "N attempts" count still include them, with an "Open book" badge.
+  - `previousAttempt` matches on the same `focus` and the same `openBook`.
+  - They are left out of the trend chart, the Best and Latest figures, and `weakestDomains`.
+  - When no closed-book attempt exists, the Best / Latest text is omitted, never `-Infinity%`.
+  - `recurringMisses` still counts their misses: a miss with the book open is still a miss.
 - **R9** README's Exam row describes the toggle, the lookup timing and the Lookups panel.
 - **R10** Tests (vm harness) cover:
   - R1: the toggle starts an open-book exam, and an exam started with it off is closed-book.
@@ -83,7 +106,11 @@ what they cost.
   (default)
 - Open-book scores are kept out of trend, Best/Latest and weakest-domain advice. They would overstate
   readiness, and the exam-readiness views assume closed-book. (default)
-- The toggle is session-only, so a reload never silently starts the next exam open-book. (default)
+- The toggle is session-only, so a reload never silently starts the next exam open-book. "New exam" on
+  the results page follows the same flag, so a run of open-book papers needs one click each. (default,
+  review round 1)
+- 10 or more seconds away on a question also makes it a guess, so checking an already-open Learn tab
+  without the search box still counts as open-book. (default, review round 1)
 
 ## Out of scope
 
@@ -91,6 +118,9 @@ what they cost.
 - A cap on lookups or a time penalty beyond the clock already running.
 - Changes to Practice, Drill, Quick 10 or case studies.
 - Exporting the lookups or including them in the re-learn prompt.
+- Old cached builds: `sanitizeExams` on a build from before this change would strip `openBook` when it
+  merges. Accepted risk. It is a single user, and the service worker moves every device to the deployed
+  build.
 - Sync or D1 schema changes: the history field rides inside the existing opaque progress blob; the exam
   snapshot is local only.
 
@@ -117,7 +147,7 @@ Files: `practice/quiz.template.html`, `practice/app.test.mjs`, `README.md`. Rebu
 
 Order:
 1. Toggle and `startExam` (R1).
-2. Lookup form, handler and `examKey` guard (R2, R3).
+2. Lookup form, its submit branch and `lookup(terms)` (R2, R3).
 3. Away start/end helpers wired to blur/focus/visibility and `finishExam` (R4).
 4. Snapshot fields (R5).
 5. Deferred recording (R6).
