@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { parseCards, parseFinalWeek, parseTraps, parseLabs } from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
+import { validateWhy, whyByText, relayWhy } from "./option-notes.mjs";
 import { renderMarkdown, chapterTitle } from "./markdown.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -52,6 +53,14 @@ function flattenRows(q) {
   return [];
 }
 
+/* Wrong-option notes follow their option text through every shuffle and rotation below; relaid before the write. */
+const whyMaps = new Map();
+function noteWhy(q) {
+  const bad = validateWhy(q);
+  errors.push(...bad);
+  if (q.why !== undefined && !bad.length) whyMaps.set(q.id, whyByText(q));
+}
+
 // Every q-*.json is loaded; a file may contain any mix of domains.
 const qFiles = (await readdir(dir)).filter(f => /^q-.*\.json$/.test(f)).sort();
 
@@ -93,6 +102,7 @@ for (const file of qFiles) {
     if (!q.source || !q.source.startsWith("https://learn.microsoft.com/"))
       errors.push(`${q.id}: source must be a learn.microsoft.com URL`);
     errors.push(...validateCode(q));
+    noteWhy(q);
 
     questions.push(q);
   }
@@ -213,6 +223,7 @@ let cases = [];
       if (!q.explanation || q.explanation.length < 40) errors.push(`${q.id}: explanation too short`);
       if (!q.source?.startsWith("https://learn.microsoft.com/")) errors.push(`${q.id}: bad source`);
       errors.push(...validateCode(q, { caseStudy: true }));
+      noteWhy(q);
     }
   }
   if (errors.length) {
@@ -300,6 +311,8 @@ if (cardErrors.length || weekErrors.length || traps.errors.length || labErrors.l
     q.answer = [want];
   });
 }
+
+for (const q of [...questions, ...cases.flatMap(c => c.questions)]) if (whyMaps.has(q.id)) relayWhy(q, whyMaps.get(q.id));
 
 const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections, finalWeek, labs };
 

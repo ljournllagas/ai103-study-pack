@@ -2362,6 +2362,7 @@ function optionRows(q, picked, { feedback = false, disabled = false, act = 'pick
     let isCorrect = correctSet.has(i);
     let cls = 'option';
     let tag = '';
+    const why = feedback && q.why?.[i] ? `<span class="opt-why">${esc(q.why[i])}</span>` : '';
     let box = q.type === 'multi' ? (isPicked ? '☒' : '☐') : optLetter(q, i);
     if (q.type === 'order'){
       // Correct means this item sits at the step the answer gives it, not merely that it was clicked.
@@ -2385,7 +2386,7 @@ function optionRows(q, picked, { feedback = false, disabled = false, act = 'pick
     return `<button class="${cls}" type="button" data-act="${act}" data-i="${i}"${act === 'case-pick' ? ` data-q="${q.id}"` : ''}
       aria-pressed="${isPicked}"${disabled ? ' disabled' : ''}>
       <span class="letter" aria-hidden="true">${box}</span>
-      <span class="opt-text">${q.type === 'order' && picked.includes(i) ? `<span class="sr-only">Step ${picked.indexOf(i) + 1}: </span>` : ''}${esc(text)}</span>
+      <span class="opt-text">${q.type === 'order' && picked.includes(i) ? `<span class="sr-only">Step ${picked.indexOf(i) + 1}: </span>` : ''}${esc(text)}${why}</span>
       ${tag}
     </button>`;
   };

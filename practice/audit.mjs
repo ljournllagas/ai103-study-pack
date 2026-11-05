@@ -53,6 +53,11 @@ for (const q of all.filter(q => q.type === "single" || q.type === "multi")) {   
 
 console.log(`checked ${all.length} questions (${data.questions.length} bank + ${all.length - data.questions.length} case)`);
 console.log(`flagged for manual review: ${suspicious}`);
+const choice = all.filter(q => q.type === "single" || q.type === "multi");
+const noteLine = (label, qs) => `  ${label}: ${qs.filter(q => q.why).length}/${qs.length}`;
+console.log("wrong-option notes (single and multiple choice):");
+for (const d of data.domains) console.log(noteLine(d.id, choice.filter(q => q.kind === "bank" && q.domain === d.id)));
+console.log(noteLine("case studies", choice.filter(q => q.kind !== "bank")));
 console.log("");
 console.log("| id | marked | marked score | best score | best option(s) |");
 console.log("|---|---|---:|---:|---|");

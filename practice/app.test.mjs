@@ -2,7 +2,7 @@
 // Loads the script inlined in quiz.html into node:vm with a stubbed DOM and localStorage.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, mkdtempSync, cpSync, writeFileSync, rmSync } from "node:fs";
+import { readFileSync, readdirSync, mkdtempSync, cpSync, writeFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
@@ -11,6 +11,7 @@ import vm from "node:vm";
 import { webcrypto } from "node:crypto";
 import { parseCards, parseFinalWeek, parseTraps, parseLabs } from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
+import { validateWhy } from "./option-notes.mjs";
 import worker from "../cloudflare/worker.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 
@@ -3984,4 +3985,69 @@ test("a scored case shows the result and its actions above the scenario", () => 
   assert.match(page, /data-act="retry-case"/);
   assert.match(page, /data-act="next-case"/);
   assert.ok(page.indexOf("Case result") < page.indexOf("Scenario and requirements"), "result actions sit above the scenario");
+});
+
+/* ---------- wrong-option notes ---------- */
+
+test("validateWhy accepts a well-formed why and rejects each defect (R1, R2)", () => {
+  const base = { id: "T-1", type: "single", options: ["a", "b", "c"], answer: [1] };
+  assert.deepEqual(validateWhy({ ...base }), [], "no why is fine");
+  assert.deepEqual(validateWhy({ ...base, why: ["no a", null, "no c"] }), []);
+  assert.deepEqual(validateWhy({ ...base, type: "multi", answer: [0, 2], why: [null, "no b", null] }), []);
+  const bad = (q, re) => assert.match(validateWhy(q).join("\n"), re);
+  bad({ ...base, type: "order", answer: [0, 1, 2], why: ["x", "y", "z"] }, /single or multi/);
+  bad({ ...base, type: "rows", why: ["x", null, "z"] }, /single or multi/);
+  bad({ ...base, why: ["no a", null] }, /one entry per option/);
+  bad({ ...base, why: "abc" }, /array/);
+  bad({ ...base, why: [7, null, "no c"] }, /wrong option 1 needs a note/);
+  bad({ ...base, why: ["no a", "b is right", "no c"] }, /correct option 2 must be null/);
+  bad({ ...base, why: ["no a", null, null] }, /wrong option 3 needs a note/);
+  bad({ ...base, why: ["  ", null, "no c"] }, /wrong option 1 needs a note/);
+  bad({ ...base, why: ["x".repeat(221), null, "no c"] }, /over 220/);
+  bad({ ...base, why: ["two\nlines", null, "no c"] }, /one line/);
+  bad({ ...base, options: ["a", "b", "a"], why: ["no a", null, "no a again"] }, /option texts must be unique/);
+});
+
+test("built notes line up with the built options: wrong options only (R3)", () => {
+  const all = [...bank, ...JSON.parse(readFileSync(path.join(dir, "questions.json"), "utf8")).cases.flatMap(c => c.questions)];
+  const withWhy = all.filter(q => q.why);
+  assert.ok(withWhy.length >= 32, "the first batch is built");
+  for (const q of withWhy) {
+    assert.equal(q.why.length, q.options.length, q.id);
+    q.options.forEach((_, i) => {
+      if (q.answer.includes(i)) assert.equal(q.why[i], null, `${q.id} correct option ${i}`);
+      else assert.ok(typeof q.why[i] === "string" && q.why[i].trim(), `${q.id} wrong option ${i}`);
+    });
+  }
+  assert.ok(all.filter(q => !q.why).every(q => !("why" in q)), "questions without notes carry no key");
+  // each built note is the source note for that option's text, so no shuffle swapped notes between options
+  const sources = readdirSync(dir).filter(f => /^q-.*\.json$/.test(f))
+    .flatMap(f => JSON.parse(readFileSync(path.join(dir, f), "utf8")));
+  const src = new Map(sources.filter(q => q.why).map(q => [q.id, q]));
+  for (const q of withWhy.filter(q => src.has(q.id))) {
+    const s = src.get(q.id);
+    q.options.forEach((t, i) => assert.equal(q.why[i], s.why[s.options.indexOf(t)], `${q.id} option ${i}`));
+  }
+});
+
+test("notes render under wrong options only after feedback (R4)", () => {
+  const app = load();
+  const id = app.json("QUESTIONS.find(q => q.why && q.type === 'single').id");
+  const q = `QUESTION_BY_ID.get(${JSON.stringify(id)})`;
+  const right = app.json(`${q}.answer[0]`);
+  const wrong = app.json(`${q}.why.findIndex(n => n)`);
+  const before = app.run(`optionRows(${q}, [${wrong}], { feedback: false })`);
+  assert.doesNotMatch(before, /opt-why/, "no notes before feedback");
+  const after = app.run(`optionRows(${q}, [${wrong}], { feedback: true })`);
+  const wrongCount = app.json(`${q}.options.length`) - 1;
+  assert.equal((after.match(/class="opt-why"/g) || []).length, wrongCount, "one note per wrong option");
+  const note = app.json(`${q}.why[${wrong}]`);
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  const picked = after.split("</button>")[wrong];
+  assert.match(picked, /Your answer/);
+  assert.ok(picked.includes(`<span class="opt-why">${esc(note)}</span>`), "the picked option carries its note");
+  assert.doesNotMatch(after.split("</button>")[right], /opt-why/, "the correct option has no note");
+
+  const plain = app.json("QUESTIONS.find(q => !q.why && q.type === 'single').id");
+  assert.doesNotMatch(app.run(`optionRows(QUESTION_BY_ID.get(${JSON.stringify(plain)}), [0], { feedback: true })`), /opt-why/);
 });
