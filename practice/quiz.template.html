@@ -4236,8 +4236,9 @@ function cardsCsv(list){
 function exportCards(){
   const list = cheatCards();
   if (!list.length) return;
-  download('ai103-cards-' + new Date().toISOString().slice(0, 10) + '.csv', '\ufeff' + cardsCsv(list), 'text/csv');
+  download('ai103-cards-' + new Date().toISOString().slice(0, 10) + '.csv', cardsCsv(list), 'text/csv');
   S.status = list.length + ' card' + (list.length === 1 ? '' : 's') + ' exported for Anki.';
+  pendingFocus = '[data-act="export-cards"]';
   render();
   announce(S.status);
 }

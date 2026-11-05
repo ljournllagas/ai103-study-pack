@@ -4600,11 +4600,13 @@ test("cards csv: the export button sends exactly the rows the filters show", asy
   const app = load();
   app.run("globalThis.dl = null; download = (n, t, ty) => { globalThis.dl = { n, t, ty }; }; S.mode = 'cheat'; S.cheatSection = CARD_SECTIONS[1].id; render()");
   assert.match(app.html(), /Export these \d+ rows \(\.csv for Anki\)/);
+  app.run("globalThis.focusAtRender = null; { const real = render; render = function(){ globalThis.focusAtRender = pendingFocus; return real.apply(this, arguments); }; }");
   await app.click({ act: "export-cards" });
+  assert.equal(app.run("globalThis.focusAtRender"), '[data-act="export-cards"]', "focus returns to the button after the re-render");
   const dl = app.json("globalThis.dl");
   assert.match(dl.n, /^ai103-cards-\d{4}-\d{2}-\d{2}\.csv$/);
   assert.equal(dl.ty, "text/csv");
-  assert.ok(dl.t.startsWith("\ufeff#separator:comma"));
+  assert.ok(dl.t.startsWith("#separator:comma"), "no BOM: Anki must see the directive on the first line");
   assert.equal(dl.t.split("\r\n").length, 4 + app.json("CARD_SECTIONS[1].count") + 1);
   assert.match(app.run("S.status"), /cards? exported for Anki/);
 });
@@ -4615,4 +4617,13 @@ test("cards csv: no matching rows means no export button and no download", async
   assert.doesNotMatch(app.html(), /export-cards/);
   await app.click({ act: "export-cards" });
   assert.equal(app.run("globalThis.dl"), null);
+});
+
+test("cards csv: the search filter limits the export too", async () => {
+  const app = load();
+  app.run("globalThis.dl = null; download = (n, t, ty) => { globalThis.dl = { n, t, ty }; }; S.mode = 'cheat'; S.cheatSearch = CARDS[0].front.slice(0, 12); render()");
+  const shown = app.json("cheatCards().length");
+  assert.ok(shown >= 1 && shown < CARD_COUNT);
+  await app.click({ act: "export-cards" });
+  assert.equal(app.json("globalThis.dl").t.split("\r\n").length, 4 + shown + 1);
 });
