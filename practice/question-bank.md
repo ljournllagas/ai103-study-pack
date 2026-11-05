@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**338 questions.** Plan and manage: 81 · Generative AI and agents: 111 · Computer vision: 40 · Text analysis and speech: 45 · Information extraction: 61
+**350 questions.** Plan and manage: 93 · Generative AI and agents: 111 · Computer vision: 40 · Text analysis and speech: 45 · Information extraction: 61
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -1282,6 +1282,196 @@ A deployment pipeline runs a Bicep template that creates a Foundry resource and 
 The prerequisites for deploying Foundry with Bicep include an active subscription, the Bicep CLI, and access to a role that allows you to complete role assignments, such as Owner.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/create-resource-template)
+
+### PLAN-84 · Agent identity
+
+Foundry uses Microsoft Entra agent identities for two related needs. Which pair does the documentation name?
+
+- **A.** Content filtering (scan prompts and responses at four intervention points) and data residency without choosing a deployment type
+- **B.** Model deployment and quota management (assign capacity and limits to each deployment) and billing allocation without tagging every resource
+- **C.** Management and governance (inventory, policies, audit) and tool authentication without secrets in prompts, code or connection strings
+- **D.** User sign-in to the Foundry portal (with a role for every person) and storage encryption without customer-managed keys
+
+**Answer:** C
+
+An agent identity is a specialized Microsoft Entra ID identity type designed for AI agents. Foundry uses it for management and governance, giving administrators a consistent way to inventory agents, apply policies and audit activity, and for tool authentication, letting an agent authenticate to downstream systems such as Azure Storage without secrets in prompts, code or connection strings.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity)
+
+### PLAN-85 · Agent identity
+
+A team creates a new Foundry agent whose tool reads blobs from Azure Storage using the agent's identity. The call is denied. What is the documented starting state of a new agent identity?
+
+- **A.** It inherits the project's Contributor role on the resource group, so the denial must come from a firewall rule on the storage account
+- **B.** It receives the permissions of the developer who created the agent, so the denial must come from that developer's own limits
+- **C.** It starts without resource permissions and Foundry assigns no RBAC roles automatically, so an administrator must grant access
+- **D.** It receives Reader on the resource group of the project by default, so the denial must come from a missing data-plane role
+
+**Answer:** C
+
+A newly created agent identity starts without resource permissions. Foundry doesn't automatically assign RBAC roles or other downstream permissions to it; you or your administrator grant the access it needs through the target service's authorization model.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity)
+
+### PLAN-86 · Agent identity
+
+How do an agent identity blueprint and an agent identity relate in Microsoft Entra ID?
+
+- **A.** The blueprint is a user account for the developer, and the agent identity is that account's managed device
+- **B.** The blueprint is the parent and governing template; each agent identity is a service principal created under it
+- **C.** They are the same object, which is called a blueprint at design time and an identity once the agent runs
+- **D.** The agent identity is the parent object, and the blueprint is a role definition that is assigned to that identity
+
+**Answer:** B
+
+An agent identity blueprint models the agent and is the parent object for its associated agent identities, providing the governing template for them. An agent identity is a special service principal in Microsoft Entra ID, created under a blueprint, that represents an agent instance when it accesses downstream resources.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity)
+
+### PLAN-87 · Agent identity
+
+A security reviewer asks which secret Agent Service uses to create agent identities and request tokens for them. What is the documented answer?
+
+- **A.** None; a federated identity credential on the blueprint is used, so no client secret or certificate is needed
+- **B.** A certificate uploaded by the developer, which is stored with the agent's code in the repository
+- **C.** A client secret stored in the project's Key Vault, which the project managed identity reads at run time
+- **D.** An API key generated per agent, which is embedded in each tool connection string
+
+**Answer:** A
+
+Foundry provisions a federated identity credential on the blueprint that trusts a Microsoft-managed first-party application acting in your tenant. Agent Service uses it to create agent identities and request tokens at runtime, so no client secret or certificate is needed, and Foundry projects, agent code and the project managed identity never hold the credential.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity)
+
+### PLAN-88 · Agent identity
+
+A service-managed tool call uses agent identity authentication. Click the four stages of the runtime token exchange in the order they happen.
+
+_Put these in order._
+
+- **A.** Agent Service passes the scoped token to the MCP server or A2A endpoint, which checks the agent identity's role assignments
+- **B.** Agent Service presents the blueprint's OAuth credentials to Microsoft Entra ID
+- **C.** Agent Service presents the agent identity token and requests a new token scoped to the downstream service's audience
+- **D.** Microsoft Entra ID validates the blueprint credentials and issues a token for the specific agent identity
+
+**Answer:** B → D → C → A
+
+The OAuth 2.0 exchange runs automatically through four stages: blueprint authentication, agent identity token issuance, a scoped token request for the downstream service's audience, and the authenticated tool call, where the downstream resource validates the token and checks the agent identity's RBAC role assignments before granting or denying access.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity)
+
+### PLAN-89 · Agent identity
+
+The runtime token exchange succeeds and the downstream storage service receives a valid token for the agent identity, but the call is still denied. What does the documentation say?
+
+- **A.** The token audience must be the tool endpoint's URL, so the denial means the token was issued for the wrong URL and must be requested again
+- **B.** A valid token always grants access to the resource it was issued for, so the denial must be a transient service error that clears on retry
+- **C.** The agent blueprint must be assigned the role instead, because role assignments are only honoured for the parent object of the identity
+- **D.** Authentication doesn't itself grant access; the resource checks the agent identity's role assignments, so a suitable role is needed
+
+**Answer:** D
+
+Authentication identifies the agent to the downstream service, but authentication to that resource doesn't itself grant access: the service's authorization model decides what the identity can do, and the resource checks the agent identity's RBAC role assignments. The audience identifies the resource that accepts the token, which isn't necessarily the tool endpoint's URL. For Azure RBAC, use the object ID of the agent identity used for the tool call as the assignee.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity)
+
+### PLAN-90 · Agent identity
+
+An agent that reads Azure Storage blobs needs an Azure RBAC role for its identity. Which scope does the documentation prefer when it meets the agent's needs?
+
+- **A.** The subscription scope, so that the agent keeps working when it needs another resource
+- **B.** The scope of the Foundry account, because the agent identity belongs to the account
+- **C.** A resource or resource-group scope, rather than subscription-wide access
+- **D.** The management group scope, so that one assignment covers every subscription of the tenant
+
+**Answer:** C
+
+Apply least privilege to the identity used for each tool call. For Azure RBAC, prefer a resource or resource-group scope over subscription-wide access when it meets the agent's needs. An agent that accesses blobs through application-only authentication needs a suitable Azure RBAC role on the storage resource.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity)
+
+### PLAN-91 · Agent identity
+
+An agent's identity holds an Azure RBAC role on a Cosmos DB account, but its queries are denied. What does the documentation say about authorizing an agent that queries Cosmos DB?
+
+- **A.** It needs the same Azure RBAC role at a higher scope, because data-plane roles are a subtype of Azure RBAC
+- **B.** It can need a service-specific data-plane role, which is a separate mechanism from Azure RBAC role assignments
+- **C.** It needs no authorization of its own, because the agent blueprint is trusted by every data service
+- **D.** It needs an application permission in Microsoft Entra ID, because Cosmos DB has no role-based authorization
+
+**Answer:** B
+
+The downstream service determines how it authorizes access. An agent that queries Azure Cosmos DB can need a service-specific data-plane role, which is not an Azure RBAC role assignment. The two mechanisms are separate even though both authorize the agent identity, and a service can require more than one authorization layer.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity)
+
+### PLAN-92 · Agent identity
+
+Code in a hosted agent needs a token. Which identity does the hosted-agent token service use by default, and is the project managed identity available to that code?
+
+- **A.** The blueprint's credential; the code reads it from the sandbox to request tokens itself
+- **B.** The developer's identity from the deployment pipeline; both agent identities are blocked from the code
+- **C.** The project managed identity; the agent instance's identity is not available to the hosted-agent code
+- **D.** The current agent instance's identity; the project managed identity is not available to the hosted-agent code
+
+**Answer:** D
+
+For hosted agents, the token service lets your code obtain tokens for the current agent instance's identity by default, and the project managed identity isn't available to your hosted-agent code. Each hosted-agent session runs in its own VM-isolated sandbox that contains no blueprint credential, and code gets tokens only through the token service or the tool server.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity)
+
+### PLAN-93 · Agent identity
+
+Choose the access model that matches each description of an agent's tool call.
+
+- **1. The agent acts under its own authority, with no signed-in user, and its access depends on the roles granted to its identity**
+  - **A.** Application-only access
+  - **B.** Delegated access
+- **2. The agent acts on behalf of the signed-in user, who also needs access to the resource**
+  - **A.** Delegated access
+  - **B.** Application-only access
+- **3. A Work IQ MCP tool, for which application-only access is not supported**
+  - **A.** Application-only access
+  - **B.** Delegated access
+- **4. An agent reads blobs from Azure Storage through an Azure RBAC role assigned to its own identity**
+  - **A.** Delegated access
+  - **B.** Application-only access
+
+**Answer:** 1A, 2A, 3B, 4B
+
+Application-only access means the agent acts under its own authority, depending on roles, application permissions or other policies granted to its identity. Delegated access means the agent acts on behalf of the signed-in user, who also needs access. Work IQ MCP tools use on-behalf-of-user access, and application-only access isn't supported for them; blob access through an RBAC role on the agent's own identity is application-only.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity)
+
+### PLAN-94 · Agent identity
+
+A tool connection in a project is configured for project managed identity authentication instead of agent identity authentication. To whom should access to the downstream resource be granted?
+
+- **A.** The project managed identity, because that is the identity the tool call uses
+- **B.** The blueprint, because it is the parent of every identity that the project uses
+- **C.** The agent identity, because every tool call is made as the agent regardless of the connection setting
+- **D.** The signed-in user, because project managed identity authentication is always delegated
+
+**Answer:** A
+
+When a tool uses agent identity authentication, grant access to the agent identity. Some tool connections instead use project managed identity authentication, and in that case you grant access to the project managed identity. In both cases apply least privilege to the identity used for each tool call.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity)
+
+### PLAN-95 · Agent identity
+
+A voice-based prompt agent calls downstream tools while Foundry manages the real-time speech session. Which identity authenticates those tool calls?
+
+- **A.** The agent identity, because the same identity model applies to text-based and voice-based prompt agents
+- **B.** A separate voice identity that Foundry creates for the Voice Live connection, with its own role assignments
+- **C.** The caller's phone number, because the speech session identifies the caller to each downstream tool
+- **D.** No identity, because tools in a voice session run without authentication behind the speech connection
+
+**Answer:** A
+
+The same identity model applies to text-based and voice-based prompt agents. In voice-based scenarios Foundry manages the real-time voice runtime and the WebSocket connection, while the agent identity still authenticates downstream tools and resources.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity)
 
 ## Generative AI and agents (30–35%)
 

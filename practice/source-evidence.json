@@ -361,5 +361,17 @@
   "PLAN-80": "Process and system-level evaluators for agent workflows.",
   "PLAN-81": "a pairwise statistical comparison that indicates whether differences are meaningful or within random variation",
   "PLAN-82": "The exported file captures your current resource settings, including network rules, identity configuration, and project associations.",
-  "PLAN-83": "Access to a role that allows you to complete role assignments, such as Owner"
+  "PLAN-83": "Access to a role that allows you to complete role assignments, such as Owner",
+  "PLAN-84": "without embedding secrets in prompts, code, or connection strings",
+  "PLAN-85": "A newly created agent identity starts without resource permissions.",
+  "PLAN-86": "An agent identity blueprint models the agent and is the parent object for its associated agent identities.",
+  "PLAN-87": "No client secret or certificate is needed.",
+  "PLAN-88": "The exchange progresses through four stages",
+  "PLAN-89": "Authentication to that resource doesn't itself grant access.",
+  "PLAN-90": "prefer a resource or resource-group scope over subscription-wide access when it meets the agent's needs",
+  "PLAN-91": "These aren't Azure RBAC role assignments.",
+  "PLAN-92": "The project managed identity isn't available to your hosted-agent code.",
+  "PLAN-93": "The agent acts under its own authority, without a signed-in user.",
+  "PLAN-94": "in that case, grant access to the project managed identity",
+  "PLAN-95": "The same identity model applies to text-based prompt agents and voice-based prompt agents."
 }

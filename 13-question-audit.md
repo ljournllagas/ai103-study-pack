@@ -815,3 +815,9 @@ Four tool pages had one question each. Twelve were added (`practice/q-extra29.js
 The bullet report listed "integrate Foundry projects with CI/CD pipelines" with no touching question (the topic table counts CI/CD stems loosely, but none came from the evaluation task pages). Ten were added (`practice/q-extra30.json`, `PLAN-74` to `PLAN-83`, one in the per-row format) from the GitHub Action page, the Azure DevOps page and the Bicep guide: offline evaluation, Entra ID authentication, the cost tip, the baseline agent and statistical comparison, dataset size, `data_mapping`, the evaluator categories, the report, exporting a resource to Bicep and the role needed to deploy it. `02-foundry-platform.md` §6 now teaches them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all ten quotes on the live pages; `page-dates.json` gained the three new pages.
+
+## 30. Agent identity (2026-11-05)
+
+The bullet report listed "govern agent behavior with oversight modes, constraints, and tool-access controls" with two touching questions, and the agent identity page had one. Twelve were added (`practice/q-extra31.json`, `PLAN-84` to `PLAN-95`, one ordering and one per-row): the two needs, the starting permissions, the blueprint and identity relationship, the credential-free federated trust, the four-stage token exchange, authentication versus authorization, least-privilege scope, data-plane roles, hosted-agent token behaviour, application-only versus delegated access, project managed identity connections and voice agents. `02-foundry-platform.md` §6 now teaches them.
+
+- All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all twelve quotes on the live page.

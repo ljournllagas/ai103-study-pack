@@ -183,6 +183,14 @@ So a scenario can legitimately be: *train with Global training type, deploy with
 
 > `DefaultAzureCredential` is a *dev convenience chain*. In production, prefer a specific credential so a misconfigured environment cannot silently fall back to a developer's CLI identity.
 
+### Agent identity (Microsoft Entra agent identities)
+
+- An **agent identity blueprint** is the parent object and governing template; each **agent identity** is a special service principal created under it. Foundry provisions them with the agent. No client secret or certificate is used: a **federated identity credential** on the blueprint does the work, and neither the project, the agent code nor the project managed identity holds it.
+- **A new agent identity has no permissions.** Grant them on the target service (Azure RBAC with the identity's **object ID** as assignee, a service-specific data-plane role such as Cosmos DB's, application permissions, or the service's own policy). **Authenticating is not authorizing**: a valid token is still denied without a role. Prefer **resource or resource-group scope**, not subscription-wide.
+- **Runtime exchange (4 stages):** blueprint credentials to Entra, then an agent-identity token, then a token scoped to the downstream **audience**, then the tool call, where the downstream service checks the identity's roles.
+- **Application-only** access (the agent's own authority, no signed-in user) versus **delegated** access (on behalf of the signed-in user, who needs access too). Work IQ MCP is on-behalf-of-user only. A tool connection set to **project managed identity** authentication needs the role on the project managed identity instead.
+- **Hosted agents:** the token service gives code the **current agent instance's identity** by default; the project managed identity is **not available** to hosted-agent code. The same model covers voice-based prompt agents.
+
 ### RBAC — the roles that matter
 
 | Role | Can do | Typical persona |
