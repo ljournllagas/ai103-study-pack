@@ -845,3 +845,9 @@ Hybrid search had several questions on the pattern itself but none on the previe
 The pack had question coverage of Content Understanding for documents and video but almost none for audio. Eight were added (`practice/q-extra35.json`, `INFO-63` to `INFO-70`) from the audio overview: diarization, speaker role detection, the prebuilt post-call analyzer, the WebVTT output, multilingual transcription versus language detection, the locale fallback and the file size and latency table. `07-information-extraction.md` §6 now teaches them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all eight quotes on the live page, and `page-dates.json` gained the page.
+
+## 35. Indexer field mappings and monitoring (2026-11-05)
+
+The field mapping, indexer monitoring and custom skill pages had one question each. Twelve were added (`practice/q-extra36.json`, `INFO-71` to `INFO-82`) from the field mapping and monitoring pages: implicit versus explicit mappings, the underscore name mismatch, type mismatch, the one-to-many fork, the complex-type target error, case-insensitive names, overriding defaults, Success versus Failed and the Max failed items setting, Reset, high-volume indexers that always show In Progress, warnings, and Get Indexer Status. `07-information-extraction.md` §1 now teaches them. The custom skill interface page was not used and stays at one question.
+
+- All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all twelve quotes on the live pages (exit code checked).

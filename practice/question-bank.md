@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**385 questions.** Plan and manage: 93 · Generative AI and agents: 121 · Computer vision: 40 · Text analysis and speech: 54 · Information extraction: 77
+**397 questions.** Plan and manage: 93 · Generative AI and agents: 121 · Computer vision: 40 · Text analysis and speech: 54 · Information extraction: 89
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -6175,3 +6175,183 @@ A pipeline sends one recording of 3 hours and 400 MB with the locale unset (mult
 With the locale unset or auto, files of 300 MB and/or 2 hours or less get multilingual transcription with near-real-time latency, and files over 300 MB and over 2 hours, up to 4 hours, are also transcribed with multilingual transcription but at regular latency. For languages with fast transcription support and files within 300 MB and/or 2 hours, transcription time is reduced substantially.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview)
+
+### INFO-71 · Indexer field mappings
+
+An Azure AI Search indexer loads a data source whose field names and data types already match the index. Does the team need to define field mappings, and why?
+
+- **A.** No; implicit field mappings are internal and occur when names and data types are compatible, so explicit ones are only for mismatches
+- **B.** Yes; every indexer needs explicit field mappings, because implicit mappings are only created by the Import data wizard
+- **C.** No; field mappings are only for skillsets, because an indexer never maps source fields to index fields by itself
+- **D.** Yes; at least the key field must be mapped explicitly, because implicit mappings can never map a key field
+
+**Answer:** A
+
+When an indexer loads a search index it determines the data path using source-to-destination field mappings. Implicit field mappings are internal and occur when field names and data types are compatible between the source and the destination. If inputs and outputs don't match, explicit field mappings set up the data path. Some indexers, such as the blob storage indexer, also add default mappings for the index key field automatically.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings)
+
+### INFO-72 · Indexer field mappings
+
+A data source has a field named _city. Azure AI Search does not allow index field names that start with an underscore. How can the data still reach an index field named city?
+
+- **A.** A synonym map from _city to city, because synonyms rewrite field names at indexing time
+- **B.** A skill in the skillset that renames the field, because field mappings cannot change names
+- **C.** An index alias named city that points at the _city field of the data source
+- **D.** An explicit field mapping with sourceFieldName _city and targetFieldName city
+
+**Answer:** D
+
+A name discrepancy is the first use case for a field mapping: Azure AI Search doesn't allow field names that start with an underscore, so a field mapping lets you map _city to city. A field mapping has a required sourceFieldName, an optional targetFieldName (the source name is assumed if it is omitted) and an optional mappingFunction.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings)
+
+### INFO-73 · Indexer field mappings
+
+A team wants the same source text indexed twice, once with a standard English analyzer and once with a phonetic analyzer, so a client app can use either field. How does an indexer do this?
+
+- **A.** Create two data sources that point at the same container, because a source field can map to one field only
+- **B.** Map the source field once and add a second analyzer to the same index field, because a field has two analyzers
+- **C.** Map the one source field to two index fields with two field mappings, a one-to-many (forked) data path
+- **D.** Use a skill to copy the text into a second field, because field mappings cannot send content to two fields
+
+**Answer:** C
+
+One-to-many data paths populate multiple index fields with content from the same source field, for example to apply different analyzers to each field for different use cases in a client app. Two fieldMappings entries with the same sourceFieldName and different targetFieldName values fork the field.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings)
+
+### INFO-74 · Indexer field mappings
+
+A source integer field must be searchable, so the index defines it as Edm.String. The indexer fails to load the field. What does the documentation say to do?
+
+- **A.** Change the index field back to an integer, because a searchable field can never differ in type from its source
+- **B.** Define a field mapping for the field, because the types are different; the field's type itself is set in the index definition
+- **C.** Add a mapping function that sets the type, because the type of a field is specified in the field mapping
+- **D.** Convert the column in the source database first, because Azure AI Search cannot change a type during indexing
+
+**Answer:** B
+
+A type discrepancy is a use case for an explicit field mapping: because the types are different, a field mapping is needed for the data path to succeed. The field's data type is specified in the index definition, so the mapping only needs the field name. Azure AI Search supports a smaller set of data types than many data sources.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings)
+
+### INFO-75 · Indexer field mappings
+
+An indexer fails with the error "Field mapping specifies target field 'Address/city' that doesn't exist in the index". What does the documentation say is the cause?
+
+- **A.** The index is missing a complex field named Address, so it must be created with a nested city field before mapping
+- **B.** The mapping function is missing, so a function such as split must be applied to the nested value
+- **C.** The source field name is case sensitive, so Address/city must be written in lower case in the mapping
+- **D.** Target field mappings can't be a complex type, so a node inside a complex field cannot be a mapping target
+
+**Answer:** D
+
+Complex fields aren't supported in a field mapping: target field mappings can't be a complex type, and the target must be a top-level simple field or a collection. A nested or hierarchical source must match the complex type in the index so that the default mappings work. To get individual nodes, flatten the data into a string collection, as described for outputFieldMappings.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings)
+
+### INFO-76 · Indexer field mappings
+
+A data source has two fields named Title and title, and the indexer maps them. What does the documentation say about the names used in field mappings?
+
+- **A.** Names are compared case-insensitively, so no field may differ from another only by case
+- **B.** Names must be lower case in the index, so Title is renamed to title automatically during indexing
+- **C.** Names are compared by their position in the schema of the source, so casing never matters for the mapping
+- **D.** Names are compared case-sensitively, so Title and title are two different fields and both of them can map
+
+**Answer:** A
+
+Azure AI Search uses case-insensitive comparison to resolve the field and function names in field mappings. This is convenient, because you don't have to get the casing right, but it means that your data source or index can't have fields that differ only by case.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings)
+
+### INFO-77 · Indexer field mappings
+
+An indexer has no field mappings. What does it assume, and what happens when a mapping is added for one field?
+
+- **A.** It assumes fields map by their position in the schema; a mapping then reorders the fields of the index to match
+- **B.** It maps no fields at all and loads only the key field; a mapping then adds the remaining fields one at a time
+- **C.** It assumes same-name fields map; a mapping overrides the default mapping for that source and target field
+- **D.** It maps every field by name; a mapping is added on top and both of the mappings are applied to that same field
+
+**Answer:** C
+
+If no field mappings are present, indexers assume that data source fields should be mapped to index fields with the same name. Adding a field mapping overrides the default field mappings for the source and target field, and some indexers, such as the blob storage indexer, add default mappings for the index key field automatically.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings)
+
+### INFO-78 · Indexer monitoring
+
+An indexer run shows the status Success, yet some documents are missing from the index. What does the documentation say about this?
+
+- **A.** Success is reported when the run ends, even if the errors exceeded the Max failed items setting, which only logs a warning
+- **B.** A run can be successful even if individual documents have errors, as long as the errors stay below the Max failed items setting
+- **C.** Success means the run was reset, so the missing documents will be indexed on the next scheduled run
+- **D.** Success is reported only when every document was indexed, so the missing documents were never read from the source
+
+**Answer:** B
+
+An indexer run can be successful even if individual documents have errors, if the number of errors is less than the indexer's Max failed items setting. Failed means the number of errors exceeded Max failed items and indexing stopped. The Errors and Warnings of the run's execution details list the document-specific problems.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers)
+
+### INFO-79 · Indexer monitoring
+
+An indexer's status shows Reset. What does this mean, and what does the next run do?
+
+- **A.** The indexer's schedule was reset, so the next run waits for the first scheduled time before processing anything
+- **B.** The indexer's error count was reset, so the next run ignores earlier errors and processes only new documents
+- **C.** The indexer's data source was reset, so the next run recreates the data source connection and the index
+- **D.** The indexer's internal change tracking state was reset, so the next run is a full run that refreshes all documents
+
+**Answer:** D
+
+The Reset status means the indexer's internal change tracking state was reset. The indexer then runs in full, refreshing all documents and not just those with newer timestamps.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers)
+
+### INFO-80 · Indexer monitoring
+
+An indexer over millions of source documents always shows In Progress in the Azure portal. Is the indexer stuck?
+
+- **A.** Yes; the portal shows In Progress only while the indexer is waiting for the data source to respond to a request
+- **B.** No; In Progress is shown only for the very first run, so a later run that shows it means the schedule is wrong
+- **C.** Not necessarily; they can run for 24 hours and restart almost at once where they left off, so the status may always be In Progress
+- **D.** Yes; an indexer that shows In Progress for more than an hour has failed and must be reset before it can continue
+
+**Answer:** C
+
+In Progress indicates active execution. Indexers that handle millions of source documents can run for 24 hours and then restart almost immediately to pick up where they left off, so the status for high-volume indexers might always say In Progress. Even when an indexer is running, details about ongoing progress and previous runs are available.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers)
+
+### INFO-81 · Indexer monitoring
+
+An indexer that uses Foundry Tools skills reports warnings for several PDF and image files. Does this always indicate a problem?
+
+- **A.** No; warnings are common with some indexers and don't always mean a problem, for example for image or PDF files with no text
+- **B.** Yes; any warning means the document was dropped from the index and the whole run must be repeated after a reset
+- **C.** No; warnings are shown only for the first run of an indexer and are removed from the execution history afterwards
+- **D.** Yes; warnings are raised only when the skillset is misconfigured, so the skill inputs must be corrected before any rerun
+
+**Answer:** A
+
+Warnings are common with some types of indexers and don't always indicate a problem. For example, indexers that use Foundry Tools can report warnings when image or PDF files don't contain any text to process. Document-specific problems are listed in the Errors and Warnings fields of a run's execution details.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers)
+
+### INFO-82 · Indexer monitoring
+
+A team wants to monitor an indexer programmatically and read its overall status, its last or in-progress run and the history of recent runs. Which REST operation does the documentation name?
+
+- **A.** Get Indexer Status, which returns the overall status, the last or running invocation and the recent history
+- **B.** Get Index Statistics, which returns the status of the indexer that most recently updated the index in question
+- **C.** List Indexers, which returns the execution history of each one of the indexers in the whole search service
+- **D.** Run Indexer, which returns the history of every earlier invocation of the indexer when the indexer is started
+
+**Answer:** A
+
+An indexer can be monitored in the Azure portal, through REST calls or with an Azure SDK. The Get Indexer Status command (GET .../indexers/[name]/status) returns the overall indexer status, the last or in-progress invocation and the history of recent invocations. Azure Monitor metrics also report the documents processed count and the skill execution invocation count.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers)

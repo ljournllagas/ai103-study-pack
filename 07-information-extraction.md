@@ -47,6 +47,13 @@ Indexer facts that decide answers:
 
 > **Monitoring answer:** "the index is missing documents" → check **indexer execution history** first, not the query. "Search returns nothing relevant" → check field attributes, analysers, and the semantic configuration.
 
+### Field mappings and monitoring an indexer
+
+- **Implicit mappings** apply when names and data types are compatible; add **explicit `fieldMappings`** for a name mismatch (`_city` to `city`, since index field names cannot start with an underscore), a type mismatch (an integer into `Edm.String`; the type lives in the index definition), a **one-to-many fork** (one source field, two target fields with different analyzers), Base64 encode/decode and string splitting. More processing than that: Azure Data Factory.
+- A mapping **overrides the default** for that source and target; with none, same-name fields map. **Names are matched case-insensitively**, so no two fields may differ only by case. **A target cannot be a complex type** ("target field 'Address/city' doesn't exist"): flatten to a string collection with `outputFieldMappings`, which also maps skill output (in-memory nodes) to index fields.
+- **Statuses:** *Success* can still hide document errors (fewer than **Max failed items**); *Failed* means the errors exceeded it and indexing stopped; *Reset* means change tracking was reset, so the next run refreshes **all** documents; a high-volume indexer can show **In Progress** all the time (24-hour runs that restart). **Warnings are not always problems** (for example a PDF with no text).
+- Monitor in the portal (execution details list the 50 most recent runs), with **Get Indexer Status** (status, last run, history) or Azure Monitor metrics (documents processed, skill invocations).
+
 ---
 
 ## 2. Index design — the attributes that matter
