@@ -8,8 +8,8 @@
     "options": [
       "Stores each value as an 8-bit integer (int8), reducing the vector index size about fourfold",
       "Stores each value as a single bit, reducing the vector index size up to 28 times",
-      "Drops every second dimension of each embedding, halving the index",
-      "Stores the vectors as float16, reducing the index by 10 percent"
+      "Drops every second dimension of each embedding vector, halving the index at the cost of half the dimensions",
+      "Stores the vectors as float16 instead of float32, reducing the index by only about 10 percent"
     ],
     "answer": [0],
     "explanation": "Scalar quantization compresses float values into a narrower type; Azure AI Search supports int8, which reduces vector index size fourfold. The single-bit, up-to-28-times figure describes binary quantization, a different configuration.",
@@ -54,10 +54,10 @@
     "type": "single",
     "stem": "An index already has a float32 vector field in use. The team wants to apply scalar quantization to its embeddings. What must they do?",
     "options": [
-      "Add a compression configuration, create a new vector profile that uses it, add a new vector field with that profile, and load the data",
+      "Add a compression configuration and a new vector profile that uses it, add a new vector field with that profile, then load the data",
       "Add a compression configuration to the existing vector profile and the existing field is compressed in place",
-      "Set a quantization parameter in each query, with no index change",
-      "Change the existing field's data type to int8 and reindex"
+      "Set a quantization parameter in each query request, so stored vectors are compressed at query time with no index change",
+      "Change the existing field's data type from float32 to int8 and reindex the documents so they are compressed in place"
     ],
     "answer": [0],
     "explanation": "To use a new quantization configuration you must create a new vector profile, which is needed to build compressed indexes in memory, assign it to a new vector field, and then load the data so it is quantized during indexing. Oversampling can be added at query time, but quantization itself cannot, and the field type stays float32 or float16.",
@@ -70,10 +70,10 @@
     "type": "single",
     "stem": "A team's embedding model produces 384-dimensional vectors and they are considering binary quantization. What does Microsoft's guidance say?",
     "options": [
-      "Test the quality of binary quantization, or try scalar quantization instead, because binary works best above 1024 dimensions",
-      "Binary quantization is required for any embedding under 1024 dimensions",
-      "Binary quantization is unsupported below 1024 dimensions",
-      "Binary quantization always gives better recall than scalar quantization"
+      "Test binary quantization's quality or try scalar quantization instead, since binary works best above 1024 dimensions",
+      "Binary quantization is required for any embedding with fewer than 1024 dimensions, to offset their lower precision",
+      "Binary quantization is unsupported below 1024 dimensions, so the index would reject the vector field",
+      "Binary quantization always gives better recall than scalar quantization, whatever the dimension count"
     ],
     "answer": [0],
     "explanation": "Binary quantization is particularly effective for embeddings with more than 1024 dimensions. For smaller dimensions the guidance is to test its quality or to try scalar quantization instead. The guidance recommends testing rather than ruling binary quantization out or requiring it.",

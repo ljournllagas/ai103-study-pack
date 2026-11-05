@@ -26,10 +26,10 @@
     "late": true,
     "stem": "A model deployment's guardrail has Violence set to High for input and output. An agent on that deployment is assigned its own guardrail with Violence set to Low for input and output and no Violence control for tool calls or tool responses. How is a tool's response scanned for Violence?",
     "options": [
-      "It is not scanned, because the agent's guardrail fully overrides the model's and has no control at that intervention point",
-      "It is scanned at High, using the model deployment's guardrail",
-      "It is scanned at Low, like the user input",
-      "It is scanned at High on the way in and Low on the way out"
+      "It is not scanned, because the agent's guardrail fully overrides the model's and has no control there",
+      "It is scanned at High, because the tool response falls back to the model deployment's guardrail",
+      "It is scanned at Low, because the agent's Low setting covers tool responses as well as user input",
+      "It is scanned at High on the way in and at Low on the way out, using both guardrails in turn"
     ],
     "answer": [
       0
@@ -64,10 +64,10 @@
     "late": true,
     "stem": "For a model sold by Azure, a team wants to turn the Hate control off for outputs, not only for inputs. What is required?",
     "options": [
-      "Approval for modified guardrails; turning off content harms for outputs is limited to approved customers",
-      "Nothing; any customer can turn it off in the guardrail",
-      "The Foundry Owner role is enough on its own",
-      "A second guardrail that applies to the output intervention point"
+      "Approval for modified guardrails; output turn-off is limited to approved customers",
+      "Nothing extra; any customer can turn it off for outputs directly in the guardrail",
+      "The Foundry Owner role on the project is enough on its own, with no approval step",
+      "A second guardrail that applies to the output intervention point and has Hate set to off"
     ],
     "answer": [
       0
@@ -84,7 +84,7 @@
     "stem": "A guardrail control can respond to a detected risk by annotating, or by annotating and blocking. Which statement about where each action applies is documented?",
     "options": [
       "Annotate applies to models but not to agents; agents support annotate and block",
-      "Both actions apply equally to models and to agents",
+      "Both actions apply equally to models and to agents, with no differences between them",
       "Annotate and block applies to models only; agents support annotate only",
       "Annotate applies to agents only; models support annotate and block"
     ],
@@ -102,10 +102,10 @@
     "late": true,
     "stem": "A team wants a hosted agent to make outbound connections only to destinations it has approved. Which control addresses this?",
     "options": [
-      "Network egress controls (preview), configured in the same guardrail and applying only to hosted agents",
-      "The Hate and Violence controls at the output intervention point",
-      "A prompt-attack control at the user input point",
-      "The blocking level set to High"
+      "Network egress controls (preview), set in the same guardrail, for hosted agents only",
+      "The Hate and Violence controls set to block at the output intervention point",
+      "A prompt-attack control set to annotate and block at the user input point",
+      "The blocking level set to High on every content safety control in the guardrail"
     ],
     "answer": [
       0

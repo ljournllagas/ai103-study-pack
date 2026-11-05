@@ -6,10 +6,10 @@
     "type": "single",
     "stem": "An agentic retrieval knowledge base is configured with retrieval reasoning effort set to minimal. What changes compared with the default?",
     "options": [
-      "LLM-based query planning is skipped and the query is issued directly to the knowledge sources",
-      "The semantic ranker is disabled",
-      "Results are returned without citations",
-      "Vector search is replaced by keyword search"
+      "LLM query planning is skipped and the query goes straight to the knowledge sources",
+      "The semantic ranker is disabled for every knowledge source in the knowledge base",
+      "Results are returned as plain text without any citations or source references",
+      "Vector search is replaced by keyword search on every knowledge source"
     ],
     "answer": [
       0
@@ -24,10 +24,10 @@
     "type": "single",
     "stem": "An indexer must populate an index field from a value produced by an enrichment skill rather than from a source document field. Which configuration does this?",
     "options": [
-      "fieldMappings",
-      "outputFieldMappings",
-      "A scoring profile",
-      "A synonym map"
+      "fieldMappings on the indexer",
+      "outputFieldMappings on the indexer",
+      "A scoring profile on the target field",
+      "A synonym map on the target field"
     ],
     "answer": [
       1

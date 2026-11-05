@@ -224,6 +224,7 @@ node build-quiz.mjs     # validates + builds questions.json, quiz.html, the two 
 node audit.mjs          # answer-key consistency check
 node coverage.mjs       # topic coverage table
 node verify-sources.mjs # needs internet: each question's quote is still on its cited page
+node length-bias.mjs    # the right option must not be the longest far more often than chance (--list names the offenders)
 node --test app.test.mjs # app logic, run against the built quiz.html
 ```
 

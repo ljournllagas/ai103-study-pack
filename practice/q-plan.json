@@ -6,9 +6,9 @@
     "type": "single",
     "stem": "A European retailer is deploying a chat model. Prompts and responses must be processed only within the Microsoft-defined EU data zone, and the company wants pay-per-token billing. Which deployment type should you choose?",
     "options": [
-      "Global Standard",
+      "Global Standard deployment",
       "Data Zone Standard",
-      "Standard",
+      "Standard deployment",
       "Global Batch"
     ],
     "answer": [
@@ -24,10 +24,10 @@
     "type": "single",
     "stem": "A trading platform needs the 99th-percentile latency of its assistant to be stable during market open, when load is high but predictable. Cost is secondary. Which deployment type fits best?",
     "options": [
-      "Global Standard",
+      "Global Standard deployment",
       "Global Provisioned",
-      "Global Batch",
-      "Developer"
+      "Global Batch deployment",
+      "Developer tier"
     ],
     "answer": [
       1
@@ -61,9 +61,9 @@
     "stem": "You have just fine-tuned a model and need to try it out for a few hours before deciding whether to promote it. You want the cheapest option and do not need an SLA. What should you use?",
     "options": [
       "Developer deployment type",
-      "Global Standard",
+      "Global Standard deployment type",
       "Global Provisioned",
-      "A Batch deployment"
+      "A Global Batch deployment"
     ],
     "answer": [
       0
@@ -79,9 +79,9 @@
     "stem": "An application intermittently receives HTTP 429 responses from its model deployment during peak hours. What is the correct first response?",
     "options": [
       "Switch the deployment to the Developer tier",
-      "Honour the Retry-After header and retry with exponential backoff and jitter",
-      "Disable the content filter to reduce latency",
-      "Recreate the deployment in the same region"
+      "Honour Retry-After and retry with exponential backoff and jitter",
+      "Disable the content filter to reduce per-request latency and token usage",
+      "Delete and recreate the deployment in the same region to reset its rate limit"
     ],
     "answer": [
       1
@@ -132,9 +132,9 @@
     "type": "single",
     "stem": "Users in the Foundry portal cannot see available quota when creating a deployment. What is the least-privilege fix?",
     "options": [
-      "Assign Contributor on the Foundry resource",
+      "Assign Contributor on the Foundry resource and its resource group",
       "Assign Cognitive Services Usages Reader at subscription scope",
-      "Assign Foundry Owner at the project scope",
+      "Assign Foundry Owner on the Foundry project to every affected user",
       "Assign Reader at the resource group scope"
     ],
     "answer": [
@@ -150,10 +150,10 @@
     "type": "single",
     "stem": "An architect proposes assigning the Azure AI Developer role so the team can build agents in a Foundry project. Why is this a poor choice?",
     "options": [
-      "It only grants read access to models",
-      "It is scoped to Azure Machine Learning workspaces and Foundry hubs, not Foundry projects",
-      "It cannot be assigned to service principals",
-      "It requires key-based authentication"
+      "It only grants read access to model deployments and no write access",
+      "It is scoped to Azure ML workspaces and Foundry hubs, not Foundry projects",
+      "It cannot be assigned to service principals or managed identities",
+      "It requires key-based authentication and cannot be combined with Microsoft Entra ID"
     ],
     "answer": [
       1
@@ -170,8 +170,8 @@
     "options": [
       "Store the resource key in Key Vault and have the app fetch it at startup",
       "Enable a managed identity on the App Service and assign it Foundry User on the resource",
-      "Enable local authentication on the Foundry resource",
-      "Generate a long-lived SAS token for the model endpoint"
+      "Enable local authentication on the Foundry resource and use the primary key",
+      "Generate a long-lived SAS token for the model endpoint and store it in the app's settings"
     ],
     "answer": [
       1
@@ -186,10 +186,10 @@
     "type": "single",
     "stem": "A regulated customer requires that the Foundry resource is unreachable from the public internet, while an internal app still calls it. What must you configure?",
     "options": [
-      "An IP firewall rule allowing the app's outbound IP",
-      "A private endpoint on the Foundry resource and public network access disabled",
-      "A service endpoint on the app's subnet only",
-      "CORS with an explicit origin allow-list"
+      "An IP firewall rule allowing only the app's outbound IP address range",
+      "A private endpoint on the resource with public network access disabled",
+      "A service endpoint on the app's subnet with no other network settings changed",
+      "CORS with an explicit origin allow-list for the app's domain"
     ],
     "answer": [
       1
@@ -279,10 +279,10 @@
     "type": "single",
     "stem": "A guardrail that contains a spotlighting control is assigned to an agent. What happens to that control?",
     "options": [
-      "It blocks all agent output",
-      "It is skipped for the agent because spotlighting is a model-only preview risk, but it still applies to models that share the guardrail",
-      "It is applied to tool calls only",
-      "It is converted into a groundedness check"
+      "It blocks all agent output, so the agent returns an error to every caller until the control is removed",
+      "It is skipped for the agent because spotlighting is model-only, but still applies to models sharing the guardrail",
+      "It is applied to the agent's tool calls only, and is skipped for the agent's messages to users",
+      "It is automatically converted into an equivalent groundedness check that runs on the agent's responses"
     ],
     "answer": [
       1
@@ -333,10 +333,10 @@
     "type": "single",
     "stem": "An auditor needs to reconstruct which model calls and tool calls produced a specific answer, including how long each took. Which mechanism provides this?",
     "options": [
-      "Aggregate latency metrics in Azure Monitor",
-      "Distributed tracing with a span per model call, tool call and retrieval, exported to Application Insights",
-      "The content filter configuration",
-      "The indexer execution history"
+      "Aggregate latency and token-usage metrics charted in Azure Monitor dashboards by deployment",
+      "Tracing with a span per model call, tool call and retrieval, exported to Application Insights",
+      "The content filter configuration, reviewed for the severity thresholds that were set",
+      "The indexer execution history, reviewed for the run that last ingested the documents"
     ],
     "answer": [
       1
@@ -352,9 +352,9 @@
     "stem": "Users report that a deployed agent is slow. You need to determine whether retrieval, a tool call, or the model call is responsible. What should you inspect?",
     "options": [
       "Aggregate request latency metrics in Azure Monitor",
-      "Distributed traces with a span per model call, tool call and retrieval",
-      "The indexer execution history",
-      "The content filter configuration"
+      "Traces with a span per model call, tool call and retrieval",
+      "The indexer execution history for the search index used by the agent",
+      "The content filter configuration applied to the model deployment"
     ],
     "answer": [
       1
@@ -369,10 +369,10 @@
     "type": "single",
     "stem": "A generative application's answer quality has gradually declined over three months although the code has not changed. What is the most appropriate detection method?",
     "options": [
-      "Watch the CPU utilisation of the app service",
-      "Re-run a fixed evaluation dataset on a schedule and compare scores over time",
-      "Increase the deployment quota",
-      "Enable semantic caching"
+      "Watch the CPU and memory utilisation of the app service over the same period",
+      "Re-run a fixed evaluation dataset on a schedule and compare scores",
+      "Increase the deployment quota so that requests are no longer throttled",
+      "Enable semantic caching for repeated questions"
     ],
     "answer": [
       1
@@ -387,9 +387,9 @@
     "type": "single",
     "stem": "A team wants to prevent a prompt change from reaching production if answer quality regresses. Where should the check go?",
     "options": [
-      "A post-release user satisfaction survey",
+      "A post-release user satisfaction survey reviewed at the end of each month",
       "An evaluation run against a golden dataset as a gate in the CI/CD pipeline",
-      "A weekly report emailed to the team",
+      "A weekly quality report emailed to the team and discussed in the sprint review",
       "A content filter configured to block low-quality answers"
     ],
     "answer": [
@@ -405,9 +405,9 @@
     "type": "single",
     "stem": "A team must cut the cost of a nightly document-classification workload by about half without reducing quality. Which change achieves this with least effort?",
     "options": [
-      "Reduce max_output_tokens to 5",
+      "Reduce max_output_tokens to 5 for every request",
       "Move the workload to a Batch deployment",
-      "Increase the temperature",
+      "Increase the temperature to shorten each response",
       "Disable the content filter"
     ],
     "answer": [
@@ -424,9 +424,9 @@
     "stem": "Which statement about Global Standard deployments is correct?",
     "options": [
       "Data at rest and inference data both stay in the geography you select",
-      "Data at rest remains in the designated geography, but inference may be processed in any Azure region",
-      "All data is processed in the region where the resource was created",
-      "Data is processed only within the EU data zone"
+      "Data at rest stays in the geography, but inference may be processed in any Azure region",
+      "All data is processed and stored in the single region where the resource was created",
+      "Data is processed only within the EU data zone, and never outside the European Union"
     ],
     "answer": [
       1
@@ -459,9 +459,9 @@
     "type": "single",
     "stem": "An organisation needs centralised token-limit policies per team, load balancing across several model deployments, and a semantic cache for repeated questions. Which component should sit in front of the deployments?",
     "options": [
-      "Azure Front Door",
-      "Azure API Management configured as an AI gateway",
-      "Azure Application Gateway",
+      "Azure Front Door with caching rules enabled",
+      "Azure API Management as an AI gateway",
+      "Azure Application Gateway with path-based routing",
       "A second Foundry resource"
     ],
     "answer": [
@@ -477,10 +477,10 @@
     "type": "single",
     "stem": "A security review finds that anyone with the Foundry resource's account key has full access regardless of their RBAC role. Which change addresses the finding?",
     "options": [
-      "Rotate the key every 30 days",
-      "Disable local (key) authentication and require Microsoft Entra ID",
-      "Move the resource to another region",
-      "Enable a content filter"
+      "Rotate the account key every 30 days and store it in Key Vault",
+      "Disable local (key) authentication and require Entra ID",
+      "Move the resource to another region and recreate its deployments",
+      "Enable a content filter on every deployment"
     ],
     "answer": [
       1

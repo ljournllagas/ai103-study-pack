@@ -23,7 +23,7 @@
     "stem": "A team will train a custom classification model so that a mixed batch of scans can be routed to the right extraction model. What is the minimum training data?",
     "options": [
       "At least two distinct classes and five samples per class",
-      "One class with a single sample",
+      "A single class with one sample, as the model only needs one example",
       "At least ten classes and one hundred samples per class",
       "One sample per class, with no minimum number of classes"
     ],

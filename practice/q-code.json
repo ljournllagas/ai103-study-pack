@@ -8,10 +8,10 @@
     "lang": "python",
     "code": "client = OpenAI(\n    base_url=\"https://contoso.openai.azure.com/openai/v1/\",\n    api_key=os.getenv(\"AZURE_OPENAI_API_KEY\"),\n)",
     "options": [
-      "Create a token provider with get_bearer_token_provider(DefaultAzureCredential(), \"https://ai.azure.com/.default\") and pass the token in api_key",
-      "Move the key into Key Vault and read it into AZURE_OPENAI_API_KEY at startup",
-      "Rename the variable to AZURE_OPENAI_TOKEN and regenerate the key",
-      "Delete api_key and add the subscription ID to base_url"
+      "Use get_bearer_token_provider(DefaultAzureCredential(), \"https://ai.azure.com/.default\") and pass the token in api_key",
+      "Move the key into Key Vault and have the app read it into AZURE_OPENAI_API_KEY at startup, rotating it monthly",
+      "Rename the variable to AZURE_OPENAI_TOKEN, regenerate the key, and pass the new key in api_key",
+      "Delete api_key and add the subscription ID and tenant ID to base_url as the caller identification"
     ],
     "answer": [
       0
@@ -48,10 +48,10 @@
     "lang": "json",
     "code": "{\n  \"name\": \"get_weather\",\n  \"strict\": true,\n  \"parameters\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"location\": { \"type\": \"string\" },\n      \"unit\": { \"type\": \"string\", \"enum\": [\"c\", \"f\"] }\n    },\n    \"required\": [\"location\"],\n    \"additionalProperties\": false\n  }\n}",
     "options": [
-      "Every field must be listed as required, so unit must be added to required",
+      "Every field must be required, so unit must be added to required",
       "Enum is not a supported type, so unit must become a plain string",
       "additionalProperties must be true so the model can add fields",
-      "The root object must use anyOf"
+      "The root object must use anyOf to allow several alternative schemas"
     ],
     "answer": [
       0
@@ -68,10 +68,10 @@
     "lang": "python",
     "code": "response = openai.responses.create(\n    input=\"Where is order 1234?\",\n    conversation=conversation.id,\n)\nfor item in response.output:\n    if item.type == \"function_call\":\n        result = get_order_status(**json.loads(item.arguments))\n        print(result)",
     "options": [
-      "Send a function_call_output item with item.call_id and the JSON result, then call responses.create again in the same conversation",
-      "Set strict to true so the service runs get_order_status itself",
-      "Paste the function's source code into the agent's instructions",
-      "Replace print(result) with return result"
+      "Return a function_call_output with the call_id and JSON result, then call responses.create again in the same conversation",
+      "Set strict to true on the function definition so the service runs get_order_status itself and keeps the result",
+      "Paste the function's source code into the agent's instructions so the agent can run it on its own next turn",
+      "Replace print(result) with return result so the value flows back to the agent automatically without a further call"
     ],
     "answer": [
       0
@@ -88,10 +88,10 @@
     "lang": "python",
     "code": "tool = MCPTool(\n    server_label=\"specs\",\n    server_url=\"https://example.com/mcp\",\n    require_approval=\"always\",\n    project_connection_id=CONNECTION_NAME,\n)",
     "options": [
-      "Send an mcp_approval_response with approve set to true and approval_request_id set to the request's id, in the same conversation",
-      "Wait, because the service approves the call by itself after a timeout",
-      "Call the MCP server directly and paste its output as a new user message",
-      "Change the tool's server_label so the request no longer matches"
+      "Send an mcp_approval_response with approve true and the approval_request_id, in the same conversation",
+      "Wait, because the service approves the call by itself once the approval request times out",
+      "Call the MCP server directly from the app and paste its output into a new user message",
+      "Change the tool's server_label so that the approval request no longer matches the tool"
     ],
     "answer": [
       0
@@ -108,10 +108,10 @@
     "lang": "json",
     "code": "{\n  \"search\": \"quiet hotel close to the station\",\n  \"vectorQueries\": [\n    {\n      \"kind\": \"vector\",\n      \"vector\": [0.0194, 0.0040, -0.0078],\n      \"fields\": \"DescriptionVector\",\n      \"k\": 7\n    }\n  ],\n  \"select\": \"HotelName, Description\",\n  \"top\": 7\n}",
     "options": [
-      "Hybrid: the keyword search and the vector query run in parallel and their results are merged",
+      "Hybrid: the keyword and vector queries run in parallel and their results are merged",
       "Vector only: the search text is used as a filter on the vector results",
       "Keyword only: the vector is used afterwards to rerank the keyword results",
-      "Semantic: any request with a vector uses the semantic ranker"
+      "Semantic: any request that includes a vector automatically uses the semantic ranker"
     ],
     "answer": [
       0
@@ -128,10 +128,10 @@
     "lang": "json",
     "code": "{\n  \"search\": \"*\",\n  \"queryType\": \"semantic\",\n  \"semanticConfiguration\": \"my-semantic-config\",\n  \"captions\": \"extractive\",\n  \"top\": 10\n}",
     "options": [
-      "The search text is *, and a wildcard or empty string means no semantic ranking is applied",
-      "Captions can only be requested together with answers",
-      "top must be set to 50 for the semantic ranker to run",
-      "A semantic configuration must be named default"
+      "The search text is *, and a wildcard or empty string gets no semantic ranking",
+      "Captions can only be returned when answers are also requested in the same query",
+      "top must be set to exactly 50 for the semantic ranker to run on the results",
+      "A semantic configuration must be named default for the ranker to find it"
     ],
     "answer": [
       0
@@ -148,8 +148,8 @@
     "lang": "json",
     "code": "{\n  \"name\": \"contentVector\",\n  \"type\": \"Collection(Edm.Single)\",\n  \"searchable\": true,\n  \"dimensions\": 1536,\n  \"vectorSearchProfile\": \"hnsw-profile\"\n}",
     "options": [
-      "Set dimensions to 3072, so that it matches what the embedding model generates",
-      "Change the field type to Edm.String",
+      "Set dimensions to 3072 to match what the embedding model generates",
+      "Change the field type to Edm.String so the vectors are stored as text",
       "Remove vectorSearchProfile, because it fixes the size at 1536",
       "Nothing: the service truncates longer vectors to fit the field"
     ],
@@ -168,10 +168,10 @@
     "lang": "json",
     "code": "{\n  \"name\": \"docs-indexer\",\n  \"dataSourceName\": \"docs-blob\",\n  \"targetIndexName\": \"docs-index\",\n  \"skillsetName\": \"docs-skills\",\n  \"fieldMappings\": [\n    {\n      \"sourceFieldName\": \"/document/language\",\n      \"targetFieldName\": \"language\"\n    }\n  ]\n}",
     "options": [
-      "Move the mapping to outputFieldMappings, which sends in-memory enrichment nodes to index fields",
+      "Move the mapping to outputFieldMappings, which maps enrichment nodes to index fields",
       "Add a base64Encode mapping function to the entry in fieldMappings",
-      "Rename the index field to /document/language",
-      "Add a knowledge store projection to the skillset"
+      "Rename the index field to /document/language so it matches the skill output",
+      "Add a knowledge store projection to the skillset so the language is written to the index"
     ],
     "answer": [
       0
@@ -228,10 +228,10 @@
     "lang": "python",
     "code": "job = requests.post(create_url, headers=headers, json=body).json()\n\nvideo = requests.get(download_url(job[\"id\"]), headers=headers)\nwith open(\"clip.mp4\", \"wb\") as f:\n    f.write(video.content)",
     "options": [
-      "Polling the job's status until it finishes, because video generation is asynchronous",
-      "A second deployment that handles downloads",
-      "Sending the prompt again in the download request",
-      "Converting the job ID to base64"
+      "Polling the job status until it finishes, since video generation is asynchronous",
+      "A second model deployment that handles downloads of generated videos",
+      "Sending the prompt again in the download request to regenerate the video",
+      "Converting the job ID to base64 before passing it to the download request"
     ],
     "answer": [
       0
@@ -268,10 +268,10 @@
     "lang": "python",
     "code": "audio = speechsdk.AudioConfig(filename=\"call-40min.wav\")\nrecognizer = speechsdk.SpeechRecognizer(speech_config=cfg, audio_config=audio)\n\nresult = recognizer.recognize_once()\nprint(result.text)",
     "options": [
-      "recognize_once is single-shot and stops after one utterance or at most 15 seconds, so use continuous recognition",
-      "WAV files are limited to 15 seconds, so convert the file to MP3",
-      "result.text holds only the first line, so read result.lines instead",
-      "A custom speech model is needed for recordings over 15 seconds"
+      "recognize_once handles a single utterance or at most 15 seconds, so use continuous recognition",
+      "WAV files are limited to 15 seconds of audio, so convert the file to MP3 before recognition",
+      "result.text holds only the first line of speech, so read result.lines to get the rest",
+      "A custom speech model is needed to transcribe any recording longer than 15 seconds"
     ],
     "answer": [
       0
@@ -308,10 +308,10 @@
     "lang": "python",
     "code": "results = search.search(\n    vector_queries=[VectorizableTextQuery(\n        text=question,\n        k_nearest_neighbors=5,\n        fields=\"contentVector\",\n    )],\n    top=5,\n)",
     "options": [
-      "A vectorizer defined in the index and assigned to the field through a vector profile, which calls an embedding model at query time",
-      "The Python SDK, using a small embedding model bundled with the package",
-      "The indexer, which runs again for each incoming query",
-      "The semantic ranker, which turns the text into a vector before reranking"
+      "An index vectorizer assigned to the field through a vector profile, calling an embedding model at query time",
+      "The Python SDK, using a small embedding model that is bundled with the package and runs on the client",
+      "The indexer, which runs again for each incoming query and embeds the text before searching",
+      "The semantic ranker, which turns the query text into a vector before it reranks the results"
     ],
     "answer": [
       0

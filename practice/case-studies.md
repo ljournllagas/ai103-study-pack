@@ -20,9 +20,9 @@ Northwind runs a customer-support agent for 400 representatives. The agent answe
 
 Which memory configuration satisfies R1?
 
-- **A.** A memory scope keyed to the end user's identity, so each customer's preferences are isolated
+- **A.** A memory scope keyed to the end user's identity, isolating each customer's preferences
 - **B.** A conversation-scoped memory that is discarded at the end of each call
-- **C.** A memory scope keyed to the model deployment
+- **C.** A memory scope keyed to the model deployment, shared by every caller of that model
 - **D.** One global memory scope shared by the agent so any representative can help any customer
 
 **Answer:** A
@@ -35,10 +35,10 @@ R1 requires both durability across conversations and isolation between customers
 
 Which design satisfies R2?
 
-- **A.** Write the raw transcript to telemetry, then run PII detection on the stored copy
-- **B.** Run PII detection and redaction before anything is persisted, and log the redacted text plus call metadata needed to reconstruct the interaction
-- **C.** Disable telemetry entirely
-- **D.** Log only the call duration and hang up
+- **A.** Write the raw transcript to telemetry first, then run PII detection on the stored copy afterwards
+- **B.** Redact PII before anything is persisted, and log redacted text plus metadata to reconstruct the call
+- **C.** Disable telemetry entirely so that no call data is ever recorded or stored anywhere
+- **D.** Log only the call duration and outcome code, with no transcript text or any other call details
 
 **Answer:** B
 
@@ -50,10 +50,10 @@ The ordering is the design requirement: redaction must run before anything is pe
 
 Which mechanism satisfies R3?
 
-- **A.** Instruct the model in its system prompt to be careful with account changes
-- **B.** Require approval on the account-change tool, presenting the resolved customer, operation and arguments before execution
-- **C.** Log the change and email the representative afterwards
-- **D.** Increase the agent's max iterations so it double-checks itself
+- **A.** Instruct the model in its system prompt to double-check carefully before making account changes
+- **B.** Require pre-execution approval on the account-change tool, showing the customer, operation and arguments
+- **C.** Log every account change and email the representative a notification afterwards
+- **D.** Increase the agent's max iterations so it can double-check each change before applying it
 
 **Answer:** B
 
@@ -65,10 +65,10 @@ Approval must sit on the consequential tool call, before execution, and must sur
 
 Which design satisfies R4?
 
-- **A.** Give the generation component the publishing credential and rely on a self-critique score
-- **B.** Rotate the publishing credential every 30 days
-- **C.** Ask the model not to publish without approval
-- **D.** Keep the publish credential out of the generation component; the publishing service accepts only an approved version and verifies the caller's identity
+- **A.** Give the generation component the publishing credential and rely on a self-critique score to block bad output
+- **B.** Keep the publishing credential in the generator but rotate it every 30 days and log each use of it
+- **C.** Ask the model in its system prompt not to publish anything unless a representative has approved it
+- **D.** Keep the publish credential away from the generator; the publisher verifies the caller and accepts approved versions
 
 **Answer:** D
 
@@ -80,10 +80,10 @@ Separation of duties: the generating agent runs under its own scoped Entra ident
 
 Which configuration satisfies R5?
 
-- **A.** Watch the service CPU and memory dashboards
-- **B.** Ask representatives to report bad answers in a spreadsheet
-- **C.** Enable continuous evaluation over a sampled percentage of production interactions, with quality and safety evaluators
-- **D.** Run the preproduction evaluation once more before go-live
+- **A.** Watch the service CPU and memory dashboards and alert when utilisation passes a threshold
+- **B.** Ask representatives to report bad answers in a shared spreadsheet that the team reviews each week
+- **C.** Enable continuous evaluation with quality and safety evaluators over a sampled percentage of production traffic
+- **D.** Run the preproduction evaluation suite once more on a test dataset immediately before go-live
 
 **Answer:** C
 
@@ -107,10 +107,10 @@ Fabrikam equips 2,000 field technicians with a mobile assistant. Technicians pho
 
 A technician asks whether a connector is damaged, but the connector is outside the frame. What should the assistant do under R1?
 
-- **A.** Describe the whole panel instead of answering
-- **B.** Answer with the most common failure mode for that model
-- **C.** State that the connector is not visible in the image and ask for a photo that includes it
-- **D.** Infer the most likely condition from the surrounding equipment
+- **A.** Describe the whole panel in detail instead of answering the connector question
+- **B.** Answer with the most common failure mode for that model of equipment
+- **C.** State that the connector is not visible and ask for a photo that includes it
+- **D.** Infer the most likely connector condition from the surrounding equipment that is visible
 
 **Answer:** C
 
@@ -122,10 +122,10 @@ Grounded visual answering means answering from observable evidence and declaring
 
 Which pipeline satisfies R2 for scanned manuals that mix text with diagrams?
 
-- **A.** Store the PDFs in Blob Storage and paste the file names into the prompt
-- **B.** OCR only, indexing each PDF as one document
-- **C.** Layout-aware extraction plus verbalisation of figures, chunked with the manual ID and page metadata preserved
-- **D.** Keyword search over the file names only
+- **A.** Store the PDFs in Blob Storage and paste the file names into the prompt for the model to choose from
+- **B.** OCR text extraction only, with each whole PDF indexed as a single document and no page metadata
+- **C.** Layout-aware extraction with figures verbalised, chunked with manual ID and page metadata kept
+- **D.** Keyword search over the PDF file names only, with no indexing of the contents
 
 **Answer:** C
 
@@ -137,10 +137,10 @@ OCR alone returns text without page structure and says nothing about diagrams. L
 
 Which approach satisfies R3?
 
-- **A.** Real-time transcription per call, one at a time
-- **B.** Speech translation without transcription
-- **C.** Fast transcription of each file with no speaker labels
-- **D.** Batch transcription with diarization, followed by translation of the transcripts
+- **A.** Real-time transcription of each call as it is submitted, one call at a time
+- **B.** Speech translation straight to English without producing a transcript first
+- **C.** Fast transcription of each file synchronously, returning text with no speaker labels
+- **D.** Batch transcription with diarization, then translation of the transcripts
 
 **Answer:** D
 
@@ -152,10 +152,10 @@ Which approach satisfies R3?
 
 Which combination addresses R4 while keeping the image usable?
 
-- **A.** Raise the model temperature so the model ignores the text
-- **B.** Reject every partner image that contains any text
-- **C.** Remove OCR from the pipeline
-- **D.** Treat text extracted from images as untrusted data, enable Prompt Shields indirect attack detection, and apply spotlighting on model calls so the content is used but not obeyed
+- **A.** Raise the model temperature and top-p so the model becomes less likely to follow any printed text in the image
+- **B.** Reject every partner image that contains any printed text, even when the image is otherwise legitimate
+- **C.** Remove OCR from the image pipeline so the model never reads any printed text in the partner photos it receives
+- **D.** Treat image text as untrusted data, use Prompt Shields indirect attack detection, and apply spotlighting on model calls
 
 **Answer:** D
 
@@ -167,10 +167,10 @@ Defence in depth: mark embedded text as data, detect injection with Prompt Shiel
 
 Which Content Understanding configuration satisfies R5?
 
-- **A.** An analyzer with a field schema that returns each field with a confidence score and grounding to the source region
-- **B.** A summariser that rewrites the document
-- **C.** A classifier that returns a single document type
-- **D.** An analyzer that returns only free-text OCR output
+- **A.** An analyzer with a field schema returning each field with a confidence score and source grounding
+- **B.** A summariser that rewrites the document into a shorter plain-language version
+- **C.** A classifier that returns a single document type label for the whole file and nothing else
+- **D.** An analyzer that returns only the free-text OCR output of the whole document, with no fields
 
 **Answer:** A
 
@@ -194,10 +194,10 @@ Contoso runs a product Q&A assistant over 2 million catalogue items, including e
 
 Which retrieval configuration satisfies R1?
 
-- **A.** Vector search only
-- **B.** A larger chunk size with keyword search only
-- **C.** Hybrid search combining keyword and vector results, with the semantic ranker on top
-- **D.** Keyword search only
+- **A.** Vector search only, embedding every SKU and description into a single vector field
+- **B.** A larger chunk size for each document with keyword search only
+- **C.** Hybrid keyword and vector search, with the semantic ranker applied on top
+- **D.** Keyword search only, using full-text matching on the SKU and description fields
 
 **Answer:** C
 
@@ -209,10 +209,10 @@ Keyword matching handles exact SKUs and part numbers; vector search handles para
 
 Which combination best satisfies R2?
 
-- **A.** Raise the temperature so the model explores more sources
-- **B.** Store chunk IDs and source metadata in the index, instruct the model to answer only from context and cite IDs, and measure groundedness
-- **C.** Ask the model to be accurate and trust its answer
-- **D.** Summarise all documents into one long system prompt
+- **A.** Raise the temperature so the model explores a wider range of sources and phrasings before answering
+- **B.** Index chunk IDs and source metadata, answer only from context citing those IDs, and measure groundedness
+- **C.** Ask the model in the system prompt to be accurate, then trust its answer without any further checks
+- **D.** Summarise all the documents into one long system prompt so that the model has every source available
 
 **Answer:** B
 
@@ -224,10 +224,10 @@ Citations need retrievable identifiers: store chunk IDs and source metadata in t
 
 Which deployment choice satisfies R3?
 
-- **A.** The Developer tier
+- **A.** The Developer tier for production campaign traffic
 - **B.** Provisioned throughput sized for the steady peak
-- **C.** Global Standard
-- **D.** Global Batch
+- **C.** Global Standard, shared pay-as-you-go capacity
+- **D.** Global Batch, asynchronous jobs with delayed results
 
 **Answer:** B
 
@@ -239,10 +239,10 @@ Steady, predictable volume with a strict requirement on latency variance is the 
 
 Which implementation satisfies R4?
 
-- **A.** Instruct the model in the system prompt to respect partner boundaries
-- **B.** Return the top 50 results and let the application discard other partners' rows
-- **C.** Make the partner identifier a filterable field and pre-filter the vector query with the caller's tenant before scoring
-- **D.** Use a separate model deployment per partner
+- **A.** Instruct the model in the system prompt to respect partner boundaries and never reveal another partner's products
+- **B.** Return the top 50 results and let the application discard other partners' rows before display
+- **C.** Make the partner ID a filterable field and pre-filter the vector query by the caller's tenant before scoring
+- **D.** Use a separate model deployment for each partner while all partners share one unfiltered index
 
 **Answer:** C
 
@@ -254,10 +254,10 @@ Tenant isolation must be enforced in the query, before content reaches the model
 
 Which process satisfies R5?
 
-- **A.** A weekly quality report emailed to the team
-- **B.** An evaluation run against a golden dataset as a gate in the deployment pipeline, blocking promotion on regression
-- **C.** Manual review of the diff before merge
-- **D.** A content filter that blocks low-quality answers
+- **A.** A weekly quality report emailed to the team after each release has gone live
+- **B.** An evaluation run on a golden dataset as a pipeline gate, blocking promotion on regression
+- **C.** Manual review of the prompt and code diff by a second engineer before merge
+- **D.** A content filter that blocks low-quality answers at runtime before they reach users
 
 **Answer:** B
 

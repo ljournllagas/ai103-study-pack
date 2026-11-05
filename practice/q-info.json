@@ -6,10 +6,10 @@
     "type": "single",
     "stem": "Which statement correctly describes hybrid search in Azure AI Search?",
     "options": [
-      "It runs only vector queries and reranks with a language model",
+      "It runs only vector queries and reranks the results with a large language model",
       "It runs keyword and vector queries and merges the results with Reciprocal Rank Fusion",
-      "It replaces the need for a semantic configuration",
-      "It only works on numeric fields"
+      "It replaces the need for a semantic configuration by fusing the two result sets",
+      "It only works on numeric fields, combining range filters with vector similarity"
     ],
     "answer": [
       1
@@ -24,9 +24,9 @@
     "type": "single",
     "stem": "A query that sets the semantic query type fails. What is the most likely cause?",
     "options": [
-      "The index has no vector fields",
+      "The index has no vector fields or vectorizer set up",
       "The index has no semantic configuration defined",
-      "The indexer schedule is disabled",
+      "The indexer schedule is disabled so data is not refreshed",
       "The storage account is in another region"
     ],
     "answer": [
@@ -42,10 +42,10 @@
     "type": "single",
     "stem": "A vector field is declared with 1536 dimensions but the embedding model produces 3072-dimensional vectors. What happens?",
     "options": [
-      "Search silently truncates the vectors",
+      "Search silently truncates the vectors to 1536 dimensions",
       "Indexing or querying fails because the dimensions do not match",
-      "Results are slower but correct",
-      "The field is ignored"
+      "Results are slower because of padding, but still correct",
+      "The field is ignored and the query falls back to keyword search"
     ],
     "answer": [
       1
@@ -78,10 +78,10 @@
     "type": "single",
     "stem": "An index is missing several documents that exist in the storage container. What should you check first?",
     "options": [
-      "The semantic ranker configuration",
+      "The semantic ranker configuration defined on the index",
       "The indexer execution history for errors and warnings",
-      "The query's top parameter",
-      "The vector dimensions"
+      "The query's top parameter and how results are paged",
+      "The vector dimensions of the embedding field in the schema"
     ],
     "answer": [
       1
@@ -115,9 +115,9 @@
     "stem": "A team needs domain-specific classification applied during indexing. What should they implement?",
     "options": [
       "A custom Web API skill, typically backed by Azure Functions",
-      "A scoring profile",
-      "A synonym map",
-      "A second indexer"
+      "A scoring profile that boosts documents by their assigned category",
+      "A synonym map that expands domain terms into class names",
+      "A second indexer scheduled to run after the first one"
     ],
     "answer": [
       0
@@ -132,10 +132,10 @@
     "type": "single",
     "stem": "Which benefit does a vectorizer on the index provide?",
     "options": [
-      "It trains the embedding model on your data",
-      "It embeds the query server-side so client code does not need to call the embedding model",
-      "It increases the number of dimensions automatically",
-      "It replaces the semantic ranker"
+      "It trains the embedding model on your indexed data to fit your domain vocabulary",
+      "It embeds queries server-side so client code does not call the embedding model",
+      "It increases the number of dimensions automatically when recall drops",
+      "It replaces the semantic ranker with a vector-based reranking step"
     ],
     "answer": [
       1
@@ -150,10 +150,10 @@
     "type": "single",
     "stem": "What is a knowledge store in Azure AI Search?",
     "options": [
-      "A required component of every index",
-      "An optional set of projections that saves enriched data to Blob or Table storage for other consumers",
-      "A replacement for the search index",
-      "A cache of query results"
+      "A required component of every index, holding copies of the source documents",
+      "An optional set of projections saving enriched data to Blob or Table storage",
+      "A replacement for the search index, serving queries from Blob storage",
+      "A cache of recent query results that speeds up repeated searches"
     ],
     "answer": [
       1
@@ -168,10 +168,10 @@
     "type": "single",
     "stem": "Users ask questions that contain several asks at once and depend on earlier turns in the conversation. Which retrieval approach is designed for this?",
     "options": [
-      "A single keyword query",
+      "A single keyword query against the content field",
       "Agentic retrieval through a knowledge base",
-      "A vector query with top set to 1",
-      "A scoring profile"
+      "A vector query with top set to 1 and no filters",
+      "A scoring profile that boosts recent turns"
     ],
     "answer": [
       1
@@ -186,10 +186,10 @@
     "type": "single",
     "stem": "You need the standard invoice fields from thousands of supplier invoices with minimal configuration. Which service should you use?",
     "options": [
-      "A Content Understanding custom analyzer",
+      "A Content Understanding custom analyzer with a hand-built schema",
       "Document Intelligence with the prebuilt invoice model",
-      "Azure AI Search OCR skill",
-      "An LLM prompt with no schema"
+      "Azure AI Search OCR skill run inside an indexer",
+      "An LLM prompt with no schema, run once per invoice"
     ],
     "answer": [
       1
@@ -204,10 +204,10 @@
     "type": "single",
     "stem": "An extraction pipeline returns a confidence score for each field. What is the recommended use of that score?",
     "options": [
-      "Multiply it by the token count",
-      "Route fields below a threshold to human review and pass high-confidence fields straight through",
-      "Ignore it because it is only advisory",
-      "Use it as the search relevance score"
+      "Multiply it by the token count to estimate the billing cost of each field",
+      "Route fields below a threshold to human review; pass the others straight through",
+      "Ignore it because it is only advisory and does not reflect extraction accuracy",
+      "Use it as the search relevance score when ranking results in the index"
     ],
     "answer": [
       1
@@ -222,10 +222,10 @@
     "type": "single",
     "stem": "Users must find the moment in a video where a topic is discussed. How should the video be indexed?",
     "options": [
-      "As one document containing the full transcript",
-      "As segments with timestamps, each carrying its transcript and extracted fields",
-      "As a single vector per video",
-      "As an image of the first frame"
+      "As one document per video containing the complete transcript text",
+      "As timestamped segments, each carrying its transcript and extracted fields",
+      "As a single embedding vector computed over the whole video file",
+      "As a thumbnail image of the first frame of each video plus its title"
     ],
     "answer": [
       1
@@ -242,8 +242,8 @@
     "options": [
       "In the system prompt, instructing the model to respect permissions",
       "As a filter on an ACL field at query time, driven by the caller's identity",
-      "By removing the document from the index nightly",
-      "By lowering the semantic ranker strictness"
+      "By removing the document from the index in a nightly cleanup job",
+      "By lowering the semantic ranker's strictness so fewer documents are returned"
     ],
     "answer": [
       1

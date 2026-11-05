@@ -8,8 +8,8 @@
     "stem": "With the Chat Completions API, an app defines a get_current_time function and must make the model call that function on every request instead of deciding for itself. What should the request set?",
     "options": [
       "tool_choice set to a named tool object that names get_current_time",
-      "tool_choice set to \"auto\"",
-      "tool_choice set to \"none\"",
+      "tool_choice set to \"auto\" and the function listed first in the tools array",
+      "tool_choice set to \"none\" with get_current_time as the only tool defined",
       "Only a system message that says to always call the function"
     ],
     "answer": [
@@ -27,8 +27,8 @@
     "stem": "A Chat Completions request defines several tools but sets tool_choice to \"none\". What does the model do?",
     "options": [
       "It answers with a user-facing message and does not call a function",
-      "It calls the first function in the list",
-      "It decides on its own whether to call a function",
+      "It calls the first function in the tools list on every request",
+      "It decides on its own whether to call a function and which one to call",
       "It returns an error because tools and tool_choice conflict"
     ],
     "answer": [
@@ -45,10 +45,10 @@
     "late": true,
     "stem": "An agent's model sometimes emits calls to functions that were never defined in the request. Which documented mitigation should the team try first?",
     "options": [
-      "Add a system-message sentence such as \"Only use the functions you have been provided with.\"",
-      "Raise the temperature so the model explores other options",
-      "Remove the descriptions from the function definitions",
-      "Execute every call and ignore the ones that fail"
+      "Add a system-message line: \"Only use the functions you have been provided with.\"",
+      "Raise the temperature to 1.5 so the model explores other options instead of undefined ones",
+      "Remove the descriptions from the function definitions so the model has less to misread",
+      "Execute every call as the model emits it and ignore the ones that fail"
     ],
     "answer": [
       0
@@ -64,10 +64,10 @@
     "late": true,
     "stem": "A hotel-search assistant calls search_hotels with a guessed city whenever the user leaves the location out. What is the documented way to stop the guessing?",
     "options": [
-      "Instruct the model in the system message to ask for clarification instead of assuming values for function parameters",
-      "Make every parameter optional in the function schema",
-      "Switch tool_choice to \"none\" for all requests",
-      "Fine-tune the model on the hotel catalogue"
+      "Tell the model in the system message to ask for clarification rather than assume parameter values",
+      "Make every parameter optional in the function schema so the model can leave the city out of the call",
+      "Switch tool_choice to \"none\" for all requests so the model never has to guess a parameter value",
+      "Fine-tune the model on the hotel catalogue so it learns which cities users usually mean"
     ],
     "answer": [
       0

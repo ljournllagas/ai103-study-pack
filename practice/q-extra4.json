@@ -23,9 +23,9 @@
     "stem": "An index will receive chunks through index projections. Which definition of the field that links each chunk to its parent document is valid?",
     "options": [
       "Edm.String, filterable, and different from the document key field",
-      "Edm.String and used as the document key field",
-      "Collection(Edm.String) and facetable",
-      "Edm.Int32 and sortable"
+      "Edm.String and used as the document key field for each chunk",
+      "Collection(Edm.String), facetable, and holding the parent's ID values",
+      "Edm.Int32, sortable, and storing a numeric parent index per chunk"
     ],
     "answer": [0],
     "explanation": "The field associating each chunk with its parent must be Edm.String, must have filterable set to true, and cannot be the document key field. The document key is a separate field that uniquely identifies each chunk document.",
@@ -54,10 +54,10 @@
     "type": "single",
     "stem": "A chunk index has a title field, and the parent documents have titles, but every chunk document produced by index projections has an empty title. What is the most likely fix?",
     "options": [
-      "Add a selector mapping that sets the title field from /document/title",
-      "Rename the title field to match the file name",
-      "Enable the semantic ranker on the title field",
-      "Mark the title field as the document key"
+      "Add a selector mapping from /document/title to the title field",
+      "Rename the title field in the index to match the source file name",
+      "Enable the semantic ranker with the title field as a prioritized field",
+      "Mark the title field as the document key so each chunk inherits it"
     ],
     "answer": [0],
     "explanation": "For index projections you must explicitly map every field on the child side, apart from the ID fields. The indexer does not map by matching names, as it can for some other field mappings, so parent fields such as the title need a selector mapping from the enriched document, here /document/title.",

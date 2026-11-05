@@ -7,10 +7,10 @@
     "late": true,
     "stem": "A subscription has a quota of 240,000 TPM for a model in one region. Which allocation is possible?",
     "options": [
-      "Two deployments of 120,000 TPM each, in the same or in different resources in that region",
-      "Only one deployment per resource, each of 240,000 TPM",
+      "Two 120,000 TPM deployments, in the same resource or different resources in that region",
+      "Only one deployment of the model is allowed per resource, so each resource needs its own 240,000 TPM",
       "One 240,000 TPM deployment in every resource, giving 240,000 TPM per resource",
-      "Three deployments of 100,000 TPM each in that region"
+      "Three deployments of 100,000 TPM each in that region, since each one is under the quota"
     ],
     "answer": [
       0
@@ -26,10 +26,10 @@
     "late": true,
     "stem": "A team has assigned all of its quota for a model in a region to existing deployments and cannot create another deployment of that model there. What are the documented ways to proceed?",
     "options": [
-      "Reduce the TPM assigned to other deployments of the same model, or request and be approved for a quota increase in that region",
+      "Reduce the TPM on other deployments of the same model, or get an approved quota increase for that region",
       "Create a second resource in the same subscription and region, which carries its own fresh quota",
-      "Wait for the monthly billing cycle, when the quota resets",
-      "Assign the Cognitive Services Usages Reader role to the deployment's identity"
+      "Wait for the monthly billing cycle, when the quota resets for every deployment in the subscription",
+      "Assign the Cognitive Services Usages Reader role to the deployment's identity so that it can draw on unused quota"
     ],
     "answer": [
       0
@@ -45,10 +45,10 @@
     "late": true,
     "stem": "A standard deployment returns 429 errors although its configured quota has not changed, and the x-ratelimit-limit-tokens response header is lower than the deployment's configured TPM. What is the most likely cause and the recommended response?",
     "options": [
-      "A temporary reduction of the effective rate limit on the shared pool; retry with the retry-after-ms backoff, and consider provisioned throughput for consistent capacity",
-      "The quota was permanently reduced; request a quota increase immediately",
-      "The deployment's max_tokens is too high; lower it to restore the limit",
-      "The API key expired; rotate the key"
+      "A temporary cut to the effective rate limit on the shared pool; retry with the retry-after-ms delay, and consider provisioned throughput",
+      "The quota was permanently reduced by the subscription's owner; request a quota increase immediately to restore the original limit",
+      "The deployment's max_tokens is set too high for the pool; lower max_tokens to restore the rate limit header value",
+      "The API key has expired and the service now throttles its calls; rotate the key and redeploy the model"
     ],
     "answer": [
       0
@@ -64,10 +64,10 @@
     "late": true,
     "stem": "A deployment with a 600 RPM limit receives only 400 requests in a minute, yet some requests get 429 responses. They arrive in bursts. What explains this?",
     "options": [
-      "RPM is evaluated over short windows of about 1 or 10 seconds, so a burst can exceed the per-window share even if the minute total is below the limit",
-      "RPM is only enforced once the full minute has elapsed, so the 429s are a fault",
-      "The token limit counts the configured max_tokens of every request",
-      "Quota resets on the hour, so requests in the first minute are always throttled"
+      "RPM is checked over 1 or 10 second windows, so a burst can exceed the window's share though the minute total is under the limit",
+      "RPM is only enforced once the full minute has elapsed, so any 429s during the minute are a fault in the service rather than throttling",
+      "The token limit counts the configured max_tokens of every request, so large max_tokens values on the requests trigger the 429s",
+      "Quota resets only on the hour, so requests arriving in the first minutes of each hour are always throttled until the reset"
     ],
     "answer": [
       0
@@ -83,10 +83,10 @@
     "late": true,
     "stem": "A team lowers max_tokens from 4,096 to 512 to relieve TPM pressure, though their answers average about 300 tokens. What is the effect on rate-limit consumption?",
     "options": [
-      "None to speak of: rate-limit calculations use actual input and generated tokens, not the configured maximum",
+      "None to speak of: limits count actual input and generated tokens, not the configured maximum",
       "A large saving, because the full maximum is reserved against TPM for every request",
-      "A saving only for the first request in each minute",
-      "It doubles the RPM limit"
+      "A saving only for the first request in each minute, after which the cap reverts",
+      "It doubles the RPM limit, because RPM is derived from the max_tokens setting"
     ],
     "answer": [
       0
@@ -102,10 +102,10 @@
     "late": true,
     "stem": "A resource was deleted through the REST API with deployments still attached, and the team cannot assign that quota to a new deployment. Why, and what frees it?",
     "options": [
-      "The allocation stays unavailable for 48 hours until the deleted resource is purged; purging it frees the quota immediately",
-      "Quota is lost permanently and needs a support ticket",
-      "The quota returns after 15 minutes without any action",
-      "Quota can only be freed by deleting the subscription"
+      "The allocation stays unavailable for 48 hours unless the deleted resource is purged, which frees it at once",
+      "Quota is lost permanently when a resource is deleted this way, and only a support ticket can restore it",
+      "The quota returns automatically after 15 minutes once the resource's deployments finish draining",
+      "Quota can only be freed by deleting the whole subscription and recreating it in the same region"
     ],
     "answer": [
       0
@@ -121,10 +121,10 @@
     "late": true,
     "stem": "Before scaling a model deployment, a team wants to know in which locations deployable capacity for that model is available. Which Azure Resource Manager API answers this?",
     "options": [
-      "The Model Capacities API, queried by model name, version and format",
-      "The Usages API, queried by location",
-      "The Role Assignments API for the subscription",
-      "The Metrics API for the deployment"
+      "The Model Capacities API, by model name, version and format",
+      "The Usages API, queried by location and quota name",
+      "The Role Assignments API, queried for the subscription and model",
+      "The Metrics API for each deployment and its processed tokens"
     ],
     "answer": [
       0

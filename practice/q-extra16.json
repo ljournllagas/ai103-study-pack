@@ -45,9 +45,9 @@
     "late": true,
     "stem": "A streaming Responses API call returns HTTP 200, but the text stops partway through. How does the application learn that the generation failed?",
     "options": [
-      "An error event inside the stream carries the details, even though the HTTP status stays 200",
-      "The HTTP status changes to 500 once the failure occurs",
-      "The stream closes silently, and the application must retry to find out",
+      "An error event in the stream carries the details, though the HTTP status stays 200",
+      "The HTTP status switches to 500 partway through the response once the failure occurs",
+      "The stream closes silently with no event, so the application must retry to find out",
       "A second request to a status endpoint reports the failure"
     ],
     "answer": [
@@ -64,10 +64,10 @@
     "late": true,
     "stem": "A single Responses API request includes two PDFs of 30 MB each, and it is rejected. What explains this, and what should the app do?",
     "options": [
-      "The combined size of all files in a request is limited to 50 MB, so send the PDFs in separate requests",
-      "PDF input is not supported, so convert the files to images first",
-      "Only one file is allowed per request, so merge the files before sending",
-      "Files over 25 MB must always be uploaded to a vector store first"
+      "The combined size of all files in a request is capped at 50 MB, so split the PDFs across requests",
+      "PDF input is not supported by the Responses API, so convert the files to images first",
+      "Only one file is allowed per request, so merge the two PDFs into one file before sending",
+      "Any file over 25 MB must always be uploaded to a vector store before the request is sent"
     ],
     "answer": [
       0

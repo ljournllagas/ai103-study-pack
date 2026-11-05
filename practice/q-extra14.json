@@ -45,10 +45,10 @@
     "late": true,
     "stem": "An agent calls the right tools with correct parameters and the calls succeed, but its answers ignore the data the tools return. Which evaluator targets this problem?",
     "options": [
-      "Tool Output Utilization",
-      "Tool Input Accuracy",
-      "Tool Call Success",
-      "Tool Selection"
+      "Tool Output Utilization, which checks use of returned data",
+      "Tool Input Accuracy, which checks the parameters passed",
+      "Tool Call Success, which checks calls run without failure",
+      "Tool Selection, which checks the right tool is chosen"
     ],
     "answer": [
       0
@@ -83,10 +83,10 @@
     "late": true,
     "stem": "An agent reaches correct answers but takes many unnecessary steps to get there. Which evaluator checks whether its sequence of steps matches an optimal or expected path?",
     "options": [
-      "Task Navigation Efficiency",
-      "Task Completion",
-      "Task Adherence",
-      "Intent Resolution"
+      "Task Navigation Efficiency, which compares steps to an expected path",
+      "Task Completion, which checks the task was finished end to end",
+      "Task Adherence, which checks the agent followed its instructions",
+      "Intent Resolution, which checks the user's intent was identified"
     ],
     "answer": [
       0

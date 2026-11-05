@@ -58,9 +58,9 @@
     "late": true,
     "stem": "A team reviews the bill for an agentic retrieval solution that uses LLM-based query planning. Which service bills the tokens used by the planning model?",
     "options": [
-      "Azure OpenAI, pay-as-you-go, based on the model assigned to the knowledge base",
+      "Azure OpenAI, pay-as-you-go, per the knowledge base's assigned model",
       "Azure AI Search, from its monthly free token allowance only",
-      "Azure AI Search, per query at a uniform cost",
+      "Azure AI Search, per query at a flat uniform cost regardless of tokens used",
       "Microsoft Foundry, as part of the agent's hosting charge"
     ],
     "answer": [0],
@@ -78,7 +78,7 @@
       "The merged content; source references and an execution activity log are optional",
       "The merged content, the source references and the activity log, always",
       "Only the activity log, with the content fetched in a second call",
-      "A generated answer with citations"
+      "A fully generated answer with citations, produced by the knowledge base on every call"
     ],
     "answer": [0],
     "explanation": "The system combines all results into a unified response. Merged content is always returned, and source references and an execution activity log are optional. You can use just the grounding data or pass it to an LLM for a full answer.",

@@ -6,10 +6,10 @@
     "type": "single",
     "stem": "A private endpoint is in place and public network access is disabled, but the application still resolves the Foundry hostname to a public IP and fails. What is missing?",
     "options": [
-      "A service endpoint on the application subnet",
-      "A private DNS zone linked to the virtual network, with a record for the privatelink hostname",
-      "An IP firewall rule allowing the application",
-      "A second private endpoint in another region"
+      "A service endpoint enabled on the application subnet for the Foundry resource",
+      "A private DNS zone linked to the application's virtual network, with a record for the privatelink hostname",
+      "An IP firewall rule allowing the application's outbound public address",
+      "A second private endpoint in another region for the same resource"
     ],
     "answer": [
       1
@@ -24,10 +24,10 @@
     "type": "single",
     "stem": "Two deployments already reserve 160,000 TPM of the 240,000 TPM Standard quota available for a model in West Europe. A third request for 100,000 TPM is refused at validation. The existing deployments must keep running, and neither the region nor the model can change. What is the correct action?",
     "options": [
-      "Delete the existing deployments",
-      "Deploy at 80,000 TPM or less, or request a quota increase first",
+      "Delete the existing deployments to free their reserved quota",
+      "Deploy at 80,000 TPM or less, or request a quota increase",
       "Recreate the resource in a different subscription",
-      "Retry the deployment until it succeeds"
+      "Retry the deployment until the quota check eventually succeeds"
     ],
     "answer": [
       1
@@ -43,9 +43,9 @@
     "stem": "A generation component must not be able to publish its output to the customer portal. Which design enforces that?",
     "options": [
       "Give the generation component the publishing credential and rely on its self-critique score",
-      "Run the component under an identity scoped to generation only, and have a separate publishing service authorize the caller before it publishes",
-      "Ask the model not to publish without approval",
-      "Rotate the publishing credential every day"
+      "An identity scoped to generation only, with a separate publishing service that authorizes the caller",
+      "Instruct the model in the system prompt not to publish anything without human approval",
+      "Rotate the publishing credential every day while leaving it available to the generation component"
     ],
     "answer": [
       1
@@ -60,10 +60,10 @@
     "type": "single",
     "stem": "A design depends on a capability Microsoft labels as preview, while the customer contract requires a production SLA. What is the soundest release position?",
     "options": [
-      "Ship it because preview features are usually stable",
-      "Do not depend on it for the SLA-bound path; use a generally available alternative or gate the feature behind an explicit risk acceptance",
-      "Ship it and add more logging",
-      "Ship it only to internal users without telling anyone"
+      "Ship it, because preview features are usually stable enough to meet a production SLA",
+      "Keep it off the SLA-bound path: use a GA alternative, or gate it behind an explicit risk acceptance",
+      "Ship it and add detailed logging and alerting so any outage can be shown to the customer",
+      "Ship it only to internal users first and keep the preview status undisclosed to the customer"
     ],
     "answer": [
       1
@@ -96,10 +96,10 @@
     "type": "single",
     "stem": "A team must fine-tune a model but keep training data inside a data zone. Which statement is correct?",
     "options": [
-      "Training type and deployment type are the same setting",
-      "Training type controls where the training job runs; only the US data zone is currently supported for data zone training",
-      "Any deployment type automatically keeps training data in the same zone",
-      "Global training guarantees data residency"
+      "Training type and deployment type are one setting, so choosing a data zone deployment also sets training",
+      "Training type sets where the job runs; data zone training currently supports only the US data zone",
+      "Any deployment type automatically keeps training data in the same zone as the deployment",
+      "Global training guarantees that data stays within the geography of the resource"
     ],
     "answer": [
       1
@@ -114,10 +114,10 @@
     "type": "single",
     "stem": "Several projects in one Foundry resource must reuse one approved Azure AI Search connection, while project teams must not be able to administer unrelated resources. What is the best design?",
     "options": [
-      "Each project creates its own connection with the same key",
-      "A shared, account-level connection owned by the platform team, with project identities granted only the data-plane access they need",
-      "Grant every developer Contributor on the subscription",
-      "Embed the search admin key in each application"
+      "Each project creates its own project-level connection that reuses the same shared search key",
+      "A shared account-level connection owned by the platform team; project identities get data-plane access only",
+      "Grant every developer Contributor on the subscription so each project can manage connections itself",
+      "Embed the search admin key in each application's settings and rotate it by hand each quarter"
     ],
     "answer": [
       1
@@ -150,10 +150,10 @@
     "type": "single",
     "stem": "During a single support chat, the assistant needs the order number the customer just supplied. Policy says nothing about that chat may be retained once it ends. Where should the value live?",
     "options": [
-      "Durable per-user memory",
-      "Turn state held by the application and discarded when the chat ends, with response storage disabled",
-      "A global memory scope with a short prompt",
-      "Fine-tuning with the order number"
+      "Durable per-user memory that stores the order number and carries it into later chats",
+      "Turn state held in the application, discarded at chat end, with response storage disabled",
+      "A global memory scope shared across all customers, with a short retention prompt",
+      "Fine-tuning a model on the order number so it can recall the value later"
     ],
     "answer": [
       1
@@ -169,9 +169,9 @@
     "stem": "An agent has both a file-search tool and a web-search tool. For one tenant, requests must never reach the public web. Which control enforces that?",
     "options": [
       "Add 'do not use the web' to the system prompt",
-      "Remove the web-search tool from that tenant's agent so the model never has it",
-      "Lower the temperature",
-      "Increase max_output_tokens"
+      "Remove the web-search tool from that tenant's agent",
+      "Lower the temperature so the model is less likely to browse",
+      "Lower max_output_tokens so fewer web searches fit in each response"
     ],
     "answer": [
       1
@@ -186,10 +186,10 @@
     "type": "single",
     "stem": "Two operations in one OpenAPI document share an operationId and have descriptions that overlap, and the agent keeps choosing the wrong one. What should be corrected first?",
     "options": [
-      "Increase the model size",
-      "Give every operation a unique operationId and a distinct, specific description",
-      "Remove authentication from the API",
-      "Convert the OpenAPI tool to function calling"
+      "Increase the model size so it can tell the two operations apart",
+      "Give each operation a unique operationId and a distinct description",
+      "Remove authentication from the API so the agent can call either operation",
+      "Convert the OpenAPI tool to function calling and keep the same two operations"
     ],
     "answer": [
       1
@@ -222,10 +222,10 @@
     "type": "single",
     "stem": "A chat UI must display text as it is generated instead of waiting for the whole answer. What should the application do?",
     "options": [
-      "Poll the response endpoint until it completes",
-      "Request a streaming response and render the incremental text deltas as they arrive",
+      "Poll the response endpoint every second until the full answer completes",
+      "Request a streaming response and render the text deltas as they arrive",
       "Lower max_output_tokens so the answer returns faster",
-      "Increase the deployment's TPM quota"
+      "Increase the deployment's TPM quota so tokens are generated faster"
     ],
     "answer": [
       1
@@ -258,10 +258,10 @@
     "type": "single",
     "stem": "A team needs lower cost and latency for a narrow, well-defined task and has thousands of high-quality examples. Which approach does Microsoft describe for this?",
     "options": [
-      "Use the largest reasoning model with a longer prompt",
-      "Specialize a smaller model using teacher-generated examples (fine-tuning or distillation)",
-      "Increase the number of few-shot examples in every request",
-      "Raise the temperature"
+      "Use the largest reasoning model available and pair it with a much longer prompt",
+      "Specialize a smaller model on teacher-generated examples (fine-tuning or distillation)",
+      "Keep the base model and add many more few-shot examples to every single request",
+      "Raise the temperature so the model produces cheaper and faster answers"
     ],
     "answer": [
       1
@@ -276,10 +276,10 @@
     "type": "single",
     "stem": "Which four signal groups belong on an operational dashboard for a production RAG agent?",
     "options": [
-      "Token usage and cost, latency by span, safety/guardrail events, retrieval and grounding quality",
-      "CPU, disk, network, and memory of the developer workstation",
-      "Number of commits, pull requests, and build minutes",
-      "Model version list, region list, and SKU list"
+      "Token cost, latency by span, guardrail events, and retrieval and grounding quality",
+      "CPU, disk, network, and memory of the developer workstation and the build agents",
+      "Number of commits, pull requests, build minutes, and code review turnaround",
+      "Model version list, region list, SKU list, and the catalog of available deployments"
     ],
     "answer": [
       0

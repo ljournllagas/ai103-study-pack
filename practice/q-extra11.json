@@ -64,7 +64,7 @@
     "late": true,
     "stem": "A hosted agent's container calls a model deployment and your own Azure Storage account at runtime. Which identity does it authenticate with, and what must you do for the storage account?",
     "options": [
-      "Its own dedicated Microsoft Entra ID (agent identity), created at deploy time; assign RBAC roles on the storage account to that identity",
+      "Its own Microsoft Entra ID (agent identity), created at deploy time; assign RBAC roles on the storage account to that identity",
       "The project's system-assigned managed identity, which the platform created for the whole project, so no extra role is needed",
       "The developer's user account that deployed the agent, through a delegated token cached in the container",
       "A shared storage account key baked into the container image so every session can reach the account"
@@ -83,8 +83,8 @@
     "late": true,
     "stem": "A team wants to send 10 percent of a hosted agent's traffic to a new version while 90 percent stays on the current version. What does the platform support?",
     "options": [
-      "Traffic splitting between versions is not supported; an endpoint serves one version at a time, so you create and deploy a new version",
-      "A weighted traffic percentage that you set on the agent endpoint for each version",
+      "Traffic splitting is not supported; an endpoint serves one version at a time, so you deploy a new version",
+      "A weighted traffic percentage that you set on the agent endpoint for each version, with the remainder routed to the current version",
       "Editing the current version in place and changing its environment variables to point at the new code",
       "Two endpoints that share the same agent identity, load-balanced by the platform across versions"
     ],
@@ -102,10 +102,10 @@
     "late": true,
     "stem": "A hosted agent session receives no request for longer than its configured idle timeout, which defaults to 15 minutes. What happens?",
     "options": [
-      "The platform deprovisions the compute and persists the session state, which is restored when the same session is used again",
-      "The session is deleted immediately and its files are lost",
-      "The container keeps running at full cost until someone stops it",
-      "The next request starts with empty state on a new session ID"
+      "The platform deprovisions the compute but persists the session state, restoring it when the session is used again",
+      "The session is deleted as soon as the idle timeout passes, so its files, state and session ID are lost for good",
+      "The container keeps running and billing at full cost, holding its memory in place, until someone stops it manually",
+      "The next request is given a brand new session ID and starts with empty state, with no files carried over"
     ],
     "answer": [
       0
@@ -121,10 +121,10 @@
     "late": true,
     "stem": "A hosted agent's cost climbs with the number of users active at the same time, and the team had set generous CPU and memory on the agent version. Why does oversizing raise the bill?",
     "options": [
-      "The CPU and memory on a version describe one session, and billing covers all active sessions, so oversizing multiplies cost by concurrency",
+      "CPU and memory on a version describe one session, and billing covers all active sessions, so oversizing scales with concurrency",
       "The platform keeps a fixed number of warm replicas running, and each replica is billed at the full allocation",
-      "Each request is billed at the version's full allocation, regardless of how long the request runs",
-      "The allocation is billed once per agent, whatever the number of sessions or the usage"
+      "Each request is billed at the version's full allocation, regardless of how long the request runs or how much it uses",
+      "The allocation is billed once per agent version, whatever the number of sessions or the actual usage"
     ],
     "answer": [
       0

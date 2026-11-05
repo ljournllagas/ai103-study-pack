@@ -860,7 +860,7 @@ test("the bank has 16 code questions, and existing options did not move", () => 
     assert.ok(["python", "json", "xml"].includes(q.lang), q.id);
   }
   assert.equal(app.run("QUESTIONS.length"), BANK);
-  assert.deepEqual(app.json("QUESTION_BY_ID.get('PLAN-01').options"), ["Global Standard", "Data Zone Standard", "Standard", "Global Batch"]);
+  assert.deepEqual(app.json("QUESTION_BY_ID.get('PLAN-01').options"), ["Global Standard deployment", "Data Zone Standard", "Standard deployment", "Global Batch"]);   // wording was evened out for length; the positions are what saved answers depend on
   assert.deepEqual(app.json("QUESTION_BY_ID.get('PLAN-01').answer"), [1]);
 });
 
@@ -3626,4 +3626,14 @@ test("an ordering pick tells a screen reader its step, and Practice search finds
   assert.doesNotMatch(app.run("optionRows(o, [])"), /Step \d/);
   app.run(`S.filters = { domain: "all", skill: "all", mistakes: false, guesses: false, trouble: false, code: false, search: ${JSON.stringify(row.rows[0].label.slice(0, 25))} }`);
   assert.ok(app.json("filteredPool().map(q => q.id)").includes(row.id));
+});
+
+test("the right option is not the longest far more often than chance (a cue that would inflate every score)", () => {
+  const singles = [...bank, ...JSON.parse(readFileSync(path.join(dir, "questions.json"), "utf8")).cases.flatMap(c => c.questions)].filter(q => q.type === "single");
+  const longest = singles.filter(q => {
+    const L = q.options.map(o => o.length), right = L[q.answer[0]];
+    return right > Math.max(...L.filter((_, i) => i !== q.answer[0]));
+  }).length;
+  // Chance is about a quarter; the bank started at 71%. A new batch that drifts back up fails here: lengthen its distractors.
+  assert.ok(longest / singles.length <= 0.4, `right option is the longest in ${longest}/${singles.length}`);
 });

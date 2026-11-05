@@ -26,10 +26,10 @@
     "late": true,
     "stem": "A backend service must integrate with the Voice Live API for server-to-server audio streaming. How does the service connect?",
     "options": [
-      "Over WebSockets, using real-time events largely compatible with the Azure OpenAI Realtime API",
-      "By polling a REST endpoint for completed audio files",
-      "Through a gRPC stream defined by a Voice Live proto file",
-      "By uploading recordings to Blob Storage and waiting for an event"
+      "Over WebSockets, with events largely compatible with the Azure OpenAI Realtime API",
+      "By polling a REST endpoint on a schedule until the completed audio files are ready to download",
+      "Through a gRPC stream defined by a Voice Live proto file that the service compiles",
+      "By uploading recordings to Blob Storage and waiting for a blob-created event to start processing"
     ],
     "answer": [
       0
@@ -84,9 +84,9 @@
     "stem": "Callers often pause mid-sentence to think, and the voice agent starts answering before they have finished. Which Voice Live capability helps?",
     "options": [
       "Advanced end-of-turn detection",
-      "Echo cancellation",
-      "Custom voice",
-      "Avatar integration"
+      "Echo cancellation of the agent's own audio",
+      "Custom voice for brand-aligned speech",
+      "Avatar integration with video output"
     ],
     "answer": [
       0
@@ -102,10 +102,10 @@
     "late": true,
     "stem": "A Voice Live agent must recognise unusual product names in the caller's speech and must also speak in a distinctive brand voice. Which pairing of customisations fits?",
     "options": [
-      "A phrase list or custom speech model for the audio input, and a custom voice for the audio output",
+      "A phrase list or custom speech model for input audio, and a custom voice for output audio",
       "A custom voice for the audio input, and a phrase list for the audio output",
       "A custom speech model for the audio output, and a custom voice for the audio input",
-      "A phrase list for both the audio input and the audio output"
+      "A phrase list for both the audio input and the audio output, covering recognition and the brand voice"
     ],
     "answer": [
       0
@@ -121,10 +121,10 @@
     "late": true,
     "stem": "A team plans a brand-aligned custom voice for its Voice Live agent and expects to enable it with a setting. What constraint applies to custom voice?",
     "options": [
-      "Access is limited by eligibility and usage criteria, and must be requested through an intake form",
-      "It is available to every Voice Live resource at no extra step",
-      "It is only available in the Lite pricing tier",
-      "It requires a Phi model and cannot be used with GPT models"
+      "Access is limited by eligibility and usage criteria and requested through an intake form",
+      "It is available to every Voice Live resource at no extra step, enabled by a single setting in the portal",
+      "It is only available in the Lite pricing tier of Voice Live, and not in any higher tier",
+      "It requires a Phi model as the generative backend and cannot be used with GPT models"
     ],
     "answer": [
       0

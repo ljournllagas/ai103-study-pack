@@ -8,9 +8,9 @@
     "stem": "An app sends images to a vision-enabled chat model without setting the detail parameter. How does the model process each image?",
     "options": [
       "It decides between low and high detail based on the size of the input image",
-      "It always uses low detail, to save tokens",
-      "It always uses high detail, to get the best reading",
-      "It rejects the request until detail is set"
+      "It always uses low detail, to save tokens on every image regardless of size",
+      "It always uses high detail, to get the best reading of every image",
+      "It rejects the request with an error until the detail parameter is set"
     ],
     "answer": [
       0
@@ -27,9 +27,9 @@
     "stem": "A team sets the image detail to low for a vision-enabled chat model. What limitation does Microsoft document for this setting?",
     "options": [
       "It can reduce the accuracy of object and text recognition in the image",
-      "It limits each request to a single image",
-      "It disables streaming of the response",
-      "It makes the model ignore the system message"
+      "It limits each request to a single image, so multi-image prompts are rejected",
+      "It disables streaming of the response, so output arrives only once complete",
+      "It makes the model ignore the system message and follow only the user prompt"
     ],
     "answer": [
       0
@@ -45,10 +45,10 @@
     "late": true,
     "stem": "A vision chat request passes an image URL that points to a blob in a storage account reachable only through a private endpoint in the team's virtual network. The image is not processed. What explains this?",
     "options": [
-      "The Vision service fetches images from Microsoft's managed infrastructure, not from inside the virtual network, so the URL must be publicly accessible",
-      "The model deployment must be moved into the same virtual network as the storage account",
-      "Private endpoints are supported only for PNG images",
-      "The detail parameter must be set to high for private storage"
+      "The Vision service fetches images from Microsoft's managed infrastructure, outside the virtual network, so only public URLs work",
+      "The model deployment must be moved into the same virtual network as the storage account, with a private endpoint of its own",
+      "Private endpoints are supported only for PNG images, so a blob in any other format is never fetched",
+      "The detail parameter must be set to high for private storage, because low detail skips the network fetch"
     ],
     "answer": [
       0
@@ -65,8 +65,8 @@
     "stem": "A claims app attaches 14 photos to a single vision chat request. What limit applies, and how should the app adapt?",
     "options": [
       "A request is limited to 10 images, so split the photos across several requests",
-      "A request is limited to 1 image, so send each photo alone",
-      "A request is limited to 100 images, so no change is needed",
+      "A request is limited to 1 image, so send each of the 14 photos in its own request",
+      "A request is limited to 100 images, so no change is needed for 14 photos",
       "There is no image-count limit; only each image's size is limited"
     ],
     "answer": [
@@ -102,10 +102,10 @@
     "late": true,
     "stem": "A vision chat call sets a small max_tokens value. Image descriptions stop in the middle of a sentence, and the response's finish reason is length. What should the developer change?",
     "options": [
-      "Set a larger max_tokens, or max_completion_tokens for o-series reasoning models",
-      "Set the image detail to low",
-      "Lower the number of images in the request",
-      "Switch the image to a base64 data URL"
+      "Increase max_tokens (max_completion_tokens for o-series reasoning models)",
+      "Set the image detail to low so fewer tokens are spent reading each image",
+      "Lower the number of images in the request so more room remains for the answer",
+      "Switch the image to a base64 data URL so the model returns a longer description"
     ],
     "answer": [
       0

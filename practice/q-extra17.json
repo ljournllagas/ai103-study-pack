@@ -7,10 +7,10 @@
     "late": true,
     "stem": "A team sends French support emails to Azure Language PII detection without setting a language on the documents, and entities are missed. What is the documented behaviour?",
     "options": [
-      "If you do not specify a language, extraction defaults to English, so set the language of each document",
+      "Without a language, extraction defaults to English, so set the language of each document",
       "The service always detects the language itself and then applies the matching model",
-      "Unspecified language defaults to the language of the Azure region",
-      "The request is rejected until a language is supplied"
+      "Unspecified language defaults to the language of the Azure region hosting the resource",
+      "The request is rejected with a validation error until a language is supplied"
     ],
     "answer": [
       0
@@ -26,10 +26,10 @@
     "late": true,
     "stem": "A privacy officer asks whether Azure Language PII detection keeps the submitted text when it is called synchronously. What is the documented answer?",
     "options": [
-      "No: synchronous use is stateless, no data is stored in your account, and results return immediately in the response",
-      "Yes: results are stored for 24 hours so that they can be retrieved later",
-      "Yes: the text is stored in your account until you delete it",
-      "It depends on the redaction policy chosen for the request"
+      "No: the synchronous feature is stateless, so no data is stored in your account",
+      "Yes: results are stored for 24 hours so that they can be retrieved later by job ID",
+      "Yes: the submitted text is stored in your account and stays there until you delete it",
+      "It depends on the redaction policy and output options chosen for the request"
     ],
     "answer": [
       0
@@ -45,10 +45,10 @@
     "late": true,
     "stem": "A team submits a large batch of documents to Azure Language PII detection asynchronously. For how long can the results be retrieved?",
     "options": [
-      "24 hours from the time the request was ingested, after which the results are purged",
+      "24 hours from the time the request was ingested, then the results are purged",
       "7 days, after which the job is archived and can be restored on request",
-      "Until the job is deleted by the team",
-      "One hour, and then the job must be resubmitted"
+      "Until the job is deleted by the team, with no automatic expiry",
+      "One hour from the request being ingested, and then the job must be resubmitted"
     ],
     "answer": [
       0
@@ -64,10 +64,10 @@
     "late": true,
     "stem": "A team wants PII detection to return only Person entities, and also to detect a category that is not enabled by default for the language of the text. Which parameter does this?",
     "options": [
-      "The optional piiCategories parameter, listing the entity categories to return",
-      "The modelVersion parameter set to a specific version",
-      "The language parameter on each document",
-      "The confidence score of each returned entity"
+      "The piiCategories parameter, listing the categories to return",
+      "The modelVersion parameter pinned to a specific model version",
+      "The language parameter set on each document in the request",
+      "The confidence score threshold applied to each returned entity"
     ],
     "answer": [
       0

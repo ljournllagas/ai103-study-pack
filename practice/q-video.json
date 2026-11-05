@@ -7,9 +7,9 @@
     "stem": "A contact centre wants supervisors to read each call as it happens and step in while the customer is still speaking. Audio arrives continuously from the telephony gateway, and text must appear within about two seconds. Which transcription mode should the application use?",
     "options": [
       "Real-time transcription over the continuous audio stream",
-      "Fast transcription of each recorded segment",
-      "Batch transcription of the day's recordings",
-      "Speech translation of the audio stream"
+      "Fast transcription of each recorded segment as it is saved",
+      "Batch transcription of the day's recordings once the shift ends",
+      "Speech translation of the continuous audio stream"
     ],
     "answer": [
       0
@@ -24,10 +24,10 @@
     "type": "single",
     "stem": "An agent calls a supplier API through an OpenAPI 3.0 tool. The API expects its key in a named HTTP header, and the key already exists in a project connection. Calls reach the API without the header. What must the specification contain so the platform injects the key?",
     "options": [
-      "A securitySchemes entry for the API key plus a security section that references it",
-      "A header parameter declared on every operation",
-      "A server variable that holds the key value",
-      "A bearer token scheme declared in components"
+      "A securitySchemes entry for the API key plus a security section referencing it",
+      "A header parameter declared on every operation, with the key as its default",
+      "A server variable in the servers block that holds the key value",
+      "A bearer token scheme declared in components and applied globally"
     ],
     "answer": [
       0
@@ -62,8 +62,8 @@
     "options": [
       "The conversation identifier, passed on each later request",
       "The last assistant reply, prepended to the next prompt",
-      "A larger context window on the deployment",
-      "A summary of the case in the system prompt"
+      "A larger context window configured on the deployment",
+      "A summary of the case written into the system prompt"
     ],
     "answer": [
       0
@@ -78,10 +78,10 @@
     "type": "single",
     "stem": "An agent must download diagnostic logs from an internal web application that exposes no API, then analyse the downloaded files for slow endpoints. Which pair of tools covers both steps?",
     "options": [
-      "Computer use to drive the site, and Code Interpreter to analyse the files",
-      "File search and Microsoft Fabric",
-      "Grounding with Bing Search and Code Interpreter",
-      "Computer use and File search"
+      "Computer use for the site, and Code Interpreter for the files",
+      "File search to fetch the logs, and Microsoft Fabric to analyse them",
+      "Grounding with Bing Search for the logs, and Code Interpreter",
+      "Computer use and File search over the downloaded logs"
     ],
     "answer": [
       0
@@ -96,10 +96,10 @@
     "type": "single",
     "stem": "Invoices from 40 suppliers share four required fields but differ in layout. Any field whose confidence falls below 0.80 must be routed to a supervisor. Which Content Understanding configuration returns those fields with per-field scores?",
     "options": [
-      "A custom analyzer whose field schema declares the four fields, with field confidence enabled",
-      "The prebuilt-documentFieldSchema analyzer",
-      "The prebuilt-layout analyzer",
-      "The prebuilt-documentSearch analyzer"
+      "A custom analyzer declaring the four fields, with field confidence enabled",
+      "The prebuilt-documentFieldSchema analyzer applied to every supplier invoice",
+      "The prebuilt-layout analyzer applied to every supplier invoice",
+      "The prebuilt-documentSearch analyzer applied to every supplier invoice"
     ],
     "answer": [
       0
@@ -115,9 +115,9 @@
     "stem": "Answers about long contracts omit clauses that are present in the index. The index and the model deployment must not change, so the fix has to live in application logic. What should change?",
     "options": [
       "Retrieve more chunks and include them in the prompt",
-      "Lower the temperature of the deployment",
-      "Enable prompt shields for document attacks",
-      "Switch the query to semantic ranking only"
+      "Lower the sampling temperature of the deployment",
+      "Enable prompt shields to screen the indexed documents",
+      "Switch the query to use semantic ranking only"
     ],
     "answer": [
       0
@@ -150,15 +150,15 @@
     "type": "single",
     "stem": "A GitHub Actions workflow evaluates an agent on every pull request. A merge must be blocked when scores fall below the threshold, and no long-lived Azure credential may be stored in GitHub. Which pair of choices fits?",
     "options": [
-      "Sign in with the Azure Login action over OpenID Connect, and fail the workflow when the threshold is missed",
-      "Store a personal access token, and send an alert when the threshold is missed",
+      "Sign in with the Azure Login action over OpenID Connect, and fail the workflow below the threshold",
+      "Store a personal access token in GitHub, and send an alert when the threshold is missed",
       "Use a user-assigned managed identity on the runner, and lock the target branch",
-      "Store a client secret, and retry the evaluation until it passes"
+      "Store a client secret in a repository secret, and retry the evaluation until it passes"
     ],
     "answer": [
       0
     ],
-    "explanation": "Sign in with the Azure Login action over OpenID Connect, and fail the workflow when the threshold is missed: OpenID Connect exchanges a short-lived GitHub token for an Azure token, so nothing long-lived is stored, and a failed workflow is what a required status check can block a merge on. An alert alone blocks nothing, a GitHub-hosted runner cannot hold a managed identity and locking the branch blocks every merge, and retrying cannot raise a genuinely low score.",
+    "explanation": "Sign in with the Azure Login action over OpenID Connect, and fail the workflow below the threshold: OpenID Connect exchanges a short-lived GitHub token for an Azure token, so nothing long-lived is stored, and a failed workflow is what a required status check can block a merge on. An alert alone blocks nothing, a GitHub-hosted runner cannot hold a managed identity and locking the branch blocks every merge, and retrying cannot raise a genuinely low score.",
     "source": "https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"
   },
   {
@@ -169,9 +169,9 @@
     "stem": "A web app calls a model deployment directly and grounds its answers in pages fetched from the public web. Security staff want every indirect injection attempt recorded so they can review it, with the blocking decision taken later rather than at request time. How should the guardrail be set?",
     "options": [
       "Annotate indirect attacks, and enable spotlighting",
-      "Block on user prompt attacks only",
-      "Annotate user prompt attacks only",
-      "Block on protected material"
+      "Block on user prompt attacks only, at request time",
+      "Annotate user prompt attacks only, and review them later",
+      "Block on protected material in the generated output"
     ],
     "answer": [
       0

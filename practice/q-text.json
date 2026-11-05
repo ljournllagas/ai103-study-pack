@@ -24,10 +24,10 @@
     "type": "single",
     "stem": "An LLM must return a summary, a category from a fixed list, and an urgency score. What is the most reliable way to get parseable output?",
     "options": [
-      "Ask for JSON in the prompt",
-      "Use structured outputs with a strict JSON schema that includes an enum for the category",
-      "Ask for a comma-separated line",
-      "Run the prompt three times and merge"
+      "Ask for JSON in the prompt, listing the allowed categories in the instructions",
+      "Use structured outputs with a strict JSON schema with an enum for the category",
+      "Ask for a comma-separated line with fixed positions and split it in code",
+      "Run the prompt three times and merge the outputs by majority vote"
     ],
     "answer": [
       1
@@ -42,10 +42,10 @@
     "type": "single",
     "stem": "Azure Language returns sentiment for a support message. The team also needs to know whether the message is apologetic and urgent. How should the solution produce both?",
     "options": [
-      "Use Azure Language for both, because it returns a tone label",
-      "Use Azure Language for sentiment, and an LLM prompt with an explicit tone label set for tone",
-      "Infer tone from the sentiment score thresholds",
-      "Use key phrase extraction to derive tone"
+      "Use Azure Language for both, because its response includes a tone label for each message",
+      "Use Azure Language for sentiment and an LLM prompt with an explicit tone label set for tone",
+      "Infer apologetic or urgent tone from the sentiment confidence score thresholds",
+      "Use key phrase extraction to derive the tone from the extracted phrases"
     ],
     "answer": [
       1
@@ -62,8 +62,8 @@
     "options": [
       "Azure Translator text translation, called in a loop",
       "Azure Translator document translation with a glossary",
-      "An LLM prompt per paragraph",
-      "Speech translation"
+      "An LLM prompt per paragraph, with the term list in the prompt",
+      "Speech translation applied to audio versions of each document"
     ],
     "answer": [
       1
@@ -78,10 +78,10 @@
     "type": "single",
     "stem": "Which statement correctly distinguishes the two Translator document translation processes?",
     "options": [
-      "Batch translation is asynchronous and uses Blob containers; single-file translation is synchronous and returns the translated document in the response",
-      "Both processes are asynchronous and both require Blob storage",
-      "Both processes are synchronous and return the document in the response",
-      "Only batch translation preserves the original formatting"
+      "Batch is asynchronous and uses Blob containers; single-file is synchronous and returns the document in the response",
+      "Both processes are asynchronous: each one submits a job that reads from and writes to Blob containers",
+      "Both processes are synchronous: the service returns each translated document directly in the response body",
+      "Only batch translation preserves the original formatting, while single-file translation returns plain text"
     ],
     "answer": [
       0
@@ -96,9 +96,9 @@
     "type": "single",
     "stem": "A real-time call-centre transcription keeps misrecognising newly launched product names. No training data is available yet. What is the quickest effective fix?",
     "options": [
-      "Train a custom speech model",
+      "Train a custom speech model first",
       "Add the product names to a phrase list",
-      "Switch to batch transcription",
+      "Switch to batch transcription for better accuracy",
       "Increase the audio sample rate only"
     ],
     "answer": [
@@ -114,10 +114,10 @@
     "type": "single",
     "stem": "After adding a phrase list, transcription of accented speech in a noisy warehouse still performs poorly. What should you do next?",
     "options": [
-      "Add more entries to the phrase list",
+      "Add more entries to the phrase list and increase the boost",
       "Train a custom speech model with acoustic and language data",
-      "Switch to a different neural voice",
-      "Translate the audio first"
+      "Switch to a different neural voice for the output audio",
+      "Translate the audio into English first, then transcribe it"
     ],
     "answer": [
       1
@@ -132,10 +132,10 @@
     "type": "single",
     "stem": "A voice assistant must slow down the reading of a phone number, insert a pause, and use a different speaking style for apologies. What should you use?",
     "options": [
-      "A different neural voice",
+      "A different neural voice with a calmer timbre",
       "SSML with prosody, break and style elements",
-      "A custom speech model",
-      "A higher sample rate"
+      "A custom speech model trained on phone numbers",
+      "A higher audio sample rate for the output"
     ],
     "answer": [
       1
@@ -168,10 +168,10 @@
     "type": "single",
     "stem": "A phone agent must respond with minimal latency and stop speaking immediately when the caller interrupts. Which capability is essential?",
     "options": [
-      "Batch transcription with diarization",
+      "Batch transcription with speaker diarization and timestamps",
       "Voice Live with turn detection and barge-in support",
-      "Document translation",
-      "A custom neural voice"
+      "Document translation with a glossary of call terms",
+      "A custom neural voice trained on the agent's recordings"
     ],
     "answer": [
       1
@@ -186,10 +186,10 @@
     "type": "single",
     "stem": "You have a recorded English audio file and need French text from it in a single operation. What should you use?",
     "options": [
-      "Text translation on the file bytes",
-      "The translate operation of Azure LLM Speech on the fast transcription endpoint",
-      "Batch transcription, then a separate LLM call only",
-      "Text to speech with a French voice"
+      "Text translation applied directly to the audio file bytes",
+      "The translate operation of Azure LLM Speech on fast transcription",
+      "Batch transcription, then a separate LLM call to translate the transcript",
+      "Text to speech with a French neural voice on the audio file"
     ],
     "answer": [
       1
@@ -204,10 +204,10 @@
     "type": "single",
     "stem": "A brand wants a unique synthetic voice that sounds like its spokesperson. Which statement is correct?",
     "options": [
-      "Any standard neural voice can be renamed to sound like the spokesperson",
+      "Any standard neural voice can be renamed to sound like the spokesperson, with no extra setup",
       "Custom neural voice requires limited-access approval and responsible AI review",
       "Custom neural voice is available to all subscriptions without review",
-      "SSML can create a new voice identity"
+      "SSML markup can create a brand-new voice identity for the spokesperson"
     ],
     "answer": [
       1
