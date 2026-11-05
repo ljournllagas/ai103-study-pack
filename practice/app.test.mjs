@@ -4530,8 +4530,9 @@ test("coach prompt: a fresh start says what is unknown and asks for a plan", () 
   assert.match(text, /Exam date: not set/);
   assert.match(text, /Recent full exam scores \(oldest first\): none yet/);
   assert.match(text, /- not enough answers yet/);
-  assert.match(text, /assume 14 days/);
+  assert.match(text, /next 14 days, since I have not set an exam date/);
   assert.match(text, /Questions seen: 0 of /);
+  assert.doesNotMatch(text, /NaN|undefined|null/);
 });
 
 test("coach prompt: carries the exam date, scores, weak skills and trouble spots from real progress", () => {
@@ -4546,7 +4547,18 @@ test("coach prompt: carries the exam date, scores, weak skills and trouble spots
   assert.ok(text.includes(`- ${q.skill} (`), "the missed skill is listed");
   assert.ok(text.includes(`- ${q.id} · ${q.skill}: missed 2 of 2`), "and the trouble spot");
   assert.match(text, /Confident misses \(answered wrong without marking a guess\): 1/);
-  assert.doesNotMatch(text, /assume 14 days/);
+  assert.doesNotMatch(text, /next 14 days/);
+  assert.doesNotMatch(text, /NaN|undefined|null/);
+});
+
+test("coach prompt: a passed exam date asks for a new one instead of a plan to a day that is gone", () => {
+  const app = load();
+  app.run("saved.plan.examDate = dayStep(todayKey(), -1)");
+  const text = app.run("buildCoachPrompt()");
+  assert.match(text, /\(already passed\)/);
+  assert.match(text, /next 14 days, since my exam date has passed/);
+  app.run("saved.plan.examDate = todayKey()");
+  assert.match(app.run("buildCoachPrompt()"), /\(today\)[\s\S]*plan until the exam date/);
 });
 
 test("coach prompt: the Progress button copies it, and falls back to the dialog when the clipboard is blocked", async () => {
@@ -4557,4 +4569,15 @@ test("coach prompt: the Progress button copies it, and falls back to the dialog 
   await app.click({ act: "copy-coach" });   // no clipboard in the harness, so the fallback dialog opens
   assert.equal(shown, 1);
   assert.match(app.run("$('#copyText').value"), /AI-103 exam/);
+});
+
+test("coach prompt: the label returns to the original after two quick clicks, and the streak window counts only elapsed days", async () => {
+  const app = load();
+  const el = { dataset: {}, textContent: "Copy study-coach prompt" };
+  app.run("globalThis.flashCopied = flashCopied");
+  app.run("(el => { flashCopied(el, 'Copied'); flashCopied(el, 'Copied'); globalThis.el = el; })").call(null, el);
+  assert.equal(el.textContent, "Copied");
+  assert.equal(el.dataset.label, "Copy study-coach prompt", "the second click keeps the first label, not 'Copied'");
+  const text = app.run("buildCoachPrompt()");
+  assert.match(text, /active on 0 of the last (7[8-9]|8[0-4]) days/);
 });

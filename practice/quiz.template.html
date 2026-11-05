@@ -2430,6 +2430,13 @@ async function copyText(text){
     return ok;
   } catch (_) { return false; }
 }
+/* The first label is kept on the button, so a second click inside the 2.2 s never freezes "Copied" as the label. */
+function flashCopied(el, label){
+  if (!el.dataset.label) el.dataset.label = el.textContent;
+  el.textContent = label;
+  clearTimeout(Number(el.dataset.labelTimer));
+  el.dataset.labelTimer = setTimeout(() => { el.textContent = el.dataset.label; }, 2200);
+}
 function showCopyFallback(text){
   const dlg = $('#copyDlg');
   const ta = $('#copyText');
@@ -2893,13 +2900,13 @@ function buildCoachPrompt(){
     '- Readiness (questions solid, weighted by exam domain): ' + solid + '%. This is a study indicator, not a predicted score.',
     '- Questions seen: ' + trackedCount() + ' of ' + QUESTIONS.length + '; due to review today: ' + drillDue().length,
     '- Recent full exam scores (oldest first): ' + (exams.length ? exams.join(', ') : 'none yet'),
-    '- Study streak: ' + st.streak + ' day(s); active on ' + st.activeDays + ' of the last 84 days',
+    '- Study streak: ' + st.streak + ' day(s); active on ' + st.activeDays + ' of the last ' + st.cells.filter(c => !c.future).length + ' days',
     '- Chapters read: ' + DATA.chapters.filter(c => saved.read[c.id]).length + ' of ' + DATA.chapters.length + '; labs done: ' + DATA.labs.filter(l => saved.labs[l.id]).length + ' of ' + DATA.labs.length,
     '',
     '## Domains (weight on the exam, share of my questions that are solid)'
   ];
   for (const d of rows) lines.push('- ' + d.label + ' (' + d.w + '%): ' + Math.round(d.solid / d.total * 100) + '% solid, ' + d.seen + ' of ' + d.total + ' seen');
-  lines.push('', '## Weakest skills (accuracy over all attempts)');
+  lines.push('', '## Skills to revisit (lowest accuracy first, over all attempts)');
   if (skills.length) for (const k of skills) lines.push('- ' + k.skill + ' (' + domainLabelOf(k.domain) + '): ' + k.acc + '% over ' + k.attempts + ' attempts');
   else lines.push('- not enough answers yet');
   lines.push('', '## Trouble spots (missed at least twice, not yet solid)');
@@ -2911,7 +2918,9 @@ function buildCoachPrompt(){
     '',
     '## What I want from you',
     '1. The three things most worth my time this week, in order, and why (weight x weakness).',
-    '2. A day-by-day plan until the exam date' + (date ? '' : ' (assume 14 days, since I have not set one)') + ', with a daily mix of new questions, due reviews and recall cards, and a lighter final two days.',
+    '2. ' + (date && left >= 0
+      ? 'A day-by-day plan until the exam date, with a daily mix of new questions, due reviews and recall cards, and a lighter final two days.'
+      : 'A day-by-day plan for the next 14 days, ' + (date ? 'since my exam date has passed (ask me for a new one)' : 'since I have not set an exam date') + ', with a daily mix of new questions, due reviews and recall cards.'),
     '3. For each weak skill, which Microsoft Learn module or page to reread, and one question to ask myself to check I got it.',
     '',
     'Rules: be concrete, no filler. If you are not sure a fact is current, say so and tell me to check Microsoft Learn.'
@@ -4839,9 +4848,7 @@ app.addEventListener('click', async e => {
     const text = buildLearnPrompt(q, picked, el.dataset.context || '', el.dataset.background || '');
     const ok = await copyText(text);
     if (!ok){ showCopyFallback(text); return; }
-    const old = el.textContent;
-    el.textContent = 'Copied — paste it into your AI agent';
-    setTimeout(() => { el.textContent = old; }, 2200);
+    flashCopied(el, 'Copied — paste it into your AI agent');
     announce('Re-learn prompt copied to the clipboard.');
     return;
   }
@@ -5164,9 +5171,7 @@ app.addEventListener('click', async e => {
   if (act === 'copy-coach'){
     const text = buildCoachPrompt();
     if (!await copyText(text)){ showCopyFallback(text); return; }
-    const old = el.textContent;
-    el.textContent = 'Copied — paste it into your AI chat';
-    setTimeout(() => { el.textContent = old; }, 2200);
+    flashCopied(el, 'Copied — paste it into your AI chat');
     announce('Study-coach prompt copied to the clipboard.');
     return;
   }
