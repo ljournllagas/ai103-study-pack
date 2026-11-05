@@ -1,6 +1,6 @@
 # Wrong-option notes
 
-**Tier:** Spec-only · **Status:** draft · **Branch:** feature/wrong-option-notes (from main)
+**Tier:** Spec-only · **Status:** approved · **Branch:** feature/wrong-option-notes (from main)
 
 ## Purpose
 
@@ -16,28 +16,32 @@ line saying why it does not fit this scenario.
 - **R2** `build-quiz.mjs` fails validation when `why` is present on an `order` or `rows` question, has
   the wrong length, has a note on a correct option, misses a note on a wrong option, has a note that is
   empty, over 220 characters or multi-line, or sits on a question whose option texts are not unique.
+  A `why` that is not an array, or an entry that is neither a string nor `null`, also fails.
 - **R3** The build keeps each note attached to its option through every shuffle and rotation: before
   the shuffles it records option text → note, and after all balancing it rebuilds
   `q.why = q.options.map(text => note or null)`. Questions without `why` are emitted without the key.
   No option, answer index or balance position changes for any question.
 - **R4** `optionRows` with `feedback: true` (Practice, Drill and scored case studies) renders
-  `q.why[i]` inside each wrong option as `<span class="opt-why">…</span>` after the option text,
-  escaped with `esc()`. The picked wrong option keeps its existing `incorrect` class and "Your answer"
+  `q.why[i]` inside each wrong option as `<span class="opt-why">…</span>` as the last child of that
+  option's `.opt-text` span (so it sits under the text, and the tag stays where it is), escaped with
+  `esc()`. The picked wrong option keeps its existing `incorrect` class and "Your answer"
   tag, which is the highlight. Correct options and questions without `why` render exactly as before.
   Before feedback (an unanswered question) no note is rendered.
 - **R5** `.opt-why` is styled in `tailwind/input.css` as a block line in the muted foreground colour,
-  smaller than the option text, and works in both themes.
+  smaller than the option text and scaling with the text-size setting (`calc(13px * var(--ts))`), and
+  works in both themes.
 - **R6** The first batch of notes covers every single and multiple-choice question in `q-genai.json`
   (the Generative AI and agents core file, 32 questions). Each note is supported by the question's own
   verified Microsoft Learn source page or by the question's explanation, and the batch is fact-checked
   by an independent agent before commit.
 - **R7** `audit.mjs` reports how many single and multiple-choice questions carry notes, per domain, so
-  coverage of later batches is visible.
+  coverage of later batches is visible. Case-study questions have no domain and are counted on their
+  own `case studies` line.
 - **R8** README's Practice row and `13-question-audit.md` mention the notes and the first batch.
 - **R9** Tests cover: notes render under wrong options only after feedback; the picked wrong option
   keeps "Your answer"; a correct option and a question without `why` render no `.opt-why`; the
   built `why` lines up with the built options for every question that has it (each note's option is a
-  wrong option); build validation rejects each R2 defect (via a pure validation helper exported from a
+  wrong option, and `why[i]` equals the source file's note for the option text `options[i]`); build validation rejects each R2 defect (via a pure validation helper exported from a
   module, not by running the whole build).
 
 ## Decisions
@@ -55,12 +59,16 @@ line saying why it does not fit this scenario.
   to `source-evidence.json`. The independent fact-check is the sourcing gate. (default)
 - 220-character cap: one line on a phone, and keeps `questions.json` growth to about 60 KB for the whole bank. (default)
 - The validation rules live in a small exported helper so tests can call it directly. (default)
+- The README says "a one-line reason under each wrong option", not "notes", so it is not confused with
+  the learner's own "Your note". (default, review round 1)
 
 ## Out of scope
 
 - Notes in the exam review list, the mistakes export, the re-learn prompt or `question-bank.md`.
 - Notes for questions outside `q-genai.json` in this batch; later batches go domain by domain.
 - Rewriting existing explanations.
+- Case-study notes: the batch has none, so the case-study build path runs the same helper but is
+  exercised by data only from a later batch. (default, review round 1)
 
 ## Existing state
 
