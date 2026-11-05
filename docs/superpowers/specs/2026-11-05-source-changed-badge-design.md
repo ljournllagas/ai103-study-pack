@@ -1,6 +1,6 @@
 # Source-changed badge
 
-**Tier:** Spec-only · **Status:** draft · **Branch:** feature/source-changed-badge (from main)
+**Tier:** Spec-only · **Status:** approved · **Branch:** feature/source-changed-badge (from main)
 
 ## Purpose
 
@@ -11,21 +11,30 @@ moved and the answer needs re-checking, until they re-verify it and re-baseline.
 
 ## Requirements
 
-- **R1** `page-dates.mjs` exports a pure `pageChanges(base, now)` that returns
-  `{ [url]: { was, now } }` for every URL in `base` whose `now` value differs from `base` and is either a
-  `YYYY-MM-DD` date or `HTTP 404`. Pages missing from `base`, pages whose `now` is another HTTP status or
-  `null` (transient failures), and unchanged pages are not listed.
+- **R1** `page-dates.mjs` exports a pure `pageChanges(base, now, prev = {})` that returns
+  `{ [url]: { was, now } }`, built as follows:
+  - A URL in `base` whose `now` value differs from `base` and is either a `YYYY-MM-DD` date or
+    `HTTP 404` is listed with `was = base[url]`.
+  - A URL whose `now` is a transient failure (another HTTP status, or `null`) keeps its `prev` entry if it
+    has one. A badge never disappears because one run could not read the page.
+  - Pages missing from `base` and pages whose `now` equals `base` are not listed. Neither is a `prev`
+    entry for a page this run read successfully, since that page is re-judged.
+  - A `base` value that is not a date is never compared, so its page is not listed.
+  Keys are returned in sorted order.
 - **R2** Run without `--save`, `page-dates.mjs` writes `practice/page-changes.json` with
-  `pageChanges(base, now)` (keys sorted, 2-space JSON, trailing newline), in addition to its current
-  console output and exit code. Run with `--save`, it re-baselines as today and writes `{}` to
-  `page-changes.json`. If the run throws before all pages are fetched, the file is not written.
+  `pageChanges(base, now, prev)` (`prev` is the existing `page-changes.json`, `{}` if absent; 2-space
+  JSON, trailing newline), in addition to its current console output and exit code. Run with `--save`, it
+  re-baselines and writes `{}` to `page-changes.json`. The new baseline stores a page's `now` only when it
+  is a date or `HTTP 404`. Otherwise it keeps the page's old baseline value, or leaves the page out when
+  it had none, so a failed read never becomes a baseline. If the run throws before all pages are fetched, the file is not written.
 - **R3** `build-quiz.mjs` reads `page-changes.json` when it exists (absent means `{}`; invalid JSON is a
   build error) and sets `q.sourceChanged = { was, now }` on every main-bank and case-study question
   whose `source` is a key. Other questions are emitted without the key. No option or answer moves.
 - **R4** A shared `sourceLink(q)` in `quiz.template.html` renders the existing "Microsoft source ↗" link
   and, when `q.sourceChanged` is set, a `<span class="badge warn source-changed">` after it reading
   "Source changed — re-check", with a `title` of "Microsoft Learn page updated <was> → <now> since the
-  answer was verified" (escaped). It replaces the three existing source-link sites: the Practice/Drill
+  answer was verified" (escaped), or, when `now` is `HTTP 404`, "Microsoft Learn page no longer found
+  (last updated <was>)". It replaces the three existing source-link sites: the Practice/Drill
   feedback, the scored case-study feedback and the exam review details. Without `sourceChanged` the
   markup is exactly today's link.
 - **R5** The build log prints how many questions carry `sourceChanged`, so a rebuild shows the count.
@@ -35,7 +44,7 @@ moved and the answer needs re-checking, until they re-verify it and re-baseline.
 - **R7** Tests: unit tests of `pageChanges` for each R1 case in `page-dates.test.mjs`; a vm test that
   `sourceLink` renders the badge with its title for a question with `sourceChanged` and no badge for
   one without; a test that the built questions carry `sourceChanged` exactly for the sources listed in
-  the committed `page-changes.json`.
+  the committed `page-changes.json`, each equal to that source's `{ was, now }` entry.
 
 ## Decisions
 
@@ -47,6 +56,8 @@ moved and the answer needs re-checking, until they re-verify it and re-baseline.
 - The badge shows only where the source link already shows — after feedback and in reviews — not on the
   unanswered question, so it never interrupts an attempt and Exam mode stays unchanged until results.
   (default)
+- Transient failures carry the previous entry forward rather than dropping it or skipping the write, so
+  the (user) badge-lifetime decision holds even on a rate-limited run. (default, review round 1)
 - `page-changes.json` is committed: the deployed build bakes it in, and the build must work offline. (default)
 - `--save` writes `{}` rather than deleting the file, so the file always exists in the repo. (default)
 
