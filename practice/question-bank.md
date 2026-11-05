@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**270 questions.** Plan and manage: 58 · Generative AI and agents: 90 · Computer vision: 32 · Text analysis and speech: 36 · Information extraction: 54
+**277 questions.** Plan and manage: 58 · Generative AI and agents: 90 · Computer vision: 32 · Text analysis and speech: 36 · Information extraction: 61
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -4329,3 +4329,108 @@ Decide whether each statement about an agentic retrieval request at the default 
 At low and medium effort an LLM plans the subqueries. All subqueries run simultaneously and each is semantically reranked. Merged content is always returned, but source references and the execution activity log are optional.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
+
+### INFO-48 · Analyzers
+
+A production index has a searchable description field that uses the default analyzer. The team wants the en.microsoft language analyzer on it and wants to avoid taking the whole index offline for a rebuild. What is the documented way to defer the rebuild?
+
+- **A.** Set indexAnalyzer to en.microsoft on the existing field, because indexAnalyzer may be changed on a field that already holds data
+- **B.** Call Update Index to set the analyzer property on the existing field, which applies the new analyzer to its stored tokens
+- **C.** Run the indexer again with a reset, which re-tokenizes the existing field with whichever analyzer is currently configured
+- **D.** Create a new field with the new analyzer, populate it with mergeOrUpload, and use it in place of the old field until a planned cleanup
+
+**Answer:** D
+
+Assigning an analyzer or indexAnalyzer to a field that has already been physically created isn't allowed, and individual fields can't be rebuilt. For production indexes the rebuild can be deferred by adding a new field with the new analyzer through Update Index, populating it with mergeOrUpload, and switching to it. Obsolete fields can be removed later as part of planned index servicing.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-analyzers)
+
+### INFO-49 · Analyzers
+
+A searchable field in a live index already holds documents, and its analyzer settings can no longer be reassigned without dropping and recreating the index. Which analyzer property can still be changed on that existing field at any time with no impact to the index?
+
+- **A.** Any of the three, because only the key field is locked once documents have been uploaded
+- **B.** indexAnalyzer, because it only affects how new documents are tokenized from then on
+- **C.** searchAnalyzer
+- **D.** analyzer, because it is read when each query runs rather than when documents are indexed
+
+**Answer:** C
+
+Analyzers tokenize terms when a field is created, so assigning an analyzer or indexAnalyzer to a field that already exists isn't allowed. The exception is searchAnalyzer, which can be changed at any time with no impact to the index. Changing how queries are analyzed does not touch the tokens already stored.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-analyzers)
+
+### INFO-50 · Analyzers
+
+A developer assigns the en.microsoft language analyzer to a field by setting indexAnalyzer and searchAnalyzer to en.microsoft. The field does not behave as expected. What is the documented rule for language analyzers?
+
+- **A.** A language analyzer must be set with the analyzer property, because indexAnalyzer and searchAnalyzer don't apply to language analyzers
+- **B.** A language analyzer must be defined as a custom analyzer first, because it cannot be referenced by name on a field
+- **C.** A language analyzer must be set on both indexAnalyzer and searchAnalyzer, because the analyzer property is only for the built-in analyzers
+- **D.** A language analyzer must be set at the index level, because a field can only choose between standard and keyword
+
+**Answer:** A
+
+A language analyzer is specified with the analyzer property. The searchAnalyzer and indexAnalyzer properties don't apply to language analyzers; they are a pair that substitutes for the analyzer property, which must then be null, and is used when indexing and queries need different analyzers.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-analyzers)
+
+### INFO-51 · Analyzers
+
+A team adds a custom analyzer to an index that already exists. Update Index fails with the error "Index update not allowed because it would cause downtime." What is the documented way to proceed, and what does it cost?
+
+- **A.** Set the allowIndexDowntime query parameter to true, which applies the analyzer in the background while queries keep running normally
+- **B.** Set the allowIndexDowntime query parameter to true, which puts the index offline for at least a few seconds so indexing and query requests fail
+- **C.** Wait until the next scheduled indexer run, because analyzers can only be added to an index while it is being refreshed
+- **D.** Delete the semantic configuration first, because the error is raised whenever an index has a semantic ranker attached
+
+**Answer:** B
+
+Adding analyzers, tokenizers, token filters or character filters to an existing index requires the allowIndexDowntime query parameter set to true in the update request. The operation puts the index offline for at least a few seconds, so indexing and query requests fail, and performance and write availability can be impaired for several minutes, or longer for very large indexes.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-analyzers)
+
+### INFO-52 · Analyzers
+
+An index lower-cases text with its analyzer. A user types a fuzzy search term in capital letters and expects the analyzer to normalize it first. What does the documentation say about analysis for this kind of query?
+
+- **A.** Fuzzy queries are analyzed with the indexAnalyzer instead, so the term is tokenized exactly as the stored documents were
+- **B.** Every query is analyzed at query time with the searchAnalyzer, including fuzzy search and filters, so the capitals are lower-cased
+- **C.** Fuzzy queries are analyzed only when the field also has a semantic configuration, which supplies the normalization step
+- **D.** Fuzzy search and filters are not full text search, so their strings skip query-side analysis and the engine matches the pattern as given
+
+**Answer:** D
+
+Query types that are not full text search, such as filters or fuzzy search, don't go through the analysis phase on the query side. The parser sends those strings directly to the search engine, using the pattern you provide as the basis for the match, which is why these query forms typically need whole-string tokens preserved at indexing time, sometimes with a custom analyzer.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-analyzers)
+
+### INFO-53 · Analyzers
+
+A search for a product phrase returns nothing, although the documents clearly contain it. The index and the query use different analyzers. What does the documentation call the most likely cause, and which tool does it recommend for investigating it?
+
+- **A.** Token discrepancies between the query terms and the tokens in the index, investigated with the Analyze API
+- **B.** Stale vectors in the index, investigated by re-running the embedding skill and comparing the dimensions
+- **C.** A missing semantic configuration, investigated by enabling the semantic ranker and reading its captions
+- **D.** An expired index key, investigated by rotating the admin key and repeating the query
+
+**Answer:** A
+
+If a search fails to return the expected results, the most likely scenario is token discrepancies between the term inputs on the query and the tokenized terms in the index; if the tokens aren't the same, matches fail to materialize. The Analyze API returns the tokens a specific analyzer generates, so it is the recommended investigation tool. Using the same analyzer for indexing and queries unless there is a specific reason avoids the mismatch.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-analyzers)
+
+### INFO-54 · Analyzers
+
+A developer wants every searchable string field in an index to use the pattern analyzer instead of the default analyzer, and looks for a single index-level setting. What does the documentation say?
+
+- **A.** The first searchable field's analyzer is applied to the rest of the fields that do not name one of their own
+- **B.** The search service has a service-level analyzer setting, which every index created afterwards inherits
+- **C.** There is no global override, so the analyzer property must be set on each field that should replace the default analyzer
+- **D.** The analyzers section of the index definition takes a default entry that applies to every searchable string field at once
+
+**Answer:** C
+
+The analyzer element overrides the default standard Lucene analyzer on a field-by-field basis, and there is no global override. A searchable string field that names no analyzer keeps the default. The same field-level rule applies to custom analyzers, which are defined in the index and then referenced by name.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-analyzers)

@@ -70,6 +70,15 @@ Indexer facts that decide answers:
 - Store the **same chunk text** alongside the vector so you can pass it to the model.
 - A **vectorizer** on the index lets queries be embedded server-side — no client embedding code, and no drift between ingest and query embedding.
 
+### Analyzers (how text becomes tokens)
+
+An analyzer processes strings of `searchable` `Edm.String` fields at indexing time and again at query time. The default is the **standard Lucene analyzer**; override it **per field** with `analyzer` (there is no global override). Built-in choices are language analyzers (35 Lucene, 50 Microsoft), specialized ones such as `keyword`, `pattern`, `whitespace`, and **custom analyzers** (one required tokenizer plus optional char and token filters).
+
+- **Language analyzers use `analyzer` only.** `indexAnalyzer` and `searchAnalyzer` are a pair that replaces `analyzer` (which must then be null) and do not apply to language analyzers.
+- **Locked once the field exists:** you cannot assign `analyzer` or `indexAnalyzer` to a physically created field. Recreate the index, or add a **new field** with the new analyzer, fill it with `mergeOrUpload` and switch to it. **`searchAnalyzer` can change at any time.**
+- **Adding a custom analyzer to an existing index** needs `allowIndexDowntime=true` on Update Index; the index goes offline for at least a few seconds.
+- **Filters and fuzzy search are not analyzed on the query side**; the string is matched as given. No hits although the text is there? Compare tokens with the **Analyze API**; use the same analyzer for indexing and search unless you have a reason not to.
+
 ---
 
 ## 3. Query modes

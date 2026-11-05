@@ -293,5 +293,12 @@
   "GEN-85": "Foundry continues to run YAML-based workflow definitions when you deploy them as a hosted agent",
   "GEN-86": "Confirm you have the Contributor role or higher on your project.",
   "GEN-87": "Use System. for system variables and Local. for local variables.",
-  "GEN-88": "To configure an agent to return structured JSON output:"
+  "GEN-88": "To configure an agent to return structured JSON output:",
+  "INFO-48": "assigning an analyzer or indexAnalyzer to a field that has already been physically created isn't allowed",
+  "INFO-49": "you can change the searchAnalyzer property at any time with no impact to the index",
+  "INFO-50": "properties don't apply to language analyzers.",
+  "INFO-51": "Note that this operation will put your index offline for at least a few seconds, causing your indexing and query requests to fail.",
+  "INFO-52": "Query types that are not full text search, such as filters or fuzzy search, don't go through the analysis phase on the query side.",
+  "INFO-53": "the most likely scenario is token discrepancies between term inputs on the query, and tokenized terms in the index",
+  "INFO-54": "There is no global override."
 }

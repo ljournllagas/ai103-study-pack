@@ -766,3 +766,9 @@ The pack had no questions on Foundry's visual workflows (the audit in section 6 
 
 - All are marked `"late": true` in a new, higher-numbered file; the diff of `questions.json` against the previous commit is additions only (0 moved). `verify-sources.mjs` found all nine quotes on the live page.
 - The page is a preview that Microsoft is retiring, so the chapter (`04-agents.md` §5) says so and two decision-table rows carry the date.
+
+## 22. Azure AI Search analyzers (2026-11-05)
+
+The coverage table showed one question on search analyzers. Seven were added (`practice/q-extra24.json`, `INFO-48` to `INFO-54`), all from the search analyzers page: replacing an analyzer on a populated field (new field plus `mergeOrUpload`), `searchAnalyzer` being the one property that can change later, language analyzers using only `analyzer`, `allowIndexDowntime`, filters and fuzzy search skipping query-side analysis, token mismatches and the Analyze API, and the lack of a global override. `07-information-extraction.md` §2 now teaches them.
+
+- All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all seven quotes on the live page.
