@@ -1,0 +1,136 @@
+/* AI-103 Study Desk — semantic design token starter
+   These are proposed starting values, NOT certified WCAG contrast pairs.
+   Measure every actual text/control pairing in the running application.
+*/
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --color-bg: #0d1420;
+  --color-surface: #141e2d;
+  --color-surface-raised: #1a2738;
+  --color-surface-inset: #202f43;
+
+  /* Text */
+  --color-text: #edf3fb;
+  --color-text-secondary: #a5b3c5;
+  --color-text-muted: #8292a7;
+
+  /* Brand / interaction */
+  --color-accent: #78aefb;
+  --color-accent-strong: #3d82ed;
+  --color-accent-foreground: #07172d;
+  --color-focus: #a8caff;
+
+  /* Status */
+  --color-success: #39b982;
+  --color-success-bg: #102d28;
+  --color-success-border: #286b56;
+  --color-danger: #f07878;
+  --color-danger-bg: #351d25;
+  --color-danger-border: #80404b;
+  --color-warning: #e9b85c;
+  --color-warning-bg: #332817;
+
+  /* Boundaries and elevation */
+  --color-border: #2b3b50;
+  --color-border-strong: #40536b;
+  --shadow-card: 0 14px 36px rgb(0 0 0 / 18%);
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-question: 1.2rem;
+  --text-section: 1.2rem;
+  --text-page: 2rem;
+  --leading-tight: 1.2;
+  --leading-body: 1.55;
+  --leading-reading: 1.65;
+
+  /* Spacing: 4px base */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Shape */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-pill: 999px;
+
+  /* Layout */
+  --content-reading: 51rem;
+  --content-wide: 75rem;
+  --target-min: 2.75rem;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --color-bg: #f4f7fb;
+  --color-surface: #ffffff;
+  --color-surface-raised: #f7f9fc;
+  --color-surface-inset: #edf2f8;
+
+  --color-text: #17263a;
+  --color-text-secondary: #53657b;
+  --color-text-muted: #65768c;
+
+  --color-accent: #2469c9;
+  --color-accent-strong: #1c5db8;
+  --color-accent-foreground: #ffffff;
+  --color-focus: #1b65c9;
+
+  --color-success: #16764f;
+  --color-success-bg: #eaf7f0;
+  --color-success-border: #9bd3b8;
+  --color-danger: #b83b48;
+  --color-danger-bg: #fff0f0;
+  --color-danger-border: #e6a8ad;
+  --color-warning: #80520a;
+  --color-warning-bg: #fff5df;
+
+  --color-border: #d8e1ec;
+  --color-border-strong: #aab9ca;
+  --shadow-card: 0 10px 28px rgb(24 48 78 / 7%);
+}
+
+/* Use semantic tokens in components; avoid hard-coded colours. */
+html { font-family: var(--font-sans); }
+body { background: var(--color-bg); color: var(--color-text); line-height: var(--leading-body); }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight; }
+  .status, .option, .card, button { border: 1px solid ButtonText; }
+}
+@media print {
+  :root, :root[data-theme="dark"], :root[data-theme="light"] {
+    color-scheme: light;
+    --color-bg: #fff;
+    --color-surface: #fff;
+    --color-surface-raised: #fff;
+    --color-surface-inset: #f2f2f2;
+    --color-text: #111;
+    --color-text-secondary: #333;
+    --color-text-muted: #444;
+    --color-border: #aaa;
+    --shadow-card: none;
+  }
+}

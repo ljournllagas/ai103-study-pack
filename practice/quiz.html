@@ -25,22 +25,24 @@ try {
     --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px;
     --space-6:24px; --space-8:32px; --space-10:40px; --space-12:48px;
     --radius-sm:8px; --radius-md:12px; --radius-lg:16px; --radius-pill:999px;
-    --content:1120px; --reading:72ch; --ease:cubic-bezier(.2,.7,.2,1); --fast:140ms; --normal:220ms;
-    --ts:1;
-    font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --content:1200px; --reading:70ch; --ease:cubic-bezier(.2,.7,.2,1); --fast:140ms; --normal:220ms;
+    --ts:1; --text-question:19px;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     font-synthesis:none; text-rendering:optimizeLegibility;
   }
   html[data-theme="dark"]{
     --bg:#10151d; --surface:#171f2a; --surface-2:#202b39; --surface-3:#273445; --border:#354457;
-    --text:#f1f5f9; --muted:#b1bdca; --subtle:#8493a5; --accent:#8db9ff; --accent-ink:#0b1c34;
+    --border-strong:#657d9c;
+    --text:#f1f5f9; --muted:#b1bdca; --subtle:#93a3b7; --accent:#8db9ff; --accent-ink:#0b1c34;
     --success:#79d5a6; --success-bg:#142c25; --danger:#ff9a9a; --danger-bg:#351e23;
-    --warning:#f2c879; --warning-bg:#332a1b; --focus:#f5c96b; --shadow:0 12px 36px #0005;
+    --warning:#f2c879; --warning-bg:#332a1b; --focus:#bcd7ff; --shadow:0 12px 36px #0005;
   }
   html[data-theme="light"]{
     --bg:#f4f6f9; --surface:#ffffff; --surface-2:#edf1f6; --surface-3:#e4eaf2; --border:#c7d0dc;
+    --border-strong:#708299;
     --text:#172232; --muted:#455468; --subtle:#5b6b80; --accent:#175db5; --accent-ink:#ffffff;
     --success:#176b43; --success-bg:#e3f4eb; --danger:#a32b37; --danger-bg:#fbeaec;
-    --warning:#805400; --warning-bg:#fff4d8; --focus:#9a5b00; --shadow:0 12px 36px #15243a18;
+    --warning:#805400; --warning-bg:#fff4d8; --focus:#0b4a9c; --shadow:0 12px 36px #15243a18;
   }
   /* Native controls (checkboxes, date input) follow the chosen theme, not the OS. */
   html[data-theme="dark"]{color-scheme:dark} html[data-theme="light"]{color-scheme:light}
@@ -49,11 +51,12 @@ try {
   *{box-sizing:border-box}
   [hidden]{display:none!important}
   body{margin:0;background:var(--bg);color:var(--text);font-size:15px;line-height:1.55;min-height:100vh}
+  html{scroll-padding-top:96px}
   button,input,select,textarea{font:inherit;color:inherit}
   button{cursor:pointer;appearance:none;border-radius:var(--radius-sm)}
   a{color:var(--accent)}
-  h1{font-size:clamp(26px,3vw,36px);line-height:1.15;letter-spacing:-.035em;margin:5px 0 8px}
-  h2{font-size:22px;line-height:1.25;letter-spacing:-.02em;margin:0 0 14px}
+  h1{font-size:clamp(26px,2.6vw,32px);line-height:1.2;letter-spacing:-.03em;margin:5px 0 8px}
+  h2{font-size:20px;line-height:1.3;letter-spacing:-.02em;margin:0 0 14px}
   h3{font-size:16px;line-height:1.3;margin:0 0 8px}
   p{margin:0 0 10px}
   :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
@@ -139,7 +142,7 @@ try {
   .feedback.error{border-color:var(--danger);background:var(--danger-bg)}
   .feedback .fb-title{margin:0 0 8px;font-size:15px;letter-spacing:.02em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .feedback p{font-size:calc(15px * var(--ts));line-height:1.6}
-  .feedback .source{font-size:13px}
+  .feedback .source{font-size:13px;display:inline-flex;align-items:center;min-height:28px;padding:2px 0}
   .answer{border-left:4px solid var(--accent);background:var(--surface-2);padding:16px;border-radius:0 12px 12px 0;margin-top:18px;max-width:var(--reading)}
   .answer p{font-size:calc(16px * var(--ts));line-height:1.6;margin:0;overflow-wrap:anywhere}
   code{font-family:Consolas,ui-monospace,monospace;font-size:.92em}
@@ -163,7 +166,7 @@ try {
   .actionbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
   .actionbar .actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
   .timerblock{border:1px solid var(--border);background:var(--surface-2);border-radius:12px;padding:12px 18px;min-width:172px}
-  .timer{font-size:24px;font-weight:760;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:1.2}
+  .timer{font-size:18px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:1.3}
   .timer.warning{color:var(--warning)}
   .timer.critical{color:var(--danger)}
   .timerblock .tiny{margin-top:2px;display:block}
@@ -173,7 +176,7 @@ try {
   .jump.done{background:var(--success-bg);color:var(--success);border-color:var(--success)}
   .jump.current{outline:2px solid var(--accent);outline-offset:2px;color:var(--accent);background:var(--surface-3)}
   .jump .jump-mark{position:absolute;left:4px;top:2px;font-size:9px;line-height:1}
-  .jump.flagged::after{content:"";position:absolute;width:7px;height:7px;border-radius:1px;background:var(--warning);right:4px;top:4px;border:1px solid var(--bg)}
+  .jump .jump-flag{position:absolute;right:4px;top:1px;font-size:10px;line-height:1;color:var(--warning)}
   .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;font-size:12.5px;color:var(--muted)}
   .legend b{font-weight:700;color:var(--text)}
   .domainbar{display:grid;grid-template-columns:190px 1fr 52px;gap:12px;align-items:center;margin:13px 0}
@@ -214,7 +217,7 @@ try {
   .dlg h2{margin:12px 0 8px}
   .dlg .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
   .dlg textarea{width:100%;min-height:240px;font-family:Consolas,ui-monospace,monospace;font-size:12.5px;line-height:1.5;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
-  .iconbtn{border:1px solid var(--border);background:transparent;color:var(--muted);width:34px;height:34px;border-radius:9px;font-size:15px}
+  .iconbtn{border:1px solid var(--border);background:transparent;color:var(--muted);width:44px;height:44px;border-radius:9px;font-size:15px}
   .pagehead{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-bottom:18px}
   @media (max-width:1024px){ .layout{grid-template-columns:1fr} .sidecol{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width:800px){
@@ -277,25 +280,235 @@ try {
     .footer{display:block}
     a[href]::after{content:" (" attr(href) ")";font-size:9pt;word-break:break-all}
   }
+
+  /* ---------- Redesign layer: study desk hierarchy, compact filters, case wayfinding ---------- */
+
+  /* Interactive boundaries need 3:1 against their surface, not just a decorative hairline. */
+  .btn,.chip,.field,.option,.jump,.iconbtn,.themebtn,.navbtn[aria-current="page"]{border-color:var(--border-strong)}
+  .btn:hover,.chip:hover,.option:hover{border-color:var(--accent)}
+  .jump{min-height:44px}
+  summary{min-height:28px}
+  .btn:disabled,button:disabled{cursor:not-allowed}
+  .btn:disabled{opacity:1;background:var(--surface-2);color:var(--subtle);border-style:dashed}
+  .btn.primary:disabled{background:var(--surface-2);color:var(--subtle)}
+  .chip:disabled{opacity:1;color:var(--subtle);border-style:dashed;background:var(--surface)}
+  .btn,.chip,.field,.option,.iconbtn{min-height:44px}
+  .btn.sm{min-height:36px}
+  .chip{min-height:38px;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+  .badge{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .navbtn{min-height:44px}
+  .navbtn[aria-current="page"]{box-shadow:inset 0 -2px 0 var(--accent)}
+  .question-text{font-size:calc(var(--text-question) * var(--ts));line-height:1.6}
+  .option{font-size:calc(15.5px * var(--ts))}
+  .lead{font-size:15.5px}
+  .settingsbtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-strong);background:transparent;color:var(--text);padding:8px 12px;border-radius:9px;min-height:44px;font-size:13px;font-weight:600}
+  .settingsbtn:hover{border-color:var(--accent)}
+  .settingsbtn svg{width:17px;height:17px;flex:0 0 auto}
+  .brand-sub{font-weight:500}
+  .nav-short{display:none}
+  .pagehead{margin-bottom:20px}
+  .pagehead h1{max-width:24ch}
+  .pagehead .lead{max-width:62ch}
+
+  .nextup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;
+    border:1px solid var(--border-strong);border-left:4px solid var(--accent);border-radius:14px;
+    background:var(--surface);padding:20px 22px;margin:0 0 16px}
+  .nextup .eyebrow{margin-bottom:2px}
+  .nextup h2{font-size:clamp(20px,2.4vw,25px);margin:2px 0 6px;letter-spacing:-.025em}
+  .nextup p{margin:0;max-width:66ch}
+  .nextup .btn{min-width:210px;min-height:46px}
+  @media (max-width:700px){
+    .nextup{grid-template-columns:1fr;gap:14px;padding:18px}
+    .nextup .btn{width:100%;min-width:0}
+  }
+
+  .quickgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .quickcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:16px;min-width:0}
+  .quickcard h3{margin:0;font-size:16px}
+  .quickcard p{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
+  .quickcard .btn{margin-top:auto;min-height:38px}
+  .quickcard .qcount{font-size:22px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.15}
+  @media (max-width:860px){.quickgrid{grid-template-columns:1fr}}
+
+  .filterbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+  .filterbar .filterbtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text);padding:9px 13px;border-radius:10px;min-height:44px;font-weight:650}
+  .filterbar .filterbtn[aria-expanded="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  .filterbar .filterbtn .fcount{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:800}
+  .filterbar .summary{flex:1 1 240px;min-width:0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+  .filterbar .summary b{color:var(--text)}
+  .filterpanel{margin:0 0 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);padding:14px 16px}
+  .filtergroup{border:0;padding:0;margin:0 0 12px;min-width:0}
+  .filtergroup:last-child{margin-bottom:0}
+  .filtergroup legend{padding:0;margin:0 0 8px;font-size:11px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:var(--subtle)}
+  .filtergroup .filters{margin:0}
+  .filterpanel .two{margin-top:12px}
+  .chip.active{box-shadow:inset 0 0 0 1px var(--accent)}
+  .filterclear{margin-left:auto}
+
+  .metaline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+  .metaline .sep{color:var(--border-strong)}
+
+  .casenav{position:sticky;top:70px;z-index:7;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;
+    margin:0 0 16px;padding:9px;background:color-mix(in srgb,var(--bg) 94%,transparent);border:1px solid var(--border);
+    border-radius:12px;backdrop-filter:blur(8px)}
+  .cn-tools{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .cn-scenario{border:0;background:transparent;color:var(--muted);font-size:11.5px;font-weight:650;text-align:left;padding:2px 3px;min-height:30px;flex:1 1 auto}
+  .cn-scenario:hover{color:var(--accent)}
+  .cn-score{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:6px 12px;min-height:44px;font-size:12.5px;font-weight:750;white-space:nowrap}
+  .cn-score:disabled{background:var(--surface-2);color:var(--subtle);border-color:var(--border-strong);border-style:dashed;cursor:not-allowed}
+  .casebar{padding:16px 20px;margin-bottom:14px}
+  .casebar .eyebrow{margin:0}
+  .casecard{scroll-margin-top:150px;margin-top:14px}
+  #caseScenario{scroll-margin-top:160px}
+  @media (max-width:800px){
+    .casenav{position:sticky;top:108px}
+    .casecard{scroll-margin-top:230px}
+    #caseScenario{scroll-margin-top:240px}
+  }
+  .casenavbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:54px;
+    border:1px solid var(--border-strong);background:var(--surface);color:var(--muted);border-radius:9px;padding:7px 9px;text-align:center}
+  .casenavbtn .cn-num{font-size:13px;font-weight:750;color:var(--text);font-variant-numeric:tabular-nums}
+  .casenavbtn .cn-state{font-size:11px;line-height:1.25;color:var(--muted);overflow-wrap:anywhere}
+  .casenavbtn[data-answered="true"]{border-color:var(--success);background:var(--success-bg)}
+  .casenavbtn[data-answered="true"] .cn-state{color:var(--success)}
+  .casenavbtn[aria-current="true"]{outline:2px solid var(--accent);outline-offset:1px;color:var(--text)}
+  .casenavbtn:disabled{opacity:.6;cursor:not-allowed}
+  @media (max-width:640px){
+    .casenav{top:108px;gap:5px;padding:7px}
+    .casenavbtn{min-height:50px;padding:6px}
+    .casenavbtn .cn-state{font-size:10px}
+  }
+
+  .stickybar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:20px}
+  .stickybar .actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+  @media (max-width:800px){
+    .exambar>.btn{flex:1 1 100%}
+    .exambar .actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}
+    .exambar .actions .btn{width:auto}
+    .exambar .actions .btn.primary{grid-column:1/-1}
+  }
+  @media (max-width:800px){
+    .stickybar{position:sticky;bottom:0;z-index:8;margin:18px -16px -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+      background:color-mix(in srgb,var(--bg) 96%,transparent);border-top:1px solid var(--border-strong);backdrop-filter:blur(8px)}
+    .stickybar .hint{display:none}
+    .stickybar .actions{width:100%;margin:0;flex-direction:column}
+    .stickybar .btn{width:100%}
+  }
+
+  .labs-details>summary,.reading-details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  details.panel.reading-details,details.panel.labs-details,details.panel.datapanel{max-width:none}
+  .labs-details>summary::-webkit-details-marker,.reading-details>summary::-webkit-details-marker{display:none}
+  .labs-details>summary::before,.reading-details>summary::before{content:"+";font-size:14px;font-weight:700;line-height:1;color:var(--muted);width:12px;text-align:center}
+  .labs-details[open]>summary::before,.reading-details[open]>summary::before{content:"−"}
+  .labs-details>summary h2,.reading-details>summary h2{margin:0}
+  .panel>summary.panel-summary{padding:0}
+
+  .lablabel{display:flex;align-items:flex-start;gap:10px;min-height:44px;cursor:pointer;padding:2px 0}
+  .lablabel input{width:24px;height:24px;margin:0;flex:0 0 auto}
+  .lablabel strong{display:block;line-height:1.45}
+
+  .datapanel h3{margin:0}
+  details.datapanel>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  details.datapanel>summary::-webkit-details-marker{display:none}
+  details.datapanel>summary::after{content:"+";font-size:14px;font-weight:700;color:var(--muted);margin-left:auto}
+  details.datapanel[open]>summary::after{content:"−"}
+  details.datapanel>summary h3{font-size:16px}
+  details.cheatgroup>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  details.cheatgroup>summary::-webkit-details-marker{display:none}
+  details.cheatgroup>summary::after{content:"+";font-size:14px;font-weight:700;color:var(--muted);margin-left:auto}
+  details.cheatgroup[open]>summary::after{content:"−"}
+  details.cheatgroup>summary h2{margin:0}  .datapanel .datacopy{font-size:13px;color:var(--muted);margin:10px 0}
+  .datapanel .row{gap:8px}
+  .datapanel details{border:0;background:transparent;padding:0;margin:12px 0 0;max-width:none}
+  .datapanel details summary{font-size:13px;font-weight:650;color:var(--text)}
+  .datapanel details .row{margin-top:10px}
+
+  .settingsdlg{max-width:440px}
+  .settingsdlg .dlg h2{margin:10px 0 6px}
+  .settingsdlg label{display:block;margin-top:14px}
+  .settingsdlg .dlg .actions{justify-content:flex-start}
+  .settingsdlg .hint{font-size:12px;color:var(--muted);margin:10px 0 0}
+
+  .examfacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 0}
+  .examfact{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-width:0}
+  .examfact b{display:block;font-size:19px;line-height:1.2;font-variant-numeric:tabular-nums}
+  .examfact span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+  @media (max-width:640px){.examfacts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+  .studyhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;margin-bottom:8px}
+  @media (max-width:700px){.studyhead{grid-template-columns:1fr}}
+
+  .inlinestatus{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:99px;background:var(--success);flex:0 0 auto}
+  .dot.bad{background:var(--danger)}
+  .dot.warn{background:var(--warning)}
+
+  @media (max-width:800px){
+    .topbar-inner{padding:9px 12px}
+    .brand-sub{display:none}
+    .settingsbtn{padding:8px 10px;font-size:12.5px}
+    .container{padding:18px 14px 64px}
+    .panel{padding:17px}
+    .pagehead h1{max-width:none}
+    html[data-view="practice"] .pagehead .lead,
+    html[data-view="exam"] .pagehead .lead,
+    html[data-view="drill"] .pagehead .lead{display:none}
+    html[data-view="practice"] .pagehead h1{font-size:24px}
+    .question-text{font-size:calc(17.5px * var(--ts))}
+    .casenav{top:108px}
+    .stat strong{font-size:22px}
+  }
+  @media (max-width:420px){
+    .filterbar .summary{flex-basis:100%}
+    .stats{grid-template-columns:1fr 1fr}
+    .stat:last-child{grid-column:1/-1}
+  }
+  @media (max-width:480px){
+    .timerblock{padding:9px 13px}
+    .timer{font-size:17px}
+    .nav-full{display:none}
+    .nav-short{display:inline}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .labs-details>summary::before,.reading-details>summary::before{transition:none}
+  }
+  @media (forced-colors:active){
+    .nextup,.casenavbtn,.filterpanel,.quickcard,.examfact{border:1px solid ButtonText}
+    .casenavbtn[data-answered="true"]{outline:2px solid Highlight;outline-offset:-2px}
+    .casenavbtn[aria-current="true"]{outline:3px solid Highlight}
+    .filterbar .filterbtn[aria-expanded="true"]{outline:3px solid Highlight}
+    .clickthrough{forced-color-adjust:auto}
+    .dot{border:1px solid ButtonText}
+  }
+  @media print{
+    .nextup,.filterbar,.filterpanel,.casenav,.stickybar,.quickgrid,.quickcard,.settingsbtn,.examfacts{display:none!important}
+    .notewrap,.notecount{display:none!important}
+    .labs-details>summary::before,.reading-details>summary::before{content:none}
+    .panel>summary.panel-summary{display:none!important}
+    .labs-details>*:not(summary),.reading-details>*:not(summary){display:block!important}
+    details>*:not(summary){display:block!important}
+    details>summary{list-style:none}
+    details.datapanel>summary::after,details.cheatgroup>summary::after{content:none}
+  }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <div class="topbar-inner">
-    <div class="brand"><span class="brandmark" aria-hidden="true">A</span><span>AI-103 <span class="muted">Study Desk</span></span></div>
+    <div class="brand"><span class="brandmark" aria-hidden="true">A</span><span>AI-103 <span class="muted brand-sub">Study Desk</span></span></div>
     <nav class="topnav" aria-label="Main navigation" id="nav">
-      <button class="navbtn" type="button" data-mode="progress">Progress</button>
+      <button class="navbtn" type="button" data-mode="progress">Home</button>
       <button class="navbtn" type="button" data-mode="practice">Practice</button>
       <button class="navbtn" type="button" data-mode="exam">Exam</button>
-      <button class="navbtn" type="button" data-mode="case">Case study</button>
-      <button class="navbtn" type="button" data-mode="drill">Drill <span class="badge" id="drillBadge" hidden>0</span></button>
-      <button class="navbtn" type="button" data-mode="cheat">Cheat sheet</button>
-      <button class="navbtn" type="button" data-mode="study">Study</button>
+      <button class="navbtn" type="button" data-mode="case"><span class="nav-full">Case studies</span><span class="nav-short">Cases</span></button>
+      <button class="navbtn" type="button" data-mode="study">Study <span class="badge" id="studyBadge" hidden>0</span></button>
     </nav>
     <div class="prefs">
-      <button class="themebtn" type="button" id="themeBtn">Theme: System</button>
-      <button class="themebtn" type="button" id="textBtn">Text: Default</button>
+      <button class="settingsbtn" type="button" id="settingsBtn" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.1 1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"></path></svg>
+        Settings
+      </button>
     </div>
   </div>
 </header>
@@ -325,12 +538,41 @@ try {
   <div class="dlg">
     <div class="row between">
       <h2 id="copyTitle" style="margin:0">Copy the re-learn prompt</h2>
-      <button class="iconbtn" type="button" data-close-copy aria-label="Close dialog">✕</button>
+      <button class="iconbtn" type="button" data-close-copy aria-label="Close dialog"><span aria-hidden="true">✕</span></button>
     </div>
     <p class="small muted" style="margin-top:10px">Clipboard access is unavailable here. The text is already selected — press Ctrl+C (Cmd+C on Mac), or right-click and copy.</p>
     <textarea id="copyText" readonly spellcheck="false" aria-label="Re-learn prompt text"></textarea>
     <div class="actions">
       <button class="btn primary" type="button" data-close-copy>Done</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="settingsDlg" class="settingsdlg" aria-labelledby="settingsTitle">
+  <div class="dlg">
+    <div class="row between">
+      <h2 id="settingsTitle" style="margin:0">Preferences</h2>
+      <button class="iconbtn" type="button" data-close-settings aria-label="Close preferences"><span aria-hidden="true">✕</span></button>
+    </div>
+    <p class="small muted" style="margin:6px 0 0">Reading comfort for this device. These choices are never part of a progress export.</p>
+    <label>
+      <span class="fieldlabel">Theme</span>
+      <select class="field" id="prefTheme">
+        <option value="system">System (follow this device)</option>
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+      </select>
+    </label>
+    <label>
+      <span class="fieldlabel">Text size</span>
+      <select class="field" id="prefText">
+        <option value="normal">Default</option>
+        <option value="large">Larger</option>
+      </select>
+    </label>
+    <p class="hint">Both themes keep the same components and states. Text size scales questions, options, notes, and explanations.</p>
+    <div class="actions">
+      <button class="btn primary" type="button" data-close-settings>Done</button>
     </div>
   </div>
 </dialog>
@@ -477,16 +719,6 @@ function resolvedTheme(){
 function applyPrefs(){
   document.documentElement.dataset.theme = resolvedTheme();
   document.documentElement.dataset.text = prefs.text;
-  const t = $('#themeBtn'), x = $('#textBtn');
-  if (t){
-    t.textContent = 'Theme: ' + prefs.theme[0].toUpperCase() + prefs.theme.slice(1);
-    const next = prefs.theme === 'system' ? 'dark' : prefs.theme === 'dark' ? 'light' : 'system';
-    t.setAttribute('aria-label', 'Theme: ' + prefs.theme + '. Activate for ' + next + '.');
-  }
-  if (x){
-    x.textContent = 'Text: ' + (prefs.text === 'large' ? 'Larger' : 'Default');
-    x.setAttribute('aria-pressed', String(prefs.text === 'large'));
-  }
   const pt = $('#prefTheme');
   if (pt) pt.value = prefs.theme;
   const px = $('#prefText');
@@ -1369,6 +1601,8 @@ const S = {
   status: '',
   statusKind: '',
   filters: { domain: 'all', skill: 'all', mistakes: false, guesses: false, trouble: false, code: false, format: false, search: '' },
+  filtersOpen: false, // Practice filter tray; question stays first when closed
+  setSize: 20,        // Practice set length; 'all' is an explicit choice
   practice: null,     // { queue, idx, picked, guessed, submitted, answers, finished }
   exam: null,         // { queue, picks, flags, recorded, dwell, idx, endsAt, enteredAt, finished, view, expiredAway, milestones }
   drill: null,        // { queue, idx, picked, guessed, submitted, answers, requeued, firstTry, firstPick, firstGuessed, finished }
@@ -1383,10 +1617,12 @@ const S = {
   studyHead: '',      // heading id to scroll to when a search result opens a chapter
   studySearch: '',
   caseId: CASES[0].id,
+  caseCurrent: 0,     // question index focused by the case navigator
   casePicks: {},      // caseId -> { qid: [optionIndex] }
   caseScored: {}      // caseId -> true
 };
 let pendingFocus = null;
+const HASH_MODES = new Set(['progress', 'practice', 'exam', 'case', 'study', 'drill', 'recall', 'cheat']);
 let noteTimer = 0;
 let clockHandle = null;
 let paceHandle = null;   // Pace timer, separate from the exam's clockHandle
@@ -1867,8 +2103,10 @@ function filteredPool(){
 }
 function buildPracticeSet(){
   pacePause();
+  const pool = shuffle(filteredPool());
+  const cap = S.setSize === 'all' ? pool.length : Math.min(pool.length, Number(S.setSize) || 20);
   S.practice = {
-    queue: shuffle(filteredPool()),
+    queue: pool.slice(0, cap),
     idx: 0,
     picked: [],
     guessed: false,
@@ -2617,10 +2855,11 @@ function optionRows(q, picked, { feedback = false, disabled = false, act = 'pick
   }
   return q.options.map(opt).join('');
 }
-function noteBlock(q, rec){
+function noteBlock(q, rec, correct = false){
+  const prompt = correct ? 'What should you remember about this one?' : 'What made this hard? What should you remember?';
   return `<label class="notewrap">
     <span class="fieldlabel">Your note</span>
-    <textarea data-note="${q.id}" maxlength="500" placeholder="Why did you miss it? What should you remember?">${esc((rec && rec.note) || '')}</textarea>
+    <textarea data-note="${q.id}" maxlength="500" placeholder="${prompt}">${esc((rec && rec.note) || '')}</textarea>
     <span class="notecount">${((rec && rec.note) || '').length}/500</span>
   </label>`;
 }
@@ -2652,7 +2891,7 @@ function weakSkillsPanel(){
       <h2>Skills to revisit</h2>
       <div class="empty">
         <p class="muted">Answer a question twice in a skill before it appears here. Two attempts is the minimum honest signal.</p>
-        <div class="row"><button class="btn" type="button" data-act="go" data-mode="practice">Start practice</button></div>
+        <div class="row"><button class="btn" type="button" data-act="start-20">Start 20 questions</button></div>
       </div>
     </div>`;
   }
@@ -2694,7 +2933,7 @@ function troublePanel(){
       </li>`).join('')}
     </ul>
     ${rows.length > shown.length ? `<p class="small muted" style="margin:8px 0 0">Showing the 5 most-missed of ${rows.length}.</p>` : ''}
-    <button class="btn primary" type="button" style="width:100%;margin-top:12px" data-act="trouble-set">Practise ${rows.length} trouble spot${rows.length === 1 ? '' : 's'}</button>
+    <button class="btn" type="button" style="width:100%;margin-top:12px" data-act="trouble-set">Practise ${rows.length} trouble spot${rows.length === 1 ? '' : 's'}</button>
   </div>`;
 }
 function recurringMisses(){
@@ -2772,7 +3011,7 @@ function coveragePanel(){
     ${unseenSkills.length
       ? `<details style="margin-top:12px"><summary class="small"><strong>Never tried (${unseenSkills.length} skills)</strong></summary>${groups}</details>`
       : '<p class="small" style="margin:12px 0 0">Every skill in the bank has at least one answer.</p>'}
-    ${unseenQ ? `<button class="btn primary" type="button" style="width:100%;margin-top:14px" data-act="gap-set">Practise ${cap} gap question${cap === 1 ? '' : 's'}</button>` : ''}
+    ${unseenQ ? `<button class="btn" type="button" style="width:100%;margin-top:14px" data-act="gap-set">Practise ${cap} gap question${cap === 1 ? '' : 's'}</button>` : ''}
     <p class="tiny muted" style="margin:10px 0 0">A coverage gap is not a score. It is a list of what the bank has not asked you yet.</p>
   </div>`;
 }
@@ -2903,52 +3142,55 @@ function planPanel(){
 }
 function labsPanel(){
   const done = DATA.labs.filter(l => saved.labs[l.id]).length;
-  return `<div class="panel">
-    <div class="row between">
-      <h2 style="margin:0">Hands-on labs</h2>
-      <span class="small muted">${done} of ${DATA.labs.length} done</span>
-    </div>
+  return `<details class="panel labs-details">
+    <summary><h2>Hands-on labs</h2><span class="small muted">${done} of ${DATA.labs.length} done</span></summary>
     <ul class="rows" style="margin-top:8px">
       ${DATA.labs.map(l => {
         const when = saved.labs[l.id];
         return `<li class="rowcard">
-          <div class="rowcard-main">
-            <label class="row" style="gap:10px;align-items:flex-start;flex-wrap:nowrap">
-              <input type="checkbox" data-lab="${l.id}" id="${l.id}"${when ? ' checked' : ''} style="width:20px;height:20px;margin:2px 0 0;flex:0 0 auto" aria-describedby="${l.id}-meta${when ? ' ' + l.id + '-done' : ''}" />
-              <span><strong>Lab ${l.n} — ${esc(l.title)}</strong></span>
-            </label>
-            <div class="rowcard-meta" id="${l.id}-meta" style="margin:4px 0 0 30px">${esc(l.domains)} · Exam link: ${inlineMd(l.examLink)}</div>
-          </div>
+          <label class="rowcard-main lablabel" for="${l.id}">
+            <input type="checkbox" data-lab="${l.id}" id="${l.id}"${when ? ' checked' : ''} aria-describedby="${l.id}-meta${when ? ' ' + l.id + '-done' : ''}" />
+            <span>
+              <strong>Lab ${l.n} — ${esc(l.title)}</strong>
+              <span class="rowcard-meta" id="${l.id}-meta" style="display:block;margin-top:4px">${esc(l.domains)} · Exam link: ${inlineMd(l.examLink)}</span>
+            </span>
+          </label>
           <div class="rowcard-value small"${when ? ` id="${l.id}-done"` : ''}>${when ? 'Done ' + esc(when) : ''}</div>
         </li>`;
       }).join('')}
     </ul>
     <p class="small muted" style="margin:10px 0 0">The steps and what to observe are in ${mdLinks('11-labs.md')}.</p>
-  </div>`;
+  </details>`;
 }
 function backupPanel(){
-  return `<div class="panel">
+  return `<div class="panel datapanel">
     <div class="row between">
-      <h3 style="margin:0">Local data</h3>
-      <span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Saved on this device' : 'Storage blocked'}</span>
+      <h3>Your data</h3>
+      <span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Autosave on' : 'Storage blocked'}</span>
     </div>
-    <p class="small muted" style="margin:10px 0">Progress, notes, card and exam history, your exam date and labs live in this browser only unless you turn on Cloud sync below. Exam snapshots and theme choices are kept separately and are never exported.</p>
+    <p class="datacopy">Progress, notes, card and exam history, your exam date and labs live in this browser. Clearing browser data removes them. Export a copy before switching devices.</p>
     <div class="row">
-      <button class="btn sm" type="button" data-act="export-progress">Export progress</button>
-      <button class="btn sm" type="button" data-act="export-mistakes">Export mistakes (.md)</button>
+      <button class="btn sm" type="button" data-act="export-progress">Export progress (.json)</button>
       <button class="btn sm" type="button" data-act="import">Import</button>
-      <button class="btn sm" type="button" data-act="merge">Merge import</button>
-      <button class="btn sm danger" type="button" data-act="reset-all">Reset</button>
     </div>
+    <details>
+      <summary>More data options</summary>
+      <div class="row">
+        <button class="btn sm" type="button" data-act="export-mistakes">Export mistakes (.md)</button>
+        <button class="btn sm" type="button" data-act="merge">Merge import</button>
+        <button class="btn sm danger" type="button" data-act="reset-all">Reset all progress</button>
+      </div>
+      <p class="tiny muted" style="margin:8px 0 0">Reset clears answers, notes, cards, exam history, labs, and the read list after confirmation. Exam snapshots and theme choices are kept separately and are never exported.</p>
+    </details>
   </div>`;
 }
 function cloudPanel(){
-  return `<div class="panel">
-    <div class="row between">
-      <h3 style="margin:0">Cloud sync</h3>
+  return `<details class="panel datapanel"${cloud.code ? ' open' : ''}>
+    <summary>
+      <h3>Cloud sync</h3>
       <span class="badge ${cloud.code ? (cloud.state === 'error' || cloud.state === 'conflict' ? 'bad' : 'good') : ''}" id="cloudStatus">${esc(cloudLabel())}</span>
-    </div>
-    <p class="small muted" style="margin:10px 0">Optional. Save this device's progress to the app's Cloudflare D1 database, then pull it on another device. The code is the only key: anyone who has it can read or replace this progress.</p>
+    </summary>
+    <p class="datacopy">Optional. Save this device's progress to the app's Cloudflare D1 database, then pull it on another device. The code is the only key: anyone who has it can read or replace this progress.</p>
     ${cloud.code ? `<div class="row between small" style="margin:8px 0"><span>Sync code</span><code>${esc(cloud.code)}</code></div>
       ${cloud.state === 'conflict' ? `<p class="status bad" style="margin:8px 0">Syncing is paused: another device changed the cloud copy. Keep this device to replace the cloud copy, or Pull &amp; replace to drop this device's changes.</p>
       <div class="row" style="margin-bottom:8px"><button class="btn sm" type="button" data-act="cloud-keep">Keep this device</button></div>` : ''}
@@ -2981,28 +3223,7 @@ function cloudPanel(){
       </div>
     </label>
     <p class="tiny muted" style="margin:8px 0 0">Every feature still works without a code; local storage remains the source of truth. Exam snapshots and preferences are never uploaded. A cloud copy not synced for 90 days may be deleted.</p>
-  </div>`;
-}
-function prefsPanel(){
-  return `<div class="panel">
-    <h3>Reading preferences</h3>
-    <label>
-      <span class="fieldlabel">Theme</span>
-      <select class="field" id="prefTheme">
-        <option value="system"${prefs.theme === 'system' ? ' selected' : ''}>System (follow this device)</option>
-        <option value="dark"${prefs.theme === 'dark' ? ' selected' : ''}>Dark</option>
-        <option value="light"${prefs.theme === 'light' ? ' selected' : ''}>Light</option>
-      </select>
-    </label>
-    <label style="display:block;margin-top:12px">
-      <span class="fieldlabel">Text size</span>
-      <select class="field" id="prefText">
-        <option value="normal"${prefs.text === 'normal' ? ' selected' : ''}>Default</option>
-        <option value="large"${prefs.text === 'large' ? ' selected' : ''}>Larger</option>
-      </select>
-    </label>
-    <p class="tiny muted" style="margin:8px 0 0">Device-local only. Progress import never overwrites these choices.</p>
-  </div>`;
+  </details>`;
 }
 function storageBanner(){
   if (!storageOk)
@@ -3051,8 +3272,16 @@ function progressView(){
         <p class="lead">A clear view of what you know, what needs work, and the next useful study action.</p>
       </div>
     </div>
+    <div class="nextup">
+      <div>
+        <p class="eyebrow">Recommended next step</p>
+        <h2>${esc(next.title)}</h2>
+        <p class="small muted">${esc(next.copy)}</p>
+      </div>
+      <button class="btn primary" type="button" ${next.act ? `data-act="${next.act}"` : `data-act="go" data-mode="${next.mode}"`}>${esc(next.label)}</button>
+    </div>
     <div class="stats">
-      <div class="stat"><strong>${solid}%</strong><span>Exam readiness · weighted</span></div>
+      <div class="stat"><strong>${solid}%</strong><span>Exam readiness · weighted by domain</span></div>
       <div class="stat"><strong>${rows.reduce((n, d) => n + d.seen, 0)}/${QUESTIONS.length}</strong><span>Questions seen</span></div>
       <div class="stat"><strong>${due}</strong><span>Due to review today</span></div>
     </div>
@@ -3070,15 +3299,8 @@ function progressView(){
       </div>
       <aside class="sidecol">
         ${planPanel()}
-        <div class="panel">
-          <p class="eyebrow">Recommended next step</p>
-          <h2 style="margin:8px 0 6px">${esc(next.title)}</h2>
-          <p class="small muted">${esc(next.copy)}</p>
-          <button class="btn primary" type="button" style="width:100%;margin-top:8px" ${next.act ? `data-act="${next.act}"` : `data-act="go" data-mode="${next.mode}"`}>${esc(next.label)}</button>
-        </div>
         ${backupPanel()}
         ${cloudPanel()}
-        ${prefsPanel()}
       </aside>
     </div>`;
 }
@@ -3134,6 +3356,15 @@ function nextAction(){
       mode: 'practice'
     };
   }
+  if (!trackedCount()){
+    return {
+      title: 'Start with one small set',
+      copy: 'Twenty questions is enough to see how the app works. Readiness, weak skills, and Drill start filling in after that.',
+      label: 'Start 20 questions',
+      act: 'start-20',
+      mode: 'practice'
+    };
+  }
   const trouble = troubleCount();
   if (trouble){
     return {
@@ -3151,14 +3382,6 @@ function nextAction(){
       copy: gaps.length + ' question' + (gaps.length === 1 ? '' : 's') + ' from ' + skills + ' skill' + (skills === 1 ? '' : 's') + ' you have not fully covered. A short set spreads across them.',
       label: 'Practise ' + gaps.length + ' gap question' + (gaps.length === 1 ? '' : 's'),
       act: 'gap-set'
-    };
-  }
-  if (!trackedCount()){
-    return {
-      title: 'Start with one small set',
-      copy: 'Answer a few questions and readiness, weakest skills, and Drill start working.',
-      label: 'Start practice',
-      mode: 'practice'
     };
   }
   return {
@@ -3192,25 +3415,53 @@ function practiceView(){
   const gcount = guessCount();
   const tcount = troubleCount();
 
-  const filterPanel = `<div class="panel">
-    <div class="filters">
-      <button class="chip ${S.filters.mistakes ? 'active' : ''}" type="button" data-act="mistakes"
-        aria-pressed="${S.filters.mistakes}"${!mcount && !S.filters.mistakes ? ' disabled' : ''}>My mistakes (${mcount})</button>
-      <button class="chip ${S.filters.guesses ? 'active' : ''}" type="button" data-act="guesses"
-        aria-pressed="${S.filters.guesses}"${!gcount && !S.filters.guesses ? ' disabled' : ''}>My guesses (${gcount})</button>
-      <button class="chip ${S.filters.trouble ? 'active' : ''}" type="button" data-act="trouble"
-        aria-pressed="${S.filters.trouble}"${!tcount && !S.filters.trouble ? ' disabled' : ''}>Trouble spots (${tcount})</button>
-      <button class="chip ${S.filters.code ? 'active' : ''}" type="button" data-act="code"
-        aria-pressed="${S.filters.code}">Code reading (${CODE_COUNT})</button>
-      <button class="chip ${S.filters.format ? 'active' : ''}" type="button" data-act="format"
-        aria-pressed="${S.filters.format}">Build list &amp; rows (${FORMAT_COUNT})</button>
-      <button class="chip ${S.pace ? 'active' : ''}" type="button" data-act="pace" aria-pressed="${S.pace}">Pace (90 s)</button>
-      <button class="chip" type="button" data-act="quick10"${!pool.length ? ' disabled' : ''}>Quick 10 (${Math.min(10, pool.length)})</button>
-      ${['all', ...DOMAINS.map(d => d.id)].map(id => {
-        const label = id === 'all' ? 'All domains' : domainLabelOf(id);
-        return `<button class="chip ${S.filters.domain === id ? 'active' : ''}" type="button" data-act="domain" data-value="${id}" aria-pressed="${S.filters.domain === id}">${esc(label)}</button>`;
-      }).join('')}
-    </div>
+  const activeCount = [S.filters.mistakes, S.filters.guesses, S.filters.trouble, S.filters.code, S.filters.format,
+    S.filters.domain !== 'all', S.filters.skill !== 'all', !!S.filters.search.trim()].filter(Boolean).length;
+  const filtersOpen = !!S.filtersOpen || !sess.queue.length;
+
+  const filterPanel = `<div class="filterbar">
+    <button class="filterbtn" type="button" id="filterToggle" data-act="toggle-filters"
+      aria-expanded="${filtersOpen}" aria-controls="filterPanel">Filters${activeCount ? `<span class="fcount">${activeCount}</span>` : ''}</button>
+    <p class="summary" id="filterSummary">Showing <b>${pool.length}</b> question${pool.length === 1 ? '' : 's'} · ${S.setSize === 'all' ? 'all in one set' : 'set of ' + Math.min(pool.length, Number(S.setSize) || 20)}${active.length ? ' · ' + esc(active.join(' · ')) : ''}</p>
+    ${active.length ? '<button class="btn sm ghost" type="button" data-act="clear-filters">Clear all</button>' : ''}
+    <button class="chip ${S.pace ? 'active' : ''}" type="button" data-act="pace" aria-pressed="${S.pace}">${S.pace ? 'Pace on (90 s)' : 'Pace (90 s)'}</button>
+    <button class="btn sm" type="button" data-act="quick10"${!pool.length ? ' disabled' : ''}>Quick 10 (${Math.min(10, pool.length)})</button>
+  </div>
+  <div class="filterpanel" id="filterPanel"${filtersOpen ? '' : ' hidden'}>
+    <fieldset class="filtergroup">
+      <legend>Question set</legend>
+      <div class="filters">
+        <button class="chip ${S.filters.mistakes ? 'active' : ''}" type="button" data-act="mistakes"
+          aria-pressed="${S.filters.mistakes}"${!mcount && !S.filters.mistakes ? ' disabled' : ''}>My mistakes (${mcount})</button>
+        <button class="chip ${S.filters.guesses ? 'active' : ''}" type="button" data-act="guesses"
+          aria-pressed="${S.filters.guesses}"${!gcount && !S.filters.guesses ? ' disabled' : ''}>My guesses (${gcount})</button>
+        <button class="chip ${S.filters.trouble ? 'active' : ''}" type="button" data-act="trouble"
+          aria-pressed="${S.filters.trouble}"${!tcount && !S.filters.trouble ? ' disabled' : ''}>Trouble spots (${tcount})</button>
+        <button class="chip ${S.filters.code ? 'active' : ''}" type="button" data-act="code"
+          aria-pressed="${S.filters.code}">Code reading (${CODE_COUNT})</button>
+        <button class="chip ${S.filters.format ? 'active' : ''}" type="button" data-act="format"
+          aria-pressed="${S.filters.format}">Build list &amp; rows (${FORMAT_COUNT})</button>
+      </div>
+    </fieldset>
+    <fieldset class="filtergroup">
+      <legend>Domain</legend>
+      <div class="filters">
+        ${['all', ...DOMAINS.map(d => d.id)].map(id => {
+          const label = id === 'all' ? 'All domains' : domainLabelOf(id);
+          return `<button class="chip ${S.filters.domain === id ? 'active' : ''}" type="button" data-act="domain" data-value="${id}" aria-pressed="${S.filters.domain === id}">${esc(label)}</button>`;
+        }).join('')}
+      </div>
+    </fieldset>
+    <fieldset class="filtergroup">
+      <legend>Set length</legend>
+      <div class="filters">
+        ${[20, 50, 'all'].map(n => {
+          const active = String(S.setSize) === String(n) || (n === 20 && S.setSize !== 'all' && S.setSize !== 50);
+          const label = n === 'all' ? `All ${pool.length}` : `First ${Math.min(n, pool.length)}`;
+          return `<button class="chip ${active ? 'active' : ''}" type="button" data-act="set-size" data-value="${n}" aria-pressed="${active}">${label}</button>`;
+        }).join('')}
+      </div>
+    </fieldset>
     <div class="two">
       <label>
         <span class="fieldlabel">Skill (${skillNames.length})</span>
@@ -3224,11 +3475,6 @@ function practiceView(){
         <input class="field" id="search" type="search" value="${esc(S.filters.search)}" placeholder="Question text, id, skill, note, or code" />
       </label>
     </div>
-    <p class="small muted" style="margin:14px 0 0">
-      Showing ${pool.length} question${pool.length === 1 ? '' : 's'}
-      ${active.length ? ' · ' + esc(active.join(' · ')) : ''}
-      ${active.length ? ' · <button class="linkbtn" type="button" data-act="clear-filters">Clear all</button>' : ''}
-    </p>
   </div>`;
 
   if (!sess.queue.length){
@@ -3266,9 +3512,10 @@ function practiceView(){
         ${optionRows(q, sess.picked, { feedback: sess.submitted, disabled: sess.submitted })}
       </div>
       ${sess.submitted ? practiceFeedback(q, sess, rec) : ''}
-      <div class="actionbar">
+      <div class="actionbar${sess.submitted ? ' stickybar' : ''}">
         <span class="hint small muted">Your selection is kept locally.</span>
         <div class="actions">
+          ${sess.submitted ? '<button class="btn ghost" type="button" data-act="focus-question">↑ Question</button>' : ''}
           <button class="btn ghost" type="button" data-act="start-over">Start over</button>
           ${sess.submitted
             ? `<button class="btn primary" type="button" data-act="next">${sess.idx === sess.queue.length - 1 ? 'See summary' : 'Next'}</button>`
@@ -3294,7 +3541,7 @@ function practiceFeedback(q, sess, rec){
     <p>${esc(q.explanation)}</p>
     ${q.source ? `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
     ${chapterLink(q)}
-    ${noteBlock(q, rec)}
+    ${noteBlock(q, rec, correct)}
     <div class="row" style="margin-top:14px">
       ${!correct ? `<button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-picked="${((res && res.picked) || []).join(',')}">Copy re-learn prompt</button>` : ''}
       <button class="btn sm ghost" type="button" data-act="reset-history" data-q="${q.id}">Reset history</button>
@@ -3336,7 +3583,7 @@ function practiceSummary(sess){
       <div class="row" style="margin-top:16px">
         <button class="btn primary" type="button" data-act="new-set">New set</button>
         ${missed.length ? `<button class="btn" type="button" data-act="practise-missed">Practise ${missed.length} missed</button>` : ''}
-        <button class="btn ghost" type="button" data-act="go" data-mode="progress">Back to Progress</button>
+        <button class="btn ghost" type="button" data-act="go" data-mode="progress">Back to Home</button>
       </div>
     </div>
     <div class="panel" style="margin-top:16px">
@@ -3357,22 +3604,47 @@ function examView(){
 function examHome(){
   return pageHead('Exam simulation', 'Sit a clean 51-question simulation.',
       '51 questions · 120 minutes · 70% to pass. The draw follows the real domain weights.') +
-    `<div class="maincol"><div class="panel">
-      <div class="row between" style="align-items:flex-start">
-        <div>
-          <h2 style="margin-bottom:6px">New exam</h2>
-          <p class="muted" style="max-width:52ch">A fresh paper of 51 questions drawn at 14 / 17 / 7 / 7 / 6 by domain. The clock is absolute and does not pause while the app is closed.</p>
-          <p class="small muted">Your practice progress and notes are not affected. Exam answers are saved to it as you go, once per question.</p>
+    `<div class="layout">
+      <div class="maincol">
+        <div class="panel">
+          <div class="row between" style="align-items:flex-start">
+            <div>
+              <h2 style="margin-bottom:6px">New exam</h2>
+              <p class="muted" style="max-width:56ch">A fresh paper drawn at 14 / 17 / 7 / 7 / 6 by domain. Your practice progress and notes are not affected; exam answers are saved as you go.</p>
+            </div>
+            <span class="badge accent">Timed</span>
+          </div>
+          <div class="examfacts">
+            <div class="examfact"><b>51</b><span>questions</span></div>
+            <div class="examfact"><b>120</b><span>minutes</span></div>
+            <div class="examfact"><b>70%</b><span>to pass</span></div>
+            <div class="examfact"><b>141 s</b><span>per question</span></div>
+          </div>
+          <div class="row" style="margin-top:18px">
+            <button class="btn primary" type="button" data-act="start-exam">Start new exam</button>
+            <button class="btn" type="button" data-act="start-focus-exam">Start weak-spot exam</button>
+          </div>
+          <p class="small muted" style="margin-top:12px">A <b>weak-spot exam</b> has the same size, clock and domain weights, but fills each domain with the questions you have not answered yet, then the ones you last missed, then your lowest-scoring. It is harder than a random paper, so its result is compared only with other weak-spot papers.</p>
+          <div class="callout" style="margin-top:16px">Only answer, flag, and jump actions save the snapshot. Finishing or abandoning clears it.</div>
         </div>
-        <span class="badge accent">Timed</span>
+        ${examHistoryPanel()}
       </div>
-      <div class="row" style="margin-top:18px">
-        <button class="btn primary" type="button" data-act="start-exam">Start new exam</button>
-        <button class="btn" type="button" data-act="start-focus-exam">Start weak-spot exam</button>
-      </div>
-      <p class="small muted" style="margin-top:10px">A <b>weak-spot exam</b> has the same size, clock and domain weights, but fills each domain with the questions you have not answered yet, then the ones you last missed, then your lowest-scoring. It is harder than a random paper, so its result is compared only with other weak-spot papers.</p>
-      <div class="callout" style="margin-top:16px">Only answer, flag, and jump actions save the snapshot. Finishing or abandoning clears it.</div>
-    </div>${examHistoryPanel()}</div>`;
+      <aside class="sidecol">
+        <div class="panel">
+          <h3>Before you start</h3>
+          <ul class="rows" style="margin-top:8px">
+            <li class="rowcard"><div class="rowcard-main small">The clock is absolute and keeps running while the app is closed.</div></li>
+            <li class="rowcard"><div class="rowcard-main small">Answers and flags are saved after every action, so a reload resumes the attempt.</div></li>
+            <li class="rowcard"><div class="rowcard-main small">Unanswered questions count wrong when the deadline passes.</div></li>
+            <li class="rowcard"><div class="rowcard-main small">You can change an answer until you finish or the time expires.</div></li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>Scoring</h3>
+          <p class="small muted" style="margin:10px 0 0">Each question is worth one point. The pass mark is ${PASS_MARK}%. Results show the domain breakdown, pacing, and every missed question. It is a practice indicator, not a predicted exam score.</p>
+        </div>
+      </aside>
+    </div>`;
 }
 function examClockBlock(ex){
   const left = ex.endsAt - Date.now();
@@ -3401,7 +3673,7 @@ function examQuestion(ex){
               <span class="badge">${esc(q.id)}</span>
               <span class="small muted">Question ${ex.idx + 1} / ${ex.queue.length}</span>
             </div>
-            <span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Saved' : 'Not saved'}</span>
+            <span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Autosave on' : 'Storage blocked'}</span>
           </div>
           <h2 id="qHeading" class="question-text" style="margin-top:18px" tabindex="-1">${esc(q.stem)}</h2>
           ${codeBlock(q)}
@@ -3409,10 +3681,11 @@ function examQuestion(ex){
           <div class="options" role="group" aria-labelledby="qHeading">
             ${optionRows(q, picked)}
           </div>
-          <div class="actionbar">
+          <div class="actionbar exambar">
             <button class="btn" type="button" data-act="prev"${ex.idx === 0 ? ' disabled' : ''}>← Previous</button>
             <div class="actions">
-              <button class="btn" type="button" data-act="flag" aria-pressed="${!!ex.flags[q.id]}">${ex.flags[q.id] ? '⚑ Flagged' : '⚐ Flag for review'}</button>
+              <button class="btn" type="button" data-act="flag" aria-pressed="${!!ex.flags[q.id]}">${ex.flags[q.id] ? '⚑ Flagged' : 'Flag for review'}</button>
+              <button class="btn" type="button" data-act="grid">Question map</button>
               <button class="btn primary" type="button" data-act="next">${ex.idx === ex.queue.length - 1 ? 'Review and finish' : 'Save & next →'}</button>
             </div>
           </div>
@@ -3421,14 +3694,13 @@ function examQuestion(ex){
       </div>
       <aside class="sidecol">
         <div class="panel">
-          <div class="row between"><h3 style="margin:0">Exam status</h3><span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Saved' : 'Not saved'}</span></div>
+          <div class="row between"><h3 style="margin:0">Exam status</h3><span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Autosave on' : 'Storage blocked'}</span></div>
           <div class="stats" style="grid-template-columns:1fr 1fr;margin-top:12px">
             <div class="stat"><strong>${answered}/${ex.queue.length}</strong><span>Answered</span></div>
             <div class="stat"><strong>${flagged}</strong><span>Flagged</span></div>
           </div>
           ${examPaceBlock(ex)}
           <p class="small muted" style="margin:12px 0 0">The deadline is absolute. If it passes while the app is closed, the attempt is finalised on return and unanswered questions count wrong.</p>
-          <button class="btn" type="button" style="width:100%;margin-top:12px" data-act="grid">Open question grid</button>
         </div>
         <div class="panel">
           <h3>Session controls</h3>
@@ -3460,7 +3732,7 @@ function examGrid(ex){
                 type="button" data-act="jump" data-i="${i}"
                 aria-label="Question ${i + 1}${done ? ', answered' : ', not answered'}${flag ? ', flagged' : ''}${i === ex.idx ? ', current' : ''}"
                 ${i === ex.idx ? 'aria-current="true"' : ''}>
-                ${done ? '<span class="jump-mark" aria-hidden="true">✓</span>' : ''}${i + 1}
+                ${done ? '<span class="jump-mark" aria-hidden="true">✓</span>' : ''}${flag ? '<span class="jump-flag" aria-hidden="true">⚑</span>' : ''}${i + 1}
               </button>`;
             }).join('')}
           </div>
@@ -3471,7 +3743,7 @@ function examGrid(ex){
           <div class="legend">
             <span>○ <b>Not answered</b></span>
             <span>✓ <b>Answered</b></span>
-            <span>▣ <b>Current</b></span>
+            <span>▢ <b>Current (outline)</b></span>
             <span>⚑ <b>Flagged</b></span>
           </div>
         </div>
@@ -3639,6 +3911,13 @@ function examResults(ex){
         </div>
         <div class="callout" style="max-width:300px">This result is not a prediction of your official exam score.</div>
       </div>
+      <div class="row" style="margin-top:16px">
+        ${missed.length
+          ? `<button class="btn primary" type="button" data-act="practise-missed" data-ids="${missed.map(m => m.q.id).join(',')}">Practise ${missed.length} missed</button>
+             <button class="btn" type="button" data-act="new-exam">New exam</button>`
+          : `<button class="btn primary" type="button" data-act="new-exam">New exam</button>`}
+        <button class="btn ghost" type="button" data-act="go" data-mode="practice">Switch to practice</button>
+      </div>
     </div>
     <div class="layout" style="margin-top:18px">
       <div class="maincol">
@@ -3657,11 +3936,9 @@ function examResults(ex){
       </div>
       <aside class="sidecol">
         <div class="panel">
-          <p class="eyebrow">Next action</p>
-          <h2 style="margin:8px 0 6px">${missed.length ? 'Practise what you missed' : 'Keep the result in perspective'}</h2>
-          <p class="small muted">${missed.length ? 'A focused practice set on the exact questions from this attempt.' : 'One strong attempt is a snapshot, not a guarantee. Run another paper when you are ready.'}</p>
-          ${missed.length ? `<button class="btn primary" type="button" style="width:100%;margin-top:8px" data-act="practise-missed" data-ids="${missed.map(m => m.q.id).join(',')}">Practise ${missed.length} missed</button>` : ''}
-          <button class="btn" type="button" style="width:100%;margin-top:8px" data-act="new-exam">New exam</button>
+          <p class="eyebrow">More options</p>
+          <p class="small muted" style="margin:8px 0 0">Keep the detailed review for a second pass, or start a fresh paper when you feel ready.</p>
+          <button class="btn" type="button" style="width:100%;margin-top:12px" data-act="new-exam">New exam</button>
           <button class="btn ghost" type="button" style="width:100%;margin-top:8px" data-act="go" data-mode="practice">Switch to practice</button>
         </div>
       </aside>
@@ -3686,6 +3963,7 @@ function caseView(){
   const answered = Object.values(picks).filter(p => p && p.length).length;
   const best = saved.cases[c.id];
   const score = scored ? caseScore(c.id) : null;
+  const current = Math.max(0, Math.min(c.questions.length - 1, S.caseCurrent || 0));
 
   const switcher = `<div class="filters" style="margin:0">
     ${CASES.map((cc, i) => {
@@ -3695,6 +3973,23 @@ function caseView(){
         aria-pressed="${cc.id === c.id}">${esc(cc.title)}${tag}</button>`;
     }).join('')}
   </div>`;
+
+  const navigator = `<nav class="casenav" aria-label="Case questions">
+    <div class="cn-tools">
+      <button class="cn-scenario" type="button" data-act="case-scenario">↑ Scenario and requirements R1–R${c.requirements.length}</button>
+      ${scored
+        ? `<span class="cn-score">Result ${score.correct}/${score.total}</span>`
+        : `<button class="cn-score" type="button" data-act="score-case"${answered ? '' : ' disabled'}>Score case (${answered}/${c.questions.length})</button>`}
+    </div>
+    ${c.questions.map((q, qi) => {
+      const done = (picks[q.id] || []).length > 0;
+      return `<button class="casenavbtn" type="button" data-act="case-jump" data-i="${qi}"
+        data-answered="${done}"${qi === current ? ' aria-current="true"' : ''}>
+        <span class="cn-num">Q${qi + 1}</span>
+        <span class="cn-state">${done ? '✓ Answered' : '○ Unanswered'}</span>
+      </button>`;
+    }).join('')}
+  </nav>`;
 
   const cards = c.questions.map((q, qi) => {
     const picked = picks[q.id] || [];
@@ -3709,13 +4004,13 @@ function caseView(){
           data-picked="${picked.join(',')}">Copy re-learn prompt</button>
       </div>` : ''}
     </div>` : '';
-    return `<div class="panel" style="margin-top:14px">
+    return `<div class="panel casecard" id="case-q-${qi}">
       <div class="question-meta" style="margin-top:0">
         <span class="badge accent">Question ${qi + 1}</span>
         <span class="badge">${esc(q.id)}</span>
-        <span class="badge ${picked.length ? 'good' : ''}">${picked.length ? 'Answered' : 'Unanswered'}</span>
+        <span class="badge ${picked.length ? 'good' : ''}">${picked.length ? '✓ Answered' : '○ Unanswered'}</span>
       </div>
-      <h3 id="cq-${qi}" class="question-text" style="font-size:calc(16.5px * var(--ts));margin-bottom:14px">${esc(q.stem)}</h3>
+      <h3 id="cq-${qi}" class="question-text" tabindex="-1" style="font-size:calc(var(--text-question) * .95);margin-bottom:14px">${esc(q.stem)}</h3>
       <div class="options" role="group" aria-labelledby="cq-${qi}">
         ${optionRows(q, picked, { feedback: scored, disabled: scored, act: 'case-pick' })}
       </div>
@@ -3723,32 +4018,43 @@ function caseView(){
     </div>`;
   }).join('');
 
-  const actions = scored
-    ? `<button class="btn" type="button" data-act="retry-case">Retry this case study</button>
-       <button class="btn ghost" type="button" data-act="next-case">Next case study</button>`
-    : `<button class="btn primary" type="button" data-act="score-case"${answered ? '' : ' disabled'}>Score case study</button>
-       <span class="small muted" style="flex:1 1 220px">Answer at least one question, then score. The real exam locks a case study once you leave it.</span>`;
-
-  return pageHead('Case study · ' + c.title,
+  return pageHead('Case studies · ' + c.title,
       c.title,
-      (best ? 'Best score: ' + best.best + '/' + c.questions.length + ' · ' : '') + 'Scenario and five linked questions',
+      (best ? 'Best score: ' + best.best + '/' + c.questions.length + ' · ' : '') + `${answered} of ${c.questions.length} answered · scenario and five linked questions`,
       `<div class="timerblock"><span class="tiny muted">Answered</span><div class="timer">${answered}/${c.questions.length}</div></div>`) +
-    `<div class="panel">
-      <h2>Scenario</h2>
-      <p class="prose" style="max-width:var(--reading);color:var(--muted)">${esc(c.background)}</p>
+    (scored ? `<div class="nextup">
+      <div>
+        <p class="eyebrow">Case result${best ? ' · best ' + best.best + '/' + c.questions.length : ''}</p>
+        <h2>${score.correct}/${score.total} correct</h2>
+        <p class="small muted">${score.correct === score.total ? 'Every linked question was right. Retry to keep it fresh, or move to the next case.' : 'Review the feedback below, then retry this case or move to the next one.'}</p>
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn primary" type="button" data-act="retry-case">Retry this case study</button>
+        <button class="btn" type="button" data-act="next-case">Next case study</button>
+      </div>
+    </div>` : '') +
+    `<div class="panel casebar">
+      <p class="eyebrow">Case studies</p>
+      <div style="margin-top:8px">${switcher}</div>
+    </div>
+    <details class="panel reading-details" id="caseScenario" open>
+      <summary tabindex="-1"><h2>Scenario and requirements</h2><span class="small muted">R1–R${c.requirements.length}</span></summary>
+      <p class="prose" style="max-width:var(--reading);color:var(--muted);margin-top:12px">${esc(c.background)}</p>
       <h3 style="margin-top:16px">Requirements</h3>
       ${c.requirements.map((r, i) => {
         const text = String(r).replace(/^R\d+\s*[—–-]\s*/, '');
         return `<div class="case-req"><b>R${i + 1}</b><span>${esc(text)}</span></div>`;
       }).join('')}
-      <div style="margin-top:16px">${switcher}</div>
-    </div>
+    </details>
+    ${navigator}
+    ${scored ? '' : `<p class="small muted" style="margin:-4px 0 14px">Answer at least one question, then use Score in the question map. The real exam locks a case study once you leave it.</p>`}
     <div class="row between" style="margin-top:18px">
       <h2 style="margin:0">${scored ? 'Result' : 'Linked questions'}</h2>
-      ${score ? `<span class="badge ${score.correct === score.total ? 'good' : 'bad'}">${score.correct}/${score.total} correct</span>` : ''}
+      <div class="row">
+        ${score ? `<span class="badge ${score.correct === score.total ? 'good' : 'bad'}">${score.correct}/${score.total} correct</span>` : ''}
+      </div>
     </div>
-    ${cards}
-    <div class="actionbar" style="margin-top:18px">${actions}</div>`;
+    ${cards}`;
 }
 /* ---------- Drill views ---------- */
 
@@ -3769,9 +4075,24 @@ function drillHome(){
   const spread = DOMAINS.map(d => ({ label: d.label, n: due.filter(q => q.domain === d.id).length }));
   const max = Math.max(1, ...spread.map(x => x.n));
 
-  return pageHead('Drill · spaced repetition', 'Review what is due.',
+  return pageHead('Study · spaced repetition', 'Review what is due.',
       'A small, focused set built from questions you have already answered.') +
-    `<div class="stats">
+    `<div class="nextup">
+      <div>
+        <p class="eyebrow">${active ? 'Continue' : due.length ? 'Ready to review' : tracked ? 'Nothing due today' : 'Build your queue'}</p>
+        <h2>${active ? 'Continue your drill' : due.length ? 'Review ' + due.length + ' due question' + (due.length === 1 ? '' : 's') : tracked ? 'Every tracked question is scheduled for later' : 'No answers tracked yet'}</h2>
+        <p class="small muted">${active ? left + ' left in this set. A missed question returns once later in the same set.' : due.length ? 'A set is capped at 25 questions and drawn from the domains below.' : tracked ? 'Next due ' + (next ? 'in ' + nextDays + ' day' + (nextDays === 1 ? '' : 's') : 'on its own schedule') + '. Practise new material in the meantime.' : 'The drill is built only from questions you have already answered. Start with a short practice set.'}</p>
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        ${active
+          ? `<button class="btn primary" type="button" data-act="resume-drill">Resume drill (${left} left)</button>
+             <button class="btn ghost" type="button" data-act="end-drill">End drill</button>`
+          : due.length
+            ? `<button class="btn primary" type="button" data-act="start-drill">Start drill (${Math.min(due.length, 25)})</button>`
+            : `<button class="btn primary" type="button" data-act="start-20">${tracked ? 'Practise new questions' : 'Start 20 questions'}</button>`}
+      </div>
+    </div>
+    <div class="stats" style="margin-top:16px">
       <div class="stat"><strong>${due.length}</strong><span>Due today</span></div>
       <div class="stat"><strong>${tracked}</strong><span>Tracked questions</span></div>
       <div class="stat"><strong>${solid}</strong><span>Solid questions</span></div>
@@ -3790,17 +4111,9 @@ function drillHome(){
               <b>${x.n || '—'}</b>
             </div>`).join('')}
           </div>
-          <div class="row" style="margin-top:16px">
-            ${active
-              ? `<button class="btn primary" type="button" data-act="resume-drill">Resume drill (${left} left)</button>
-                 <button class="btn ghost" type="button" data-act="end-drill">End drill</button>`
-              : `<button class="btn primary" type="button" data-act="start-drill"${due.length ? '' : ' disabled'}>${due.length ? 'Start drill (' + Math.min(due.length, 25) + ')' : 'Nothing due today'}</button>`}
-          </div>
-          ${!tracked ? '<p class="small muted" style="margin:12px 0 0">No answers tracked yet. Do a practice set or an exam first — the drill is built only from questions you have already answered.</p>' : ''}
-          ${tracked && !due.length ? '<p class="small muted" style="margin:12px 0 0">Every tracked question is scheduled for later. Drill unlocks again on its own schedule.</p>' : ''}
+          <p class="small muted" style="margin:14px 0 0">Readiness, coverage, and weak skills live on <button class="linkbtn" type="button" data-act="go" data-mode="progress">Home</button>.</p>
         </div>
         ${recallPanel()}
-        ${weakSkillsPanel()}
       </div>
       <aside class="sidecol">
         <div class="panel">
@@ -3841,9 +4154,10 @@ function drillQuestion(){
         ${optionRows(q, sess.picked, { feedback: sess.submitted, disabled: sess.submitted })}
       </div>
       ${sess.submitted ? `${practiceFeedback(q, sess, rec)}<p class="small muted">${esc(dueLine)}</p>` : ''}
-      <div class="actionbar">
+      <div class="actionbar${sess.submitted ? ' stickybar' : ''}">
         <span class="small muted">Ending the drill is explicit; switching modes keeps it.</span>
         <div class="actions">
+          ${sess.submitted ? '<button class="btn ghost" type="button" data-act="focus-question">↑ Question</button>' : ''}
           <button class="btn ghost" type="button" data-act="end-drill">End drill</button>
           ${sess.submitted
             ? `<button class="btn primary" type="button" data-act="next">${sess.idx === sess.queue.length - 1 ? 'See summary' : 'Next'}</button>`
@@ -3923,9 +4237,22 @@ function recallHome(){
   const active = S.recall && !S.recall.finished;
   const chip = (id, label, count) => `<button class="chip ${section === id ? 'active' : ''}" type="button" data-act="recall-section" data-value="${id}" aria-pressed="${section === id}">${esc(label)} (${count})</button>`;
 
-  return pageHead('Drill · recall cards', 'Recall it from memory.',
+  return pageHead('Study · active recall', 'Recall it from memory.',
       'Each card is a row of the decision tables, the naming table, or a community claim from the source audit. Say the answer before you reveal it, then grade yourself honestly.') +
-    `<div class="stats">
+    `<div class="nextup">
+      <div>
+        <p class="eyebrow">${active ? 'Continue' : n ? 'Ready to review' : 'Nothing due today'}</p>
+        <h2>${active ? 'Continue your recall session' : n ? 'Start with ' + n + ' card' + (n === 1 ? '' : 's') : 'Every card in this section is scheduled for later'}</h2>
+        <p class="small muted">${active ? 'Your queue is exactly where you left it.' : n ? 'Due cards come first, then new ones, up to ' + RECALL_CAP + ' per session.' : stats.nextDue !== Infinity ? 'Next card is due in ' + daysUntil(stats.nextDue) + ' day(s).' : 'Choose another section or come back when a card is due.'}</p>
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        ${active
+          ? `<button class="btn primary" type="button" data-act="resume-recall">Resume recall (${recallLeft()} left)</button>
+             <button class="btn ghost" type="button" data-act="end-recall">End recall</button>`
+          : `<button class="btn primary" type="button" data-act="start-recall"${n ? '' : ' disabled'}>${n ? 'Start recall (' + n + ')' : 'Nothing due today'}</button>`}
+      </div>
+    </div>
+    <div class="stats" style="margin-top:16px">
       <div class="stat"><strong>${stats.due}</strong><span>Due today</span></div>
       <div class="stat"><strong>${stats.fresh}</strong><span>New</span></div>
       <div class="stat"><strong>${stats.solid}</strong><span>Solid cards</span></div>
@@ -3938,15 +4265,10 @@ function recallHome(){
             ${chip('all', 'All sections', CARDS.length)}
             ${CARD_SECTIONS.map(s => chip(s.id, s.label, s.count)).join('')}
           </div>
-          <div class="row">
-            ${active
-              ? `<button class="btn primary" type="button" data-act="resume-recall">Resume recall (${recallLeft()} left)</button>
-                 <button class="btn ghost" type="button" data-act="end-recall">End recall</button>`
-              : `<button class="btn primary" type="button" data-act="start-recall"${n ? '' : ' disabled'}>${n ? 'Start recall (' + n + ')' : 'Nothing due today'}</button>`}
+          <div class="row" style="margin-top:14px">
             <button class="btn ghost" type="button" data-act="recall-back">Back to Drill</button>
             <button class="btn ghost" type="button" data-act="open-cheat">Open cheat sheet</button>
           </div>
-          ${!active && !n && stats.nextDue !== Infinity ? `<p class="small muted" style="margin:12px 0 0">Next card in this section is due in ${daysUntil(stats.nextDue)} day(s).</p>` : ''}
         </div>
       </div>
       <aside class="sidecol">
@@ -4055,8 +4377,8 @@ function cheatView(){
       <p class="small muted" style="margin:12px 0 0">Showing ${list.length} of ${CARDS.length} rows${S.cheatSearch.trim() ? ' for “' + esc(S.cheatSearch.trim()) + '”' : ''}.
         ${filtered ? '<button class="linkbtn" type="button" data-act="cheat-clear">Clear</button>' : ''}</p>
     </div>
-    ${groups.length ? groups.map(({ s, rows }) => `<div class="panel" style="margin-top:16px">
-      <div class="row between"><h2 style="margin:0">${esc(s.label)}</h2><span class="small muted">${rows.length}</span></div>
+    ${groups.length ? groups.map(({ s, rows }) => `<details class="panel cheatgroup"${S.cheatSearch.trim() || S.cheatSection !== 'all' ? ' open' : ''} style="margin-top:16px">
+      <summary><h2>${esc(s.label)}</h2><span class="small muted">${rows.length}</span></summary>
       <ul class="rows" style="margin-top:8px">
         ${rows.map(c => `<li class="rowcard cheatrow">
           <div class="rowcard-main">
@@ -4065,7 +4387,7 @@ function cheatView(){
           </div>
         </li>`).join('')}
       </ul>
-    </div>`).join('') : `<div class="panel" style="margin-top:16px"><h2>No rows match</h2><p class="muted">Try a shorter term or another section.</p><button class="btn" type="button" data-act="cheat-clear">Clear search</button></div>`}`;
+    </details>`).join('') : `<div class="panel" style="margin-top:16px"><h2>No rows match</h2><p class="muted">Try a shorter term or another section.</p><button class="btn" type="button" data-act="cheat-clear">Clear search</button></div>`}`;
 }
 
 /* ---------- Study: the pack's chapters, rendered at build time, with a read tick per chapter ---------- */
@@ -4115,9 +4437,32 @@ function studyView(){
   if (i < 0){
     const hits = studyHits(S.studySearch);
     const shown = hits.slice(0, 30);
-    return pageHead('Study', 'Read the pack in the app.',
-        'The twelve chapters of the study pack, offline with the rest of the app. Tick a chapter when you have read it.') +
-      `<div class="panel">
+    return pageHead('Study', 'Read, drill, and retain.',
+        'Chapters, spaced-repetition drill, recall cards, the cheat sheet, and hands-on labs — all offline.') +
+      `<div class="quickgrid">
+        <div class="quickcard">
+          <span class="eyebrow">Spaced repetition</span>
+          <div class="qcount">${drillDue().length}</div>
+          <h3>Drill</h3>
+          <p>Questions you have already answered and that are due today. A miss returns once later in the same set.</p>
+          <button class="btn" type="button" data-act="open-drill">${drillDue().length ? 'Review due questions' : 'Open drill'}</button>
+        </div>
+        <div class="quickcard">
+          <span class="eyebrow">Active recall</span>
+          <div class="qcount">${cardStats('all').due + cardStats('all').fresh}</div>
+          <h3>Recall cards</h3>
+          <p>Decision-table rows and source traps. Say the answer from memory, then grade yourself honestly.</p>
+          <button class="btn" type="button" data-act="open-recall">Open recall cards</button>
+        </div>
+        <div class="quickcard">
+          <span class="eyebrow">Reference</span>
+          <div class="qcount">${CARDS.length}</div>
+          <h3>Cheat sheet</h3>
+          <p>Every decision table on one searchable page. This is the reference; recall cards test the same material.</p>
+          <button class="btn" type="button" data-act="go" data-mode="cheat">Open cheat sheet</button>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:16px">
         <label>
           <span class="fieldlabel">Search the chapters</span>
           <input class="field" id="studySearch" type="search" value="${esc(S.studySearch)}" placeholder="A term, service name, parameter, or code identifier" />
@@ -4140,14 +4485,15 @@ function studyView(){
             <div class="rowcard-value small">${saved.read[c.id] ? 'Read ' + esc(saved.read[c.id]) : ''}</div>
           </li>`).join('')}
         </ul>
-      </div>`;
+      </div>
+      ${labsPanel()}`;
   }
   const c = DATA.chapters[i], prev = DATA.chapters[i - 1], next = DATA.chapters[i + 1];
   return pageHead('Study', c.title, '') +
     `<div class="panel">
       <div class="row between">
         <button class="btn ghost" type="button" data-act="study-open" data-id="">All chapters</button>
-        <label class="row" style="gap:8px;flex-wrap:nowrap"><input type="checkbox" data-read="${c.id}" id="read-${c.id}"${saved.read[c.id] ? ' checked' : ''} style="width:20px;height:20px;margin:0" /> <span>Mark as read${saved.read[c.id] ? ' · ' + esc(saved.read[c.id]) : ''}</span></label>
+        <label class="row" style="gap:8px;flex-wrap:nowrap"><input type="checkbox" data-read="${c.id}" id="read-${c.id}"${saved.read[c.id] ? ' checked' : ''} style="width:24px;height:24px;margin:0" /> <span>Mark as read${saved.read[c.id] ? ' · ' + esc(saved.read[c.id]) : ''}</span></label>
       </div>
       ${chapterOutline(c)}
       <div class="prose">${c.html}</div>
@@ -4175,14 +4521,14 @@ function readNext(){
 function readingPanel(){
   const done = DATA.chapters.filter(c => saved.read[c.id]).length;
   const next = readNext();
-  return `<div class="panel">
-    <div class="row between"><h2 style="margin:0">Reading</h2><span class="small muted">${done} of ${DATA.chapters.length} chapters read</span></div>
+  return `<details class="panel reading-details" open>
+    <summary><h2>Reading</h2><span class="small muted">${done} of ${DATA.chapters.length} chapters read</span></summary>
     ${next
-      ? `<p class="small muted" style="margin:10px 0 8px">${next.domain && trackedCount() ? 'Your weakest domain is ' + esc(next.domain.label) + '. ' : ''}Read next: <strong>${esc(next.chapter.title)}</strong></p>
-         <p class="small muted" style="margin:0 0 8px">About ${chapterMinutes(next.chapter)} min for this chapter, ${DATA.chapters.filter(c => !saved.read[c.id]).reduce((n, c) => n + chapterMinutes(c), 0)} min for everything unread.</p>
-         <button class="btn" type="button" data-act="study-open" data-id="${next.chapter.id}" style="width:100%">Open chapter</button>`
-      : '<p class="small muted" style="margin:10px 0 0">Every chapter is read. Keep the quiz and recall cards fresh.</p>'}
-  </div>`;
+      ? `<p class="small muted" style="margin:12px 0 8px">${next.domain && trackedCount() ? 'Your weakest domain is ' + esc(next.domain.label) + '. ' : ''}Read next: <strong>${esc(next.chapter.title)}</strong></p>
+         <p class="small muted" style="margin:0 0 10px">About ${chapterMinutes(next.chapter)} min for this chapter, ${DATA.chapters.filter(c => !saved.read[c.id]).reduce((n, c) => n + chapterMinutes(c), 0)} min for everything unread.</p>
+         <button class="btn" type="button" data-act="study-open" data-id="${next.chapter.id}">Open chapter</button>`
+      : '<p class="small muted" style="margin:12px 0 0">Every chapter is read. Keep the quiz and recall cards fresh.</p>'}
+  </details>`;
 }
 function chapterFor(q){
   const id = q.domain === 'genai' && AGENT_SKILLS.has(q.skill) ? '04-agents' : DOMAIN_CHAPTER[q.domain];
@@ -4233,19 +4579,47 @@ function toggleRead(id, done){
 
 function paintNav(){
   const due = drillDue().length;
-  const current = S.mode === 'recall' ? 'drill' : S.mode;   // Recall lives inside the Drill destination
+  // Study is one destination for the reader, drill, recall, and cheat sheet.
+  const nav = { progress: 'progress', practice: 'practice', exam: 'exam', case: 'case', study: 'study', drill: 'study', recall: 'study', cheat: 'study' };
+  const current = nav[S.mode] || 'progress';
   document.querySelectorAll('.navbtn[data-mode]').forEach(b => {
     if (b.dataset.mode === current) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
-  const badge = $('#drillBadge');
+  const badge = $('#studyBadge');
   if (badge){
-    badge.textContent = String(due);
-    badge.hidden = !due;
+    const cardsDue = cardStats('all').due;
+    const n = due + cardsDue;
+    badge.textContent = String(n);
+    badge.hidden = !n;
+    badge.setAttribute('aria-label', n + ' items due for review');
   }
+}
+function docTitle(){
+  const base = 'AI-103 Study Desk';
+  if (S.mode === 'practice'){
+    const p = S.practice;
+    return p && !p.finished && p.queue ? 'Practice · question ' + (p.idx + 1) + ' of ' + p.queue.length + ' · ' + base : 'Practice · ' + base;
+  }
+  if (S.mode === 'exam'){
+    if (S.exam && S.exam.finished) return 'Exam results · ' + base;
+    if (S.exam && S.exam.view === 'grid') return 'Exam navigation · Question map · ' + base;
+    return (S.exam ? 'Exam · question ' + (S.exam.idx + 1) + ' of 51' : 'Exam simulation') + ' · ' + base;
+  }
+  if (S.mode === 'case') return 'Case study · ' + ((CASES.find(c => c.id === S.caseId) || CASES[0]).title) + ' · ' + base;
+  if (S.mode === 'drill') return 'Drill · ' + base;
+  if (S.mode === 'recall') return 'Recall cards · ' + base;
+  if (S.mode === 'cheat') return 'Cheat sheet · ' + base;
+  if (S.mode === 'study') return (S.study ? (DATA.chapters.find(c => c.id === S.study) || {}).title + ' · ' : '') + 'Study · ' + base;
+  return 'Home · ' + base;
 }
 function render(){
   paintNav();
+  document.documentElement.dataset.view = S.mode;
+  document.title = docTitle();
+  if (typeof location !== 'undefined' && HASH_MODES.has(S.mode) && location.hash !== '#' + S.mode){
+    try { location.hash = S.mode; } catch (_) {}
+  }
   let html = '';
   if (S.status) html += `<p class="status${S.statusKind ? ' ' + S.statusKind : ''}">${esc(S.status)}</p>`;
   html += storageBanner();
@@ -4281,7 +4655,7 @@ function setMode(mode){
   pendingFocus = '#pageHeading';
   render();
   window.scrollTo(0, 0);
-  announce(mode === 'progress' ? 'Progress' : mode === 'case' ? 'Case study' : mode.charAt(0).toUpperCase() + mode.slice(1));
+  announce(mode === 'progress' ? 'Home' : mode === 'case' ? 'Case studies' : mode === 'study' ? 'Study' : mode.charAt(0).toUpperCase() + mode.slice(1));
 }
 
 /* ---------- events ---------- */
@@ -4345,17 +4719,38 @@ app.addEventListener('click', async e => {
   if (act === 'domain'){
     S.filters.domain = el.dataset.value;
     S.filters.skill = 'all';
+    S.filtersOpen = true;
     buildPracticeSet();
     S.mode = 'practice';
     pendingFocus = '#skillFilter';
     render();
     return;
   }
+  if (act === 'toggle-filters'){
+    S.filtersOpen = !S.filtersOpen;
+    pendingFocus = '#filterToggle';
+    render();
+    return;
+  }
+  if (act === 'set-size'){
+    S.setSize = el.dataset.value === 'all' ? 'all' : Number(el.dataset.value) || 20;
+    buildPracticeSet();
+    S.mode = 'practice';
+    pendingFocus = '#filterToggle';
+    render();
+    return;
+  }
+  if (act === 'start-20'){
+    S.setSize = 20;
+    S.practice = null;
+    setMode('practice');
+    return;
+  }
   if (act === 'mistakes'){
     S.filters.mistakes = !S.filters.mistakes;
     buildPracticeSet();
     S.mode = 'practice';
-    pendingFocus = '#search';
+    pendingFocus = '#filterToggle';
     render();
     return;
   }
@@ -4363,7 +4758,7 @@ app.addEventListener('click', async e => {
     S.filters.guesses = !S.filters.guesses;
     buildPracticeSet();
     S.mode = 'practice';
-    pendingFocus = '#search';
+    pendingFocus = '#filterToggle';
     render();
     return;
   }
@@ -4371,7 +4766,7 @@ app.addEventListener('click', async e => {
     S.filters.trouble = !S.filters.trouble;
     buildPracticeSet();
     S.mode = 'practice';
-    pendingFocus = '#search';
+    pendingFocus = '#filterToggle';
     render();
     return;
   }
@@ -4388,7 +4783,7 @@ app.addEventListener('click', async e => {
     S.filters[act] = !S.filters[act];
     buildPracticeSet();
     S.mode = 'practice';
-    pendingFocus = '#search';
+    pendingFocus = '#filterToggle';
     render();
     return;
   }
@@ -4396,7 +4791,7 @@ app.addEventListener('click', async e => {
     S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, trouble: false, code: false, format: false, search: '' };
     buildPracticeSet();
     S.mode = 'practice';
-    pendingFocus = '#search';
+    pendingFocus = '#filterToggle';
     render();
     return;
   }
@@ -4459,7 +4854,21 @@ app.addEventListener('click', async e => {
     announce('Question ' + (i + 1) + ' of ' + ex.queue.length + '.');
     return;
   }
-  if (act === 'finish-exam'){ finishExam({ expiredAway: false }); return; }
+  if (act === 'finish-exam'){
+    const ex = S.exam;
+    const unanswered = ex ? ex.queue.length - examAnswered(ex) : 0;
+    if (unanswered){
+      const left = ex.endsAt - Date.now();
+      const ok = await ask({
+        title: 'Finish with unanswered questions?',
+        text: `${unanswered} of ${ex.queue.length} questions are unanswered and will count wrong. ${left > 0 ? 'You still have ' + fmtClock(left) + ' on the clock.' : 'The time has expired.'}`,
+        ok: 'Finish exam'
+      });
+      if (!ok) return;
+    }
+    finishExam({ expiredAway: false });
+    return;
+  }
   if (act === 'start-exam'){ startExam(); return; }
   if (act === 'start-focus-exam'){ startExam(true); return; }
   if (act === 'new-exam'){
@@ -4598,6 +5007,7 @@ app.addEventListener('click', async e => {
     return;
   }
   if (act === 'open-recall'){ openRecallHome(); return; }
+  if (act === 'open-drill'){ S.drillAtHome = true; setMode('drill'); return; }
   if (act === 'open-cheat'){ setMode('cheat'); return; }
   if (act === 'study-open'){
     e.preventDefault();
@@ -4656,6 +5066,11 @@ app.addEventListener('click', async e => {
     if (ok) startRecall(S.recall ? S.recall.section : S.recallSection);
     return;
   }
+  if (act === 'focus-question'){
+    const h = $('#qHeading');
+    if (h){ h.focus(); reveal(h); }
+    return;
+  }
   if (act === 'go'){
     if (el.dataset.mode === 'recall'){
       if (S.recall && !S.recall.finished) resumeRecall();
@@ -4680,16 +5095,35 @@ app.addEventListener('click', async e => {
   }
   if (act === 'case'){
     S.caseId = el.dataset.id;
+    S.caseCurrent = 0;
     render();
     window.scrollTo(0, 0);
+    return;
+  }
+  if (act === 'case-jump'){
+    S.caseCurrent = Number(el.dataset.i) || 0;
+    pendingFocus = '#cq-' + S.caseCurrent;
+    render();
+    return;
+  }
+  if (act === 'case-scenario'){
+    const d = $('#caseScenario');
+    if (d){
+      d.open = true;
+      d.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
+      const s = d.querySelector('summary');
+      if (s) s.focus();
+    }
     return;
   }
   if (act === 'case-pick'){
     const caseId = S.caseId;
     if (S.caseScored[caseId]) return;
     const picks = S.casePicks[caseId] || (S.casePicks[caseId] = {});
-    const q = CASES.find(c => c.id === caseId).questions.find(x => x.id === el.dataset.q);
+    const foundCase = CASES.find(c => c.id === caseId);
+    const q = foundCase.questions.find(x => x.id === el.dataset.q);
     if (!q) return;
+    S.caseCurrent = foundCase.questions.indexOf(q);
     const i = Number(el.dataset.i);
     const cur = picks[q.id] || [];
     picks[q.id] = q.type === 'multi'
@@ -4704,6 +5138,16 @@ app.addEventListener('click', async e => {
     const picks = S.casePicks[caseId] || {};
     const answered = Object.values(picks).filter(p => p && p.length).length;
     if (!answered || S.caseScored[caseId]) return;
+    const c = CASES.find(x => x.id === caseId);
+    if (answered < c.questions.length){
+      const left = c.questions.length - answered;
+      const ok = await ask({
+        title: 'Score with unanswered questions?',
+        text: `${left} of ${c.questions.length} questions are unanswered and will count wrong. Scoring locks this case until you retry it.`,
+        ok: 'Score case'
+      });
+      if (!ok) return;
+    }
     S.caseScored[caseId] = true;
     const score = caseScore(caseId);
     recordCase(caseId, score.correct);
@@ -4930,33 +5374,28 @@ app.addEventListener('change', e => {
     render();
     return;
   }
-  if (el.id === 'prefTheme'){
-    prefs.theme = ['system', 'dark', 'light'].includes(el.value) ? el.value : 'system';
-    applyPrefs();
-    savePrefs();
-    announce('Theme: ' + prefs.theme + '.');
-    return;
-  }
-  if (el.id === 'prefText'){
-    prefs.text = el.value === 'large' ? 'large' : 'normal';
-    applyPrefs();
-    savePrefs();
-    announce('Text size: ' + (prefs.text === 'large' ? 'larger' : 'default') + '.');
-  }
 });
-
 document.querySelectorAll('.navbtn[data-mode]').forEach(b => {
   b.addEventListener('click', () => setMode(b.dataset.mode));
 });
 
-$('#themeBtn').addEventListener('click', () => {
-  prefs.theme = prefs.theme === 'system' ? 'dark' : prefs.theme === 'dark' ? 'light' : 'system';
+$('#settingsBtn').addEventListener('click', () => {
+  $('#settingsDlg').showModal();
+});
+document.querySelectorAll('[data-close-settings]').forEach(b => {
+  b.addEventListener('click', () => $('#settingsDlg').close());
+});
+$('#settingsDlg').addEventListener('click', e => {
+  if (e.target === $('#settingsDlg')) $('#settingsDlg').close();
+});
+$('#prefTheme').addEventListener('change', e => {
+  prefs.theme = ['system', 'dark', 'light'].includes(e.target.value) ? e.target.value : 'system';
   applyPrefs();
   savePrefs();
   announce('Theme: ' + prefs.theme + '.');
 });
-$('#textBtn').addEventListener('click', () => {
-  prefs.text = prefs.text === 'large' ? 'normal' : 'large';
+$('#prefText').addEventListener('change', e => {
+  prefs.text = e.target.value === 'large' ? 'large' : 'normal';
   applyPrefs();
   savePrefs();
   announce('Text size: ' + (prefs.text === 'large' ? 'larger' : 'default') + '.');
@@ -5036,6 +5475,7 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- boot ---------- */
 
 (function boot(){
+  const initial = typeof location !== 'undefined' ? location.hash.replace(/^#/, '') : '';
   const snapshot = loadExamSnapshot();
   if (snapshot){
     S.exam = snapshot;
@@ -5051,9 +5491,21 @@ document.addEventListener('visibilitychange', () => {
     }
     return;
   }
+  if (HASH_MODES.has(initial)){
+    S.mode = initial;
+    render();
+    return;
+  }
   S.mode = 'progress';
   render();
 })();
+if (typeof window !== 'undefined' && typeof location !== 'undefined' && window.addEventListener){
+  window.addEventListener('hashchange', () => {
+    const m = location.hash.replace(/^#/, '');
+    const next = m || 'progress';
+    if (HASH_MODES.has(next) && next !== S.mode) setMode(next);
+  });
+}
 </script>
 </body>
 </html>

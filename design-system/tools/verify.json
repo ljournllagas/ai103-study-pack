@@ -1,0 +1,77 @@
+{
+  "reducedMotion": {
+    "transitionDuration": "0s",
+    "animationDuration": "0s"
+  },
+  "forcedColors": {
+    "optionBorder": "solid 1px",
+    "buttonBorder": "solid 1px",
+    "chipBorder": "solid",
+    "focus": "3px"
+  },
+  "zoom200": {
+    "width": 720,
+    "overflows": []
+  },
+  "w320": {
+    "width": 320,
+    "overflows": []
+  },
+  "firstScreen": {
+    "home": {
+      "hero": 343,
+      "action": 447
+    },
+    "practice": {
+      "question": 531,
+      "submit": 1463,
+      "filters": 243
+    },
+    "case": {
+      "scenario": 599,
+      "navigator": 1668,
+      "score": 1716,
+      "q5": 5360
+    },
+    "recall": {
+      "start": 483,
+      "sections": 727
+    },
+    "drill": {
+      "action": 359,
+      "duePanel": 603
+    },
+    "scored": {
+      "retry": 471,
+      "next": 529
+    }
+  },
+  "targetsByMode": {
+    "home": [],
+    "practice": [],
+    "feedback": [],
+    "exam": [],
+    "case": [],
+    "study": [],
+    "cheat": [],
+    "drill": [],
+    "recall": []
+  },
+  "focus": {
+    "tag": "BUTTON",
+    "text": "All sections (208)",
+    "matchesVisible": true,
+    "outlineWidth": "3px",
+    "outlineStyle": "solid",
+    "outlineColor": "rgb(188, 215, 255)",
+    "outlineOffset": "3px"
+  },
+  "print": {
+    "topbar": "none",
+    "filters": "none",
+    "actionbar": "none",
+    "question": "block",
+    "feedback": "flex",
+    "bodyText": true
+  }
+}

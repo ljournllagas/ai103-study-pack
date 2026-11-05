@@ -1826,7 +1826,7 @@ test("Progress shows blueprint coverage, per-domain counts and the gap button", 
   assert.match(html, new RegExp("0 of " + SKILLS + " skills practised"));
   assert.match(html, new RegExp("Never tried \\(" + SKILLS + " skills\\)"));
   assert.match(html, /Practise 20 gap questions/);
-  assert.match(html, /<button class="btn primary" type="button" style="width:100%;margin-top:14px" data-act="gap-set">Practise 20 gap questions<\/button>/);
+  assert.match(html, /<button class="btn" type="button" style="width:100%;margin-top:14px" data-act="gap-set">Practise 20 gap questions<\/button>/);
   assert.match(html, /data-act="skill"/);
   assert.match(html, /<button class="chip" type="button" data-act="skill" data-domain="plan" data-skill="Architecture">Architecture \(2\)<\/button>/);
   assert.match(html, /aria-label="Skills practised" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"/);
@@ -2782,12 +2782,17 @@ test("the skill panel shows no-answer, all-correct and capped missed states", as
 
 test("the recommended next step is the gap set until every question is seen", async () => {
   const app = load();
+  const first = app.json("nextAction()");
+  assert.equal(first.mode, "practice", "a brand-new learner gets one small set, not a gap lecture");
+  assert.equal(first.label, "Start 20 questions");
+  app.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true)");
   const next = app.json("nextAction()");
   assert.equal(next.act, "gap-set");
   assert.equal(next.label, "Practise 20 gap questions");
   assert.match(next.copy, /^20 questions from 20 skills you have not fully covered\./);
+  app.run("render()");
   const html = app.html();
-  const rec = html.slice(html.indexOf("Recommended next step"));
+  const rec = html.slice(html.indexOf('class="nextup"'), html.indexOf('<div class="stats">'));
   assert.match(rec, /data-act="gap-set"/);
   assert.doesNotMatch(rec, /data-mode=/, "the gap button does not carry a mode");
   assert.match(rec, /Practise 20 gap questions/);
@@ -2915,9 +2920,10 @@ test("Quick 10 is disabled and inert on an empty pool", async () => {
   app.run("setMode('practice'); S.filters.search = 'zzzz-no-match'; render()");
   assert.match(app.html(), /data-act="quick10" disabled/);
   app.run("S.status = 'unchanged'");
+  const before = app.run("S.practice.queue.length");
   await app.click({ act: "quick10" });
   assert.equal(app.run("S.status"), "unchanged");
-  assert.equal(app.run("S.practice.queue.length"), BANK, "the previous session is untouched");
+  assert.equal(app.run("S.practice.queue.length"), before, "the previous session is untouched");
 });
 
 /* ---------- recurring misses ---------- */
@@ -3181,7 +3187,7 @@ test("the Trouble spots filter combines with domain and clears", async () => {
   assert.match(app.html(), /trouble spots/);
   await app.click({ act: "trouble" });
   assert.equal(app.run("S.filters.trouble"), false);
-  assert.equal(app.run("S.practice.queue.length"), app.json("QUESTIONS.length"));
+  assert.equal(app.run("S.practice.queue.length"), 20);
 });
 
 test("Practise trouble spots starts a one-off set of exactly those questions", async () => {
@@ -3198,7 +3204,9 @@ test("Practise trouble spots starts a one-off set of exactly those questions", a
 
 test("the cheat sheet lists every card by section", () => {
   const app = load();
-  assert.match(html, /data-mode="cheat">Cheat sheet/);
+  assert.match(html, /data-mode="study">Study/);
+  app.run("setMode('study')");
+  assert.match(app.html(), /data-mode="cheat">Open cheat sheet/);
   app.run("setMode('cheat')");
   const page = app.html();
   assert.match(page, /Every decision table on one page/);
@@ -3680,11 +3688,11 @@ test("the Build list & rows chip narrows Practice to the two exam formats and cl
   assert.ok(app.html().includes("Build list &amp; rows (" + formats + ")"));
   await app.click({ act: "format" });
   assert.equal(app.run("S.filters.format"), true);
-  assert.equal(app.run("S.practice.queue.length"), formats);
+  assert.equal(app.run("S.practice.queue.length"), Math.min(20, formats));
   assert.ok(app.json("S.practice.queue").every(q => q.type === "order" || q.type === "rows"));
   await app.click({ act: "clear-filters" });
   assert.equal(app.run("S.filters.format"), false);
-  assert.equal(app.run("S.practice.queue.length"), app.run("QUESTIONS.length"));
+  assert.equal(app.run("S.practice.queue.length"), 20);
 });
 
 test("every question renders, scores, exports and builds a re-learn prompt without a missing value", () => {
@@ -3788,4 +3796,76 @@ test("a weak-spot paper is flagged in its snapshot and history, and compared onl
   app.run("finishExam()");
   assert.equal(app.run("'focus' in saved.exams[1]"), false, "a normal paper carries no flag");
   assert.equal(app.run("previousAttempt(S.exam)"), null, "a normal paper is not compared with a weak-spot one");
+});
+
+/* ---------- redesign acceptance: five destinations, bounded sets, case wayfinding, settings ---------- */
+
+test("the shell exposes five destinations and Study owns drill, recall, and the cheat sheet", () => {
+  const app = load();
+  assert.match(html, /data-mode="progress">Home/);
+  assert.match(html, /data-mode="practice">Practice/);
+  assert.match(html, /data-mode="exam">Exam/);
+  assert.match(html, /data-mode="case"/);
+  assert.match(html, /data-mode="study">Study/);
+  assert.doesNotMatch(html, /class="navbtn" type="button" data-mode="drill"/);
+  assert.doesNotMatch(html, /class="navbtn" type="button" data-mode="cheat"/);
+  app.run("setMode('study')");
+  assert.match(app.html(), /data-act="open-drill"/);
+  assert.match(app.html(), /data-act="open-recall"/);
+  assert.match(app.html(), /data-mode="cheat"/);
+});
+
+test("Practice starts a bounded 20-question set and All is an explicit choice", () => {
+  const app = load();
+  app.run("setMode('practice')");
+  assert.equal(app.run("S.practice.queue.length"), 20);
+  assert.match(app.html(), /Practice · question 1 of 20/);
+  app.run("S.setSize = 'all'; buildPracticeSet()");
+  assert.equal(app.run("S.practice.queue.length"), BANK);
+});
+
+test("a case study has a five-question navigator, answered states, and a visible score action", () => {
+  const app = load();
+  app.run("setMode('case')");
+  let page = app.html();
+  assert.match(page, /aria-label="Case questions"/);
+  assert.equal((page.match(/data-act="case-jump"/g) || []).length, 5);
+  assert.match(page, /data-act="score-case" disabled>Score case \(0\/5\)/);
+  const qid = app.run("CASES[0].questions[0].id");
+  app.run(`S.casePicks[CASES[0].id] = { '${qid}': [0] }; render()`);
+  page = app.html();
+  assert.match(page, /data-answered="true"/);
+  assert.match(page, /Score case \(1\/5\)/);
+});
+
+test("settings change the theme and persist as a device preference", () => {
+  const app = load();
+  app.run("$('#prefTheme').listeners.change[0]({ target: { value: 'light' } })");
+  assert.equal(app.run("prefs.theme"), "light");
+  assert.equal(app.json("JSON.parse(localStorage.getItem('ai103.prefs.v1')).theme"), "light");
+  assert.equal(app.run("document.documentElement.dataset.theme"), "light");
+});
+
+test("Study opens the recall and drill homes instead of a due-only dead end", () => {
+  const app = load();
+  app.run("setMode('study')");
+  assert.match(app.html(), /data-act="open-drill"/);
+  assert.match(app.html(), /data-act="open-recall"/);
+  app.run("openRecallHome()");
+  assert.equal(app.run("S.mode"), "recall");
+  assert.match(app.html(), /Recall it from memory/);
+  assert.match(app.html(), /Start recall/);
+  app.run("S.recall = null; S.drill = null; setMode('drill')");
+  assert.match(app.html(), /No answers tracked yet/);
+  assert.match(app.html(), /Start 20 questions/);
+});
+
+test("a scored case shows the result and its actions above the scenario", () => {
+  const app = load();
+  app.run("setMode('case'); S.caseScored[CASES[0].id] = true; render()");
+  const page = app.html();
+  assert.match(page, /Case result/);
+  assert.match(page, /data-act="retry-case"/);
+  assert.match(page, /data-act="next-case"/);
+  assert.ok(page.indexOf("Case result") < page.indexOf("Scenario and requirements"), "result actions sit above the scenario");
 });
