@@ -2292,6 +2292,101 @@
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning"
     },
     {
+      "id": "GEN-71",
+      "domain": "genai",
+      "skill": "Responses API",
+      "type": "single",
+      "late": true,
+      "stem": "A team moves an app that returns schema-constrained JSON from the Chat Completions API to the Responses API. Where does the schema definition go in the Responses API request?",
+      "options": [
+        "In the instructions string, as plain text",
+        "In response_format",
+        "In text.format",
+        "In the tools array as a function named after the schema"
+      ],
+      "answer": [
+        2
+      ],
+      "explanation": "In a Responses API request the schema is defined in text.format, whereas Chat Completions uses response_format instead.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+    },
+    {
+      "id": "GEN-72",
+      "domain": "genai",
+      "skill": "Responses API",
+      "type": "single",
+      "late": true,
+      "stem": "A compliance team asks how long a stored response is retained by default in the Responses API, and how to remove one earlier. What is the answer?",
+      "options": [
+        "7 days by default, and deletion happens only through a support request",
+        "24 hours by default, and stored responses cannot be deleted",
+        "Indefinitely by default, and only the resource owner can purge them",
+        "30 days by default, and a stored response can be deleted by its ID"
+      ],
+      "answer": [
+        3
+      ],
+      "explanation": "By default, response data is retained for 30 days, and a stored response is deleted by its ID.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+    },
+    {
+      "id": "GEN-73",
+      "domain": "genai",
+      "skill": "Streaming",
+      "type": "single",
+      "late": true,
+      "stem": "A streaming Responses API call returns HTTP 200, but the text stops partway through. How does the application learn that the generation failed?",
+      "options": [
+        "The HTTP status changes to 500 once the failure occurs",
+        "A second request to a status endpoint reports the failure",
+        "The stream closes silently, and the application must retry to find out",
+        "An error event inside the stream carries the details, even though the HTTP status stays 200"
+      ],
+      "answer": [
+        3
+      ],
+      "explanation": "For mid-stream failures the HTTP response code is 200 (success), but the error event in the stream includes details about the mid-stream error, so the client has to handle error events. You are not charged for tokens generated during failed streaming responses.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+    },
+    {
+      "id": "GEN-74",
+      "domain": "genai",
+      "skill": "Responses API",
+      "type": "single",
+      "late": true,
+      "stem": "A single Responses API request includes two PDFs of 30 MB each, and it is rejected. What explains this, and what should the app do?",
+      "options": [
+        "Files over 25 MB must always be uploaded to a vector store first",
+        "Only one file is allowed per request, so merge the files before sending",
+        "The combined size of all files in a request is limited to 50 MB, so send the PDFs in separate requests",
+        "PDF input is not supported, so convert the files to images first"
+      ],
+      "answer": [
+        2
+      ],
+      "explanation": "In a single request you can include more than one file, but each file must be under 50 MB and the combined limit across all files in the request is 50 MB. Two 30 MB files total 60 MB, which exceeds that combined limit.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+    },
+    {
+      "id": "GEN-75",
+      "domain": "genai",
+      "skill": "Responses API",
+      "type": "single",
+      "late": true,
+      "stem": "A team uses Code Interpreter through the Responses API and asks how long an idle container stays available between uses. What is the documented behaviour?",
+      "options": [
+        "The container expires if it is not used for 20 minutes",
+        "The container lives for 30 days, like stored responses",
+        "The container keeps files for as long as the conversation exists",
+        "The container is deleted at the end of every request"
+      ],
+      "answer": [
+        0
+      ],
+      "explanation": "A Code Interpreter container expires if it is not used for 20 minutes, and a session stays active as long as the container is accessed within that idle timeout.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+    },
+    {
       "id": "CODE-11",
       "domain": "vision",
       "skill": "Inpainting",

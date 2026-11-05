@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**229 questions.** Plan and manage: 51 · Generative AI and agents: 72 · Computer vision: 27 · Text analysis and speech: 29 · Information extraction: 50
+**234 questions.** Plan and manage: 51 · Generative AI and agents: 77 · Computer vision: 27 · Text analysis and speech: 29 · Information extraction: 50
 
 Answer key convention: one letter = single answer, several = select all that apply.
 
@@ -1909,6 +1909,81 @@ A team submitted a supervised fine-tuning job through the REST API and now wants
 The documentation says to use the Foundry portal to deploy the model, regardless of how you submit the training job, and to follow the guide for deploying fine-tuned models for the supported serving option.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning)
+
+### GEN-71 · Responses API
+
+A team moves an app that returns schema-constrained JSON from the Chat Completions API to the Responses API. Where does the schema definition go in the Responses API request?
+
+- **A.** In the instructions string, as plain text
+- **B.** In response_format
+- **C.** In text.format
+- **D.** In the tools array as a function named after the schema
+
+**Answer:** C
+
+In a Responses API request the schema is defined in text.format, whereas Chat Completions uses response_format instead.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### GEN-72 · Responses API
+
+A compliance team asks how long a stored response is retained by default in the Responses API, and how to remove one earlier. What is the answer?
+
+- **A.** 7 days by default, and deletion happens only through a support request
+- **B.** 24 hours by default, and stored responses cannot be deleted
+- **C.** Indefinitely by default, and only the resource owner can purge them
+- **D.** 30 days by default, and a stored response can be deleted by its ID
+
+**Answer:** D
+
+By default, response data is retained for 30 days, and a stored response is deleted by its ID.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### GEN-73 · Streaming
+
+A streaming Responses API call returns HTTP 200, but the text stops partway through. How does the application learn that the generation failed?
+
+- **A.** The HTTP status changes to 500 once the failure occurs
+- **B.** A second request to a status endpoint reports the failure
+- **C.** The stream closes silently, and the application must retry to find out
+- **D.** An error event inside the stream carries the details, even though the HTTP status stays 200
+
+**Answer:** D
+
+For mid-stream failures the HTTP response code is 200 (success), but the error event in the stream includes details about the mid-stream error, so the client has to handle error events. You are not charged for tokens generated during failed streaming responses.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### GEN-74 · Responses API
+
+A single Responses API request includes two PDFs of 30 MB each, and it is rejected. What explains this, and what should the app do?
+
+- **A.** Files over 25 MB must always be uploaded to a vector store first
+- **B.** Only one file is allowed per request, so merge the files before sending
+- **C.** The combined size of all files in a request is limited to 50 MB, so send the PDFs in separate requests
+- **D.** PDF input is not supported, so convert the files to images first
+
+**Answer:** C
+
+In a single request you can include more than one file, but each file must be under 50 MB and the combined limit across all files in the request is 50 MB. Two 30 MB files total 60 MB, which exceeds that combined limit.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### GEN-75 · Responses API
+
+A team uses Code Interpreter through the Responses API and asks how long an idle container stays available between uses. What is the documented behaviour?
+
+- **A.** The container expires if it is not used for 20 minutes
+- **B.** The container lives for 30 days, like stored responses
+- **C.** The container keeps files for as long as the conversation exists
+- **D.** The container is deleted at the end of every request
+
+**Answer:** A
+
+A Code Interpreter container expires if it is not used for 20 minutes, and a session stays active as long as the container is accessed within that idle timeout.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
 
 ## Computer vision (10–15%)
 

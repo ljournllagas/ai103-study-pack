@@ -674,3 +674,12 @@ Five original questions were added to the Generative AI and agents domain (`prac
 - **Known limits.** The page documents supervised fine-tuning, so the stems do not speak for DPO or reinforcement fine-tuning. `GEN-67`'s epochs distractor can only be checked against the portal, Python and REST variants of the page, not the Azure Developer CLI one. `GEN-69`'s rule reads slightly differently for the Developer deployment type, which deletes itself after 24 hours.
 - A test that hard-coded "Fine-tuning has two questions" now picks any two-question skill from the data.
 
+## 23. Responses API round (2026-11-05)
+
+Five original questions were added to the Generative AI and agents domain (`practice/q-extra16.json`, `GEN-71` to `GEN-75`) from the Responses API how-to: where the structured-output schema goes (`text.format`, against `response_format` in Chat Completions), the default 30-day retention and deletion by ID, how a mid-stream failure shows up (an error event in a stream whose HTTP status stays 200), the combined 50 MB file limit, and the 20-minute Code Interpreter container timeout. Chaining, structured outputs and streaming already had `GEN-03`, `GEN-05`, `CODE-02`, `CODE-03` and `GEN-40`; none of these repeats them. The bank is now 234 questions and 249 items.
+
+- All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options (the stability script's exit code gated the commit).
+- `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 249 quotes on 90 live pages. The first quote for `GEN-71` failed because the page renders a space before the full stop after the code span; it was matched to the page text, not the fetch summary.
+- A separate reviewer fetched the page and judged each question: **2 of 5 OK, 3 wording fixes, none rejected, no duplicates.** `GEN-72` now says "a stored response", because the page ties the 30 days to stored responses and never states the default of `store`. `GEN-74`'s keyed option was tightened to the combined-size rule. `GEN-75` no longer claims that files are deleted, which the page does not say; it asks how long an idle container stays available.
+- **Known limits.** The page is about 187,000 characters and was read in parts. The number of files, images and megabytes it quotes are limits that change with models and releases, and PDF input depends on a vision-capable model. The page does not say what happens to files when a container expires, and none of the questions asserts it.
+

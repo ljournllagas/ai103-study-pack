@@ -242,5 +242,10 @@
   "GEN-67": "A smaller multiplier can help reduce overfitting.",
   "GEN-68": "Inspect the returned checkpoint identifiers and metrics rather than assuming the latest version performs best.",
   "GEN-69": "Cancelling training doesn't delete deployments or stop their charges.",
-  "GEN-70": "Use the Foundry portal to deploy the model, regardless of how you submit the training job."
+  "GEN-70": "Use the Foundry portal to deploy the model, regardless of how you submit the training job.",
+  "GEN-71": "In a Responses API request, define the schema in text.format",
+  "GEN-72": "By default, response data is retained for 30 days.",
+  "GEN-73": "the HTTP response code is 200 (success), but the error event in the stream includes details about the midstream errors.",
+  "GEN-74": "The combined limit across all files in the request is 50 MB.",
+  "GEN-75": "This container expires if it is not used for 20 minutes."
 }
