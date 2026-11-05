@@ -725,3 +725,12 @@ Continuous evaluation had one question in `node practice/coverage.mjs`. Five ori
 - **Checked.** Six agents did the rewrite on disjoint files; a script confirmed that nothing but option text and explanations differed from the originals; three independent reviewers then read every changed question before and after, against its explanation, for a changed claim in the right option or a distractor that had become defensible. Their findings and the fixes are listed below.
 
 - **Reviewer findings.** All three reviews ended with no blockers. Three precision nits were taken (`PLAN-28` names the virtual network the DNS zone is linked to, `PLAN-39` no longer ends on a figure that could be possible, `INFO-18` no longer borrows the right option's claim). Two reviewers noted that a lengthened distractor in `TXT-04`, `TXT-12` and `GEN-47` now reads as workable; each is still wrong because of an explicit constraint in its stem, so they were left. The reviewers did not fetch source pages, so none of this re-verifies a source quote; `verify-sources.mjs` still finds all 269 quotes.
+
+## 17. Video editing and Sora 2 failure handling (2026-11-05)
+
+`practice/bullet-coverage.mjs` compares the 64 official skill bullets in `01-exam-blueprint.md` with the bank. Its word-overlap heuristic is crude (it shows zero for CI/CD, which has many questions) but it pointed at the bullet "Implement workflows to edit generated videos", which had two loosely related questions. Five original Computer-vision questions were added from the Sora 2 video-generation page (`practice/q-extra21.json`, `VIS-26` to `VIS-30`): remix (targeted edits instead of regenerating), the video-plus-text input for modifying footage, what to do for a failed job, the rejected-input restrictions (human faces), and the 5-minute generation time against a short polling timeout. `VIS-03`, `CODE-12` and `GEN-79` already cover the asynchronous create-poll-retrieve flow; none of these repeats it. The bank is now 259 questions and 274 items.
+
+- All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options or answers (0 moved against the previous commit).
+- `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 274 quotes on 93 live pages.
+- Written to the length rule in section 16: the right option is the longest in 1 of the 5, and the bank stays at 29%.
+

@@ -267,5 +267,10 @@
   "PLAN-57": "The default limit is 100 runs per hour.",
   "PLAN-58": "Monitoring data is stored in the connected Application Insights resource.",
   "PLAN-59": "For log access, assign the Log Analytics Reader role",
-  "PLAN-60": "Configure your agent to send telemetry to the same Application Insights instance as your Foundry project to enable continuous evaluation features."
+  "PLAN-60": "Configure your agent to send telemetry to the same Application Insights instance as your Foundry project to enable continuous evaluation features.",
+  "VIS-26": "Sora 2 introduces the ability to remix existing videos by making targeted adjustments instead of regenerating from scratch.",
+  "VIS-27": "Extending or modifying existing video footage",
+  "VIS-28": "Modify your prompt if it triggered content filtering.",
+  "VIS-29": "Input images with faces of humans are currently rejected.",
+  "VIS-30": "Videos can take up to 5 minutes."
 }

@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**254 questions.** Plan and manage: 58 · Generative AI and agents: 81 · Computer vision: 27 · Text analysis and speech: 34 · Information extraction: 54
+**259 questions.** Plan and manage: 58 · Generative AI and agents: 81 · Computer vision: 32 · Text analysis and speech: 34 · Information extraction: 54
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -2605,6 +2605,81 @@ A vision chat call sets a small max_tokens value. Image descriptions stop in the
 The output is cut off unless a max_tokens or max_completion_tokens value large enough for the answer is set, and o-series reasoning models use max_completion_tokens instead of max_tokens. A finish reason of length means incomplete output because of that limit or the model's token limit.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision)
+
+### VIS-26 · Video editing
+
+A team has a generated Sora 2 clip that is almost right and needs one targeted change. They want to adjust it instead of regenerating it from scratch. Which capability is for that?
+
+- **A.** Text-to-video with the same prompt, which keeps every frame except the one that is described
+- **B.** Image-to-video, which restarts the clip from a still frame taken from the original video
+- **C.** Remix, which makes targeted adjustments to an existing video instead of regenerating it
+- **D.** The video playground's download button, which opens the clip in a separate editing tool
+
+**Answer:** C
+
+Sora 2 supports remix: making targeted adjustments to existing videos instead of regenerating them from scratch. Image-to-video animates a still image or uses it as a starting frame, and text-to-video produces a new clip, so neither edits the clip you already have.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
+
+### VIS-27 · Video editing
+
+A product team wants to add visual effects to a clip they already have while keeping the existing footage. Which input does the Sora 2 quickstart describe for extending or modifying existing video footage?
+
+- **A.** Two text prompts, one for the original scene and one for the effect, sent as one request
+- **B.** A still image plus a text prompt, which animates the image or uses it as a starting frame
+- **C.** A text prompt alone, which generates a brand-new clip without using the existing footage
+- **D.** A video plus a text prompt that describes the modification
+
+**Answer:** D
+
+The quickstart's input table pairs a video plus a text prompt with extending or modifying existing footage, such as adding visual effects to existing clips. An image plus a text prompt animates a still or sets the starting frame, and a text prompt alone creates a new clip.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
+
+### VIS-28 · Video generation
+
+A Sora 2 job finishes with the status failed. What does the troubleshooting guidance tell the developer to do?
+
+- **A.** Request a quota increase in the Azure portal, because failed means the rate limit was reached
+- **B.** Check failure_reason in the response, and change the prompt if it triggered content filtering
+- **C.** Raise the polling timeout and poll again, because failed means the job was checked too early
+- **D.** Assign the Cognitive Services User role again, because failed means the access token expired
+
+**Answer:** B
+
+A failed job points to a content policy violation or an internal error, so the guidance is to read failure_reason and modify a prompt that triggered content filtering. The other three fixes belong to other symptoms in the same table: a polling timeout, a 429 rate limit, and a missing role assignment.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
+
+### VIS-29 · Video generation
+
+A designer sends a Sora 2 job whose reference image is a photo of a person's face, and the job is rejected. Which documented restriction explains this?
+
+- **A.** Reference images are accepted only after they are resized to a square 1080 by 1080 frame
+- **B.** Image inputs are accepted only on deployments that use the Global Batch deployment type
+- **C.** Input images that contain human faces are currently rejected by the Sora 2 API
+- **D.** Reference photos need the caller to hold the Foundry Owner role before the API accepts them
+
+**Answer:** C
+
+The Sora 2 API lists content restrictions: input images with faces of humans are currently rejected, real people including public figures cannot be generated, and copyrighted characters and music are rejected. Image size, deployment type and role are not what rejects a photo of a face.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
+
+### VIS-30 · Video generation
+
+A Sora 2 polling loop gives up after two minutes and reports a timeout, but the job would have succeeded. What does the documentation say about this?
+
+- **A.** A timeout means the content filter held the job, so the prompt must be reworded to pass moderation
+- **B.** A timeout means the quota was used up, so the deployment needs a higher tokens-per-minute limit
+- **C.** Generation stops at one minute, so the polling loop should resubmit the same request every minute
+- **D.** Videos can take up to 5 minutes, so increase the polling timeout or check the job status manually
+
+**Answer:** D
+
+Generation typically takes 1 to 5 minutes depending on resolution and duration, so a short polling timeout cuts off healthy jobs. The documented fix for a timeout during polling is a longer timeout or a manual status check; content filtering and rate limits appear as different symptoms.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
 
 ## Text analysis and speech (10–15%)
 

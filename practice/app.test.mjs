@@ -305,6 +305,8 @@ test("recall keys only act on the visible card", () => {
 
 function startExamWith(app, answers = {}) {
   app.run("startExam()");
+  // The draw is random and digit keys only click single/multi options, so open on a single-choice question.
+  app.run("{ const k = S.exam.queue.findIndex(q => q.type === 'single'); [S.exam.queue[0], S.exam.queue[k]] = [S.exam.queue[k], S.exam.queue[0]]; saveExam(); render(); }");
   for (const [i, kind] of Object.entries(answers)) {
     app.run(`(() => {
       const q = S.exam.queue[${i}];
