@@ -799,7 +799,7 @@ function fromToday(days){
   return d.getTime();
 }
 // guessed: true/false from Practice and Drill; null when the caller has no guess button (Exam).
-function recordAnswer(qid, picked, correct, guessed = null){
+function recordAnswer(qid, picked, correct, guessed = null, save = true){
   takeDaySnapshot();   // before the answer, so the first answer of a day counts towards today
 
   const r = saved.questions[qid] ||
@@ -822,7 +822,7 @@ function recordAnswer(qid, picked, correct, guessed = null){
     r.box = 0;
     r.due = Date.now();
   }
-  saveProgress();
+  if (save) saveProgress();
 }
 function recordCard(id, gotIt){
   takeDaySnapshot();
@@ -1455,6 +1455,7 @@ function drawExam(focus = false){
   return shuffle(picked).slice(0, EXAM_SIZE);
 }
 function beginDwell(){
+  if (S.status === LOOKUP_EMPTY){ S.status = ''; S.statusKind = ''; }   // the hint belongs to the question it was shown on
   const ex = S.exam;
   if (!ex || ex.finished || ex.enteredAt || ex.view !== 'question') return;
   ex.enteredAt = Date.now();
@@ -1541,18 +1542,21 @@ function endAway(){
   saveExam();
 }
 const LEARN_SEARCH = 'https://learn.microsoft.com/en-us/search/?terms=';
+const LOOKUP_EMPTY = 'Type what to search for';
 /* Searches Learn for the typed words only: the question's own source would give the answer away. */
 function lookup(raw){
   const ex = S.exam;
   if (!ex || ex.finished || !ex.openBook || ex.view !== 'question') return;
   const terms = String(raw || '').trim().slice(0, 200);
   if (!terms){
-    S.status = 'Type what to search for';
+    S.status = LOOKUP_EMPTY;
     S.statusKind = 'warn';
     pendingFocus = '#lookupTerms';
     render();
+    announce(LOOKUP_EMPTY);
     return;
   }
+  // noopener makes window.open return null, so a blocked popup still counts as a lookup: the safe side.
   window.open(LEARN_SEARCH + encodeURIComponent(terms), '_blank', 'noopener');
   const q = ex.queue[ex.idx];
   const l = ex.lookups[q.id] || (ex.lookups[q.id] = { terms: [], before: (ex.picks[q.id] || []).slice() });
@@ -1569,7 +1573,7 @@ function recordOpenBook(ex){
     const picked = ex.picks[q.id] || [];
     if (!picked.length) continue;
     const looked = !!ex.lookups[q.id] || (ex.away[q.id] || 0) >= 10;
-    recordAnswer(q.id, picked.slice(), isRight(q, picked), looked ? true : null);
+    recordAnswer(q.id, picked.slice(), isRight(q, picked), looked ? true : null, false);   // recordExam saves once
   }
 }
 function startExam(focus = false){
@@ -1608,8 +1612,11 @@ function finishExam({ expiredAway = false, expired = false } = {}){
   ex.expiredAway = expiredAway || expired;
   ex.view = 'results';
   stopClock();
+  // Another tab that finished first removed the snapshot: its copy already recorded these answers.
+  let gone = false;
+  try { gone = storageOk && localStorage.getItem(KEY_EXAM) === null; } catch (_) {}
   clearExamSnapshot();
-  if (ex.openBook) recordOpenBook(ex);
+  if (ex.openBook && !gone) recordOpenBook(ex);
   recordExam();
   S.mode = 'exam';
   S.status = expiredAway ? 'time expired while you were away' : expired ? 'time expired' : '';
@@ -3324,13 +3331,11 @@ function examQuestion(ex){
             ${optionRows(q, picked)}
           </div>
           ${ex.openBook ? `<form data-lookup-form novalidate class="mt-3.5" role="search">
-            <label class="block">
-              <span class="fieldlabel">Search Microsoft Learn</span>
-              <span class="row mt-1">
-                <input class="field flex-1" id="lookupTerms" type="search" maxlength="200" autocomplete="off" />
-                <button class="btn" type="submit">Search Learn ↗</button>
-              </span>
-            </label>
+            <label class="fieldlabel block" for="lookupTerms">Search Microsoft Learn</label>
+            <div class="row mt-1">
+              <input class="field flex-1" id="lookupTerms" type="search" maxlength="200" autocomplete="off" />
+              <button class="btn" type="submit">Search Learn ↗</button>
+            </div>
             <p class="tiny muted m-0 mt-1">Opens a Learn search in a new tab. The clock keeps running while you are away.</p>
           </form>` : ''}
           <div class="actionbar exambar">
@@ -3538,9 +3543,9 @@ function lookupsPanel(ex){
   const plural = (k, w) => k + ' ' + w + (k === 1 ? '' : (w === 'search' ? 'es' : 's'));
   return `<div class="panel">
     <h2>Lookups</h2>
-    ${rows.length ? `<p class="small m-0">${plural(searches, 'search')} on ${plural(searched, 'question')} · ${fmtAway(awayTotal)} away</p>
+    ${searched || Math.round(awayTotal) >= 1 ? `<p class="small m-0">${plural(searches, 'search')} on ${plural(searched, 'question')} · ${fmtAway(awayTotal)} away</p>
     ${searched ? `<p class="small muted m-0 mt-1">Answered after searching: ${n.answered} (${n.answeredRight} right) · Changed after a lookup: ${n.changed} (wrong → right ${n.wr} · right → wrong ${n.rw} · wrong → other wrong ${n.ww}${n.cleared ? ' · cleared ' + n.cleared : ''}) · Unchanged: ${n.unchanged}</p>` : ''}
-    <ul class="rows mt-2">${rows.join('')}</ul>` : '<p class="muted">No searches and no time away in this attempt.</p>'}
+    ${rows.length ? `<ul class="rows mt-2">${rows.join('')}</ul>` : ''}` : '<p class="muted">No searches and no time away in this attempt.</p>'}
   </div>`;
 }
 function examResults(ex){

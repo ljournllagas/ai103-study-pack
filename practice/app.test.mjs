@@ -4370,3 +4370,44 @@ test("open book R8: history keeps openBook, compares like with like, and leaves 
   closed.run("finishExam()");
   assert.equal(closed.run("previousAttempt(S.exam).at"), 1000);
 });
+
+test("open book review fix: a tab whose snapshot another tab already cleared does not record the answers again", () => {
+  const app = load();
+  openBookExam(app, { 0: "right", 1: "wrong" });
+  app.run("localStorage.removeItem(KEY_EXAM)");   // the other tab finished first
+  app.run("finishExam()");
+  assert.deepEqual(app.json("saved.questions"), {});
+});
+
+test("open book review fix: finishing saves progress once, not once per answer", () => {
+  const app = load();
+  openBookExam(app, { 0: "right", 1: "wrong", 2: "right" });
+  app.run("globalThis.saves = 0; { const real = saveProgress; saveProgress = function(){ globalThis.saves++; return real.apply(this, arguments); }; }");
+  app.run("finishExam()");
+  assert.equal(app.run("globalThis.saves"), 1);
+  assert.equal(Object.keys(app.json("saved.questions")).length, 3);
+});
+
+test("open book review fix: the empty-search hint is announced and cleared on the next question", () => {
+  const app = load();
+  openBookExam(app);
+  app.run("globalThis.said = []; { const real = announce; announce = m => { globalThis.said.push(m); return real(m); }; }");
+  lookupAt(app, 0, " ");
+  assert.ok(app.json("said").includes("Type what to search for"));
+  app.run("advanceExam()");
+  assert.equal(app.run("S.status"), "");
+});
+
+test("open book review fix: away time under a second per question still shows in the total", () => {
+  const app = load();
+  openBookExam(app);
+  app.run("[0, 1, 2].forEach(i => { S.exam.away[S.exam.queue[i].id] = 0.4; }); finishExam()");
+  assert.doesNotMatch(app.html(), /No searches and no time away/);
+  assert.match(app.html(), /0 searches on 0 questions · 1 s away/);
+});
+
+test("open book review fix: the search label names only the input", () => {
+  const app = load();
+  openBookExam(app);
+  assert.match(app.html(), /<label[^>]*for="lookupTerms"[^>]*>Search Microsoft Learn<\/label>/);
+});
