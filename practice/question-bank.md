@@ -1862,7 +1862,7 @@ A factory wants a model that runs on an industrial PC with no internet connectio
 
 **Answer:** A
 
-Foundry Local runs AI entirely on the device, so the app works offline, and its curated catalog holds models optimized for on-device use. A cloud deployment type, a high-effort reasoning model, or a video generation model does not fit an offline industrial PC classifying short notes.
+Foundry Local runs AI entirely on the device, so the app works offline, and its curated catalog holds models optimized for on-device use. A cloud deployment type or a video generation model does not fit an offline industrial PC, and high reasoning effort adds cost and latency that classifying short notes does not need.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry-local/what-is-foundry-local)
 
@@ -2983,7 +2983,7 @@ A workflow must pause and wait for a human to approve a refund before the agent 
 
 **Answer:** D
 
-Configuring the tool with require_approval set to always makes the agent emit an approval request that a person reviews before the call runs, which the guidance recommends for high-risk operations. Approval requirements should be enforced independently of model-generated decisions, so a prompt instruction does not do it, allowed_tools only narrows which tools exist, and a second model is not a human approval.
+Configuring the tool with require_approval set to always makes the agent emit an approval request that a person reviews before the call runs, which the guidance recommends for high-risk operations. Approval requirements should be enforced independently of model-generated decisions, so a prompt instruction does not do it, allowed_tools only limits which tools the agent can call, and a second model is not a human approval.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol)
 

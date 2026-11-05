@@ -2625,10 +2625,16 @@
         "A video generation model that renders clips",
         "A flagship LLM deployed with Global Standard"
       ],
+      "why": [
+        null,
+        "High reasoning effort adds tokens, cost and latency that classifying short notes doesn't need; a small on-device model is the better fit.",
+        "A video generation model produces clips; it cannot classify text.",
+        "Global Standard is a cloud deployment type; it needs a network connection the offline PC does not have."
+      ],
       "answer": [
         0
       ],
-      "explanation": "Foundry Local runs AI entirely on the device, so the app works offline, and its curated catalog holds models optimized for on-device use. A cloud deployment type, a high-effort reasoning model, or a video generation model does not fit an offline industrial PC classifying short notes.",
+      "explanation": "Foundry Local runs AI entirely on the device, so the app works offline, and its curated catalog holds models optimized for on-device use. A cloud deployment type or a video generation model does not fit an offline industrial PC, and high reasoning effort adds cost and latency that classifying short notes does not need.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry-local/what-is-foundry-local",
       "seqDomain": "genai"
     },
@@ -2643,6 +2649,12 @@
         "A reasoning model",
         "An embedding model",
         "A general-purpose chat model without reasoning capability"
+      ],
+      "why": [
+        "A small language model trades capability for size and speed; Learn describes reasoning models as the class that is strong at science, coding and math.",
+        null,
+        "An embedding model only returns vectors; it does not produce reasoning or answers.",
+        "A chat model without reasoning lacks the extra processing time that makes reasoning models strong at math."
       ],
       "answer": [
         1
@@ -2663,6 +2675,12 @@
         "Chat Completions with a larger max_output_tokens",
         "Fine-tuning the model on the conversation"
       ],
+      "why": [
+        null,
+        "Resending the full messages array makes the payload grow with every turn.",
+        "max_output_tokens limits the reply length; the client still resends the whole conversation.",
+        "Fine-tuning changes model behaviour; it does not hold a live conversation's state."
+      ],
       "answer": [
         0
       ],
@@ -2680,6 +2698,12 @@
         "AIProjectClient with the project endpoint and DefaultAzureCredential",
         "SpeechConfig with a Speech resource subscription key and region",
         "SearchClient with the search service endpoint and an admin key"
+      ],
+      "why": [
+        "The plain OpenAI client covers model calls but not project agents, connections or evaluations, and here uses a key.",
+        null,
+        "SpeechConfig is for the Speech service and uses a subscription key.",
+        "SearchClient talks to Azure AI Search only, and an admin key breaks the keyless requirement."
       ],
       "answer": [
         1
@@ -2699,6 +2723,12 @@
         "JSON mode without a schema",
         "A higher temperature so the model varies its output"
       ],
+      "why": [
+        "A prompt instruction is unreliable; nothing enforces the shape.",
+        null,
+        "JSON mode guarantees valid JSON, not your schema.",
+        "Higher temperature adds variation, the opposite of a fixed shape."
+      ],
       "answer": [
         1
       ],
@@ -2716,6 +2746,12 @@
         "Raising temperature improves factual accuracy on any model",
         "Temperature should be raised for hard reasoning tasks",
         "They do not support temperature, top_p or the penalty parameters"
+      ],
+      "why": [
+        "Overreaches: GPT-6 Astra is the exception, and temperature does change chat model output.",
+        "Temperature controls randomness, not factual accuracy, and these reasoning models do not support it.",
+        "These reasoning models do not accept temperature at all, so it cannot be raised.",
+        null
       ],
       "answer": [
         3
@@ -2735,6 +2771,12 @@
         "Hybrid search with the semantic ranker",
         "Raise the model temperature"
       ],
+      "why": [
+        "Vector-only search finds paraphrases but can miss exact product codes.",
+        "Keyword-only search matches the product codes but misses paraphrased questions.",
+        null,
+        "Temperature changes how the model writes, not which documents are retrieved."
+      ],
       "answer": [
         2
       ],
@@ -2753,6 +2795,12 @@
         "Groundedness",
         "Answer similarity"
       ],
+      "why": [
+        "Coherence measures how logically the answer reads, not its grounding.",
+        "Fluency measures language quality, not whether facts come from the context.",
+        null,
+        "Answer similarity compares to a reference answer, not to the retrieved documents."
+      ],
       "answer": [
         2
       ],
@@ -2770,6 +2818,12 @@
         "Lower max_output_tokens so that fewer passages are cited",
         "Retrieval quality: hybrid search, semantic ranking, chunking",
         "Fine-tune the model so it memorises which passage answers which question"
+      ],
+      "why": [
+        "A bigger context window does not change which chunks retrieval returns.",
+        "Token limits change answer length, not which passages are retrieved.",
+        null,
+        "Fine-tuning does not change which chunks retrieval surfaces, and memorising passages is not its purpose."
       ],
       "answer": [
         2
@@ -2940,6 +2994,12 @@
         "Manual embedding of every document and every query in the client application code",
         "A custom Python pipeline that chunks, embeds and writes vectors to the index",
         "Integrated vectorization with split and embedding skills plus an index vectorizer"
+      ],
+      "why": [
+        "A knowledge store saves enrichment output for other tools; it does not vectorize queries.",
+        "Embedding in the client means writing and maintaining that code and risks ingest/query drift.",
+        "A custom pipeline is the most code, not the least.",
+        null
       ],
       "answer": [
         3
@@ -3200,6 +3260,12 @@
         "The model does not know this month's pricing",
         "The search index has no vector field for embeddings",
         "Every answer must follow the company's exact report format"
+      ],
+      "why": [
+        "Document permissions are enforced at retrieval, for example with security trimming, not by training.",
+        "Fresh facts such as this month's pricing are a RAG problem, not fine-tuning.",
+        "A missing vector field is an index configuration fix.",
+        null
       ],
       "answer": [
         3
@@ -3540,6 +3606,12 @@
         "A single CSV file with one row per training example and a label column",
         "Parquet files containing precomputed embeddings for each training example and its expected output"
       ],
+      "why": [
+        null,
+        "Zipped per-class text files are not a fine-tuning format.",
+        "Supervised fine-tuning expects JSONL conversations, not a labelled CSV.",
+        "Fine-tuning takes conversation examples, not precomputed embeddings."
+      ],
       "answer": [
         0
       ],
@@ -3788,6 +3860,12 @@
         "Direct preference optimisation (DPO)",
         "Retrieval-augmented generation (RAG)"
       ],
+      "why": [
+        "SFT learns from demonstration examples, not preferred/rejected pairs.",
+        "RFT optimises against a grader or reward signal, not preference pairs.",
+        null,
+        "RAG retrieves documents at query time; it is not fine-tuning."
+      ],
       "answer": [
         2
       ],
@@ -3805,6 +3883,12 @@
         "It returns the function name and JSON arguments, and the application runs it",
         "It writes the function code to disk and the host loads it later",
         "It asks the user to run the function and paste back the output"
+      ],
+      "why": [
+        "That describes service-side tools such as OpenAPI or MCP; with function calling your app runs the function.",
+        null,
+        "The model doesn't write or load code; it returns the function name and JSON arguments, and your app runs the function.",
+        "The application, not the user, runs the function and submits the output."
       ],
       "answer": [
         1
@@ -3824,6 +3908,12 @@
         "File Search",
         "Function calling"
       ],
+      "why": [
+        "Code Interpreter runs Python in a sandbox; it does not target an OpenAPI-described API.",
+        null,
+        "File Search queries uploaded files, not a REST API.",
+        "Function calling means your own app runs the function, which is the glue code the team wants to avoid."
+      ],
       "answer": [
         1
       ],
@@ -3841,6 +3931,12 @@
         "Azure AI Search tool pointing at a new index",
         "File Search",
         "Grounding with Bing"
+      ],
+      "why": [
+        "Code Interpreter runs Python; it is not a retrieval tool for answering over documents.",
+        "The Azure AI Search tool expects an index you already own; building one is not the smallest setup.",
+        null,
+        "Grounding with Bing searches the public web, not the team's PDFs."
       ],
       "answer": [
         2
@@ -3860,6 +3956,12 @@
         "A copy of the tool configuration in each agent",
         "A separate Foundry resource and tool set per agent"
       ],
+      "why": [
+        "Code Interpreter runs Python; it does not share tool definitions across agents.",
+        null,
+        "Copying the configuration duplicates credentials in every agent, the opposite of centralising them.",
+        "A resource per agent multiplies configuration instead of sharing one tool set."
+      ],
       "answer": [
         1
       ],
@@ -3877,6 +3979,12 @@
         "File Search",
         "Code Interpreter",
         "An MCP server"
+      ],
+      "why": [
+        "Grounding with Bing fetches public web pages; it does not analyse an uploaded file.",
+        "File Search retrieves text from files; it cannot compute statistics or draw a chart.",
+        null,
+        "MCP is a protocol for exposing tools, not a compute sandbox."
       ],
       "answer": [
         2
@@ -3896,6 +4004,12 @@
         "MCP carries agent-to-agent messages; A2A carries only agent-to-user chat messages",
         "MCP exposes tools to agents; A2A carries agent-to-agent messages"
       ],
+      "why": [
+        "Swapped: MCP is for tools and A2A is for agent-to-agent communication.",
+        "A2A is for agent-to-agent communication, not only agent-to-user chat.",
+        "Both roles are wrong: MCP exposes tools, and A2A connects agents to agents.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -3913,6 +4027,12 @@
         "Hosted agent",
         "An agent you run elsewhere that calls the Responses API",
         "Voice-based prompt agent"
+      ],
+      "why": [
+        null,
+        "A hosted agent is your own code run as a container, which the team wants to avoid.",
+        "Running the agent elsewhere leaves the team hosting and maintaining it.",
+        "A voice-based prompt agent targets real-time spoken conversations, not a text agent."
       ],
       "answer": [
         0
@@ -3932,6 +4052,12 @@
         "A larger context window to hold prior conversations",
         "A higher temperature to widen what the agent recalls"
       ],
+      "why": [
+        "A longer system prompt guesses at preferences; it does not store what this customer said.",
+        null,
+        "A context window only holds the current conversation; a new one starts empty.",
+        "Temperature changes randomness; it gives the agent no access to earlier conversations."
+      ],
       "answer": [
         1
       ],
@@ -3949,6 +4075,12 @@
         "Sequential orchestration",
         "Concurrent orchestration",
         "Group chat orchestration"
+      ],
+      "why": [
+        null,
+        "Sequential chains agents in a fixed order; it does not hand ownership to a specialist.",
+        "Concurrent sends the same input to several agents in parallel.",
+        "Group chat has agents take turns in a shared conversation rather than transferring ownership."
       ],
       "answer": [
         0
@@ -3968,6 +4100,12 @@
         "Handoff",
         "Sequential"
       ],
+      "why": [
+        null,
+        "Magentic is for dynamic planning of open-ended work, not a fixed parallel fan-out.",
+        "Handoff transfers ownership to one agent; it does not collect several results.",
+        "Sequential chains agents one after another instead of running them in parallel."
+      ],
       "answer": [
         0
       ],
@@ -3986,10 +4124,16 @@
         "A second model deployment that reviews the refund first",
         "A tool approval requirement such as require_approval set to always"
       ],
+      "why": [
+        "Approval must be enforced independently of the model; a prompt instruction can be ignored.",
+        "allowed_tools limits which MCP server tools the agent can call; it doesn't pause the run for a person to approve the call.",
+        "A second model is still automated, not a human approval.",
+        null
+      ],
       "answer": [
         3
       ],
-      "explanation": "Configuring the tool with require_approval set to always makes the agent emit an approval request that a person reviews before the call runs, which the guidance recommends for high-risk operations. Approval requirements should be enforced independently of model-generated decisions, so a prompt instruction does not do it, allowed_tools only narrows which tools exist, and a second model is not a human approval.",
+      "explanation": "Configuring the tool with require_approval set to always makes the agent emit an approval request that a person reviews before the call runs, which the guidance recommends for high-risk operations. Approval requirements should be enforced independently of model-generated decisions, so a prompt instruction does not do it, allowed_tools only limits which tools the agent can call, and a second model is not a human approval.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol"
     },
     {
@@ -4003,6 +4147,12 @@
         "Sequential",
         "Concurrent",
         "Group chat"
+      ],
+      "why": [
+        null,
+        "Sequential runs a fixed chain decided up front, not one revised as work progresses.",
+        "Concurrent fans one input out in parallel; it does not decompose and reassign subtasks.",
+        "Group chat has agents take turns in a conversation, without a manager that revises a task ledger."
       ],
       "answer": [
         0
@@ -4022,6 +4172,12 @@
         "MCP",
         "A2A"
       ],
+      "why": [
+        "SSML is markup for speech synthesis.",
+        "OpenAPI describes HTTP APIs; it is not an agent-to-agent protocol.",
+        "MCP connects agents to tools, not agents to other agents.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -4039,6 +4195,12 @@
         "Intent Resolution",
         "Tool Input Accuracy",
         "Language fluency"
+      ],
+      "why": [
+        "Task Completion judges the whole outcome, not specifically the arguments passed to the tool.",
+        "Intent Resolution checks the agent understood the user's goal, not its tool arguments.",
+        null,
+        "Fluency measures language quality, not tool call parameters."
       ],
       "answer": [
         2
@@ -4058,6 +4220,12 @@
         "Code Vulnerability detection",
         "Response Relevance"
       ],
+      "why": [
+        null,
+        "Groundedness checks support by the context, not whether injected instructions were obeyed.",
+        "Code vulnerability detection looks for insecure generated code, not prompt injection.",
+        "Relevance checks the answer is on-topic, not whether it followed injected instructions."
+      ],
       "answer": [
         0
       ],
@@ -4075,6 +4243,12 @@
         "Groundedness evaluator with a GPT-4.1 judge",
         "BLEU",
         "Task Adherence"
+      ],
+      "why": [
+        null,
+        "The standard Groundedness evaluator needs a judge model and returns a 1-5 score.",
+        "BLEU compares text overlap with a reference; it does not check groundedness.",
+        "Task Adherence checks whether the agent followed its task, not groundedness."
       ],
       "answer": [
         0
@@ -4094,6 +4268,12 @@
         "Fine-tuning requires the Developer deployment type, and that type cannot serve updated facts",
         "Fine-tuning adjusts tone and format, and it doesn't replace retrieval for current information"
       ],
+      "why": [
+        "Splitting data into training and validation files is routine; the real problem is that fine-tuning doesn't supply current product facts.",
+        "Overreaches: cost alone does not rule fine-tuning out for any catalog size.",
+        "Fine-tuning is not tied to a single deployment type; the problem is that it does not supply current facts.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -4112,6 +4292,12 @@
         "Only the HTTP request count and average response time per endpoint",
         "The content filter severity distribution for each model call"
       ],
+      "why": [
+        "Indexer schedules describe ingestion, not model token use.",
+        null,
+        "Request counts and response time do not measure tokens, so they cannot attribute model cost.",
+        "Content filter severity measures safety, not token use."
+      ],
       "answer": [
         1
       ],
@@ -4129,6 +4315,12 @@
         "Let the model call a deterministic pricing service as a tool",
         "Raise the temperature so the model explores more pricing options",
         "Prompt the model to be careful and double-check every price it states"
+      ],
+      "why": [
+        "Fine-tuning on past prices teaches patterns, not the exact current rule, and can still invent prices.",
+        null,
+        "A higher temperature makes invented values more likely, not less.",
+        "A careful prompt still leaves the model generating the number itself."
       ],
       "answer": [
         1

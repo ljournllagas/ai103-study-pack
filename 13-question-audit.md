@@ -978,3 +978,17 @@ ALL FIVE CRITERIA PASS
 - **Five length flags remain below the gate.** Five singles have the right option longest by at least 1.2× the mean distractor (1.3% of singles, against a 40% gate). None is a wording failure; they are recorded rather than rewritten because no answer is affected.
 - **Labs/Active screen are not simulated.** They are official formats but require a live environment. Every other official format is represented.
 - **Phrasing, not exam-likelihood.** The audit judges correctness, sourcing, domain fit, type and wording. It does not predict which facts Microsoft will ask on a given day.
+
+## 38. Wrong-option notes, first batch (2026-11-05)
+
+Single and multiple-choice questions may now carry `why`: one line per wrong option, shown under each wrong option after the answer. The first batch covers all 32 questions in `q-genai.json` (96 notes). Each note is backed by the question's own Microsoft Learn source or its explanation.
+
+- **Independent fact-check:** an agent read 33 Learn pages and checked all 96 notes. 91 were supported. Five were corrected:
+  - GEN-01 C: a reasoning model can run on-device.
+  - GEN-02 A: small reasoning models exist, for example Phi-4-mini-reasoning.
+  - GEN-15 C: "never writes code to disk" was an overreach.
+  - GEN-31 C: the claim about splitting training data was an overreach.
+  - GEN-25 C: `allowed_tools` limits which tools the agent can call; it doesn't change which tools exist.
+- **Explanations:** the same wording in two explanations, GEN-01 and GEN-25, was corrected. No answer changed.
+- **Cross-question hints:** about a dozen notes state a fact that another question in the file tests, for example that MCP is for tools and A2A is for agent-to-agent. Each fact is already stated in that other question's explanation, and a note only shows after you answer its own question, so they were kept.
+- **Build checks:** the build validates every `why` with `option-notes.mjs`. A built-options diff against `main` shows 0 of 475 questions with a moved option or answer. `node audit.mjs` prints coverage per domain: plan 2/103, genai 30/114, the other domains and the case studies 0.
