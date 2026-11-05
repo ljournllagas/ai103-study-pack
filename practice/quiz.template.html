@@ -302,7 +302,7 @@ if ('serviceWorker' in navigator && window.isSecureContext && location.protocol 
 
 /* ---------- progress: local only, never leaves the browser ---------- */
 
-let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {} };
+let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0 };
 let progressError = '';
 try {
   const raw = localStorage.getItem(KEY_PROGRESS);
@@ -370,7 +370,12 @@ function sanitizeProgress(p){
       lastAnswered: Number(r.lastAnswered) || 0
     };
   }
-  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams), plan: sanitizePlan(p.plan), labs: sanitizeLabs(p.labs), read: sanitizeRead(p.read), activity: sanitizeActivity(p.activity), trend: sanitizeTrend(p.trend) };
+  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams), plan: sanitizePlan(p.plan), labs: sanitizeLabs(p.labs), read: sanitizeRead(p.read), activity: sanitizeActivity(p.activity), trend: sanitizeTrend(p.trend), goal: sanitizeGoal(p.goal) };
+}
+/* Daily answer target: a whole number 1-500, or 0 for none. */
+function sanitizeGoal(v){
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n >= 1 && n <= 500 ? n : 0;
 }
 /* Weighted readiness at the last answer of each local day: whole 0-100 values on real dates, newest ACTIVITY_DAYS kept. */
 function sanitizeTrend(src){
@@ -2244,13 +2249,14 @@ function exportNotes(){
   announce(S.status);
 }
 function mergeProgress(base, incoming){
-  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {} };
+  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0 };
   // Same day on both sides keeps the larger count: a merge of a copy of this device must not double it.
   for (const k of new Set([...Object.keys(base.activity || {}), ...Object.keys(incoming.activity || {})])) out.activity[k] = Math.max((base.activity || {})[k] || 0, (incoming.activity || {})[k] || 0);
   out.activity = sanitizeActivity(out.activity);
   out.trend = {};
   for (const k of new Set([...Object.keys(base.trend || {}), ...Object.keys(incoming.trend || {})])) out.trend[k] = Math.max((base.trend || {})[k] || 0, (incoming.trend || {})[k] || 0);
   out.trend = sanitizeTrend(out.trend);
+  out.goal = sanitizeGoal(incoming.goal) || sanitizeGoal(base.goal);
   // A lab done in both keeps the earlier date; YYYY-MM-DD strings compare in date order.
   for (const lab of DATA.labs){
     const dates = [base.labs && base.labs[lab.id], incoming.labs && incoming.labs[lab.id]].filter(Boolean).sort();
@@ -2918,7 +2924,14 @@ function activityPanel(){
     </div>
     <p class="small muted m-0 mt-2">${esc(msg)}</p>
     <div class="row between small mt-2"><span>Best streak</span><b>${st.best} day${st.best === 1 ? '' : 's'}</b></div>
-    <div class="row between small mt-1.5"><span>Answered today</span><b>${st.today}</b></div>
+    <div class="row between small mt-1.5"><span>Answered today</span><b>${st.today}${saved.goal ? ' of ' + saved.goal + (st.today >= saved.goal ? ' ✓' : '') : ''}</b></div>
+    ${saved.goal ? `<div class="progress mt-1.5" role="progressbar" aria-label="Today's goal" aria-valuemin="0" aria-valuemax="${saved.goal}" aria-valuenow="${Math.min(st.today, saved.goal)}"><span style="width:${Math.min(100, Math.round(st.today / saved.goal * 100))}%"></span></div>` : ''}
+    <label class="block mt-2.5">
+      <span class="fieldlabel">Daily goal (answers)</span>
+      <select class="field" id="dailyGoal">
+        ${[0, 10, 20, 30, 50, 100].concat([saved.goal].filter(g => g && ![10, 20, 30, 50, 100].includes(g))).sort((a, b) => a - b).map(g => `<option value="${g}"${g === saved.goal ? ' selected' : ''}>${g ? g + ' a day' : 'No goal'}</option>`).join('')}
+      </select>
+    </label>
     <div class="row between small mt-1.5"><span>Active days, last 12 weeks</span><b>${st.activeDays}</b></div>
     <p class="sr-only">${st.total} questions and recall cards answered over the last 12 weeks, on ${st.activeDays} days.</p>
     <div class="actgrid mt-3" aria-hidden="true">${st.cells.map(c => `<span class="actcell${c.future ? ' future' : ''}" title="${c.key}: ${c.n}"${level(c) ? ` style="opacity:${level(c)};background:var(--primary)"` : ''}></span>`).join('')}</div>
@@ -3016,7 +3029,7 @@ function backupPanel(){
         <button class="btn sm" type="button" data-act="merge">Merge import</button>
         <button class="btn sm danger" type="button" data-act="reset-all">Reset all progress</button>
       </div>
-      <p class="tiny muted m-0 mt-2">Reset clears answers, notes, cards, exam history, labs, the read list, the study streak and the readiness trend after confirmation. Exam snapshots and theme choices are kept separately and are never exported.</p>
+      <p class="tiny muted m-0 mt-2">Reset clears answers, notes, cards, exam history, labs, the read list, the study streak, the readiness trend and the daily goal after confirmation. Exam snapshots and theme choices are kept separately and are never exported.</p>
     </details>
   </div>`;
 }
@@ -4620,7 +4633,7 @@ function toggleLab(id, done){
   announce('Lab ' + id.slice(4) + (done ? ' marked done.' : ' marked not done.'));
 }
 function resetAllProgress(){
-  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {} };
+  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0 };
   saveProgress();
   clearExamSnapshot();
   stopClock();
@@ -5322,6 +5335,14 @@ app.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset && el.dataset.read){ toggleRead(el.dataset.read, el.checked); return; }
   if (el.dataset && el.dataset.lab){ toggleLab(el.dataset.lab, el.checked); return; }
+  if (el.id === 'dailyGoal'){
+    saved.goal = sanitizeGoal(el.value);
+    saveProgress();
+    pendingFocus = '#dailyGoal';
+    render();
+    announce(saved.goal ? 'Daily goal set to ' + saved.goal + ' answers.' : 'Daily goal cleared.');
+    return;
+  }
   if (el.id === 'skillFilter'){
     S.filters.skill = el.value;
     buildPracticeSet();

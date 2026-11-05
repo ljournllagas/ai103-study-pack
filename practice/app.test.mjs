@@ -1775,7 +1775,7 @@ test("corrupt saved progress starts clean, keeps a copy, and is not reported as 
   const app = load({ "ai103.progress.v1": raw });
 
   assert.equal(app.run("storageOk"), true);
-  assert.deepEqual(app.json("saved"), { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {} });
+  assert.deepEqual(app.json("saved"), { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0 });
   assert.equal(app.store.get("ai103.progress.v1.corrupt"), raw);
   assert.match(app.run("storageBanner()"), /could not be read/);
   assert.doesNotMatch(app.run("storageBanner()"), /blocks local storage/);
@@ -4684,4 +4684,36 @@ test("trend: the Progress page shows the change with numbers, and a hint until t
   assert.match(app.html(), /<svg[^>]*aria-label="Readiness over the last 30 days: 30%/);
   app.run("saved.trend = { [dayStep(todayKey(), -3)]: 60, [todayKey()]: 1 }; render()");
   assert.match(app.html(), /\(−15 points\)/);   // 60 to the live 45
+});
+
+/* ---------- daily goal ---------- */
+
+test("goal: sanitising keeps whole numbers 1-500 and turns everything else into no goal", () => {
+  const app = load();
+  assert.deepEqual(app.json("[25, '30', 0, -3, 501, 7.9, 'a', null, undefined, NaN].map(sanitizeGoal)"), [25, 30, 0, 0, 0, 7, 0, 0, 0, 0]);
+  assert.equal(app.run("sanitizeProgress({ v: 1, questions: {}, goal: 40 }).goal"), 40);
+  assert.equal(app.run("sanitizeProgress({ v: 1, questions: {} }).goal"), 0, "an older file has no goal");
+});
+
+test("goal: merge prefers the incoming goal, falls back to this device's, and reset clears it", () => {
+  const app = load();
+  assert.equal(app.run("mergeProgress({ ...saved, goal: 20 }, { ...saved, goal: 50 }).goal"), 50);
+  assert.equal(app.run("mergeProgress({ ...saved, goal: 20 }, { ...saved, goal: 0 }).goal"), 20);
+  app.run("saved.goal = 20; resetAllProgress()");
+  assert.equal(app.run("saved.goal"), 0);
+});
+
+test("goal: the select saves the choice, and the panel counts today's answers against it", async () => {
+  const app = load();
+  app.run("saved.activity = { [todayKey()]: 4 }; render()");
+  assert.match(app.html(), /Answered today<\/span><b>4<\/b>/);
+  for (const fn of app.run("document.querySelector('#app')").listeners.change ?? []) await fn({ target: { id: "dailyGoal", value: "10", dataset: {} } });
+  assert.equal(app.run("saved.goal"), 10);
+  assert.match(app.html(), /<b>4 of 10<\/b>/);
+  assert.match(app.html(), /role="progressbar" aria-label="Today's goal" aria-valuemin="0" aria-valuemax="10" aria-valuenow="4"><span style="width:40%"/);
+  app.run("saved.activity = { [todayKey()]: 12 }; render()");
+  assert.match(app.html(), /<b>12 of 10 ✓<\/b>/);
+  assert.match(app.html(), /aria-valuenow="10"><span style="width:100%"/, "the bar stops at the goal");
+  app.run("saved.goal = 25; render()");
+  assert.match(app.html(), /<option value="25" selected>25 a day<\/option>/, "an imported custom goal stays selectable");
 });
