@@ -633,7 +633,8 @@ function sanitizeExams(list){
       answered: Math.max(0, Math.min(e.total, Math.floor(Number(e.answered) || 0))),
       domains,
       missed: Array.isArray(e.missed) ? e.missed.filter(id => QUESTION_BY_ID.has(id)) : [],
-      expiredAway: !!e.expiredAway
+      expiredAway: !!e.expiredAway,
+      ...(e.focus === true ? { focus: true } : {})
     });
   }
   return out.sort((a, b) => a.at - b.at).slice(-EXAM_HISTORY_CAP);
@@ -1089,7 +1090,8 @@ function recordExam(){
     answered: r.answered,
     domains,
     missed: ex.queue.filter(q => !isRight(q, ex.picks[q.id] || [])).map(q => q.id),
-    expiredAway: r.expiredAway
+    expiredAway: r.expiredAway,
+    ...(ex.focus ? { focus: true } : {})
   });
   if (saved.exams.length > EXAM_HISTORY_CAP) saved.exams.shift();
   saveProgress();
@@ -1401,6 +1403,7 @@ function saveExam(){
   const payload = {
     v: 1,
     ids: ex.queue.map(q => q.id),
+    focus: !!ex.focus,
     picks: ex.picks,
     flags: ex.flags,
     idx: ex.idx,
@@ -1447,6 +1450,7 @@ function loadExamSnapshot(raw = null){
   }
   return {
     queue,
+    focus: p.focus === true,
     picks,
     flags,
     recorded,
@@ -1618,10 +1622,18 @@ function planState(){
 
 /* ---------- exam lifecycle ---------- */
 
-function drawExam(){
+/* Weak-spot paper: within each domain, never-answered first, then last-missed, then lowest Leitner box. */
+function weakRank(q){
+  const r = saved.questions[q.id];
+  if (!hasHistory(r)) return 0;
+  return r.lastCorrect === false ? 1 : 2 + r.box;
+}
+function drawExam(focus = false){
   let picked = [];
   for (const [id, n] of Object.entries(DRAW)){
-    picked = picked.concat(shuffle(byDomain(QUESTIONS, id)).slice(0, Math.min(n, byDomain(QUESTIONS, id).length)));
+    let pool = shuffle(byDomain(QUESTIONS, id));
+    if (focus) pool = pool.sort((a, b) => weakRank(a) - weakRank(b));   // stable, so ties stay shuffled
+    picked = picked.concat(pool.slice(0, Math.min(n, pool.length)));
   }
   return shuffle(picked).slice(0, EXAM_SIZE);
 }
@@ -1693,9 +1705,10 @@ function examResult(){
     expiredAway: !!ex.expiredAway
   };
 }
-function startExam(){
+function startExam(focus = false){
   S.exam = {
-    queue: drawExam(),
+    focus,
+    queue: drawExam(focus),
     picks: {},
     flags: {},
     recorded: {},
@@ -2811,6 +2824,7 @@ function examHistoryPanel(){
               <span>${new Date(e.at).toLocaleDateString('en-CA')}</span>
               <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'Pass' : 'Below pass'}</span>
               ${e.expiredAway ? '<span class="badge warn">time expired</span>' : ''}
+              ${e.focus ? '<span class="badge accent">Weak-spot paper</span>' : ''}
             </div>
             <div class="rowcard-meta" style="margin-top:4px">${DOMAINS.filter(d => e.domains[d.id]).map(d => esc(d.label) + ' ' + Math.round(e.domains[d.id][0] / e.domains[d.id][1] * 100) + '%').join(' · ')}</div>
             ${ids.length && !live ? `<button class="btn sm" type="button" style="margin-top:8px" data-act="practise-missed" data-ids="${ids.join(',')}" aria-label="Practise ${ids.length} missed from the attempt on ${new Date(e.at).toLocaleDateString('en-CA')}">Practise ${ids.length} missed</button>` : ''}
@@ -3335,7 +3349,9 @@ function examHome(){
       </div>
       <div class="row" style="margin-top:18px">
         <button class="btn primary" type="button" data-act="start-exam">Start new exam</button>
+        <button class="btn" type="button" data-act="start-focus-exam">Start weak-spot exam</button>
       </div>
+      <p class="small muted" style="margin-top:10px">A <b>weak-spot exam</b> has the same size, clock and domain weights, but fills each domain with the questions you have not answered yet, then the ones you last missed, then your lowest-scoring. It is harder than a random paper, so its result is compared only with other weak-spot papers.</p>
       <div class="callout" style="margin-top:16px">Only answer, flag, and jump actions save the snapshot. Finishing or abandoning clears it.</div>
     </div>${examHistoryPanel()}</div>`;
 }
@@ -3464,7 +3480,7 @@ function previousAttempt(ex){
   // Chosen once, so an earlier attempt arriving late from another tab cannot change the open screen.
   if (ex.prevAt != null) return saved.exams.find(e => e.at === ex.prevAt) || null;
   const found = saved.exams
-    .filter(e => e.at < at && e.answered > 0 && Object.keys(e.domains).length)
+    .filter(e => e.at < at && e.answered > 0 && Object.keys(e.domains).length && !!e.focus === !!ex.focus)
     .reduce((best, e) => (!best || e.at > best.at ? e : best), null);
   ex.prevAt = found ? found.at : 0;
   return found;
@@ -4426,6 +4442,7 @@ app.addEventListener('click', async e => {
   }
   if (act === 'finish-exam'){ finishExam({ expiredAway: false }); return; }
   if (act === 'start-exam'){ startExam(); return; }
+  if (act === 'start-focus-exam'){ startExam(true); return; }
   if (act === 'new-exam'){
     const ok = await ask({
       title: 'Start a new exam?',

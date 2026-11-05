@@ -80,7 +80,7 @@ function load(store = {}, opts = {}) {
   vm.runInContext(`{
     const real = drawExam;
     drawExam = function(){
-      const queue = real(), used = new Set(queue.map(q => q.id));
+      const queue = real(...arguments), used = new Set(queue.map(q => q.id));
       return queue.map(q => (q.type !== 'order' && q.type !== 'rows') ? q
         : QUESTIONS.find(p => p.domain === q.domain && (p.type === 'single' || p.type === 'multi') && !used.has(p.id) && used.add(p.id)));
     };
@@ -3726,4 +3726,46 @@ test("a half-finished ordering or rows answer does not count as answered in the 
   assert.equal(app.run("examAnswered(S.exam)"), before, "one pick of several is not an answer");
   app.run(`S.exam.picks["${row.id}"] = QUESTION_BY_ID.get("${row.id}").answer.slice(); S.exam.picks["${ord.id}"] = QUESTION_BY_ID.get("${ord.id}").answer.slice()`);
   assert.equal(app.run("examAnswered(S.exam)"), before + 2);
+});
+
+/* ---------- weak-spot exam ---------- */
+
+test("a weak-spot draw fills each domain with unseen, then missed, then lowest-box questions", () => {
+  const app = load();
+  // the harness swaps ordering/rows questions out of a draw, which would blur this count
+  assert.equal(bank.filter(q => q.domain === "vision" && (q.type === "order" || q.type === "rows")).length, 0);
+  const [seen, missed, solid] = app.json(`(() => {
+    const ids = byDomain(QUESTIONS, 'vision').map(q => q.id);
+    const at = (id, box, ok) => { saved.questions[id] = { box, due: 0, attempts: 1, wrongs: ok ? 0 : 1, lastPicked: [0], lastAnswered: 1, lastCorrect: ok, lastGuessed: false, note: '' }; };
+    // leave only 3 vision questions unseen: 2 more than the 7 slots must come from missed, then low box
+    const keep = ids.slice(0, 3);
+    ids.slice(3, 10).forEach(id => at(id, 0, false));
+    ids.slice(10).forEach(id => at(id, 3, true));
+    return [keep, ids.slice(3, 10), ids.slice(10)];
+  })()`);
+  for (let i = 0; i < 5; i++) {
+    const vision = app.json("drawExam(true).filter(q => q.domain === 'vision').map(q => q.id)");
+    assert.equal(vision.length, 7);
+    assert.ok(seen.every(id => vision.includes(id)), "every unseen question is drawn first");
+    assert.equal(vision.filter(id => missed.includes(id)).length, 4, "missed ones fill the remaining slots");
+    assert.equal(vision.filter(id => solid.includes(id)).length, 0, "solid ones are not drawn while weaker ones remain");
+  }
+  assert.equal(app.run("drawExam(true).length"), 51);
+});
+
+test("a weak-spot paper is flagged in its snapshot and history, and compared only with its own kind", () => {
+  const app = load();
+  startExamWith(app, { 0: "right" });
+  app.run("startExam(true)");
+  assert.equal(app.run("S.exam.focus"), true);
+  assert.equal(JSON.parse(app.store.get("ai103.exam.v1")).focus, true);
+  assert.equal(app.run("loadExamSnapshot().focus"), true, "a resumed paper stays a weak-spot paper");
+  app.run("finishExam()");
+  assert.equal(app.run("saved.exams[0].focus"), true);
+  assert.match(app.run("examHistoryPanel()"), /Weak-spot paper/);
+  assert.equal(app.run("sanitizeExams(saved.exams)[0].focus"), true, "it survives export/import sanitising");
+  app.run("startExam()");
+  app.run("finishExam()");
+  assert.equal(app.run("'focus' in saved.exams[1]"), false, "a normal paper carries no flag");
+  assert.equal(app.run("previousAttempt(S.exam)"), null, "a normal paper is not compared with a weak-spot one");
 });
