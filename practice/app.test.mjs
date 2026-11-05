@@ -4904,3 +4904,25 @@ test("stars: the feedback shows the button in its current state, and old progres
   await app.click({ act: "star", q: a });
   assert.match(app.run("practiceView()"), new RegExp(`data-act="star" data-q="${a}"[^>]*>☆ Star for later<`));
 });
+
+test("results list every other question under Answered correctly, once, without a wrong-answer prompt", () => {
+  const app = load();
+  app.run("startExam()");
+  app.run(`const [a, b, c] = S.exam.queue;
+    S.exam.picks = { [a.id]: a.answer, [b.id]: a.answer === b.answer ? [] : b.answer, [c.id]: [c.options.findIndex((_, i) => !c.answer.includes(i))] };
+    S.exam.flags = { [b.id]: true };
+    S.exam.idx = 3;`);
+  const [a, b, c] = app.json("S.exam.queue.slice(0, 3).map(q => q.id)");
+  app.run("finishExam()");
+  const html = app.html();
+  const panel = html.slice(html.indexOf('id="rightPanel"'), html.indexOf("Past attempts"));
+  assert.match(panel, /Answered correctly/);
+  assert.match(panel, new RegExp(`<strong>${a}</strong>`), "a plain correct answer is listed");
+  assert.doesNotMatch(panel, new RegExp(`<strong>${b}</strong>`), "a flagged correct one is already under Flagged for review");
+  assert.doesNotMatch(panel, new RegExp(`<strong>${c}</strong>`), "a miss is already under Questions to review");
+  assert.doesNotMatch(panel, /Copy re-learn prompt/);
+  assert.match(panel, /1 question<\/span>/, "unanswered ones are misses, so only the one plain correct answer is here");
+  const none = load();
+  none.run("startExam(); finishExam()");
+  assert.doesNotMatch(none.html(), /Answered correctly/, "an empty paper has none");
+});

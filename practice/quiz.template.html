@@ -3895,6 +3895,15 @@ function examResults(ex){
     <button class="btn mt-3" type="button" data-act="practise-missed" data-ids="${flagged.map(f => f.q.id).join(',')}">Practise flagged (${flagged.length})</button>
   </div>` : '';
 
+  // Every other question, so a right answer reached by luck or a hunch can be checked against the explanation too.
+  const shownIds = new Set([...missed, ...flagged].map(x => x.q.id));
+  const rightOnes = ex.queue.filter(q => !shownIds.has(q.id)).map(q => ({ q, picked: ex.picks[q.id] || [], tag: 'Correct', copy: false }));
+  const rightPanel = rightOnes.length ? `<details class="panel labs-details" id="rightPanel">
+    <summary><h2>Answered correctly</h2><span class="small muted">${rightOnes.length} question${rightOnes.length === 1 ? '' : 's'}</span></summary>
+    <p class="small muted m-0 mt-2">Read the explanation of the ones you were not sure about.</p>
+    ${reviewDetails(rightOnes)}
+  </details>` : '';
+
   return `<div class="pagehead">
       <div>
         <p class="eyebrow">Exam results · ${ex.openBook ? 'open book' : 'completed'}</p>
@@ -3935,6 +3944,7 @@ function examResults(ex){
           ${missed.length ? reviewDetails(missed) : '<p class="muted">Nothing missed. Every question in this attempt was answered correctly.</p>'}
         </div>
         ${flaggedPanel}
+        ${rightPanel}
         ${examHistoryPanel()}
       </div>
       <aside class="sidecol">
