@@ -32,4 +32,6 @@ Live app: https://ai103-study-pack.ljournllagas.workers.dev
 ## Not done
 
 - Wrong-option notes for the non-genai domains (the standing roadmap item) need sourced writing and were not started.
-- No browser check of every feature on a phone-width screen; the real-browser checks covered Home, Jump to, and the chapter diagram.
+- No browser check of every feature. The real-browser checks covered Home, Jump to, and the chapter diagrams (also at the narrowest window Chrome allows, 500 px, with no sideways scroll).
+- Cloud-sync headroom: a worst-case progress record (450 questions each with a 500-character note, all cards, 400 days of activity and trend, every question starred) is about 579 KB against the Worker's 640 KB cap. Fine now, but raise the cap before the bank grows much past 450 questions.
+- A whole-branch review found no blockers; its one should-fix (README said keys 1–4, the app accepts 1–9) is fixed.
