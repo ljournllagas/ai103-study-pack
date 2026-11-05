@@ -68,11 +68,11 @@ try {
 <dialog id="copyDlg" aria-labelledby="copyTitle">
   <div class="dlg">
     <div class="row between">
-      <h2 id="copyTitle" class="m-0">Copy the re-learn prompt</h2>
+      <h2 id="copyTitle" class="m-0">Copy the prompt</h2>
       <button class="iconbtn" type="button" data-close-copy aria-label="Close dialog"><span aria-hidden="true">✕</span></button>
     </div>
     <p class="small muted mt-2.5">Clipboard access is unavailable here. The text is already selected — press Ctrl+C (Cmd+C on Mac), or right-click and copy.</p>
-    <textarea id="copyText" readonly spellcheck="false" aria-label="Re-learn prompt text"></textarea>
+    <textarea id="copyText" readonly spellcheck="false" aria-label="Prompt text"></textarea>
     <div class="actions">
       <button class="btn primary" type="button" data-close-copy>Done</button>
     </div>
@@ -2877,6 +2877,55 @@ function activityPanel(){
     <p class="tiny muted m-0 mt-2">Each square is a day, newest at the bottom right. Counts questions and recall cards on this device.</p>
   </div>`;
 }
+/* A plain-text snapshot of where the learner stands, for pasting into an AI chat. Built only from numbers already on Progress. */
+function buildCoachPrompt(){
+  const { rows, solid } = weightedReadiness();
+  const date = saved.plan && saved.plan.examDate;
+  const left = date ? daysLeft(date) : null;
+  const st = activityStats();
+  const exams = saved.exams.filter(e => !e.openBook).slice(-3).map(e => Math.round(e.correct / e.total * 100) + '%' + (e.focus ? ' (weak-spot paper)' : ''));
+  const skills = skillStats();
+  const trouble = troubleList().slice(0, 5);
+  const lines = [
+    'You are my study coach for the Microsoft AI-103 exam (Azure AI Apps and Agents Developer Associate). The exam has about 51 questions in 120 minutes and passes at 70%. Below is a snapshot of my practice progress. Use only this snapshot and Microsoft Learn; do not invent exam content.',
+    '',
+    '## Where I stand',
+    '- Exam date: ' + (date ? date + (left === null ? '' : left < 0 ? ' (already passed)' : left === 0 ? ' (today)' : ' (' + left + ' day' + (left === 1 ? '' : 's') + ' away)') : 'not set'),
+    '- Readiness (questions solid, weighted by exam domain): ' + solid + '%. This is a study indicator, not a predicted score.',
+    '- Questions seen: ' + trackedCount() + ' of ' + QUESTIONS.length + '; due to review today: ' + drillDue().length,
+    '- Recent full exam scores (oldest first): ' + (exams.length ? exams.join(', ') : 'none yet'),
+    '- Study streak: ' + st.streak + ' day(s); active on ' + st.activeDays + ' of the last 84 days',
+    '- Chapters read: ' + DATA.chapters.filter(c => saved.read[c.id]).length + ' of ' + DATA.chapters.length + '; labs done: ' + DATA.labs.filter(l => saved.labs[l.id]).length + ' of ' + DATA.labs.length,
+    '',
+    '## Domains (weight on the exam, share of my questions that are solid)'
+  ];
+  for (const d of rows) lines.push('- ' + d.label + ' (' + d.w + '%): ' + Math.round(d.solid / d.total * 100) + '% solid, ' + d.seen + ' of ' + d.total + ' seen');
+  lines.push('', '## Weakest skills (accuracy over all attempts)');
+  if (skills.length) for (const k of skills) lines.push('- ' + k.skill + ' (' + domainLabelOf(k.domain) + '): ' + k.acc + '% over ' + k.attempts + ' attempts');
+  else lines.push('- not enough answers yet');
+  lines.push('', '## Trouble spots (missed at least twice, not yet solid)');
+  if (trouble.length) for (const { q, r } of trouble) lines.push('- ' + q.id + ' · ' + q.skill + ': missed ' + r.wrongs + ' of ' + r.attempts);
+  else lines.push('- none');
+  lines.push(
+    '',
+    '- Confident misses (answered wrong without marking a guess): ' + sureCount() + '; right answers I marked as guesses: ' + guessCount(),
+    '',
+    '## What I want from you',
+    '1. The three things most worth my time this week, in order, and why (weight x weakness).',
+    '2. A day-by-day plan until the exam date' + (date ? '' : ' (assume 14 days, since I have not set one)') + ', with a daily mix of new questions, due reviews and recall cards, and a lighter final two days.',
+    '3. For each weak skill, which Microsoft Learn module or page to reread, and one question to ask myself to check I got it.',
+    '',
+    'Rules: be concrete, no filler. If you are not sure a fact is current, say so and tell me to check Microsoft Learn.'
+  );
+  return lines.join('\n');
+}
+function coachPanel(){
+  return `<div class="panel">
+    <h3 class="m-0">Ask an AI for a plan</h3>
+    <p class="small muted m-0 mt-2">Copies a plain-text snapshot of your readiness, weak skills, trouble spots and exam date, with a request for a day-by-day plan. Paste it into any AI chat. Nothing is sent from here.</p>
+    <button class="btn w-full mt-3" type="button" data-act="copy-coach">Copy study-coach prompt</button>
+  </div>`;
+}
 function labsPanel(){
   const done = DATA.labs.filter(l => saved.labs[l.id]).length;
   return `<details class="panel labs-details">
@@ -3037,6 +3086,7 @@ function progressView(){
       <aside class="sidecol">
         ${planPanel()}
         ${activityPanel()}
+        ${coachPanel()}
         ${backupPanel()}
         ${cloudPanel()}
       </aside>
@@ -5112,6 +5162,15 @@ app.addEventListener('click', async e => {
   if (act === 'export-progress'){ exportProgress(); return; }
   if (act === 'export-mistakes'){ exportMistakes(); return; }
   if (act === 'export-notes'){ exportNotes(); return; }
+  if (act === 'copy-coach'){
+    const text = buildCoachPrompt();
+    if (!await copyText(text)){ showCopyFallback(text); return; }
+    const old = el.textContent;
+    el.textContent = 'Copied — paste it into your AI chat';
+    setTimeout(() => { el.textContent = old; }, 2200);
+    announce('Study-coach prompt copied to the clipboard.');
+    return;
+  }
   if (act === 'import'){
     const ok = await ask({
       title: 'Replace all progress?',

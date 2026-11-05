@@ -184,6 +184,8 @@ Answers to the question bank are saved in this browser's local storage — never
 
 On a wrong answer, Practice, Drill, exam review and case-study feedback show a **Copy re-learn prompt** button. It copies a prompt containing your answer, the correct answer with full text, the explanation and the Microsoft source; paste it into any AI agent for a plain-English, ELI5 and worked-scenario walkthrough.
 
+**Copy study-coach prompt** (Progress, side column) copies a plain-text snapshot for pasting into an AI chat: exam date and days left, weighted readiness, per-domain solid share, your recent full-exam scores (open-book papers left out), weakest skills, trouble spots, confident misses and guesses, streak, chapters read and labs done, then a request for the week's priorities and a day-by-day plan. It is built from numbers already on Progress and nothing is sent from the app.
+
 **Export mistakes (.md)** on Progress or Drill writes a printable Markdown notebook of every question whose *latest* answer was wrong — stem, options, your pick, the answer, the explanation, your own note if you wrote one, and the source. **Reset history** in the feedback panel clears one question's attempts, wrongs, box, due date, and last-correct flag, keeps your note, and removes the question from Drill. A record that holds only a note (attempts = 0) is not counted as tracked, due, or correct.
 
 ### Deploy on Cloudflare (free)
@@ -212,7 +214,7 @@ The API is deliberately small: `GET /api/progress` returns the stored document, 
 | Symptom | Fix |
 |---|---|
 | Double-click opens Notepad or VS Code | Right-click → *Open with* → Chrome / Edge / Firefox, or drag the file into a browser window |
-| The copy button opens a "Copy the re-learn prompt" dialog | The browser denied clipboard access. The text is already selected — press `Ctrl+C` (or `Cmd+C`), then Done. The clipboard works normally when the page is served over `http://` instead of opened from disk |
+| The copy button opens a "Copy the prompt" dialog | The browser denied clipboard access. The text is already selected — press `Ctrl+C` (or `Cmd+C`), then Done. The clipboard works normally when the page is served over `http://` instead of opened from disk |
 | Nothing responds to clicks | JavaScript is disabled; enable it for local files |
 | Layout looks broken | Browsers older than ~2022 are unsupported; use a current Chrome, Edge, Firefox or Safari |
 

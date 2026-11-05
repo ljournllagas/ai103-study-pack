@@ -4521,3 +4521,40 @@ test("streak: merge import and cloud pull keep the log", () => {
   const merged = app.json("(() => { const m = mergeProgress(saved, sanitizeProgress({ v: 1, questions: {}, activity: { '2026-01-08': 2 } })); return m.activity; })()");
   assert.deepEqual(merged, { "2026-01-07": 5, "2026-01-08": 2 });
 });
+
+/* ---------- study-coach prompt ---------- */
+
+test("coach prompt: a fresh start says what is unknown and asks for a plan", () => {
+  const app = load();
+  const text = app.run("buildCoachPrompt()");
+  assert.match(text, /Exam date: not set/);
+  assert.match(text, /Recent full exam scores \(oldest first\): none yet/);
+  assert.match(text, /- not enough answers yet/);
+  assert.match(text, /assume 14 days/);
+  assert.match(text, /Questions seen: 0 of /);
+});
+
+test("coach prompt: carries the exam date, scores, weak skills and trouble spots from real progress", () => {
+  const app = load();
+  const q = bank[0];
+  app.run(`saved.plan.examDate = dayStep(todayKey(), 10)`);
+  app.run(`recordAnswer(${JSON.stringify(q.id)}, [], false, false); recordAnswer(${JSON.stringify(q.id)}, [], false, false)`);
+  app.run(`saved.exams = [{ at: 1, correct: 36, total: 51, answered: 51, domains: {}, missed: [] }, { at: 2, correct: 20, total: 51, answered: 51, domains: {}, missed: [], openBook: true }]`);
+  const text = app.run("buildCoachPrompt()");
+  assert.match(text, /\(10 days away\)/);
+  assert.match(text, /scores \(oldest first\): 71%\n/, "open-book papers never steer the advice");
+  assert.ok(text.includes(`- ${q.skill} (`), "the missed skill is listed");
+  assert.ok(text.includes(`- ${q.id} · ${q.skill}: missed 2 of 2`), "and the trouble spot");
+  assert.match(text, /Confident misses \(answered wrong without marking a guess\): 1/);
+  assert.doesNotMatch(text, /assume 14 days/);
+});
+
+test("coach prompt: the Progress button copies it, and falls back to the dialog when the clipboard is blocked", async () => {
+  const app = load();
+  assert.match(app.html(), /data-act="copy-coach"/);
+  let shown = 0;
+  app.run("$('#copyDlg')").showModal = () => { shown++; };
+  await app.click({ act: "copy-coach" });   // no clipboard in the harness, so the fallback dialog opens
+  assert.equal(shown, 1);
+  assert.match(app.run("$('#copyText').value"), /AI-103 exam/);
+});
