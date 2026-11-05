@@ -16,6 +16,9 @@ practised first.
   sets `r.lastSure = guessed === false`, so it is `true` only when the caller knew the guess mark and it
   was off. Practice and Drill (`submitAnswer`) pass `!!sess.guessed`; Exam (`syncExamProgress`, and
   `amendAnswer`'s first-record fallback) pass nothing, so exam answers store `lastSure = false`.
+  Because the default becomes `null`, the existing line `r.lastGuessed = guessed && correct` changes to
+  `r.lastGuessed = guessed === true && correct`, so `lastGuessed` stays a strict boolean (`false`, not
+  `null`) for calls that omit the argument.
 - **R2** `amendAnswer` sets `r.lastSure = false` on every amendment it applies.
 - **R3** `lastSure: false` is part of every newly created record (the `recordAnswer` default and the
   note-only record in the note setter) and `resetHistory` sets it to `false`.
@@ -27,19 +30,24 @@ practised first.
 - **R6** The Practice filter panel's *Question set* group shows a chip **Sure & wrong (N)** with
   `data-act="sure"`, placed directly after **My mistakes**, with `aria-pressed` reflecting the filter and
   `disabled` when `N` is 0 and the filter is off — the same markup pattern as its neighbours.
-- **R7** `S.filters` gains `sure: false` in all four places the filters object is built (initial state,
-  `buildPracticeSet` reset, the domain/skill jump, and **Clear all**). The `sure` toggle handler flips
+- **R7** `S.filters` gains `sure: false` in all four places the filters object is built: the initial
+  state (`:1133`), `practiseIds` (`:1968`), `startSkill` (`:1991`) and **Clear all** (`:4320`). The `sure` toggle handler flips
   `S.filters.sure`, rebuilds the Practice set, sets `S.mode = 'practice'`, focuses `#filterToggle` and
   renders, exactly like the `mistakes` handler. `filteredPool` applies the R5 test when the filter is on.
-- **R8** When on, the filter adds `sure & wrong` to the active-filter summary, counts in `activeCount`
-  (the Filters badge), and the empty-state copy names it alongside mistake and guess.
+- **R8** When on, the filter adds `sure & wrong` to the active-filter summary directly after
+  `my mistakes`, counts in `activeCount` (the Filters badge), and the empty-state sentence becomes
+  "Nothing in the bank matches the current domain, skill, mistake, sure & wrong, guess, code, and search combination."
 - **R9** **My mistakes**, **My guesses**, `lastGuessed`, the Leitner box and due date, solid,
-  readiness, Drill, Exam, Case study and Progress behave exactly as before.
+  readiness, Drill, Exam, Case study and Progress behave exactly as before; the existing suite stays
+  green, including the upload-limit test "the largest realistic progress record fits the upload limit"
+  (`app.test.mjs:2473`), which now carries `lastSure` on every question. If that test fails, stop and
+  ask the user: a Worker cap change is out of scope.
 - **R10** The README Practice row describes **Sure & wrong**: the latest answer was wrong and was not
   marked **I'm guessing**, counted from Practice and Drill only.
 - **R11** Tests cover: an unguessed Practice miss counts; a guessed Practice miss does not; a Drill
-  miss counts the same way; an exam miss does not; an exam miss after a sure miss clears it; a
-  correct answer clears it; an old record without the field loads as `false`; sanitize, merge (newer
+  miss counts the same way; an exam miss does not; an exam miss after a sure miss sets `lastSure`
+  to `false`; a correct answer takes the question off the list through `lastCorrect` (an unguessed
+  correct answer stores `lastSure = true`, per R1); omitting `guessed` stores `lastGuessed === false`; an old record without the field loads as `false`; sanitize, merge (newer
   wins both ways) and reset keep or clear the field; the chip label, count, disabled state and
   filter result; Clear all turns it off.
 
