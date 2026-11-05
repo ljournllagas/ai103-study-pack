@@ -32,4 +32,10 @@ const rate = longest / singles;
 console.log(`right option is the longest in ${longest}/${singles} single-answer questions (${(rate * 100).toFixed(0)}%; chance ~25%, limit ${MAX_RATE * 100}%)`);
 console.log(`flagged (longest and >= 1.2x the mean distractor): ${flagged.length}`);
 if (process.argv.includes("--list")) for (const l of flagged) console.log(" - " + l);
+
+// Reported, not gated: strong absolutes ("always", "never", "every", "any", "all") sit in wrong options far more often than in right ones.
+const absolute = /\b(always|never|every|entirely|completely|none|any|all|cannot|impossible|guarantees?|automatically|regardless)\b/i;
+let rightAbs = 0, wrongAbs = 0;
+for (const { q } of items) if (q.type === "single") q.options.forEach((o, i) => { if (absolute.test(o)) (i === q.answer[0] ? rightAbs++ : wrongAbs++); });
+console.log(`strong absolute words: in ${(100 * rightAbs / singles).toFixed(0)}% of right options and ${(100 * wrongAbs / (singles * 3)).toFixed(0)}% of wrong ones (a mild cue, not gated)`);
 process.exit(rate > MAX_RATE ? 1 : 0);
