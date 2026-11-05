@@ -683,3 +683,12 @@ Five original questions were added to the Generative AI and agents domain (`prac
 - A separate reviewer fetched the page and judged each question: **2 of 5 OK, 3 wording fixes, none rejected, no duplicates.** `GEN-72` now says "a stored response", because the page ties the 30 days to stored responses and never states the default of `store`. `GEN-74`'s keyed option was tightened to the combined-size rule. `GEN-75` no longer claims that files are deleted, which the page does not say; it asks how long an idle container stays available.
 - **Known limits.** The page is about 187,000 characters and was read in parts. The number of files, images and megabytes it quotes are limits that change with models and releases, and PDF input depends on a vision-capable model. The page does not say what happens to files when a container expires, and none of the questions asserts it.
 
+## 24. PII-detection round (2026-11-05)
+
+Five original questions were added to the Text analysis and speech domain (`practice/q-extra17.json`, `TXT-29` to `TXT-33`) from the Azure Language PII how-to: the English default when no language is set, that synchronous use is stateless and stores nothing, the 24-hour availability of asynchronous results, the `piiCategories` parameter, and `valueExclusionPolicy`. PII already had `TXT-01`, `TXT-16` and `PLAN-25` (use, ordering and the guardrail control); none of these repeats them. The bank is now 239 questions and 254 items.
+
+- All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options.
+- `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 254 quotes on 91 live pages.
+- A separate reviewer fetched the page and judged each question: **5 of 5 OK, none rejected, no duplicates.** The reviewer replaced nothing; one distractor in `TXT-31` ("30 days, like stored responses") imported a fact from another service and was changed to a neutral wrong value.
+- **Known limits.** The page mixes a GA version with a 2025-11-15-preview section, and its version labels are inconsistent. None of the five uses the preview-only parameters (redaction policies, confidence thresholds, synthetic replacement). `valueExclusionPolicy` and `piiCategories` sit outside that section, but the page does not state their GA status explicitly. `TXT-30` and `TXT-31` hint at each other (stateless against 24 hours); that is a cross-cue, not a duplicate.
+

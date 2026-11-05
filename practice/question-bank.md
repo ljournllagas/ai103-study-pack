@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**234 questions.** Plan and manage: 51 · Generative AI and agents: 77 · Computer vision: 27 · Text analysis and speech: 29 · Information extraction: 50
+**239 questions.** Plan and manage: 51 · Generative AI and agents: 77 · Computer vision: 27 · Text analysis and speech: 34 · Information extraction: 50
 
 Answer key convention: one letter = single answer, several = select all that apply.
 
@@ -2861,6 +2861,81 @@ A team plans a brand-aligned custom voice for its Voice Live agent and expects t
 Custom voice access is limited based on eligibility and usage criteria, with access requested through an intake form. Custom text-to-speech avatar access is limited in the same way. Training and hosting for custom voice are charged separately from the Voice Live rate.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live)
+
+### TXT-29 · PII detection
+
+A team sends French support emails to Azure Language PII detection without setting a language on the documents, and entities are missed. What is the documented behaviour?
+
+- **A.** The service always detects the language itself and then applies the matching model
+- **B.** If you do not specify a language, extraction defaults to English, so set the language of each document
+- **C.** The request is rejected until a language is supplied
+- **D.** Unspecified language defaults to the language of the Azure region
+
+**Answer:** B
+
+When you submit text you can specify which of the supported languages it is written in, and if you do not, extraction defaults to English. Setting the language per document avoids analysing French text as English.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/how-to/redact-text-pii)
+
+### TXT-30 · PII detection
+
+A privacy officer asks whether Azure Language PII detection keeps the submitted text when it is called synchronously. What is the documented answer?
+
+- **A.** Yes: the text is stored in your account until you delete it
+- **B.** It depends on the redaction policy chosen for the request
+- **C.** Yes: results are stored for 24 hours so that they can be retrieved later
+- **D.** No: synchronous use is stateless, no data is stored in your account, and results return immediately in the response
+
+**Answer:** D
+
+Analysis is performed on receipt of the request, and using the PII detection feature synchronously is stateless. No data is stored in your account, and results are returned immediately. The 24-hour availability applies to asynchronous use.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/how-to/redact-text-pii)
+
+### TXT-31 · PII detection
+
+A team submits a large batch of documents to Azure Language PII detection asynchronously. For how long can the results be retrieved?
+
+- **A.** 24 hours from the time the request was ingested, after which the results are purged
+- **B.** 7 days, after which the job is archived and can be restored on request
+- **C.** Until the job is deleted by the team
+- **D.** One hour, and then the job must be resubmitted
+
+**Answer:** A
+
+When the feature is used asynchronously, the API results are available for 24 hours from the time the request was ingested, as the response indicates. After that the results are purged and can no longer be retrieved.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/how-to/redact-text-pii)
+
+### TXT-32 · PII detection
+
+A team wants PII detection to return only Person entities, and also to detect a category that is not enabled by default for the language of the text. Which parameter does this?
+
+- **A.** The language parameter on each document
+- **B.** The modelVersion parameter set to a specific version
+- **C.** The optional piiCategories parameter, listing the entity categories to return
+- **D.** The confidence score of each returned entity
+
+**Answer:** C
+
+The optional piiCategories parameter specifies which entities are detected and returned, and it can also detect entities that are not enabled by default for the input language. If you do not include default among the categories, the API returns only the categories you specify.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/how-to/redact-text-pii)
+
+### TXT-33 · PII detection
+
+A police department wants personal identifiers redacted in most cases, but terms such as police officer, suspect and witness kept in the text even though they fall into a PII category. Which PII adaptation option fits?
+
+- **A.** entitySynonyms, so that custom synonyms are defined for an entity type
+- **B.** valueExclusionPolicy, so that chosen terms are not detected and redacted
+- **C.** A custom regular expression for each of the three terms
+- **D.** Disabling PII detection for every document that mentions a suspect
+
+**Answer:** B
+
+The valueExclusionPolicy option adapts the PII service for cases where certain terms should not be detected and redacted even if they fall into a PII category of interest, and the police-department example is the one the documentation gives. entitySynonyms helps the service recognise unfamiliar domain terms as entities, which is the opposite need.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/how-to/redact-text-pii)
 
 ## Information extraction (10–15%)
 

@@ -247,5 +247,10 @@
   "GEN-72": "By default, response data is retained for 30 days.",
   "GEN-73": "the HTTP response code is 200 (success), but the error event in the stream includes details about the midstream errors.",
   "GEN-74": "The combined limit across all files in the request is 50 MB.",
-  "GEN-75": "This container expires if it is not used for 20 minutes."
+  "GEN-75": "This container expires if it is not used for 20 minutes.",
+  "TXT-29": "If you don't specify a language, extraction defaults to English.",
+  "TXT-30": "Using the PII detection feature synchronously is stateless. No data is stored in your account, and results are returned immediately in the response.",
+  "TXT-31": "the API results are available for 24 hours from the time the request was ingested",
+  "TXT-32": "This parameter can also let you detect entities that aren't enabled by default for your input text language.",
+  "TXT-33": "prefer certain terms not to be detected and redacted even if those terms fall into a PII category they're interested in detected"
 }
