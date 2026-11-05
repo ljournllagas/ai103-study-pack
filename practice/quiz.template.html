@@ -2413,6 +2413,16 @@ function codeBlock(q){
   if (!q.code) return '';
   return `<pre class="code" tabindex="0" role="region" aria-label="Code (${esc(q.lang)})"><code>${esc(q.code)}</code></pre>`;
 }
+function sourceLink(q){
+  if (!q.source) return '';
+  const link = `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>`;
+  const c = q.sourceChanged;
+  if (!c) return link;
+  const title = c.now === 'HTTP 404'
+    ? `Microsoft Learn page no longer found (last updated ${c.was})`
+    : `Microsoft Learn page updated ${c.was} → ${c.now} since the answer was verified`;
+  return `${link} <span class="badge warn source-changed" title="${esc(title)}">Source changed — re-check</span>`;
+}
 function reviewDetails(items){
   return items.map(({ q, picked, tag, copy = true }) => `<details>
     <summary>${tag ? `<span class="badge accent">${esc(tag)}</span> ` : ''}<strong>${esc(q.id)}</strong> · ${esc(q.stem.slice(0, 110))}${q.stem.length > 110 ? '…' : ''}</summary>
@@ -2420,7 +2430,7 @@ function reviewDetails(items){
     <p class="ans"><strong>Your answer</strong><br>${picked && picked.length ? optionLines(q, picked) : 'Not answered'}</p>
     <p class="ans"><strong>Correct</strong><br>${optionLines(q, q.answer)}</p>
     <p>${esc(q.explanation)}</p>
-    ${q.source ? `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
+    ${sourceLink(q)}
     ${chapterLink(q)}
     ${copy ? `<div class="row mt-2.5">
       <button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-picked="${(picked || []).join(',')}">Copy re-learn prompt</button>
@@ -3085,7 +3095,7 @@ function practiceFeedback(q, sess, rec){
     </h3>
     ${guessed && rec && rec.lastGuessed ? '<p><strong>You marked this as a guess. It comes back tomorrow and does not count as solid.</strong></p>' : ''}
     <p>${esc(q.explanation)}</p>
-    ${q.source ? `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
+    ${sourceLink(q)}
     ${chapterLink(q)}
     ${noteBlock(q, rec, correct)}
     <div class="row mt-3.5">
@@ -3543,7 +3553,7 @@ function caseView(){
     const feedback = scored ? `<div class="feedback${ok ? '' : picked.length ? ' error' : ' neutral'}">
       <h3 class="fb-title"><span class="badge ${ok ? 'good' : picked.length ? 'bad' : ''}">${ok ? '✓ Correct' : picked.length ? '✕ Incorrect' : '○ Not answered'}</span><span>Answer: ${q.answer.map(letter).join(', ')}</span></h3>
       <p>${esc(q.explanation)}</p>
-      ${q.source ? `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
+      ${sourceLink(q)}
       ${!ok ? `<div class="row mt-3">
         <button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-context="${esc(c.title)}"
           data-background="${esc(c.background + '\n\nRequirements:\n' + c.requirements.join('\n'))}"

@@ -319,6 +319,18 @@ for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {
   if (bad.length){ console.error("INVALID NOTES after balancing: " + bad.join("; ")); process.exit(1); }
 }
 
+/* Pages whose Learn date moved since verification (written by page-dates.mjs); --save there clears the list. */
+let pageChangeList = {};
+if (existsSync(path.join(dir, "page-changes.json"))) {
+  try { pageChangeList = JSON.parse(await readFile(path.join(dir, "page-changes.json"), "utf8")); }
+  catch (e) { console.error(`page-changes.json: invalid JSON — ${e.message}`); process.exit(1); }
+}
+let sourceChangedCount = 0;
+for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {
+  const c = pageChangeList[q.source];
+  if (c) { q.sourceChanged = { was: c.was, now: c.now }; sourceChangedCount++; }
+}
+
 const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections, finalWeek, labs };
 
 /* Post-transform guard: balancing must never leave an invalid answer index. */
@@ -432,6 +444,7 @@ for (const q of questions) {
 const spreadStr = Object.keys(spread).sort().map(k => `${k}:${spread[k]}`).join(" ");
 
 console.log(`OK  ${questions.length} questions  (${perDomain})`);
+console.log(`    ${sourceChangedCount} question(s) with a changed source page (page-changes.json)`);
 console.log(`    ${cases.length} case studies, ${cases.reduce((n, c) => n + c.questions.length, 0)} linked questions`);
 console.log(`    ${cards.length} recall cards in ${cardSections.length} sections`);
 console.log(`    answer spread (single-answer) ${spreadStr}`);

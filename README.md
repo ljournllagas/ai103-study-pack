@@ -224,7 +224,7 @@ node build-quiz.mjs     # validates + builds questions.json, quiz.html, the two 
 node audit.mjs          # answer-key consistency check
 node coverage.mjs       # topic coverage table
 node verify-sources.mjs # needs internet: each question's quote is still on its cited page
-node page-dates.mjs     # needs internet: cited Learn pages whose 'Last updated' date moved since page-dates.json (--save re-baselines after you recheck them)
+node page-dates.mjs     # needs internet: cited Learn pages whose 'Last updated' date moved since page-dates.json; writes page-changes.json, and the next build shows 'Source changed — re-check' beside those questions' source link (--save re-baselines after you recheck them and clears the list)
 node bullet-coverage.mjs # official skill bullets with the fewest questions touching them (a heuristic prompt, not proof of a gap)
 node length-bias.mjs    # the right option must not be the longest far more often than chance (--list names the offenders)
 node --test app.test.mjs # app logic, run against the built quiz.html

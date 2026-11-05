@@ -4058,3 +4058,55 @@ test("notes render under wrong options only after feedback (R4)", () => {
   const plain = app.json("QUESTIONS.find(q => !q.why && q.type === 'single').id");
   assert.doesNotMatch(app.run(`optionRows(QUESTION_BY_ID.get(${JSON.stringify(plain)}), [0], { feedback: true })`), /opt-why/);
 });
+
+/* ---------- source-changed badge ---------- */
+
+test("built questions carry sourceChanged exactly for the pages in page-changes.json (R3)", () => {
+  const changes = JSON.parse(readFileSync(path.join(dir, "page-changes.json"), "utf8"));
+  const all = [...bank, ...JSON.parse(readFileSync(path.join(dir, "questions.json"), "utf8")).cases.flatMap(c => c.questions)];
+  for (const q of all) {
+    if (changes[q.source]) assert.deepEqual(q.sourceChanged, changes[q.source], q.id);
+    else assert.ok(!("sourceChanged" in q), q.id);
+  }
+});
+
+test("sourceLink adds a re-check badge only when the source moved (R4)", () => {
+  const app = load();
+  const plain = app.run("sourceLink({ source: 'https://learn.microsoft.com/x' })");
+  assert.equal(plain, '<a class="source" href="https://learn.microsoft.com/x" target="_blank" rel="noopener">Microsoft source ↗</a>');
+  const moved = app.run("sourceLink({ source: 'https://learn.microsoft.com/x', sourceChanged: { was: '2026-01-01', now: '2026-02-02' } })");
+  assert.ok(moved.startsWith(plain), "the link is unchanged");
+  assert.match(moved, /<span class="badge warn source-changed" title="Microsoft Learn page updated 2026-01-01 → 2026-02-02 since the answer was verified">Source changed — re-check<\/span>/);
+  const gone = app.run("sourceLink({ source: 'https://learn.microsoft.com/x', sourceChanged: { was: '2026-01-01', now: 'HTTP 404' } })");
+  assert.match(gone, /title="Microsoft Learn page no longer found \(last updated 2026-01-01\)"/);
+  assert.equal(app.run("sourceLink({})"), "");
+  const sites = html.match(/Microsoft source ↗<\/a>/g) || [];
+  assert.equal(sites.length, 1, "one shared helper renders every source link");
+});
+
+test("the build stamps sourceChanged from page-changes.json, on bank and case questions, and logs the count (R3, R5)", () => {
+  const root = path.join(dir, "..");
+  const tmp = mkdtempSync(path.join(os.tmpdir(), "ai103-build-"));
+  try {
+    cpSync(root, tmp, { recursive: true, filter: p => !p.split(path.sep).includes(".git") });
+    const built = JSON.parse(readFileSync(path.join(dir, "questions.json"), "utf8"));
+    const bankSrc = built.questions[0].source, caseSrc = built.cases[0].questions[0].source;
+    const list = { [bankSrc]: { was: "2026-01-01", now: "2026-02-02" }, [caseSrc]: { was: "2026-01-01", now: "HTTP 404" } };
+    writeFileSync(path.join(tmp, "practice", "page-changes.json"), JSON.stringify(list));
+    const out = String(execFileSync(process.execPath, [path.join(tmp, "practice", "build-quiz.mjs")], { cwd: tmp, stdio: "pipe" }));
+    const got = JSON.parse(readFileSync(path.join(tmp, "practice", "questions.json"), "utf8"));
+    const all = [...got.questions, ...got.cases.flatMap(c => c.questions)];
+    const stamped = all.filter(q => q.sourceChanged);
+    assert.ok(stamped.length >= 2);
+    for (const q of all) {
+      if (list[q.source]) assert.deepEqual(q.sourceChanged, list[q.source], q.id);
+      else assert.ok(!("sourceChanged" in q), q.id);
+    }
+    assert.ok(out.includes(`${stamped.length} question(s) with a changed source page`), out);
+
+    writeFileSync(path.join(tmp, "practice", "page-changes.json"), "{ nope");
+    assert.throws(() => execFileSync(process.execPath, [path.join(tmp, "practice", "build-quiz.mjs")], { cwd: tmp, stdio: "pipe" }), /page-changes\.json: invalid JSON/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
