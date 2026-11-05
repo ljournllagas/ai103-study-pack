@@ -28,7 +28,7 @@ line saying why it does not fit this scenario.
 - **R5** `.opt-why` is styled in `tailwind/input.css` as a block line in the muted foreground colour,
   smaller than the option text, and works in both themes.
 - **R6** The first batch of notes covers every single and multiple-choice question in `q-genai.json`
-  (the Generative AI and agents domain file, 30 questions). Each note is supported by the question's own
+  (the Generative AI and agents core file, 32 questions). Each note is supported by the question's own
   verified Microsoft Learn source page or by the question's explanation, and the batch is fact-checked
   by an independent agent before commit.
 - **R7** `audit.mjs` reports how many single and multiple-choice questions carry notes, per domain, so
