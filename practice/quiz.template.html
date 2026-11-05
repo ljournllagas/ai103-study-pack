@@ -347,6 +347,7 @@ const RECALL_CAP = 20;
 const EXAM_HISTORY_CAP = 20;
 const QUESTION_BY_ID = new Map(QUESTIONS.map(q => [q.id, q]));
 const CODE_COUNT = QUESTIONS.filter(q => q.code).length;
+const FORMAT_COUNT = QUESTIONS.filter(q => q.type === 'order' || q.type === 'rows').length;
 const EXAM_SIZE = 51;
 const EXAM_MINUTES = 120;
 const PASS_MARK = 70;
@@ -1364,7 +1365,7 @@ const S = {
   mode: 'progress',
   status: '',
   statusKind: '',
-  filters: { domain: 'all', skill: 'all', mistakes: false, guesses: false, trouble: false, code: false, search: '' },
+  filters: { domain: 'all', skill: 'all', mistakes: false, guesses: false, trouble: false, code: false, format: false, search: '' },
   practice: null,     // { queue, idx, picked, guessed, submitted, answers, finished }
   exam: null,         // { queue, picks, flags, recorded, dwell, idx, endsAt, enteredAt, finished, view, expiredAway, milestones }
   drill: null,        // { queue, idx, picked, guessed, submitted, answers, requeued, firstTry, firstPick, firstGuessed, finished }
@@ -1818,6 +1819,7 @@ function filteredPool(){
     pool = pool.filter(q => ids.has(q.id));
   }
   if (S.filters.code) pool = pool.filter(q => q.code);
+  if (S.filters.format) pool = pool.filter(q => q.type === 'order' || q.type === 'rows');
   const term = S.filters.search.trim().toLowerCase();
   if (term){
     pool = pool.filter(q =>
@@ -2157,7 +2159,7 @@ function advance(){
 function practiseIds(ids){
   const set = ids.map(id => QUESTION_BY_ID.get(id)).filter(Boolean);
   if (!set.length) return;
-  S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, trouble: false, code: false, search: '' };
+  S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, trouble: false, code: false, format: false, search: '' };
   pacePause();
   S.practice = { queue: shuffle(set), idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false };
   S.mode = 'practice';
@@ -2180,7 +2182,7 @@ function startQuickSet(n = 10){
   announce(S.status);
 }
 function startSkill(domain, skill){
-  S.filters = { domain, skill, mistakes: false, guesses: false, trouble: false, code: false, search: '' };
+  S.filters = { domain, skill, mistakes: false, guesses: false, trouble: false, code: false, format: false, search: '' };
   S.practice = null;
   ensurePractice();
   S.mode = 'practice';
@@ -3143,6 +3145,7 @@ function practiceView(){
   if (S.filters.guesses) active.push('my guesses');
   if (S.filters.trouble) active.push('trouble spots');
   if (S.filters.code) active.push('code reading');
+  if (S.filters.format) active.push('build list and rows');
   if (S.filters.domain !== 'all') active.push(domainLabelOf(S.filters.domain));
   if (S.filters.skill !== 'all') active.push('skill: ' + S.filters.skill);
   if (S.filters.search.trim()) active.push('search: “' + S.filters.search.trim() + '”');
@@ -3160,6 +3163,8 @@ function practiceView(){
         aria-pressed="${S.filters.trouble}"${!tcount && !S.filters.trouble ? ' disabled' : ''}>Trouble spots (${tcount})</button>
       <button class="chip ${S.filters.code ? 'active' : ''}" type="button" data-act="code"
         aria-pressed="${S.filters.code}">Code reading (${CODE_COUNT})</button>
+      <button class="chip ${S.filters.format ? 'active' : ''}" type="button" data-act="format"
+        aria-pressed="${S.filters.format}">Build list &amp; rows (${FORMAT_COUNT})</button>
       <button class="chip ${S.pace ? 'active' : ''}" type="button" data-act="pace" aria-pressed="${S.pace}">Pace (90 s)</button>
       <button class="chip" type="button" data-act="quick10"${!pool.length ? ' disabled' : ''}>Quick 10 (${Math.min(10, pool.length)})</button>
       ${['all', ...DOMAINS.map(d => d.id)].map(id => {
@@ -4338,8 +4343,8 @@ app.addEventListener('click', async e => {
     return;
   }
   if (act === 'quick10'){ startQuickSet(); return; }
-  if (act === 'code'){
-    S.filters.code = !S.filters.code;
+  if (act === 'code' || act === 'format'){
+    S.filters[act] = !S.filters[act];
     buildPracticeSet();
     S.mode = 'practice';
     pendingFocus = '#search';
@@ -4347,7 +4352,7 @@ app.addEventListener('click', async e => {
     return;
   }
   if (act === 'clear-filters'){
-    S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, trouble: false, code: false, search: '' };
+    S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, trouble: false, code: false, format: false, search: '' };
     buildPracticeSet();
     S.mode = 'practice';
     pendingFocus = '#search';

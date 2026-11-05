@@ -3640,3 +3640,17 @@ test("the right option is not the longest far more often than chance (a cue that
   // Chance is about a quarter; the bank started at 71%. A new batch that drifts back up fails here: lengthen its distractors.
   assert.ok(longest / singles.length <= 0.4, `right option is the longest in ${longest}/${singles.length}`);
 });
+
+test("the Build list & rows chip narrows Practice to the two exam formats and clears with the other filters", async () => {
+  const app = load();
+  app.run("setMode('practice')");
+  const formats = bank.filter(q => q.type === "order" || q.type === "rows").length;
+  assert.ok(app.html().includes("Build list &amp; rows (" + formats + ")"));
+  await app.click({ act: "format" });
+  assert.equal(app.run("S.filters.format"), true);
+  assert.equal(app.run("S.practice.queue.length"), formats);
+  assert.ok(app.json("S.practice.queue").every(q => q.type === "order" || q.type === "rows"));
+  await app.click({ act: "clear-filters" });
+  assert.equal(app.run("S.filters.format"), false);
+  assert.equal(app.run("S.practice.queue.length"), app.run("QUESTIONS.length"));
+});
