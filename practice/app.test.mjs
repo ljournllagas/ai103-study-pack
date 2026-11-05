@@ -1765,7 +1765,7 @@ test("a gap set is breadth-first across untested skills and only unseen question
   assert.equal(queue[0].domain, "genai", "the first tie goes to the highest-weight domain");
 
   app.run("saved.questions = {}; for (const q of QUESTIONS) if (q.skill === 'RBAC') saved.questions[q.id] = { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 };");
-  const all = app.json("gapQueue(200)");
+  const all = app.json(`gapQueue(${BANK})`);
   assert.equal(all.length, BANK - 5, "RBAC is fully seen and skipped");
   assert.ok(!all.some(q => q.skill === "RBAC"));
 });
@@ -1825,7 +1825,7 @@ test("a partially seen skill keeps only its unseen question, and a full gap outr
   assert.equal(ids.length, 5);
   app.run(`saved.questions = {}; for (const id of ${JSON.stringify(ids.slice(0, 4))}) saved.questions[id] = { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 };`);
 
-  const queue = app.json("gapQueue(200)");
+  const queue = app.json(`gapQueue(${BANK})`);
   assert.equal(queue.length, BANK - 4, "four RBAC questions are seen, one remains");
   assert.deepEqual(queue.filter(q => q.skill === "RBAC").map(q => q.id), [ids[4]]);
   assert.equal(new Set(queue.map(q => q.id)).size, queue.length);
@@ -1842,7 +1842,7 @@ test("gap ordering compares the seen ratio, not the raw seen count", () => {
   const seen = [...rbac.slice(0, 2), ...fine.slice(0, 1)];   // RBAC 2/5 = .4, Fine-tuning 1/2 = .5
   app.run(`saved.questions = {}; for (const id of ${JSON.stringify(seen)}) saved.questions[id] = { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 };`);
 
-  const queue = app.json("gapQueue(200)");
+  const queue = app.json(`gapQueue(${BANK})`);
   assert.ok(queue.findIndex(q => q.skill === "RBAC") < queue.findIndex(q => q.skill === "Fine-tuning"),
     "the lower ratio wins even though it has more raw answers");
 });

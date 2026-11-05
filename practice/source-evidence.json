@@ -213,5 +213,12 @@
   "PLAN-42": "If the number of requests received during that time exceeds what would be expected at the set RPM limit, then new requests receive a 429 response code until the next evaluation period.",
   "PLAN-43": "Setting a higher output-token limit doesn't reserve that number of tokens against the TPM limit.",
   "PLAN-44": "the associated quota allocation will remain unavailable to assign to a new deployment for 48 hours until the resource is purged",
-  "PLAN-45": "Use the Model Capacities API when you want to know where you can deploy a model and how much capacity is available in each location."
+  "PLAN-45": "Use the Model Capacities API when you want to know where you can deploy a model and how much capacity is available in each location.",
+  "GEN-53": "The external system sends its own payload format",
+  "GEN-54": "Bidirectional streaming over a single persistent connection.",
+  "GEN-55": "There's no platform-managed conversation history",
+  "GEN-56": "gets its own dedicated Microsoft Entra ID (agent identity) and dedicated endpoint",
+  "GEN-57": "Traffic splitting between versions isn't supported.",
+  "GEN-58": "If no request arrives within that window, the platform deprovisions the compute and persists the session state.",
+  "GEN-59": "Billing is based on cpu + memory consumed across all active sessions, so oversizing multiplies cost by your concurrency."
 }

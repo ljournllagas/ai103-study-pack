@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**200 questions.** Plan and manage: 45 · Generative AI and agents: 54 · Computer vision: 27 · Text analysis and speech: 29 · Information extraction: 45
+**207 questions.** Plan and manage: 45 · Generative AI and agents: 61 · Computer vision: 27 · Text analysis and speech: 29 · Information extraction: 45
 
 Answer key convention: one letter = single answer, several = select all that apply.
 
@@ -1549,6 +1549,111 @@ A function the model can call queries a customer database. Which design follows 
 The guidance is to grant only the minimum access the function needs, so a function that queries a database should run with read-only access. It also warns against depending solely on excluding capabilities in the function definition as a security control.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling)
+
+### GEN-53 · Hosted agents
+
+A team wants a hosted agent to receive GitHub webhook payloads and return structured JSON, with no chat messages involved. Which protocol should the container expose?
+
+- **A.** Invocations (WebSocket)
+- **B.** Responses
+- **C.** Activity
+- **D.** Invocations
+
+**Answer:** D
+
+The Invocations protocol takes arbitrary JSON in and returns arbitrary JSON out, so it suits webhook receivers, batch and non-conversational work where the external system sends its own payload format. Responses is the OpenAI-compatible /responses contract for conversational agents, WebSocket invocations are for real-time two-way streaming, and Activity is bridged for Teams and Microsoft 365 channels.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents)
+
+### GEN-54 · Hosted agents
+
+A hosted agent must run a real-time voice conversation, with microphone audio in and speech out over one persistent connection. Which protocol fits?
+
+- **A.** Invocations over plain HTTP
+- **B.** Invocations (WebSocket)
+- **C.** Responses
+- **D.** A2A
+
+**Answer:** B
+
+The Invocations (WebSocket) protocol gives bidirectional streaming over a single persistent connection, which is what a real-time voice agent needs. The documentation pairs it with Pipecat, LiveKit or Voice Live inside the container. Responses suits chat-style conversations, and A2A is for agent-to-agent delegation.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents)
+
+### GEN-55 · Hosted agents
+
+A hosted agent exposes the Invocations protocol and must remember earlier turns. Who is responsible for keeping that conversation state?
+
+- **A.** The Azure Container Registry that holds the image, which versions the state with each image
+- **B.** The platform, which stores conversation history automatically through a conversation ID, as it does for the Responses protocol
+- **C.** The agent's own code, using the session ID, for example with in-memory state or Cosmos DB
+- **D.** The model deployment, which keeps the full history between calls for each session ID
+
+**Answer:** C
+
+With Invocations the client supplies the session ID, and there is no platform-managed conversation history, so your agent code stores and retrieves the state. With the Responses protocol the platform manages conversation history through a conversation ID.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents)
+
+### GEN-56 · Hosted agents
+
+A hosted agent's container calls a model deployment and your own Azure Storage account at runtime. Which identity does it authenticate with, and what must you do for the storage account?
+
+- **A.** Its own dedicated Microsoft Entra ID (agent identity), created at deploy time; assign RBAC roles on the storage account to that identity
+- **B.** The developer's user account that deployed the agent, through a delegated token cached in the container
+- **C.** The project's system-assigned managed identity, which the platform created for the whole project, so no extra role is needed
+- **D.** A shared storage account key baked into the container image so every session can reach the account
+
+**Answer:** A
+
+Every hosted agent gets its own dedicated Microsoft Entra ID (agent identity) and endpoint, created automatically at deploy time, and the container authenticates with it at runtime. It can reach model inferencing and session storage by default, but for external resources such as your own storage you assign RBAC roles to the agent identity. The project managed identity is used by the platform for infrastructure operations, not as the agent's runtime identity, and secrets should not be put in images.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents)
+
+### GEN-57 · Hosted agents
+
+A team wants to send 10 percent of a hosted agent's traffic to a new version while 90 percent stays on the current version. What does the platform support?
+
+- **A.** Two endpoints that share the same agent identity, load-balanced by the platform across versions
+- **B.** Traffic splitting between versions is not supported; an endpoint serves one version at a time, so you create and deploy a new version
+- **C.** Editing the current version in place and changing its environment variables to point at the new code
+- **D.** A weighted traffic percentage that you set on the agent endpoint for each version
+
+**Answer:** B
+
+Each call to create a version produces an immutable agent version, and an endpoint serves one version at a time and routes 100 percent of its traffic to it. Traffic splitting between versions is not supported, and environment variables are fixed once a version exists, so a change means creating and deploying a new version.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents)
+
+### GEN-58 · Hosted agents
+
+A hosted agent session receives no request for longer than its configured idle timeout, which defaults to 15 minutes. What happens?
+
+- **A.** The container keeps running at full cost until someone stops it
+- **B.** The next request starts with empty state on a new session ID
+- **C.** The platform deprovisions the compute and persists the session state, which is restored when the same session is used again
+- **D.** The session is deleted immediately and its files are lost
+
+**Answer:** C
+
+If no request arrives within the idle window, the platform deprovisions the compute and persists the session state, including $HOME and uploaded files. When the same session ID is referenced again it provisions new compute and restores that state. The timeout can be set per agent version from 2 to 240 minutes, and a session is permanently deleted after 30 days of inactivity.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents)
+
+### GEN-59 · Hosted agents
+
+A hosted agent's cost climbs with the number of users active at the same time, and the team had set generous CPU and memory on the agent version. Why does oversizing raise the bill?
+
+- **A.** The allocation is billed once per agent, whatever the number of sessions or the usage
+- **B.** The platform keeps a fixed number of warm replicas running, and each replica is billed at the full allocation
+- **C.** Each request is billed at the version's full allocation, regardless of how long the request runs
+- **D.** The CPU and memory on a version describe one session, and billing covers all active sessions, so oversizing multiplies cost by concurrency
+
+**Answer:** D
+
+Hosted agents scale per session, with a VM-isolated sandbox for each, and there is no replica count to configure and no warm pool to size. The cpu and memory values describe a single session, and billing is based on cpu and memory consumed across all active sessions, so oversizing multiplies cost by your concurrency. Right-size from the peaks seen in Application Insights.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents)
 
 ## Computer vision (10–15%)
 

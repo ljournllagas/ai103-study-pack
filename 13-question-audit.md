@@ -626,3 +626,13 @@ Seven original questions were added to the Plan and manage domain (`practice/q-e
   - This page names the 429 header `retry-after-ms`, while `PLAN-05` and the recall card built from it say `Retry-After`, from the Foundry limits page. Neither was changed; check the header names against the current API reference before relying on either wording.
 - The tests that count the bank, and one that counted plan-domain skills, now read their numbers from `questions.json`.
 
+## 18. Hosted-agents round (2026-11-05)
+
+Seven original questions were added to the Generative AI and agents domain (`practice/q-extra11.json`, `GEN-53` to `GEN-59`) from the hosted agents concept page: which protocol fits a webhook (Invocations) and a real-time voice agent (Invocations over WebSocket), who keeps conversation state under Invocations, the per-agent Microsoft Entra identity, that traffic cannot be split between versions, what the idle timeout does, and why oversizing multiplies cost. The bank is now 207 questions and 222 items.
+
+- All seven are marked `"late": true` and sit in a higher-numbered file, so they append to the late sequence: none of the earlier questions changed options (checked against the previous build).
+- `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 222 quotes on 90 live pages.
+- A separate reviewer fetched the page and judged each question: **6 of 7 OK, 1 wording fix, none rejected, no duplicates.** The fix: `GEN-55`'s explanation blurred who manages state under Invocations; it now says the client supplies the session ID and the agent's own code stores the state. The reviewer also noted that the keyed option was the longest in four questions, so the distractors in `GEN-55`, `GEN-56`, `GEN-57` and `GEN-59` were lengthened to remove the cue.
+- **Known limits.** `GEN-57` rests on a negative ("traffic splitting between versions isn't supported") and goes stale if that changes. The idle-timeout range and default (`GEN-58`) and the billing rule (`GEN-59`) are numbers and rules a later revision can change.
+- The two gap-set tests now ask for the whole bank rather than a fixed 200 questions.
+
