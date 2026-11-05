@@ -4746,10 +4746,17 @@ test("forecast: overdue and today's reviews land on today, later days by calenda
 });
 
 test("forecast: across a daylight-saving change each day still gets its own date", () => {
-  const app = load();
-  seedDue(app, [[0, "new Date(2026, 2, 8, 12).getTime()", 1, 1], [1, "new Date(2026, 2, 9, 1).getTime()", 1, 1]]);
-  const f = app.json("reviewForecast(new Date(2026, 2, 7, 12))");
-  assert.deepEqual(f.days.map(d => d.q).slice(0, 3), [0, 1, 1]);
+  const was = process.env.TZ;
+  process.env.TZ = "America/New_York";   // 2026-03-08 is a 23-hour day there; the default zone may have no DST at all
+  try {
+    const app = load();
+    seedDue(app, [[0, "new Date(2026, 2, 8, 12).getTime()", 1, 1], [1, "new Date(2026, 2, 9, 1).getTime()", 1, 1]]);
+    const f = app.json("reviewForecast(new Date(2026, 2, 7, 12))");
+    assert.deepEqual(f.days.map(d => d.q).slice(0, 3), [0, 1, 1]);
+    assert.equal(new Date(2026, 2, 8, 12).getTimezoneOffset(), 240, "the zone really switched");
+  } finally {
+    if (was === undefined) delete process.env.TZ; else process.env.TZ = was;
+  }
 });
 
 test("forecast: the panel names every day in text, and stays out of the way with nothing tracked", () => {
@@ -4760,6 +4767,8 @@ test("forecast: the panel names every day in text, and stays out of the way with
   app.run("render()");
   assert.match(app.html(), /Review forecast/);
   assert.match(app.html(), /<p class="sr-only">Today 1 question; Tomorrow 0 questions;/);
+  assert.match(app.html(), /<span>Today<\/span>/, "visible labels are short");
+  assert.doesNotMatch(app.html(), /<span>Tomorrow<\/span>/);
   assert.match(app.html(), /Where your 2 tracked questions are:<\/strong> Missed \/ new 1 · 1 day 1 · 3 days 0/);
 });
 

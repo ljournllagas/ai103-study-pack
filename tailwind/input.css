@@ -397,7 +397,7 @@ html[data-text="large"] { --ts: 1.12; }
   .settingsdlg .dlg .actions { @apply justify-start; }
   .settingsdlg .hint { @apply mt-2.5 mb-0 text-[12px] text-muted-foreground; }
   .fcgrid { @apply grid grid-cols-8 items-end gap-1.5; }
-  .fccol { @apply flex flex-col items-center gap-0.5 text-[11px] text-muted-foreground; }
+  .fccol { @apply flex min-w-0 flex-col items-center gap-0.5 overflow-hidden text-[10px] text-muted-foreground; }
   .fccol b { @apply text-[12px] text-foreground; }
   .fcbar { @apply block w-full min-h-0.5 rounded-sm bg-primary; }
   .actgrid { @apply grid grid-flow-col grid-rows-7 gap-[3px]; }
