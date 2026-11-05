@@ -155,6 +155,13 @@ Note: **function calling, Bing grounding, computer use, image generation, ShareP
 | **Group chat** | star (orchestrator in the middle) | shared conversation, a manager or function picks the next speaker, iterative refinement | "roundtable", "collaborative review", "debate" |
 | **Magentic** | manager + workers | manager builds and revises a **task ledger**, assigns subtasks dynamically | "open-ended", "unknown sub-problems", "plan as you go" |
 
+### Pattern details the exam can ask
+
+- **Handoff** is a **mesh** with **no orchestrator**: each agent decides when to hand off, from rules or message content. It only supports `Agent`, and the agents must support **local tools execution**.
+- **Group chat** is a **star** with an orchestrator that picks the next speaker (round-robin, prompt-based, or custom logic); **all agents see the full conversation history**, and a round-robin manager can be capped with a maximum number of turns.
+- **Magentic** has the same architecture as group chat, but its manager **plans**. For simpler coordination without complex planning, use **group chat instead**. The builder limits coordination rounds, consecutive stalls before replanning, and plan resets, and has a flag for **human-in-the-loop plan review**.
+- **Sequential** agents consume the previous agent's **full conversation** (inputs and responses) by default; configure them to consume only its **response messages** instead.
+
 ### Foundry workflows (the visual designer, preview)
 
 A **workflow** is a UI-based, declarative, predefined sequence in Foundry that orchestrates agents and business logic in a visual builder. Use one for a repeatable multi-agent process with if/else branching, variables and human-in-the-loop steps, with no orchestration code. Contributor role or higher on the project is needed to create or edit one.

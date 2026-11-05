@@ -330,5 +330,14 @@
   "TXT-41": "Translate 1,000 50,000 50 5,000",
   "TXT-42": "Converts script or character sets from one writing system to another.",
   "TXT-43": "403 Forbidden Valid credentials but unsupported operation or configuration.",
-  "TXT-44": "Use the Translator container for supported disconnected or controlled scenarios."
+  "TXT-44": "Use the Translator container for supported disconnected or controlled scenarios.",
+  "GEN-89": "Handoff orchestration only supports Agent and the agents must support local tools execution.",
+  "GEN-90": "the handoff orchestration is implemented using a mesh topology where agents are connected directly without an orchestrator.",
+  "GEN-91": "Internally, the group chat orchestration assembles agents in a star topology, with an orchestrator in the middle.",
+  "GEN-92": "All agents see the full conversation history, enabling collaborative refinement",
+  "GEN-93": "such as round-robin, prompt-based selection, or custom logic based on conversation context",
+  "GEN-94": "If your scenario requires simpler coordination without complex planning, consider using the Group Chat pattern instead.",
+  "GEN-95": "max consecutive stalls before replanning, max plan resets) and a flag for human-in-the-loop plan review.",
+  "GEN-96": "a flag for human-in-the-loop plan review",
+  "GEN-97": "By default, each agent in the sequence consumes the previous agent's full conversation"
 }

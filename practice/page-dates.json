@@ -1,5 +1,6 @@
 {
   "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/concurrent": "2026-10-22",
+  "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat": "2026-10-22",
   "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff": "2026-10-15",
   "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic": "2026-09-21",
   "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential": "2026-10-26",

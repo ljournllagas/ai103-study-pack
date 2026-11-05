@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**307 questions.** Plan and manage: 71 · Generative AI and agents: 90 · Computer vision: 40 · Text analysis and speech: 45 · Information extraction: 61
+**316 questions.** Plan and manage: 71 · Generative AI and agents: 99 · Computer vision: 40 · Text analysis and speech: 45 · Information extraction: 61
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -2543,6 +2543,141 @@ Later nodes of a Foundry workflow need to read named fields from an agent's repl
 To return structured output, open the agent's details, select the parameter icon, set Text format to JSON Schema and paste the schema. In the action settings, save the output (json_object or json_schema) as a new variable that later nodes can read. The YAML view only changes how the workflow definition is stored and edited.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
+
+### GEN-89 · Orchestration
+
+A team builds a Microsoft Agent Framework handoff orchestration for support routing. What does the documentation say the participating agents must be?
+
+- **A.** Agents that run only as hosted containers, since handoff needs a remote runtime to pass the conversation between them
+- **B.** Agents that each define a manager prompt, since handoff needs every agent to coordinate the others
+- **C.** Agents that support local tools execution, since handoff orchestration only supports Agent
+- **D.** Agents that share a single model deployment, since handoff routes by switching the model behind one agent
+
+**Answer:** C
+
+Handoff orchestration only supports Agent, and the agents must support local tools execution. It is implemented with a mesh topology in which agents are connected directly, and each agent can decide to hand the conversation off based on predefined rules or the content of the messages.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff)
+
+### GEN-90 · Orchestration
+
+A design review asks how a handoff orchestration is wired internally and who manages the flow of the task. What is the documented answer?
+
+- **A.** A fan-out and fan-in where every agent runs on the same input and a combiner merges the results
+- **B.** A mesh topology where agents are connected directly without an orchestrator, so each agent decides when to hand off
+- **C.** A star topology with an orchestrator in the middle, which decides which agent speaks next in each round
+- **D.** A pipeline where each agent always passes its output to the one after it, in an order set at build time
+
+**Answer:** B
+
+Handoff orchestration is implemented with a mesh topology in which agents are connected directly, without an orchestrator, and each agent can decide when to hand off based on predefined rules or the content of the messages. The star topology belongs to group chat, the pipeline to sequential, and the parallel fan-out to concurrent orchestration.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff)
+
+### GEN-91 · Orchestration
+
+A writer agent and a reviewer agent should go back and forth on a slogan, each seeing the other's feedback, until the reviewer approves. Which orchestration pattern and topology does the documentation describe for this?
+
+- **A.** Group chat, which assembles the agents in a star topology with an orchestrator in the middle
+- **B.** Handoff, which assembles the agents in a mesh topology with no orchestrator in the middle
+- **C.** Sequential, which assembles the agents in a pipeline that runs exactly once from first to last
+- **D.** Concurrent, which assembles the agents in a fan-out so that each works on the slogan in isolation
+
+**Answer:** A
+
+Group chat models a collaborative conversation among multiple agents coordinated by an orchestrator that determines speaker selection and conversation flow. It is ideal for iterative refinement, collaborative problem-solving and multi-perspective analysis, and internally it assembles the agents in a star topology with the orchestrator in the middle.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat)
+
+### GEN-92 · Orchestration
+
+How does a group chat orchestration differ from a handoff orchestration in who coordinates and what the agents see?
+
+- **A.** Agents transfer control directly with no coordinator, and all agents see the full conversation history
+- **B.** An orchestrator coordinates who speaks next, and all agents see the full conversation history
+- **C.** An orchestrator coordinates who speaks next, and each agent sees only the message before its turn
+- **D.** Agents transfer control directly with no coordinator, and each agent sees only its own messages
+
+**Answer:** B
+
+Unlike handoff patterns where agents directly transfer control, group chat uses an orchestrator to coordinate who speaks next (centralized coordination). Agents can review and build on each other's responses over several rounds, and all agents see the full conversation history, which enables collaborative refinement.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat)
+
+### GEN-93 · Orchestration
+
+In a group chat orchestration, what strategies can the orchestrator use to choose which agent speaks next?
+
+- **A.** Alphabetical order of agent names, random choice, or the agent with the most tools
+- **B.** Lowest latency, lowest cost, or highest model version among the participating agents
+- **C.** Round-robin, prompt-based selection, or custom logic based on the conversation context
+- **D.** Only a fixed order set at build time, since the orchestrator cannot read the conversation
+
+**Answer:** C
+
+The orchestrator can implement various speaker-selection strategies, such as round-robin, prompt-based selection, or custom logic based on the conversation context. That flexibility is why group chat is a flexible pattern for multi-agent collaboration; a round-robin manager can be capped with a maximum number of turns.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat)
+
+### GEN-94 · Orchestration
+
+A team considers Magentic orchestration for a task whose steps are well understood and need only simple coordination among agents, with no complex planning. What does the documentation suggest?
+
+- **A.** Use Concurrent instead, because every agent then works on the whole task at once and the results are merged afterwards
+- **B.** Use Handoff instead, because it is the only pattern that works without any manager coordinating the agents at all
+- **C.** Use Magentic anyway, because its manager skips the planning step whenever the task turns out to be simple, so nothing is lost
+- **D.** Use the Group Chat pattern instead, because it has the same architecture without the powerful planning manager
+
+**Answer:** D
+
+Magentic orchestration has the same architecture as group chat, with a very powerful manager that uses planning to coordinate agent collaboration. If the scenario requires simpler coordination without complex planning, the documentation says to consider the Group Chat pattern instead.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic)
+
+### GEN-95 · Orchestration
+
+A Magentic orchestration keeps looping without making progress. Which of the builder's inner-loop limits relates to replanning when this happens?
+
+- **A.** The maximum number of consecutive stalls before replanning
+- **B.** The maximum number of tokens in a single agent response
+- **C.** The maximum number of agents that the manager is allowed to select
+- **D.** The maximum number of times a human may review the plan
+
+**Answer:** A
+
+The Magentic builder exposes inner-loop limits: the maximum coordination rounds, the maximum consecutive stalls before replanning, and the maximum plan resets, plus a flag for human-in-the-loop plan review. A stall is a stretch without progress, and a new plan can also be produced because a human revised the plan during plan review.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic)
+
+### GEN-96 · Orchestration
+
+A compliance team wants a person to read and revise the Magentic manager's plan before the agents start executing it. Which capability provides this?
+
+- **A.** A group chat manager with a custom speaker-selection function
+- **B.** A concurrent aggregator that waits for a person's vote
+- **C.** A handoff rule that sends the first message to a human agent
+- **D.** Human-in-the-loop plan review on the Magentic builder
+
+**Answer:** D
+
+The Magentic builder exposes a flag for human-in-the-loop plan review. A human can revise the plan through plan review, which produces a replanned plan.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic)
+
+### GEN-97 · Orchestration
+
+In a sequential orchestration, what does each agent consume by default, and what can be configured instead?
+
+- **A.** A summary written by a central orchestrator after each step; it can be set to consume the previous agent's raw output instead
+- **B.** Only the original user message, so later agents never see earlier answers; it can be set to consume the whole history of all earlier agents
+- **C.** The previous agent's full conversation, input and response messages; it can be set to consume only the response messages
+- **D.** Only the previous agent's response messages; it can be set to consume the previous agent's full conversation, including its inputs
+
+**Answer:** C
+
+By default each agent in a sequential pipeline consumes the previous agent's full conversation, meaning both the input messages given to the previous agent and its response messages. The orchestration can be configured so that agents consume only the previous agent's response messages instead.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential)
 
 ## Computer vision (10–15%)
 

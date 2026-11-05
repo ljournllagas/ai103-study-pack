@@ -795,3 +795,9 @@ The chapter said tone and style needed a separate LLM flow, but the current text
 ## 26. Page freshness check (2026-11-05)
 
 The limits section warns that preview and GA status change monthly, and several pages cited here were updated in 2026 (the Translator overview, the Foundry workflow page). `practice/page-dates.mjs` reads the "Last updated on" date of every cited page and compares it with the baseline in `practice/page-dates.json` (96 pages, recorded 2026-11-05). A moved date exits with status 1 and lists the page, so the questions that cite it can be rechecked with `verify-sources.mjs`; `--save` re-baselines once they have been. A date moving does not mean a question is wrong, only that its page is worth rereading.
+
+## 27. Agent Framework orchestration details (2026-11-05)
+
+The bullet report listed "implement orchestrated multi-agent solutions" with no touching question and "design workflows ... and multistep reasoning pipelines" with two; the pack had one question per pattern page and none citing the group chat page. Nine were added (`practice/q-extra28.json`, `GEN-89` to `GEN-97`) from the handoff, group chat, Magentic and sequential pages: the handoff requirement and mesh topology, the group chat star topology, its shared history and its speaker-selection strategies, Magentic versus group chat, its stall and plan-review controls, and the default context of a sequential pipeline. `04-agents.md` §5 now carries them.
+
+- All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all nine quotes on the four live pages. The Magentic builder limits are quoted from the page's prose, not from sample parameter names.
