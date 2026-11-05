@@ -312,7 +312,12 @@ if (cardErrors.length || weekErrors.length || traps.errors.length || labErrors.l
   });
 }
 
-for (const q of [...questions, ...cases.flatMap(c => c.questions)]) if (whyMaps.has(q.id)) relayWhy(q, whyMaps.get(q.id));
+for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {
+  if (!whyMaps.has(q.id)) continue;
+  relayWhy(q, whyMaps.get(q.id));
+  const bad = validateWhy(q);   // a transform that changed option text would leave a note on the wrong option
+  if (bad.length){ console.error("INVALID NOTES after balancing: " + bad.join("; ")); process.exit(1); }
+}
 
 const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections, finalWeek, labs };
 

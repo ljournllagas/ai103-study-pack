@@ -7,6 +7,7 @@ export function validateWhy(q) {
   const id = q.id, why = q.why, errs = [];
   if (q.type !== "single" && q.type !== "multi") return [`${id}: why is only for single or multi questions`];
   if (!Array.isArray(why)) return [`${id}: why must be an array`];
+  if (!Array.isArray(q.options) || !Array.isArray(q.answer)) return [];   // the build already reports these
   if (why.length !== q.options.length) return [`${id}: why needs one entry per option (${why.length} for ${q.options.length})`];
   if (new Set(q.options).size !== q.options.length) errs.push(`${id}: option texts must be unique when why is set`);
   why.forEach((n, i) => {

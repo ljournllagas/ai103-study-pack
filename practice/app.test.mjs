@@ -4004,6 +4004,8 @@ test("validateWhy accepts a well-formed why and rejects each defect (R1, R2)", (
   bad({ ...base, why: ["no a", null, null] }, /wrong option 3 needs a note/);
   bad({ ...base, why: ["  ", null, "no c"] }, /wrong option 1 needs a note/);
   bad({ ...base, why: ["x".repeat(221), null, "no c"] }, /over 220/);
+  assert.deepEqual(validateWhy({ ...base, why: ["x".repeat(220), null, "no c"] }), [], "220 is allowed");
+  assert.deepEqual(validateWhy({ id: "T-2", type: "single", why: ["x"] }), [], "a missing options key is left to the build's own check");
   bad({ ...base, why: ["two\nlines", null, "no c"] }, /one line/);
   bad({ ...base, options: ["a", "b", "a"], why: ["no a", null, "no a again"] }, /option texts must be unique/);
 });
@@ -4047,6 +4049,11 @@ test("notes render under wrong options only after feedback (R4)", () => {
   assert.match(picked, /Your answer/);
   assert.ok(picked.includes(`<span class="opt-why">${esc(note)}</span>`), "the picked option carries its note");
   assert.doesNotMatch(after.split("</button>")[right], /opt-why/, "the correct option has no note");
+
+  assert.match(picked, /class="option incorrect"/, "the picked wrong option keeps its highlight");
+  assert.match(picked, /<span class="opt-text">[^]*<span class="opt-why">[^<]*<\/span><\/span>/, "the note is the last child of the option text");
+  const hostile = app.run(`optionRows({ ...${q}, why: ${q}.why.map(n => n && '<b>&"') }, [${wrong}], { feedback: true })`);
+  assert.ok(hostile.includes('<span class="opt-why">&lt;b&gt;&amp;&quot;</span>'), "notes are escaped");
 
   const plain = app.json("QUESTIONS.find(q => !q.why && q.type === 'single').id");
   assert.doesNotMatch(app.run(`optionRows(QUESTION_BY_ID.get(${JSON.stringify(plain)}), [0], { feedback: true })`), /opt-why/);
