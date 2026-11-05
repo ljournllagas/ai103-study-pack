@@ -851,6 +851,120 @@
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota"
     },
     {
+      "id": "PLAN-46",
+      "domain": "plan",
+      "skill": "Guardrails",
+      "type": "single",
+      "late": true,
+      "stem": "A guardrail has four intervention points: user input, tool call, tool response and output. Which of them apply to agents but not to models?",
+      "options": [
+        "Output only",
+        "Tool call and tool response",
+        "User input and tool response",
+        "User input and output"
+      ],
+      "answer": [
+        1
+      ],
+      "explanation": "User input and output apply to both models and agents. The tool call point scans the action and data an agent proposes to send to a tool, and the tool response point scans the content returned from a tool to the agent; both are for agents only and in preview.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+    },
+    {
+      "id": "PLAN-47",
+      "domain": "plan",
+      "skill": "Guardrails",
+      "type": "single",
+      "late": true,
+      "stem": "A model deployment's guardrail has Violence set to High for input and output. An agent on that deployment is assigned its own guardrail with Violence set to Low for input and output and no Violence control for tool calls or tool responses. How is a tool's response scanned for Violence?",
+      "options": [
+        "It is scanned at High, using the model deployment's guardrail",
+        "It is scanned at High on the way in and Low on the way out",
+        "It is scanned at Low, like the user input",
+        "It is not scanned, because the agent's guardrail fully overrides the model's and has no control at that intervention point"
+      ],
+      "answer": [
+        3
+      ],
+      "explanation": "Risks are detected in an agent from the guardrail assigned to the agent, not from its model's guardrail, and the agent guardrail fully overrides the model's. With no Violence control for tool calls or responses, those are not scanned for Violence, while user queries and the final output are scanned at Low.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+    },
+    {
+      "id": "PLAN-48",
+      "domain": "plan",
+      "skill": "Guardrails",
+      "type": "single",
+      "late": true,
+      "stem": "An agent uses a model deployment whose guardrail is named MyCustomGuardrails, and no guardrail has been assigned to the agent itself. Which guardrail applies to the agent?",
+      "options": [
+        "MyCustomGuardrails, inherited from the model deployment",
+        "Microsoft.DefaultV2, because every agent starts with it",
+        "No guardrail, until one is assigned to the agent",
+        "A guardrail combining the model's and the default one"
+      ],
+      "answer": [
+        0
+      ],
+      "explanation": "If no custom guardrail is assigned to an agent, it inherits the guardrail of its underlying model deployment, here MyCustomGuardrails. An agent uses Microsoft.DefaultV2 only if its model deployment uses it or it is assigned explicitly, and guardrails override rather than merge.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+    },
+    {
+      "id": "PLAN-50",
+      "domain": "plan",
+      "skill": "Guardrails",
+      "type": "single",
+      "late": true,
+      "stem": "For a model sold by Azure, a team wants to turn the Hate control off for outputs, not only for inputs. What is required?",
+      "options": [
+        "A second guardrail that applies to the output intervention point",
+        "The Foundry Owner role is enough on its own",
+        "Approval for modified guardrails; turning off content harms for outputs is limited to approved customers",
+        "Nothing; any customer can turn it off in the guardrail"
+      ],
+      "answer": [
+        2
+      ],
+      "explanation": "All customers can turn off content harms for inputs, but turning them off for outputs is available only to customers approved for modified guardrails, which are requested through a Limited Access Review form. Roles and extra guardrails do not remove that approval requirement.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+    },
+    {
+      "id": "PLAN-52",
+      "domain": "plan",
+      "skill": "Guardrails",
+      "type": "single",
+      "late": true,
+      "stem": "A guardrail control can respond to a detected risk by annotating, or by annotating and blocking. Which statement about where each action applies is documented?",
+      "options": [
+        "Annotate applies to models but not to agents; agents support annotate and block",
+        "Annotate applies to agents only; models support annotate and block",
+        "Both actions apply equally to models and to agents",
+        "Annotate and block applies to models only; agents support annotate only"
+      ],
+      "answer": [
+        0
+      ],
+      "explanation": "The action applicability table shows that Annotate applies to models and not to agents, while Annotate and block applies to both. The agent column of that table is labelled preview.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+    },
+    {
+      "id": "PLAN-53",
+      "domain": "plan",
+      "skill": "Guardrails",
+      "type": "single",
+      "late": true,
+      "stem": "A team wants a hosted agent to make outbound connections only to destinations it has approved. Which control addresses this?",
+      "options": [
+        "A prompt-attack control at the user input point",
+        "The Hate and Violence controls at the output intervention point",
+        "Network egress controls (preview), configured in the same guardrail and applying only to hosted agents",
+        "The blocking level set to High"
+      ],
+      "answer": [
+        2
+      ],
+      "explanation": "Besides content safety controls, hosted agents support network egress controls in preview, which govern the outbound connections an agent makes so it reaches only the destinations you allow. They are configured in the same guardrail (RAI policy) and apply only to hosted agents.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+    },
+    {
       "id": "CODE-02",
       "domain": "genai",
       "skill": "Responses API",

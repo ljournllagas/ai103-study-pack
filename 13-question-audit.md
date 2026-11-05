@@ -636,3 +636,13 @@ Seven original questions were added to the Generative AI and agents domain (`pra
 - **Known limits.** `GEN-57` rests on a negative ("traffic splitting between versions isn't supported") and goes stale if that changes. The idle-timeout range and default (`GEN-58`) and the billing rule (`GEN-59`) are numbers and rules a later revision can change.
 - The two gap-set tests now ask for the whole bank rather than a fixed 200 questions.
 
+## 19. Guardrails round (2026-11-05)
+
+Six original questions were added to the Plan and manage domain (`practice/q-extra12.json`, `PLAN-46` to `PLAN-48`, `PLAN-50`, `PLAN-52`, `PLAN-53`) from the guardrails overview: which intervention points apply only to agents, what an agent guardrail does and does not scan when it overrides the model's, which guardrail an agent inherits, the approval needed to turn content harms off for outputs, where annotate and annotate-and-block apply, and network egress controls for hosted agents. The bank is now 213 questions and 228 items.
+
+- All are marked `"late": true` in a higher-numbered file, so none of the earlier questions changed options (checked against the previous commit, exit code included).
+- `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 228 quotes on 90 live pages.
+- A separate reviewer fetched the page and judged each of the eight drafts: **5 OK, 1 fix, 2 rejected as duplicates.** `PLAN-49` (blocking level Low) repeated existing `PLAN-15` and `PLAN-51` (preview risks not supported for agents) repeated existing `PLAN-16`; both were deleted, which is why the ids skip 49 and 51. `PLAN-52` first asked what is "possible" for annotate-only on an agent, which the page's own `Off` setting (detections returned as annotations) could contradict, so it now asks only what the applicability table says. `PLAN-50`'s stem gained "a model sold by Azure", the scope the page gives.
+- **Known limits.** The page covers agent guardrails, which are in preview, and the tool call and tool response points are preview too, so `PLAN-46`, `PLAN-47`, `PLAN-52` and `PLAN-53` can go stale when that changes. `PLAN-46`, `PLAN-47` and `PLAN-48` overlap in subject with existing `PLAN-13` and `PLAN-14` but test different facts (applicability to models against agents, what an absent control does, and the inheritance default); the reviewer judged them distinct.
+- The reviewer's duplicate check is the reason to search `questions.json` for the topic before writing, which was skipped for this batch.
+

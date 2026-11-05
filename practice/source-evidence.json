@@ -220,5 +220,11 @@
   "GEN-56": "gets its own dedicated Microsoft Entra ID (agent identity) and dedicated endpoint",
   "GEN-57": "Traffic splitting between versions isn't supported.",
   "GEN-58": "If no request arrives within that window, the platform deprovisions the compute and persists the session state.",
-  "GEN-59": "Billing is based on cpu + memory consumed across all active sessions, so oversizing multiplies cost by your concurrency."
+  "GEN-59": "Billing is based on cpu + memory consumed across all active sessions, so oversizing multiplies cost by your concurrency.",
+  "PLAN-46": "The action and data the agent proposes to send to a tool. Agents only.",
+  "PLAN-47": "The agentic guardrail fully overrides the model's guardrail.",
+  "PLAN-48": "If no custom guardrail is assigned, the agent inherits the guardrail of its underlying model deployment.",
+  "PLAN-50": "For models sold by Azure, only customers who are approved for modified guardrails can turn them off for outputs.",
+  "PLAN-52": "Annotate ✅ ❌ Annotate and block ✅ ✅",
+  "PLAN-53": "You configure egress controls in the same guardrail (RAI policy) and they apply only to hosted agents."
 }
