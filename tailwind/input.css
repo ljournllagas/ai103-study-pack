@@ -396,6 +396,9 @@ html[data-text="large"] { --ts: 1.12; }
   .settingsdlg label { @apply mt-3.5 block; }
   .settingsdlg .dlg .actions { @apply justify-start; }
   .settingsdlg .hint { @apply mt-2.5 mb-0 text-[12px] text-muted-foreground; }
+  .actgrid { @apply grid grid-flow-col grid-rows-7 gap-[3px]; }
+  .actcell { @apply block aspect-square min-h-2.5 rounded-sm bg-muted; }
+  .actcell.future { @apply bg-transparent; }
   kbd { @apply rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[12px]; }
   .keystable th, .keystable td { @apply py-1.5 pr-3 align-top; }
 }

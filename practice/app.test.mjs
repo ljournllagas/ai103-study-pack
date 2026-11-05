@@ -1775,7 +1775,7 @@ test("corrupt saved progress starts clean, keeps a copy, and is not reported as 
   const app = load({ "ai103.progress.v1": raw });
 
   assert.equal(app.run("storageOk"), true);
-  assert.deepEqual(app.json("saved"), { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {} });
+  assert.deepEqual(app.json("saved"), { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {} });
   assert.equal(app.store.get("ai103.progress.v1.corrupt"), raw);
   assert.match(app.run("storageBanner()"), /could not be read/);
   assert.doesNotMatch(app.run("storageBanner()"), /blocks local storage/);
@@ -4436,4 +4436,58 @@ test("shortcuts overlay: every row of the table is in the page, with Enter split
   for (const row of [/Recall cards<\/th><td><kbd>Space<\/kbd> \/ <kbd>Enter<\/kbd>/, /Study chapter list<\/th><td><kbd>\/<\/kbd>/, /Exam<\/th><td><kbd>Enter<\/kbd><\/td><td>next question/, /Practice, Drill<\/th><td><kbd>G<\/kbd>/, /id="keysBtn"/, /data-close-keys/]) {
     assert.match(html, row);
   }
+});
+
+/* ---------- study streak ---------- */
+
+const setActivity = (app, offsets) => app.run(`saved.activity = {}; for (const [d, n] of ${JSON.stringify(offsets)}) saved.activity[dayStep(todayKey(), d)] = n`);
+
+test("streak: a question and a recall card each add to today's count", () => {
+  const app = load();
+  const qid = bank[0].id;
+  app.run(`recordAnswer(${JSON.stringify(qid)}, [0], true)`);
+  app.run(`recordCard(CARDS[0].id, true)`);
+  assert.equal(app.json("saved.activity")[app.run("todayKey()")], 2);
+});
+
+test("streak: counts consecutive days, stays alive while today is empty, and breaks on a gap", () => {
+  const app = load();
+  setActivity(app, [[0, 3], [-1, 1], [-2, 4]]);
+  assert.equal(app.json("activityStats()").streak, 3);
+  setActivity(app, [[-1, 1], [-2, 4]]);
+  assert.equal(app.json("activityStats()").streak, 2, "today is still open, so yesterday's streak is alive");
+  setActivity(app, [[-2, 4], [-3, 1]]);
+  const st = app.json("activityStats()");
+  assert.equal(st.streak, 0, "a whole empty day breaks it");
+  assert.equal(st.best, 2);
+});
+
+test("streak: best streak spans the older run, and the calendar is 84 cells ending this week with no future counts", () => {
+  const app = load();
+  setActivity(app, [[0, 1], [-10, 1], [-11, 1], [-12, 1], [-13, 1], [5, 9]]);
+  const st = app.json("activityStats()");
+  assert.equal(st.best, 4);
+  assert.equal(st.streak, 1);
+  assert.equal(st.cells.length, 84);
+  assert.equal(st.cells.filter(c => c.future).every(c => c.n === 0), true);
+  assert.equal(st.total, 5, "a day after today (a wrong clock elsewhere) never counts");
+  assert.equal(st.cells.find(c => c.key === app.run("todayKey()")).n, 1);
+});
+
+test("streak: sanitising drops bad dates and counts, caps the length, and merge keeps the larger day", () => {
+  const app = load();
+  const clean = app.json(`sanitizeActivity({ '2026-02-30': 4, 'x': 2, '2026-01-05': 0, '2026-01-06': 'a', '2026-01-07': 2.9, '2026-01-08': 1e9 })`);
+  assert.deepEqual(clean, { "2026-01-07": 2, "2026-01-08": 99999 });
+  assert.equal(app.run(`Object.keys(sanitizeActivity(Object.fromEntries(Array.from({length: 500}, (_, i) => [dayStep('2026-01-01', i), 1])))).length`), 400);
+  const merged = app.json(`mergeProgress({ ...saved, activity: { '2026-01-07': 5, '2026-01-08': 1 } }, { ...saved, activity: { '2026-01-07': 3, '2026-01-09': 2 } }).activity`);
+  assert.deepEqual(merged, { "2026-01-07": 5, "2026-01-08": 1, "2026-01-09": 2 });
+});
+
+test("streak: the Progress page shows the panel, and export and import keep the log", () => {
+  const app = load();
+  setActivity(app, [[0, 2], [-1, 1]]);
+  app.run("render()");
+  assert.match(app.html(), /Study streak[\s\S]*2 days[\s\S]*Best streak/);
+  const round = app.json("sanitizeProgress(JSON.parse(JSON.stringify(saved))).activity");
+  assert.equal(Object.keys(round).length, 2);
 });

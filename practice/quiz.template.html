@@ -148,6 +148,7 @@ const CARD_SECTIONS = DATA.cardSections;
 const CARD_IDS = new Set(CARDS.map(c => c.id));
 const RECALL_CAP = 20;
 const EXAM_HISTORY_CAP = 20;
+const ACTIVITY_DAYS = 400;   // answers per day kept; older days drop off
 const QUESTION_BY_ID = new Map(QUESTIONS.map(q => [q.id, q]));
 const CODE_COUNT = QUESTIONS.filter(q => q.code).length;
 const FORMAT_COUNT = QUESTIONS.filter(q => q.type === 'order' || q.type === 'rows').length;
@@ -301,7 +302,7 @@ if ('serviceWorker' in navigator && window.isSecureContext && location.protocol 
 
 /* ---------- progress: local only, never leaves the browser ---------- */
 
-let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {} };
+let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {} };
 let progressError = '';
 try {
   const raw = localStorage.getItem(KEY_PROGRESS);
@@ -369,7 +370,21 @@ function sanitizeProgress(p){
       lastAnswered: Number(r.lastAnswered) || 0
     };
   }
-  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams), plan: sanitizePlan(p.plan), labs: sanitizeLabs(p.labs), read: sanitizeRead(p.read) };
+  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams), plan: sanitizePlan(p.plan), labs: sanitizeLabs(p.labs), read: sanitizeRead(p.read), activity: sanitizeActivity(p.activity) };
+}
+/* Answers recorded per local day: real dates with a positive count, newest ACTIVITY_DAYS kept. */
+function sanitizeActivity(src){
+  const out = {};
+  if (!src || typeof src !== 'object') return out;
+  const keys = Object.keys(src).filter(k => isDateKey(k) && Number.isFinite(Number(src[k])) && Number(src[k]) >= 1).sort().slice(-ACTIVITY_DAYS);
+  for (const k of keys) out[k] = Math.min(99999, Math.floor(Number(src[k])));
+  return out;
+}
+function bumpActivity(){
+  const k = todayKey();
+  saved.activity[k] = Math.min(99999, (saved.activity[k] || 0) + 1);
+  const keys = Object.keys(saved.activity);
+  if (keys.length > ACTIVITY_DAYS) keys.sort().slice(0, keys.length - ACTIVITY_DAYS).forEach(d => delete saved.activity[d]);
 }
 function sanitizeRead(src){
   const out = {};
@@ -836,6 +851,7 @@ function recordAnswer(qid, picked, correct, guessed = null, save = true){
   const r = saved.questions[qid] ||
     (saved.questions[qid] = { box: 0, due: 0, attempts: 0, wrongs: 0, lastPicked: [], lastAnswered: 0, lastCorrect: null, lastGuessed: false, lastSure: false, note: '' });
   r.attempts++;
+  bumpActivity();
   r.lastPicked = picked.slice();
   r.lastAnswered = Date.now();
   r.lastCorrect = correct;
@@ -860,6 +876,7 @@ function recordCard(id, gotIt){
 
   const r = saved.cards[id] || (saved.cards[id] = { box: 0, due: 0, attempts: 0, wrongs: 0, lastAnswered: 0 });
   r.attempts++;
+  bumpActivity();
   r.lastAnswered = Date.now();
   if (gotIt){
     r.box = Math.min(r.box + 1, BOX_DAYS.length - 1);
@@ -2212,7 +2229,10 @@ function exportNotes(){
   announce(S.status);
 }
 function mergeProgress(base, incoming){
-  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {} };
+  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {} };
+  // Same day on both sides keeps the larger count: a merge of a copy of this device must not double it.
+  for (const k of new Set([...Object.keys(base.activity || {}), ...Object.keys(incoming.activity || {})])) out.activity[k] = Math.max((base.activity || {})[k] || 0, (incoming.activity || {})[k] || 0);
+  out.activity = sanitizeActivity(out.activity);
   // A lab done in both keeps the earlier date; YYYY-MM-DD strings compare in date order.
   for (const lab of DATA.labs){
     const dates = [base.labs && base.labs[lab.id], incoming.labs && incoming.labs[lab.id]].filter(Boolean).sort();
@@ -2807,6 +2827,54 @@ function planPanel(){
     </form>
   </div>`;
 }
+/* Streak and calendar from saved.activity. A day with no answers breaks a streak, except today: it stays alive until the day ends. */
+function dayStep(key, delta){
+  const [y, m, d] = key.split('-').map(Number);
+  return todayKey(new Date(y, m - 1, d + delta));
+}
+function activityStats(now = new Date()){
+  const act = saved.activity, today = todayKey(now);
+  const n = k => (k <= today && act[k]) || 0;
+  let streak = 0, k = n(today) ? today : dayStep(today, -1);
+  while (n(k)){ streak++; k = dayStep(k, -1); }
+  let best = 0, run = 0, prev = '';
+  for (const key of Object.keys(act).sort()){
+    if (key > today) break;
+    run = prev && dayStep(prev, 1) === key ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = key;
+  }
+  // 12 Monday-first weeks ending with this one; days after today are blank.
+  const first = dayStep(today, -((now.getDay() + 6) % 7) - 77);
+  const cells = [];
+  for (let i = 0; i < 84; i++){
+    const key = dayStep(first, i);
+    cells.push({ key, n: n(key), future: key > today });
+  }
+  const shown = cells.filter(c => !c.future);
+  return { streak, best, today: n(today), cells, total: shown.reduce((t, c) => t + c.n, 0), activeDays: shown.filter(c => c.n).length };
+}
+function activityPanel(){
+  const st = activityStats();
+  const msg = st.streak && !st.today ? 'Answer anything today to keep your ' + st.streak + '-day streak.'
+    : st.streak ? 'Streak alive: ' + st.streak + ' day' + (st.streak === 1 ? '' : 's') + ' in a row.'
+    : st.best ? 'Answer one question today to start a new streak.'
+    : 'Answer a question or recall card to start your first streak.';
+  const level = c => c.future ? '' : c.n >= 15 ? 1 : c.n >= 5 ? 0.65 : c.n ? 0.35 : '';
+  return `<div class="panel">
+    <div class="row between">
+      <h3 class="m-0">Study streak</h3>
+      <span class="badge ${st.streak ? 'good' : ''}">${st.streak} day${st.streak === 1 ? '' : 's'}</span>
+    </div>
+    <p class="small muted m-0 mt-2">${esc(msg)}</p>
+    <div class="row between small mt-2"><span>Best streak</span><b>${st.best} day${st.best === 1 ? '' : 's'}</b></div>
+    <div class="row between small mt-1.5"><span>Answered today</span><b>${st.today}</b></div>
+    <div class="row between small mt-1.5"><span>Active days, last 12 weeks</span><b>${st.activeDays}</b></div>
+    <p class="sr-only">${st.total} questions and recall cards answered over the last 12 weeks, on ${st.activeDays} days.</p>
+    <div class="actgrid mt-3" aria-hidden="true">${st.cells.map(c => `<span class="actcell${c.future ? ' future' : ''}" title="${c.key}: ${c.n}"${level(c) ? ` style="opacity:${level(c)};background:var(--primary)"` : ''}></span>`).join('')}</div>
+    <p class="tiny muted m-0 mt-2">Each square is a day, newest at the bottom right. Counts questions and recall cards on this device.</p>
+  </div>`;
+}
 function labsPanel(){
   const done = DATA.labs.filter(l => saved.labs[l.id]).length;
   return `<details class="panel labs-details">
@@ -2966,6 +3034,7 @@ function progressView(){
       </div>
       <aside class="sidecol">
         ${planPanel()}
+        ${activityPanel()}
         ${backupPanel()}
         ${cloudPanel()}
       </aside>
@@ -4431,7 +4500,7 @@ function toggleLab(id, done){
   announce('Lab ' + id.slice(4) + (done ? ' marked done.' : ' marked not done.'));
 }
 function resetAllProgress(){
-  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {} };
+  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {} };
   saveProgress();
   clearExamSnapshot();
   stopClock();
