@@ -618,6 +618,122 @@ test("lastGuessed survives sanitize, merge and reset, and old data loads as fals
   assert.equal(rec(app).note, "keep");
 });
 
+/* ---------- sure & wrong ---------- */
+
+const wrongPick = "[(QUESTIONS[0].answer[0] + 1) % QUESTIONS[0].options.length]";
+
+test("lastSure records an unmarked Practice or Drill answer, never an exam one (R1, R2, R5)", () => {
+  const app = load();
+  practiceOn(app);
+  app.run(`S.practice.picked = ${wrongPick}; submitAnswer()`);
+  assert.equal(rec(app).lastSure, true, "unguessed Practice miss");
+  assert.equal(app.run("sureCount()"), 1);
+
+  const guessed = load();
+  practiceOn(guessed);
+  guessed.run(`S.practice.guessed = true; S.practice.picked = ${wrongPick}; submitAnswer()`);
+  assert.equal(rec(guessed).lastSure, false, "guessed miss");
+  assert.equal(rec(guessed).lastGuessed, false);
+  assert.equal(guessed.run("sureCount()"), 0);
+  assert.equal(guessed.run("mistakeCount()"), 1, "still a mistake");
+
+  const drill = load();
+  seedQuestion(drill, 0);
+  drill.run("startDrill()");
+  const q = drill.json("S.drill.queue[0].id");
+  drill.run(`S.drill.picked = [(S.drill.queue[0].answer[0] + 1) % S.drill.queue[0].options.length]; submitAnswer()`);
+  assert.equal(drill.json(`saved.questions[${JSON.stringify(q)}].lastSure`), true, "unguessed Drill miss");
+
+  const omitted = load();
+  omitted.run(`recordAnswer(QUESTIONS[0].id, ${wrongPick}, false)`);
+  assert.equal(rec(omitted).lastSure, false, "no guess argument means not asked");
+  omitted.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true)");
+  assert.equal(rec(omitted).lastGuessed, false, "strict boolean, not null");
+});
+
+test("an exam miss never counts and clears an earlier sure miss; a right answer takes it off the list (R1, R2, R5)", () => {
+  const app = load();
+  startExamWith(app, { 0: "wrong" });
+  app.run("S.exam.idx = 0; syncExamProgress()");
+  const id = app.json("S.exam.queue[0].id");
+  const r = () => app.json(`saved.questions[${JSON.stringify(id)}]`);
+  assert.equal(r().lastCorrect, false);
+  assert.equal(r().lastSure, false, "exam miss");
+  assert.equal(app.run("sureCount()"), 0);
+
+  app.run(`saved.questions[${JSON.stringify(id)}].lastSure = true`);
+  app.run(`S.exam.picks[${JSON.stringify(id)}] = [(S.exam.queue[0].answer[0] + 2) % S.exam.queue[0].options.length]; syncExamProgress()`);
+  assert.equal(r().lastSure, false, "an amended exam answer clears it");
+
+  const later = load();
+  practiceOn(later);
+  later.run(`S.practice.picked = ${wrongPick}; submitAnswer()`);
+  later.run(`recordAnswer(QUESTIONS[0].id, ${wrongPick}, false)`); // the exam path passes no guess argument
+  assert.equal(later.run("sureCount()"), 0, "an exam miss after a sure miss clears it");
+
+  const right = load();
+  practiceOn(right);
+  right.run(`S.practice.picked = ${wrongPick}; submitAnswer()`);
+  right.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true, false)");
+  assert.equal(rec(right).lastSure, true, "an unguessed right answer is sure");
+  assert.equal(right.run("sureCount()"), 0, "but off the list through lastCorrect");
+});
+
+test("lastSure survives sanitize, merge and reset, and old data loads as false (R3, R4)", () => {
+  const app = load();
+  const id = app.json("QUESTIONS[0].id");
+  const base = { box: 0, due: 5, attempts: 1, wrongs: 1, lastPicked: [], lastAnswered: 100, lastCorrect: false, lastGuessed: false, note: "" };
+  const clean = lastSure => app.json(`sanitizeProgress({ v: 1, questions: { ${JSON.stringify(id)}: ${JSON.stringify({ ...base, lastSure })} } }).questions[${JSON.stringify(id)}].lastSure`);
+  assert.equal(clean(true), true);
+  assert.equal(clean("yes"), false);
+  assert.equal(clean(undefined), false, "a record saved before this change never counts");
+
+  const merge = (a, b) => app.json(`mergeProgress(
+    { v: 1, cases: {}, cards: {}, exams: [], questions: { ${JSON.stringify(id)}: ${JSON.stringify(a)} } },
+    { v: 1, cases: {}, cards: {}, exams: [], questions: { ${JSON.stringify(id)}: ${JSON.stringify(b)} } }).questions[${JSON.stringify(id)}].lastSure`);
+  assert.equal(merge({ ...base, lastSure: false }, { ...base, lastAnswered: 200, lastSure: true }), true);
+  assert.equal(merge({ ...base, lastAnswered: 300, lastSure: false }, { ...base, lastAnswered: 200, lastSure: true }), false);
+
+  app.run(`recordAnswer(QUESTIONS[0].id, ${wrongPick}, false, false)`);
+  assert.equal(rec(app).lastSure, true);
+  app.run("saved.questions[QUESTIONS[0].id].note = 'keep'; resetHistory(QUESTIONS[0].id)");
+  assert.equal(rec(app).lastSure, false);
+
+  const fresh = load();
+  fresh.run(`recordAnswer(QUESTIONS[1].id, QUESTIONS[1].answer, true)`);
+  assert.equal(fresh.json("saved.questions[QUESTIONS[1].id].lastSure"), false, "new record default");
+  fresh.run("saveNote(QUESTIONS[2].id, 'n')");
+  assert.equal(fresh.json("saved.questions[QUESTIONS[2].id].lastSure"), false, "note-only record default");
+});
+
+test("the Sure & wrong chip counts, filters, summarises and clears through real clicks (R6, R7, R8)", async () => {
+  const app = load();
+  app.run("S.mode = 'practice'; ensurePractice()");
+  assert.match(app.run("practiceView()"), /data-act="sure"\s+aria-pressed="false" disabled>Sure &amp; wrong \(0\)<\/button>/);
+  assert.match(app.run("practiceView()"), /My mistakes \(\d+\)<\/button>\s*<button class="chip " type="button" data-act="sure"/, "directly after My mistakes");
+
+  app.run(`recordAnswer(QUESTIONS[0].id, ${wrongPick}, false, false); recordAnswer(QUESTIONS[1].id, [(QUESTIONS[1].answer[0] + 1) % QUESTIONS[1].options.length], false, true); render()`);
+  assert.match(app.run("practiceView()"), /aria-pressed="false">Sure &amp; wrong \(1\)<\/button>/);
+  await app.click({ act: "sure" });
+  assert.equal(app.run("S.filters.sure"), true);
+  assert.deepEqual(app.json("filteredPool().map(q => q.id)"), [app.json("QUESTIONS[0].id")]);
+  assert.equal(app.run("S.practice.queue.length"), 1);
+  const html = app.run("practiceView()");
+  assert.match(html, /aria-pressed="true">Sure &amp; wrong \(1\)/);
+  assert.match(html, /<span class="fcount">1<\/span>/);
+  app.run("S.filters.mistakes = true");
+  assert.match(app.run("practiceView()"), /my mistakes · sure &amp; wrong/);
+
+  await app.click({ act: "clear-filters" });
+  assert.equal(app.run("S.filters.sure"), false);
+  app.run("S.filters.sure = true; startSkill(QUESTIONS[0].domain, QUESTIONS[0].skill)");
+  assert.equal(app.run("S.filters.sure"), false, "startSkill clears it");
+  app.run("S.filters.sure = true; practiseIds([QUESTIONS[0].id])");
+  assert.equal(app.run("S.filters.sure"), false, "practiseIds clears it");
+  const init = load();
+  assert.equal(init.run("S.filters.sure"), false, "initial state");
+});
+
 function practiceOn(app, list = "[QUESTIONS[0], QUESTIONS[1]]") {
   app.run(`S.mode = 'practice'; S.practice = { queue: ${list}, idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false }`);
 }

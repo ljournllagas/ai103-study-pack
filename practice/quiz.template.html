@@ -305,6 +305,7 @@ function sanitizeProgress(p){
       // null = written before lastCorrect existed, so "wrong" is unknown, not false
       lastCorrect: r.lastCorrect === true ? true : r.lastCorrect === false ? false : null,
       lastGuessed: r.lastGuessed === true,
+      lastSure: r.lastSure === true,
       note: typeof r.note === 'string' ? r.note.trim().slice(0, 500) : ''
     };
   }
@@ -796,16 +797,18 @@ function fromToday(days){
   d.setDate(d.getDate() + days);
   return d.getTime();
 }
-function recordAnswer(qid, picked, correct, guessed = false){
+// guessed: true/false from Practice and Drill; null when the caller has no guess button (Exam).
+function recordAnswer(qid, picked, correct, guessed = null){
   takeDaySnapshot();   // before the answer, so the first answer of a day counts towards today
 
   const r = saved.questions[qid] ||
-    (saved.questions[qid] = { box: 0, due: 0, attempts: 0, wrongs: 0, lastPicked: [], lastAnswered: 0, lastCorrect: null, lastGuessed: false, note: '' });
+    (saved.questions[qid] = { box: 0, due: 0, attempts: 0, wrongs: 0, lastPicked: [], lastAnswered: 0, lastCorrect: null, lastGuessed: false, lastSure: false, note: '' });
   r.attempts++;
   r.lastPicked = picked.slice();
   r.lastAnswered = Date.now();
   r.lastCorrect = correct;
-  r.lastGuessed = guessed && correct;
+  r.lastGuessed = guessed === true && correct;
+  r.lastSure = guessed === false;
   if (r.lastGuessed){
     // A lucky guess is not learned: it leaves solid (box >= 2) and comes back tomorrow.
     r.box = Math.min(r.box, 1);
@@ -874,7 +877,7 @@ function saveNote(qid, value){
   } else {
     if (!note) return;
     saved.questions[qid] = {
-      box: 0, due: 0, attempts: 0, wrongs: 0, lastPicked: [], lastAnswered: 0, lastCorrect: null, lastGuessed: false, note
+      box: 0, due: 0, attempts: 0, wrongs: 0, lastPicked: [], lastAnswered: 0, lastCorrect: null, lastGuessed: false, lastSure: false, note
     };
   }
   saveProgress();
@@ -890,6 +893,7 @@ function resetHistory(qid){
   r.due = 0;
   r.lastCorrect = null;
   r.lastGuessed = false;
+  r.lastSure = false;
   r.lastPicked = [];
   r.lastAnswered = 0;
   if (!r.note) delete saved.questions[qid];
@@ -937,6 +941,11 @@ function mistakeCount(){
     const r = saved.questions[q.id];
     return hasHistory(r) && r.lastCorrect === false;
   }).length;
+}
+// Wrong, and answered in Practice or Drill without the guess mark: a misconception, not a gap.
+const isSureWrong = r => hasHistory(r) && r.lastCorrect === false && r.lastSure === true;
+function sureCount(){
+  return QUESTIONS.filter(q => isSureWrong(saved.questions[q.id])).length;
 }
 function guessCount(){
   return QUESTIONS.filter(q => {
@@ -1130,7 +1139,7 @@ const S = {
   mode: 'progress',
   status: '',
   statusKind: '',
-  filters: { domain: 'all', skill: 'all', mistakes: false, guesses: false, trouble: false, code: false, format: false, search: '' },
+  filters: { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, code: false, format: false, search: '' },
   filtersOpen: false, // Practice filter tray; question stays first when closed
   setSize: 20,        // Practice set length; 'all' is an explicit choice
   practice: null,     // { queue, idx, picked, guessed, submitted, answers, finished }
@@ -1458,6 +1467,7 @@ function amendAnswer(qid, picked, correct){
   r.lastAnswered = Date.now();
   r.lastCorrect = correct;
   r.lastGuessed = false;
+  r.lastSure = false;
   saveProgress();
 }
 function syncExamProgress(){
@@ -1612,6 +1622,7 @@ function filteredPool(){
       return hasHistory(r) && r.lastCorrect === false;
     });
   }
+  if (S.filters.sure) pool = pool.filter(q => isSureWrong(saved.questions[q.id]));
   if (S.filters.guesses){
     pool = pool.filter(q => {
       const r = saved.questions[q.id];
@@ -1965,7 +1976,7 @@ function advance(){
 function practiseIds(ids){
   const set = ids.map(id => QUESTION_BY_ID.get(id)).filter(Boolean);
   if (!set.length) return;
-  S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, trouble: false, code: false, format: false, search: '' };
+  S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, code: false, format: false, search: '' };
   pacePause();
   S.practice = { queue: shuffle(set), idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false };
   S.mode = 'practice';
@@ -1988,7 +1999,7 @@ function startQuickSet(n = 10){
   announce(S.status);
 }
 function startSkill(domain, skill){
-  S.filters = { domain, skill, mistakes: false, guesses: false, trouble: false, code: false, format: false, search: '' };
+  S.filters = { domain, skill, mistakes: false, sure: false, guesses: false, trouble: false, code: false, format: false, search: '' };
   S.practice = null;
   ensurePractice();
   S.mode = 'practice';
@@ -2136,6 +2147,7 @@ function mergeProgress(base, incoming){
       lastAnswered: Math.max(a.lastAnswered, b.lastAnswered),
       lastCorrect: newer.lastCorrect,
       lastGuessed: newer.lastGuessed === true,
+      lastSure: newer.lastSure === true,
       note: newer.note || a.note || b.note || ''
     };
   }
@@ -2933,6 +2945,7 @@ function practiceView(){
     : [...new Set(byDomain(QUESTIONS, S.filters.domain).map(q => q.skill))].sort();
   const active = [];
   if (S.filters.mistakes) active.push('my mistakes');
+  if (S.filters.sure) active.push('sure & wrong');
   if (S.filters.guesses) active.push('my guesses');
   if (S.filters.trouble) active.push('trouble spots');
   if (S.filters.code) active.push('code reading');
@@ -2941,10 +2954,11 @@ function practiceView(){
   if (S.filters.skill !== 'all') active.push('skill: ' + S.filters.skill);
   if (S.filters.search.trim()) active.push('search: “' + S.filters.search.trim() + '”');
   const mcount = mistakeCount();
+  const scount = sureCount();
   const gcount = guessCount();
   const tcount = troubleCount();
 
-  const activeCount = [S.filters.mistakes, S.filters.guesses, S.filters.trouble, S.filters.code, S.filters.format,
+  const activeCount = [S.filters.mistakes, S.filters.sure, S.filters.guesses, S.filters.trouble, S.filters.code, S.filters.format,
     S.filters.domain !== 'all', S.filters.skill !== 'all', !!S.filters.search.trim()].filter(Boolean).length;
   const filtersOpen = !!S.filtersOpen || !sess.queue.length;
 
@@ -2962,6 +2976,8 @@ function practiceView(){
       <div class="filters">
         <button class="chip ${S.filters.mistakes ? 'active' : ''}" type="button" data-act="mistakes"
           aria-pressed="${S.filters.mistakes}"${!mcount && !S.filters.mistakes ? ' disabled' : ''}>My mistakes (${mcount})</button>
+        <button class="chip ${S.filters.sure ? 'active' : ''}" type="button" data-act="sure"
+          aria-pressed="${S.filters.sure}"${!scount && !S.filters.sure ? ' disabled' : ''}>Sure &amp; wrong (${scount})</button>
         <button class="chip ${S.filters.guesses ? 'active' : ''}" type="button" data-act="guesses"
           aria-pressed="${S.filters.guesses}"${!gcount && !S.filters.guesses ? ' disabled' : ''}>My guesses (${gcount})</button>
         <button class="chip ${S.filters.trouble ? 'active' : ''}" type="button" data-act="trouble"
@@ -4283,6 +4299,14 @@ app.addEventListener('click', async e => {
     render();
     return;
   }
+  if (act === 'sure'){
+    S.filters.sure = !S.filters.sure;
+    buildPracticeSet();
+    S.mode = 'practice';
+    pendingFocus = '#filterToggle';
+    render();
+    return;
+  }
   if (act === 'guesses'){
     S.filters.guesses = !S.filters.guesses;
     buildPracticeSet();
@@ -4317,7 +4341,7 @@ app.addEventListener('click', async e => {
     return;
   }
   if (act === 'clear-filters'){
-    S.filters = { domain: 'all', skill: 'all', mistakes: false, guesses: false, trouble: false, code: false, format: false, search: '' };
+    S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, code: false, format: false, search: '' };
     buildPracticeSet();
     S.mode = 'practice';
     pendingFocus = '#filterToggle';
