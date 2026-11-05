@@ -2211,11 +2211,24 @@ function exportMistakes(){
     announce(S.status);
     return;
   }
+  exportQuestionSet(misses, 'mistakes to review', 'mistakes', 'question(s) whose latest answer was wrong', 'Mistakes exported as Markdown.');
+}
+function exportStarred(){
+  const starred = QUESTIONS.filter(q => saved.stars[q.id]);
+  if (!starred.length){
+    S.status = 'No starred questions to export. Star one after answering it.';
+    render();
+    announce(S.status);
+    return;
+  }
+  exportQuestionSet(starred, 'starred questions', 'starred', 'question(s) starred for later', 'Starred questions exported as Markdown.');
+}
+function exportQuestionSet(misses, title, file, what, done){
   const lines = [
-    '# AI-103 — mistakes to review',
+    '# AI-103 — ' + title,
     '',
     'Generated ' + new Date().toISOString().slice(0, 10) + ' from saved quiz progress. ' +
-      misses.length + ' question(s) whose latest answer was wrong.',
+      misses.length + ' ' + what + '.',
     ''
   ];
   for (const d of DOMAINS){
@@ -2223,7 +2236,7 @@ function exportMistakes(){
     if (!set.length) continue;
     lines.push('## ' + d.label, '');
     for (const q of set){
-      const r = saved.questions[q.id];
+      const r = saved.questions[q.id] || { lastPicked: [] };
       lines.push('### ' + q.id + ' · ' + q.skill, '', q.stem, '');
       if (q.code) lines.push('```' + q.lang, q.code, '```', '');
       lines.push(...optionList(q));
@@ -2235,8 +2248,8 @@ function exportMistakes(){
       lines.push('[Microsoft source](' + q.source + ')', '');
     }
   }
-  download('ai103-mistakes-' + new Date().toISOString().slice(0, 10) + '.md', lines.join('\n'), 'text/markdown');
-  S.status = 'Mistakes exported as Markdown.';
+  download('ai103-' + file + '-' + new Date().toISOString().slice(0, 10) + '.md', lines.join('\n'), 'text/markdown');
+  S.status = done;
   render();
   announce(S.status);
 }
@@ -3100,6 +3113,7 @@ function backupPanel(){
       <summary>More data options</summary>
       <div class="row">
         <button class="btn sm" type="button" data-act="export-mistakes">Export mistakes (.md)</button>
+        <button class="btn sm" type="button" data-act="export-starred">Export starred (.md)</button>
         <button class="btn sm" type="button" data-act="merge">Merge import</button>
         <button class="btn sm danger" type="button" data-act="reset-all">Reset all progress</button>
       </div>
@@ -5398,6 +5412,7 @@ app.addEventListener('click', async e => {
   }
   if (act === 'export-progress'){ exportProgress(); return; }
   if (act === 'export-mistakes'){ exportMistakes(); return; }
+  if (act === 'export-starred'){ exportStarred(); return; }
   if (act === 'export-notes'){ exportNotes(); return; }
   if (act === 'copy-coach'){
     const text = buildCoachPrompt();

@@ -1085,6 +1085,23 @@ test("a code fence inside code is rejected, and mistakes export includes the cod
   assert.match(text, /### CODE-07[^\n]*\n\n[^\n]+\n\n```json\n\{/);
 });
 
+test("starred export: nothing starred says so, starred questions export even without answer history", async () => {
+  const app = load();
+  app.run("download = (name, body) => { globalThis.__out = body; globalThis.__name = name; }");
+  await app.click({ act: "export-starred" });
+  assert.equal(app.run("globalThis.__out"), undefined, "nothing downloaded");
+  assert.match(app.run("S.status"), /No starred questions/);
+  app.run("saved.stars['CODE-07'] = true");
+  await app.click({ act: "export-starred" });
+  const text = app.run("globalThis.__out");
+  assert.match(text, /^# AI-103 — starred questions/);
+  assert.match(text, /1 question\(s\) starred for later/);
+  assert.match(text, /### CODE-07/);
+  assert.match(text, /\*\*You picked:\*\* —/);
+  assert.match(app.run("globalThis.__name"), /^ai103-starred-\d{4}-\d{2}-\d{2}\.md$/);
+  assert.match(app.run("S.status"), /Starred questions exported/);
+});
+
 /* ---------- exam date and today's plan ---------- */
 
 const dayKey = (offset, base = new Date()) => {
