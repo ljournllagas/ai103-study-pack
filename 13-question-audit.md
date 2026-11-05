@@ -699,3 +699,20 @@ The app gained two question formats from the exam's own repertoire (`type: "orde
 - All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options or answers (0 moved against the previous commit).
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 259 quotes on 92 live pages. One quote backs the whole item, so the other statements in `GEN-77` and `PLAN-54` rest on neighbouring sentences of the same page, listed in their explanations.
 - `audit.mjs` skips these two types: its check compares each option with the explanation, which does not apply to a sequence or a row.
+
+## 14. More ordering and per-row questions (2026-11-05)
+
+Five more original questions in the two new formats (`practice/q-extra19.json`): `INFO-46` (agentic retrieval flow in order), `INFO-47` (Yes/No series on a request at low reasoning effort), `GEN-78` (SFT workflow in order), `GEN-79` (Sora video job in order) and `PLAN-55` (Yes/No series on guardrails). The agentic-retrieval, video and guardrail facts were already tested as single-answer questions (`INFO-21`, `INFO-43`, `CODE-12`, `VIS-03`, `PLAN-14`); these test the sequence or the whole set of statements rather than one fact, and the SFT workflow is new. The bank is now 249 questions and 264 items.
+
+- All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options or answers (0 moved against the previous commit).
+- `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 264 quotes on 92 live pages. One quote backs each item; the other statements rest on neighbouring sentences of the same page.
+
+## 15. Agent monitoring and continuous evaluation (2026-11-05)
+
+Continuous evaluation had one question in `node practice/coverage.mjs`. Five original Plan-and-manage questions were added from the Foundry agent-monitoring how-to (`practice/q-extra20.json`, `PLAN-56` to `PLAN-60`): continuous against scheduled evaluation, the 100-runs-an-hour default and `max_hourly_runs`, where Monitor data lives (Application Insights, with its retention and billing), the Log Analytics Reader and Privileged Monitoring Data Reader roles, and what a custom agent running outside Foundry must send. `PLAN-32` and `CS1-Q5` already cover the Foundry User role for the project managed identity; none of these repeats them. The bank is now 254 questions and 269 items.
+
+- All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options or answers (0 moved against the previous commit).
+- `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 269 quotes on 93 live pages.
+- The page labels recurring evaluations, red team scans and alerts as preview; the questions test the two evaluation kinds, limits and permissions, not preview-only behaviour.
+- **Side effects of the bigger bank.** The Worker's upload cap rose from 320 KB to 400 KB: a progress record with a 500-character note on every question had reached 333 KB. Two tests that picked an option with a digit key now start on a single-choice question, because the new formats do not take digit keys and a random draw could start on one.
+

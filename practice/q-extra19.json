@@ -1,0 +1,81 @@
+[
+  {
+    "id": "INFO-46",
+    "domain": "info",
+    "skill": "Agentic retrieval",
+    "type": "order",
+    "late": true,
+    "stem": "An application calls an Azure AI Search knowledge base at low retrieval reasoning effort. Click what happens in the order it happens.",
+    "options": [
+      "The application calls the knowledge base with a retrieve action, a query and the conversation history",
+      "An LLM breaks the query into focused subqueries",
+      "The subqueries run against the knowledge sources and each is semantically reranked",
+      "The results are combined into one merged response"
+    ],
+    "explanation": "The documented flow is workflow initiation, query planning, query execution, then result synthesis. Planning is the step that is skipped at minimal reasoning effort; execution runs the subqueries together and reranks each one; synthesis always returns the merged content.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
+  },
+  {
+    "id": "INFO-47",
+    "domain": "info",
+    "skill": "Agentic retrieval",
+    "type": "rows",
+    "late": true,
+    "stem": "Decide whether each statement about an agentic retrieval request at the default (low) retrieval reasoning effort is true.",
+    "rows": [
+      { "label": "An LLM generates focused subqueries from the query and the conversation history.", "options": ["Yes", "No"], "answer": 0, "fixed": true },
+      { "label": "The subqueries run one after another, each waiting for the previous one.", "options": ["Yes", "No"], "answer": 1, "fixed": true },
+      { "label": "Each subquery is semantically reranked to promote the most relevant matches.", "options": ["Yes", "No"], "answer": 0, "fixed": true },
+      { "label": "Source references and an activity log are always returned with the merged content.", "options": ["Yes", "No"], "answer": 1, "fixed": true }
+    ],
+    "explanation": "At low and medium effort an LLM plans the subqueries. All subqueries run simultaneously and each is semantically reranked. Merged content is always returned, but source references and the execution activity log are optional.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
+  },
+  {
+    "id": "GEN-78",
+    "domain": "genai",
+    "skill": "Fine-tuning methods",
+    "type": "order",
+    "late": true,
+    "stem": "A team fine-tunes a model with supervised fine-tuning (SFT) in Foundry using Python. Click the steps in the order they are done.",
+    "options": [
+      "Save separate training.jsonl and validation.jsonl files with one conversation per line",
+      "Upload both files with purpose fine-tune and wait for them to be processed",
+      "Submit the SFT job with the training and validation file IDs",
+      "Compare training and validation results instead of judging by training performance alone"
+    ],
+    "explanation": "Data comes first, with validation examples kept out of the training set. The files are uploaded, the job is submitted with their IDs, and only then can the training and validation metrics be compared, because training loss that falls while validation loss rises is the cue to inspect failing validation examples.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning"
+  },
+  {
+    "id": "GEN-79",
+    "domain": "genai",
+    "skill": "Video generation",
+    "type": "order",
+    "late": true,
+    "stem": "A Python script generates a video with the Sora 2 model through the REST API. Click the steps in the order the script performs them.",
+    "options": [
+      "Create a video generation job with the text prompt and format settings",
+      "Poll the job's status until it reaches a final state",
+      "Retrieve the generated video from the finished job"
+    ],
+    "explanation": "Video generation is an asynchronous process: the create call returns a job, not a video. The script polls the job until it succeeds, fails or is cancelled, and only a succeeded job has generations to retrieve.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation"
+  },
+  {
+    "id": "PLAN-55",
+    "domain": "plan",
+    "skill": "Guardrails",
+    "type": "rows",
+    "late": true,
+    "stem": "Decide whether each statement about Foundry guardrails is true.",
+    "rows": [
+      { "label": "Risks in an agent are detected using the guardrail assigned to the agent.", "options": ["Yes", "No"], "answer": 0, "fixed": true },
+      { "label": "The guardrail of the agent's underlying model also applies, in addition to the agent's own.", "options": ["Yes", "No"], "answer": 1, "fixed": true },
+      { "label": "The tool call and tool response intervention points apply to models.", "options": ["Yes", "No"], "answer": 1, "fixed": true },
+      { "label": "Any customer can turn off content harms for inputs.", "options": ["Yes", "No"], "answer": 0, "fixed": true }
+    ],
+    "explanation": "An agent is checked against the guardrail it is assigned, which fully overrides its model's guardrail. Tool call and tool response are agent-only intervention points, while user input and output apply to both. All customers can turn content harms off for inputs, but turning them off for outputs needs approval.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+  }
+]

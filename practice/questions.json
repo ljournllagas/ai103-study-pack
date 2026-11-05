@@ -1017,6 +1017,149 @@
       ]
     },
     {
+      "id": "PLAN-55",
+      "domain": "plan",
+      "skill": "Guardrails",
+      "type": "rows",
+      "late": true,
+      "stem": "Decide whether each statement about Foundry guardrails is true.",
+      "rows": [
+        {
+          "label": "Risks in an agent are detected using the guardrail assigned to the agent.",
+          "start": 0,
+          "n": 2
+        },
+        {
+          "label": "The guardrail of the agent's underlying model also applies, in addition to the agent's own.",
+          "start": 2,
+          "n": 2
+        },
+        {
+          "label": "The tool call and tool response intervention points apply to models.",
+          "start": 4,
+          "n": 2
+        },
+        {
+          "label": "Any customer can turn off content harms for inputs.",
+          "start": 6,
+          "n": 2
+        }
+      ],
+      "explanation": "An agent is checked against the guardrail it is assigned, which fully overrides its model's guardrail. Tool call and tool response are agent-only intervention points, while user input and output apply to both. All customers can turn content harms off for inputs, but turning them off for outputs needs approval.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview",
+      "options": [
+        "Yes",
+        "No",
+        "Yes",
+        "No",
+        "Yes",
+        "No",
+        "Yes",
+        "No"
+      ],
+      "answer": [
+        0,
+        3,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "PLAN-56",
+      "domain": "plan",
+      "skill": "Continuous evaluation",
+      "type": "single",
+      "late": true,
+      "stem": "A team wants evaluators to score a sample of production agent traffic as it happens, not at fixed times. Which approach does Foundry offer for that?",
+      "options": [
+        "Scheduled evaluation, which runs on a fixed schedule",
+        "Continuous evaluation, which samples live traffic as it occurs",
+        "A red team scan, which runs adversarial tests",
+        "An alert rule on latency and token usage"
+      ],
+      "answer": [
+        1
+      ],
+      "explanation": "Foundry separates two kinds of recurring evaluation: scheduled evaluation runs on a fixed schedule, while continuous evaluation samples live traffic as it occurs. Red team scans probe for risks such as data leakage, and alerts detect anomalies; neither scores production answers with evaluators.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard"
+    },
+    {
+      "id": "PLAN-57",
+      "domain": "plan",
+      "skill": "Continuous evaluation",
+      "type": "single",
+      "late": true,
+      "stem": "A busy agent's continuous evaluation rule is enabled, yet many evaluation runs are skipped with an hourly run limit message. What does the documentation say to do?",
+      "options": [
+        "Switch the rule to a scheduled evaluation, which has no run limit",
+        "Assign the project managed identity the Foundry User role, because skipped runs are an authorization error",
+        "Recreate the Application Insights resource so the quota resets",
+        "Increase max_hourly_runs in the evaluation rule, or wait for the next hour; the default limit is 100 runs per hour"
+      ],
+      "answer": [
+        3
+      ],
+      "explanation": "The troubleshooting table lists skipped evaluation runs under an hourly run limit and gives the fix: raise max_hourly_runs in the rule or wait for the next hour, with 100 runs per hour as the default. The Foundry User role is the fix when continuous evaluation results do not appear, which is a different symptom.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard"
+    },
+    {
+      "id": "PLAN-58",
+      "domain": "plan",
+      "skill": "Continuous evaluation",
+      "type": "single",
+      "late": true,
+      "stem": "A compliance team asks where an agent's Monitor tab data is stored and whose retention and billing settings apply to it. What is the answer?",
+      "options": [
+        "In the connected Application Insights resource, with retention and billing following its configuration",
+        "In the Foundry project's storage account, with a fixed 30-day retention",
+        "In the model deployment, billed per token stored",
+        "In Azure AI Search, with retention set on the index"
+      ],
+      "answer": [
+        0
+      ],
+      "explanation": "Monitoring data is stored in the connected Application Insights resource, and retention and billing follow that resource's configuration. Log-based views also need access to the associated Log Analytics workspace.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard"
+    },
+    {
+      "id": "PLAN-59",
+      "domain": "plan",
+      "skill": "Continuous evaluation",
+      "type": "single",
+      "late": true,
+      "stem": "A developer sees authorization errors on the agent Monitor dashboard's log-based views, and the Log Analytics tables are protected. Which roles does the documentation say to assign?",
+      "options": [
+        "Foundry Owner on the project, which covers every log table",
+        "Cognitive Services Usages Reader at subscription scope",
+        "Log Analytics Reader, and also Privileged Monitoring Data Reader for the protected tables",
+        "Monitoring Contributor, which replaces the need for Log Analytics access"
+      ],
+      "answer": [
+        2
+      ],
+      "explanation": "For log access the documentation says to assign the Log Analytics Reader role, and if the tables are protected to also assign Privileged Monitoring Data Reader. Confirming access in the IAM pane of Application Insights and Log Analytics is the first check.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard"
+    },
+    {
+      "id": "PLAN-60",
+      "domain": "plan",
+      "skill": "Continuous evaluation",
+      "type": "single",
+      "late": true,
+      "stem": "A custom agent runs outside Foundry and has been onboarded for monitoring. What must the agent do for Foundry continuous evaluation features to work on it?",
+      "options": [
+        "Send telemetry to the same Application Insights instance as the Foundry project, following the OpenTelemetry generative AI semantic conventions",
+        "Export its traces to a Foundry storage account once a day",
+        "Be redeployed as a hosted agent in the same project",
+        "Call the Foundry evaluators directly from its own code on every response"
+      ],
+      "answer": [
+        0
+      ],
+      "explanation": "Foundry can monitor agents that run elsewhere. The agent is instrumented to follow the OpenTelemetry semantic conventions for generative AI and configured to send telemetry to the same Application Insights instance as the Foundry project, which is what enables the continuous evaluation features.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard"
+    },
+    {
       "id": "CODE-02",
       "domain": "genai",
       "skill": "Responses API",
@@ -2504,6 +2647,48 @@
         2,
         4,
         7
+      ]
+    },
+    {
+      "id": "GEN-78",
+      "domain": "genai",
+      "skill": "Fine-tuning methods",
+      "type": "order",
+      "late": true,
+      "stem": "A team fine-tunes a model with supervised fine-tuning (SFT) in Foundry using Python. Click the steps in the order they are done.",
+      "options": [
+        "Submit the SFT job with the training and validation file IDs",
+        "Save separate training.jsonl and validation.jsonl files with one conversation per line",
+        "Compare training and validation results instead of judging by training performance alone",
+        "Upload both files with purpose fine-tune and wait for them to be processed"
+      ],
+      "explanation": "Data comes first, with validation examples kept out of the training set. The files are uploaded, the job is submitted with their IDs, and only then can the training and validation metrics be compared, because training loss that falls while validation loss rises is the cue to inspect failing validation examples.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning",
+      "answer": [
+        1,
+        3,
+        0,
+        2
+      ]
+    },
+    {
+      "id": "GEN-79",
+      "domain": "genai",
+      "skill": "Video generation",
+      "type": "order",
+      "late": true,
+      "stem": "A Python script generates a video with the Sora 2 model through the REST API. Click the steps in the order the script performs them.",
+      "options": [
+        "Retrieve the generated video from the finished job",
+        "Create a video generation job with the text prompt and format settings",
+        "Poll the job's status until it reaches a final state"
+      ],
+      "explanation": "Video generation is an asynchronous process: the create call returns a job, not a video. The script polls the job until it succeeds, fails or is cancelled, and only a succeeded job has generations to retrieve.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation",
+      "answer": [
+        1,
+        2,
+        0
       ]
     },
     {
@@ -4621,6 +4806,76 @@
         3,
         7,
         10
+      ]
+    },
+    {
+      "id": "INFO-46",
+      "domain": "info",
+      "skill": "Agentic retrieval",
+      "type": "order",
+      "late": true,
+      "stem": "An application calls an Azure AI Search knowledge base at low retrieval reasoning effort. Click what happens in the order it happens.",
+      "options": [
+        "The application calls the knowledge base with a retrieve action, a query and the conversation history",
+        "The subqueries run against the knowledge sources and each is semantically reranked",
+        "The results are combined into one merged response",
+        "An LLM breaks the query into focused subqueries"
+      ],
+      "explanation": "The documented flow is workflow initiation, query planning, query execution, then result synthesis. Planning is the step that is skipped at minimal reasoning effort; execution runs the subqueries together and reranks each one; synthesis always returns the merged content.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview",
+      "answer": [
+        0,
+        3,
+        1,
+        2
+      ]
+    },
+    {
+      "id": "INFO-47",
+      "domain": "info",
+      "skill": "Agentic retrieval",
+      "type": "rows",
+      "late": true,
+      "stem": "Decide whether each statement about an agentic retrieval request at the default (low) retrieval reasoning effort is true.",
+      "rows": [
+        {
+          "label": "An LLM generates focused subqueries from the query and the conversation history.",
+          "start": 0,
+          "n": 2
+        },
+        {
+          "label": "The subqueries run one after another, each waiting for the previous one.",
+          "start": 2,
+          "n": 2
+        },
+        {
+          "label": "Each subquery is semantically reranked to promote the most relevant matches.",
+          "start": 4,
+          "n": 2
+        },
+        {
+          "label": "Source references and an activity log are always returned with the merged content.",
+          "start": 6,
+          "n": 2
+        }
+      ],
+      "explanation": "At low and medium effort an LLM plans the subqueries. All subqueries run simultaneously and each is semantically reranked. Merged content is always returned, but source references and the execution activity log are optional.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview",
+      "options": [
+        "Yes",
+        "No",
+        "Yes",
+        "No",
+        "Yes",
+        "No",
+        "Yes",
+        "No"
+      ],
+      "answer": [
+        0,
+        3,
+        4,
+        7
       ]
     }
   ],

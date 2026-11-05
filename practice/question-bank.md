@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**244 questions.** Plan and manage: 52 · Generative AI and agents: 79 · Computer vision: 27 · Text analysis and speech: 34 · Information extraction: 52
+**254 questions.** Plan and manage: 58 · Generative AI and agents: 81 · Computer vision: 27 · Text analysis and speech: 34 · Information extraction: 54
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -807,6 +807,104 @@ Choose the Foundry deployment type that fits each requirement.
 Global Standard is the default for general workloads. Data Zone Provisioned combines data zone compliance with predictable throughput. Data Zone Batch gives the 50% saving and 24-hour turnaround while staying in the zone. Developer is for fine-tuned model evaluation only, with a 24-hour lifetime and no SLA.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types)
+
+### PLAN-55 · Guardrails
+
+Decide whether each statement about Foundry guardrails is true.
+
+- **1. Risks in an agent are detected using the guardrail assigned to the agent.**
+  - **A.** Yes
+  - **B.** No
+- **2. The guardrail of the agent's underlying model also applies, in addition to the agent's own.**
+  - **A.** Yes
+  - **B.** No
+- **3. The tool call and tool response intervention points apply to models.**
+  - **A.** Yes
+  - **B.** No
+- **4. Any customer can turn off content harms for inputs.**
+  - **A.** Yes
+  - **B.** No
+
+**Answer:** 1A, 2B, 3B, 4A
+
+An agent is checked against the guardrail it is assigned, which fully overrides its model's guardrail. Tool call and tool response are agent-only intervention points, while user input and output apply to both. All customers can turn content harms off for inputs, but turning them off for outputs needs approval.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview)
+
+### PLAN-56 · Continuous evaluation
+
+A team wants evaluators to score a sample of production agent traffic as it happens, not at fixed times. Which approach does Foundry offer for that?
+
+- **A.** Scheduled evaluation, which runs on a fixed schedule
+- **B.** Continuous evaluation, which samples live traffic as it occurs
+- **C.** A red team scan, which runs adversarial tests
+- **D.** An alert rule on latency and token usage
+
+**Answer:** B
+
+Foundry separates two kinds of recurring evaluation: scheduled evaluation runs on a fixed schedule, while continuous evaluation samples live traffic as it occurs. Red team scans probe for risks such as data leakage, and alerts detect anomalies; neither scores production answers with evaluators.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)
+
+### PLAN-57 · Continuous evaluation
+
+A busy agent's continuous evaluation rule is enabled, yet many evaluation runs are skipped with an hourly run limit message. What does the documentation say to do?
+
+- **A.** Switch the rule to a scheduled evaluation, which has no run limit
+- **B.** Assign the project managed identity the Foundry User role, because skipped runs are an authorization error
+- **C.** Recreate the Application Insights resource so the quota resets
+- **D.** Increase max_hourly_runs in the evaluation rule, or wait for the next hour; the default limit is 100 runs per hour
+
+**Answer:** D
+
+The troubleshooting table lists skipped evaluation runs under an hourly run limit and gives the fix: raise max_hourly_runs in the rule or wait for the next hour, with 100 runs per hour as the default. The Foundry User role is the fix when continuous evaluation results do not appear, which is a different symptom.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)
+
+### PLAN-58 · Continuous evaluation
+
+A compliance team asks where an agent's Monitor tab data is stored and whose retention and billing settings apply to it. What is the answer?
+
+- **A.** In the connected Application Insights resource, with retention and billing following its configuration
+- **B.** In the Foundry project's storage account, with a fixed 30-day retention
+- **C.** In the model deployment, billed per token stored
+- **D.** In Azure AI Search, with retention set on the index
+
+**Answer:** A
+
+Monitoring data is stored in the connected Application Insights resource, and retention and billing follow that resource's configuration. Log-based views also need access to the associated Log Analytics workspace.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)
+
+### PLAN-59 · Continuous evaluation
+
+A developer sees authorization errors on the agent Monitor dashboard's log-based views, and the Log Analytics tables are protected. Which roles does the documentation say to assign?
+
+- **A.** Foundry Owner on the project, which covers every log table
+- **B.** Cognitive Services Usages Reader at subscription scope
+- **C.** Log Analytics Reader, and also Privileged Monitoring Data Reader for the protected tables
+- **D.** Monitoring Contributor, which replaces the need for Log Analytics access
+
+**Answer:** C
+
+For log access the documentation says to assign the Log Analytics Reader role, and if the tables are protected to also assign Privileged Monitoring Data Reader. Confirming access in the IAM pane of Application Insights and Log Analytics is the first check.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)
+
+### PLAN-60 · Continuous evaluation
+
+A custom agent runs outside Foundry and has been onboarded for monitoring. What must the agent do for Foundry continuous evaluation features to work on it?
+
+- **A.** Send telemetry to the same Application Insights instance as the Foundry project, following the OpenTelemetry generative AI semantic conventions
+- **B.** Export its traces to a Foundry storage account once a day
+- **C.** Be redeployed as a hosted agent in the same project
+- **D.** Call the Foundry evaluators directly from its own code on every response
+
+**Answer:** A
+
+Foundry can monitor agents that run elsewhere. The agent is instrumented to follow the OpenTelemetry semantic conventions for generative AI and configured to send telemetry to the same Application Insights instance as the Foundry project, which is what enables the continuous evaluation features.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)
 
 ## Generative AI and agents (30–35%)
 
@@ -2050,6 +2148,39 @@ Decide whether each statement about function calling with Foundry Models is true
 The model only generates function calls and arguments; your application executes the functions and returns the results. Definitions are injected into the system message, so they use prompt tokens. For parallel calls you add one tool message per call, each with the tool_call_id of its call.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling)
+
+### GEN-78 · Fine-tuning methods
+
+A team fine-tunes a model with supervised fine-tuning (SFT) in Foundry using Python. Click the steps in the order they are done.
+
+_Put these in order._
+
+- **A.** Submit the SFT job with the training and validation file IDs
+- **B.** Save separate training.jsonl and validation.jsonl files with one conversation per line
+- **C.** Compare training and validation results instead of judging by training performance alone
+- **D.** Upload both files with purpose fine-tune and wait for them to be processed
+
+**Answer:** B → D → A → C
+
+Data comes first, with validation examples kept out of the training set. The files are uploaded, the job is submitted with their IDs, and only then can the training and validation metrics be compared, because training loss that falls while validation loss rises is the cue to inspect failing validation examples.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning)
+
+### GEN-79 · Video generation
+
+A Python script generates a video with the Sora 2 model through the REST API. Click the steps in the order the script performs them.
+
+_Put these in order._
+
+- **A.** Retrieve the generated video from the finished job
+- **B.** Create a video generation job with the text prompt and format settings
+- **C.** Poll the job's status until it reaches a final state
+
+**Answer:** B → C → A
+
+Video generation is an asynchronous process: the create call returns a job, not a video. The script polls the job until it succeeds, fails or is cancelled, and only a succeeded job has generations to retrieve.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
 
 ## Computer vision (10–15%)
 
@@ -3886,3 +4017,43 @@ For each requirement, choose the indexer feature that meets it.
 Document cracking opens files and extracts content. Field mappings rename or retype source fields and send the value as-is. Skillset execution runs the AI enrichment, such as OCR. Skill outputs sit in an enriched document, and an output field mapping is required for any transformed content that should be in the index.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-overview)
+
+### INFO-46 · Agentic retrieval
+
+An application calls an Azure AI Search knowledge base at low retrieval reasoning effort. Click what happens in the order it happens.
+
+_Put these in order._
+
+- **A.** The application calls the knowledge base with a retrieve action, a query and the conversation history
+- **B.** The subqueries run against the knowledge sources and each is semantically reranked
+- **C.** The results are combined into one merged response
+- **D.** An LLM breaks the query into focused subqueries
+
+**Answer:** A → D → B → C
+
+The documented flow is workflow initiation, query planning, query execution, then result synthesis. Planning is the step that is skipped at minimal reasoning effort; execution runs the subqueries together and reranks each one; synthesis always returns the merged content.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
+
+### INFO-47 · Agentic retrieval
+
+Decide whether each statement about an agentic retrieval request at the default (low) retrieval reasoning effort is true.
+
+- **1. An LLM generates focused subqueries from the query and the conversation history.**
+  - **A.** Yes
+  - **B.** No
+- **2. The subqueries run one after another, each waiting for the previous one.**
+  - **A.** Yes
+  - **B.** No
+- **3. Each subquery is semantically reranked to promote the most relevant matches.**
+  - **A.** Yes
+  - **B.** No
+- **4. Source references and an activity log are always returned with the merged content.**
+  - **A.** Yes
+  - **B.** No
+
+**Answer:** 1A, 2B, 3A, 4B
+
+At low and medium effort an LLM plans the subqueries. All subqueries run simultaneously and each is semantically reranked. Merged content is always returned, but source references and the execution activity log are optional.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)

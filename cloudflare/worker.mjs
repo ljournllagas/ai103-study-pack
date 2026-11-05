@@ -1,7 +1,7 @@
 const CODE_RE = /^AI103(-[A-Z0-9]{4}){4}$/;
-// A full record with every note maxed out and escape-heavy is ~218 KB (see app.test.mjs).
-const MAX_PAYLOAD = 320 * 1024;
-// Worst case 100 codes x 11 rows x 320 KB ≈ 350 MB, inside the free plan's 500 MB. Raise on a paid plan.
+// A full record with every note maxed out and escape-heavy is ~333 KB at 254 questions (see app.test.mjs).
+const MAX_PAYLOAD = 400 * 1024;
+// Worst case 100 codes x 11 rows x 400 KB ≈ 440 MB, inside the free plan's 500 MB. Revisit when the bank grows past ~300 questions.
 const MAX_CODES = 100;
 // Codes unsynced this long are deleted (with backups) when a new code needs room; devices keep their copy.
 const IDLE_EXPIRY_MS = 90 * 24 * 60 * 60 * 1000;

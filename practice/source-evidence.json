@@ -257,5 +257,15 @@
   "GEN-76": "Your application executes the functions and returns the results to the model, so you remain in control of the actions taken.",
   "GEN-77": "Your application executes the functions and returns the results to the model, so you remain in control of the actions taken.",
   "PLAN-54": "This deployment type combines data zone compliance with high and predictable throughput.",
-  "INFO-45": "an output field mapping is required for any transformed content that should be in the index."
+  "INFO-45": "an output field mapping is required for any transformed content that should be in the index.",
+  "INFO-46": "The system combines all results into a unified response.",
+  "INFO-47": "All subqueries run simultaneously and can be keyword, vector, or hybrid search.",
+  "GEN-78": "Compare training and validation results rather than judging the model on training performance alone.",
+  "GEN-79": "Video generation is an asynchronous process.",
+  "PLAN-55": "All customers can turn off content harms for inputs.",
+  "PLAN-56": "Continuous evaluation samples live traffic as it occurs.",
+  "PLAN-57": "The default limit is 100 runs per hour.",
+  "PLAN-58": "Monitoring data is stored in the connected Application Insights resource.",
+  "PLAN-59": "For log access, assign the Log Analytics Reader role",
+  "PLAN-60": "Configure your agent to send telemetry to the same Application Insights instance as your Foundry project to enable continuous evaluation features."
 }

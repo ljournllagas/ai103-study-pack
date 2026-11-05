@@ -508,6 +508,8 @@ test("the deadline finishes an exam once, in the app and on return", () => {
 test("the real key handler routes exam, grid and practice keys", () => {
   const app = load();
   startExamWith(app);
+  // Digit keys click an option; the order and rows formats do not take them, so start on a single-choice question.
+  app.run("{ const k = S.exam.queue.findIndex(q => q.type === 'single'); [S.exam.queue[0], S.exam.queue[k]] = [S.exam.queue[k], S.exam.queue[0]]; render(); }");
   app.key("1");
   assert.equal(app.run("Object.keys(S.exam.picks).length"), 1);
   assert.equal(app.key("Enter"), true);
@@ -521,6 +523,7 @@ test("the real key handler routes exam, grid and practice keys", () => {
 
   const practice = load();
   practice.run("S.mode = 'practice'; ensurePractice()");
+  practice.run("S.practice.queue.sort((a, b) => (a.type === 'single' ? 0 : 1) - (b.type === 'single' ? 0 : 1)); render()");
   practice.key("1");
   assert.equal(practice.run("S.practice.picked.length"), 1);
   practice.key("Enter");
@@ -2210,7 +2213,7 @@ test("the D1 API rejects malformed codes, payloads, and oversized bodies", async
   assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: { ...auth, "x-base-updated-at": "-1" }, body: "{}" }), env)).status, 400, "bad base");
   assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: auth, body: "{" }), env)).status, 400, "bad JSON");
   assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: auth, body: JSON.stringify({ v: 1 }) }), env)).status, 400, "bad shape");
-  assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: auth, body: "x".repeat(321 * 1024) }), env)).status, 413, "oversized");
+  assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: auth, body: "x".repeat(401 * 1024) }), env)).status, 413, "oversized");
   assert.equal((await worker.fetch(new Request(url, { method: "DELETE", headers: auth }), env)).status, 405, "wrong method");
   assert.equal((await worker.fetch(new Request(url, { headers: auth }), { ASSETS: env.ASSETS })).status, 503, "no binding");
   assert.deepEqual(await (await worker.fetch(new Request("https://study.example/api/health"), env)).json(), { ok: true, database: true });

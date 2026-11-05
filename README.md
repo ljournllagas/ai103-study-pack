@@ -35,7 +35,7 @@ Everything here is offline-readable Markdown plus one zero-dependency HTML quiz.
 | `10-source-conflicts.md` | Where the community sources disagree with Microsoft — and which claim wins. Read this before memorising anything | all |
 | `11-labs.md` | Hands-on exercises with the exact thing to observe in each, plus free Microsoft lab sites | all |
 | `12-exam-day.md` | Logistics, timing, question strategy, in-exam Microsoft Learn use | all |
-| `practice/questions.json` | 244 original questions with answers, explanations and source links, including 16 code-reading questions and 5 in the exam's ordering and per-row formats, plus 3 case studies (259 items) | all |
+| `practice/questions.json` | 254 original questions with answers, explanations and source links, including 16 code-reading questions and 10 in the exam's ordering and per-row formats, plus 3 case studies (269 items) | all |
 | `practice/quiz.html` | Offline study app: **practice** (instant feedback), **exam** (51 questions, timed, scored), **case study** (scenario + locked requirement list) and **drill** (spaced repetition of the questions you got wrong) modes, plus **recall cards** (197 flashcards generated from `08-decision-tables.md`, the naming table below, and the 24 claims checked in `10-source-conflicts.md`) a searchable **cheat sheet** of the same material, and a **study** reader for the twelve chapters | all |
 | `practice/question-bank.md` | The questions as readable Markdown, generated from the JSON | all |
 | `practice/case-studies.md` | The three case studies as readable Markdown | all |
@@ -205,7 +205,7 @@ Open the URL it prints. Cloudflare Pages works for the static app too, but Pages
 
 Progress stays in each browser's local storage unless you create a **sync code** on Progress or Drill. The same code on a phone and a laptop gives both devices one cloud copy; **Pull & replace** adopts the cloud copy on the current device, so pulling twice is idempotent rather than doubling your history. Uploads are compare-and-swap: if another device wrote after your last pull, you get a conflict and must pull before uploading instead of silently overwriting newer progress. The code is the only credential — treat it like a password. Without a code the page makes no network requests.
 
-The API is deliberately small: `GET /api/progress` returns the stored document, `PUT /api/progress` replaces it, both require `Authorization: Bearer AI103-XXXX-XXXX-XXXX-XXXX`. Records are capped at 512 KB and the route rejects a malformed code, JSON or payload shape. Every successful replacement archives the prior copy; `GET /api/progress/history` lists the last 10 versions and `GET /api/progress/history/<id>` returns one, scoped to the same code. `GET /api/health` reports whether the D1 binding is present.
+The API is deliberately small: `GET /api/progress` returns the stored document, `PUT /api/progress` replaces it, both require `Authorization: Bearer AI103-XXXX-XXXX-XXXX-XXXX`. Records are capped at 400 KB and the route rejects a malformed code, JSON or payload shape. Every successful replacement archives the prior copy; `GET /api/progress/history` lists the last 10 versions and `GET /api/progress/history/<id>` returns one, scoped to the same code. `GET /api/health` reports whether the D1 binding is present.
 
 ### Troubleshooting
 
