@@ -791,3 +791,7 @@ The bullet report listed "design Azure infrastructure for AI apps" with no touch
 The chapter said tone and style needed a separate LLM flow, but the current text translation overview makes NMT-or-LLM a per-request choice inside Translator, with tone and gender controls and adaptive custom translation. Nine questions were added (`practice/q-extra27.json`, `TXT-36` to `TXT-44`, two in the per-row format): the breaking-change migration, tone and gender controls, the Foundry resource requirement, adaptive custom translation, billing and routing, the LLM size limits, the three operations, the troubleshooting table and the container. `06-language-speech.md` §3 now carries the update, so a learner no longer reads that tone always needs a hand-built flow.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all nine quotes on the live page.
+
+## 26. Page freshness check (2026-11-05)
+
+The limits section warns that preview and GA status change monthly, and several pages cited here were updated in 2026 (the Translator overview, the Foundry workflow page). `practice/page-dates.mjs` reads the "Last updated on" date of every cited page and compares it with the baseline in `practice/page-dates.json` (96 pages, recorded 2026-11-05). A moved date exits with status 1 and lists the page, so the questions that cite it can be rechecked with `verify-sources.mjs`; `--save` re-baselines once they have been. A date moving does not mean a question is wrong, only that its page is worth rereading.
