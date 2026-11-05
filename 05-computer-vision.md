@@ -125,6 +125,18 @@ input (pdf/image/audio/video)
   → output: markdown  and/or  structured JSON
 ```
 
+The same pipeline as a picture:
+
+```mermaid
+flowchart TD
+  I[Input: pdf, image, audio or video] --> A[Analyzer: extraction settings, field schema, model deployments]
+  A --> C[Content extraction: OCR, layout, tables, barcodes, transcript]
+  C --> S[Segmentation: split by document type, or video into scenes]
+  S --> F[Field extraction: extract, classify or generate]
+  F --> G[Confidence and grounding]
+  G --> O[Output: markdown, structured JSON or both]
+```
+
 ### Three ways a field can be produced
 
 | Method | Meaning | Example |

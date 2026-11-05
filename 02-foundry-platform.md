@@ -248,6 +248,18 @@ GitHub Actions / Azure DevOps
    6. monitor (traces + continuous evaluation)
 ```
 
+The same flow as a picture:
+
+```mermaid
+flowchart TD
+  P[Provision with azd, Bicep or Terraform] --> B[Build and unit tests]
+  B --> D[Deploy to a dev project]
+  D --> E[Evaluation against a golden dataset: the quality gate]
+  E --> R[Promote: swap deployment or publish agent version]
+  R --> S[Smoke test the endpoint]
+  S --> M[Monitor: traces and continuous evaluation]
+```
+
 - Agent definitions and prompts belong **in source control**, deployed as code, not clicked together in the portal.
 - **Evaluations as a pipeline gate** is the canonical "how do you prevent regressions?" answer.
 - Use **versioned agents** and a **stable published endpoint**; clients call the endpoint, not the draft.
