@@ -2227,7 +2227,7 @@ test("the D1 API rejects malformed codes, payloads, and oversized bodies", async
   assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: { ...auth, "x-base-updated-at": "-1" }, body: "{}" }), env)).status, 400, "bad base");
   assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: auth, body: "{" }), env)).status, 400, "bad JSON");
   assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: auth, body: JSON.stringify({ v: 1 }) }), env)).status, 400, "bad shape");
-  assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: auth, body: "x".repeat(401 * 1024) }), env)).status, 413, "oversized");
+  assert.equal((await worker.fetch(new Request(url, { method: "PUT", headers: auth, body: "x".repeat(641 * 1024) }), env)).status, 413, "oversized");
   assert.equal((await worker.fetch(new Request(url, { method: "DELETE", headers: auth }), env)).status, 405, "wrong method");
   assert.equal((await worker.fetch(new Request(url, { headers: auth }), { ASSETS: env.ASSETS })).status, 503, "no binding");
   assert.deepEqual(await (await worker.fetch(new Request("https://study.example/api/health"), env)).json(), { ok: true, database: true });
@@ -2505,12 +2505,12 @@ test("first uploads stop at the code cap with 507, existing codes keep working",
   const url = "https://study.example/api/progress";
   const body = JSON.stringify({ v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} });
   const now = Date.now();
-  for (let i = 0; i < 100; i++) db.rows.set("AI103-FULL-FULL-FULL-" + String(i).padStart(4, "0"), { payload: body, updatedAt: now });
+  for (let i = 0; i < 60; i++) db.rows.set("AI103-FULL-FULL-FULL-" + String(i).padStart(4, "0"), { payload: body, updatedAt: now });
 
   const fresh = await worker.fetch(new Request(url, { method: "PUT", headers: { authorization: "Bearer AI103-NEWW-NEWW-NEWW-NEWW" }, body }), env);
   assert.equal(fresh.status, 507);
   assert.equal((await fresh.json()).error, "storage_full");
-  assert.equal(db.rows.size, 100);
+  assert.equal(db.rows.size, 60);
 
   const existing = await worker.fetch(new Request(url, {
     method: "PUT",
@@ -2529,7 +2529,7 @@ test("a new code reclaims slots from codes idle for 90 days, never its own", asy
   const url = "https://study.example/api/progress";
   const body = JSON.stringify({ v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {} });
   const old = Date.now() - 91 * 24 * 60 * 60 * 1000;
-  for (let i = 0; i < 100; i++) db.rows.set("AI103-FULL-FULL-FULL-" + String(i).padStart(4, "0"), { payload: body, updatedAt: i < 2 ? old : Date.now() });
+  for (let i = 0; i < 60; i++) db.rows.set("AI103-FULL-FULL-FULL-" + String(i).padStart(4, "0"), { payload: body, updatedAt: i < 2 ? old : Date.now() });
   db.history.push({ id: 1, code: "AI103-FULL-FULL-FULL-0000", payload: body, updatedAt: old });
 
   const own = await worker.fetch(new Request(url, { method: "PUT", headers: { authorization: "Bearer AI103-FULL-FULL-FULL-0001" }, body }), env);
@@ -2540,7 +2540,7 @@ test("a new code reclaims slots from codes idle for 90 days, never its own", asy
   assert.equal(fresh.status, 200, "the idle slots make room");
   assert.ok(!db.rows.has("AI103-FULL-FULL-FULL-0000") && !db.rows.has("AI103-FULL-FULL-FULL-0001"));
   assert.equal(db.history.length, 0, "their backups go with them");
-  assert.ok(db.rows.has("AI103-FULL-FULL-FULL-0099"), "active codes stay");
+  assert.ok(db.rows.has("AI103-FULL-FULL-FULL-0059"), "active codes stay");
 });
 
 test("writes over the per-IP limit get 429 and touch nothing", async () => {

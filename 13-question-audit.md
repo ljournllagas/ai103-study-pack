@@ -801,3 +801,11 @@ The limits section warns that preview and GA status change monthly, and several 
 The bullet report listed "implement orchestrated multi-agent solutions" with no touching question and "design workflows ... and multistep reasoning pipelines" with two; the pack had one question per pattern page and none citing the group chat page. Nine were added (`practice/q-extra28.json`, `GEN-89` to `GEN-97`) from the handoff, group chat, Magentic and sequential pages: the handoff requirement and mesh topology, the group chat star topology, its shared history and its speaker-selection strategies, Magentic versus group chat, its stall and plan-review controls, and the default context of a sequential pipeline. `04-agents.md` §5 now carries them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all nine quotes on the four live pages. The Magentic builder limits are quoted from the page's prose, not from sample parameter names.
+
+## 28. Agent tool details: file search, Code Interpreter, computer use, A2A (2026-11-05)
+
+Four tool pages had one question each. Twelve were added (`practice/q-extra29.json`, `GEN-98` to `GEN-109`, one in the per-row format): the file search limits, vector store expiry, the standard setup keeping files in your storage, the upload and run roles, extra charges, Code Interpreter sessions, time limits and network behaviour, the missing user isolation in a hosted-agent toolbox, computer use safety checks and troubleshooting, and A2A authentication errors. `04-agents.md` §5 now carries them.
+
+- All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all twelve quotes on the live pages.
+
+- **Worker cap raised again (section 28).** With 328 questions a progress record with a 500-character note on every question is 420 KB, over the 400 KB cap. The cap is now 640 KB and the number of sync codes 60, which keeps the worst case (60 codes x 11 rows x 640 KB, about 422 MB) inside the free D1 database's 500 MB. The deployed Worker still has the old cap until the next `wrangler deploy`.

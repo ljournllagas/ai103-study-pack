@@ -162,6 +162,14 @@ Note: **function calling, Bing grounding, computer use, image generation, ShareP
 - **Magentic** has the same architecture as group chat, but its manager **plans**. For simpler coordination without complex planning, use **group chat instead**. The builder limits coordination rounds, consecutive stalls before replanning, and plan resets, and has a flag for **human-in-the-loop plan review**.
 - **Sequential** agents consume the previous agent's **full conversation** (inputs and responses) by default; configure them to consume only its **response messages** instead.
 
+### Tool details the exam can ask
+
+- **File search:** limits are **10,000 files per vector store**, **512 MB** and **5,000,000 tokens** per file. Vector stores made through a conversation or message attachment **expire seven days after last use** and runs then fail (recreate and reattach). The **standard agent setup** keeps files in your storage and ingests them with your Azure AI Search. Uploading needs **Storage Blob Data Contributor** on the project's storage; creating and running agents needs **Foundry User** (renamed from Azure AI User). No citations? The model skipped the tool; force it with `tool_choice="required"`.
+- **Code Interpreter:** one session per conversation (concurrent conversations get separate sessions), active **one hour** by default with a **30-minute idle timeout**, isolated by a Hyper-V boundary; the sandbox **does not inherit your agent subnet** and its sessions make **no outbound requests**.
+- **Both** carry charges **beyond token fees**, and **neither supports user isolation when used through a toolbox in a hosted agent**.
+- **Computer use:** needs the `computer-use-preview` model and tool; on pending safety checks **pause, have a person review, then send `acknowledged_safety_checks`**; send a fresh screenshot after every action.
+- **A2A:** 401/403 means the connection's authentication type does not match the endpoint; if the remote agent is never called, the prompt does not require it or a conflicting tool choice is set.
+
 ### Foundry workflows (the visual designer, preview)
 
 A **workflow** is a UI-based, declarative, predefined sequence in Foundry that orchestrates agents and business logic in a visual builder. Use one for a repeatable multi-agent process with if/else branching, variables and human-in-the-loop steps, with no orchestration code. Contributor role or higher on the project is needed to create or edit one.

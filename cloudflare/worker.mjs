@@ -1,8 +1,9 @@
 const CODE_RE = /^AI103(-[A-Z0-9]{4}){4}$/;
 // A full record with every note maxed out and escape-heavy is ~333 KB at 254 questions (see app.test.mjs).
-const MAX_PAYLOAD = 400 * 1024;
-// Worst case 100 codes x 11 rows x 400 KB ≈ 440 MB, inside the free plan's 500 MB. Revisit when the bank grows past ~300 questions.
-const MAX_CODES = 100;
+// shortcut: counts UTF-16 units; D1 rejects rows over 2,000,000 bytes (3 bytes/unit worst case), so do not raise this past ~650K.
+const MAX_PAYLOAD = 640 * 1024;
+// Worst case 60 codes x 11 rows x 640 KB ≈ 422 MB, inside the free plan's 500 MB. A full record (a 500-character note on every question) is ~1.3 KB a question: revisit past ~450 questions.
+const MAX_CODES = 60;
 // Codes unsynced this long are deleted (with backups) when a new code needs room; devices keep their copy.
 const IDLE_EXPIRY_MS = 90 * 24 * 60 * 60 * 1000;
 // Autosave writes every few seconds; archiving each one would push real backups out of the ten kept.

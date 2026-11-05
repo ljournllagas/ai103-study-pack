@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**316 questions.** Plan and manage: 71 · Generative AI and agents: 99 · Computer vision: 40 · Text analysis and speech: 45 · Information extraction: 61
+**328 questions.** Plan and manage: 71 · Generative AI and agents: 111 · Computer vision: 40 · Text analysis and speech: 45 · Information extraction: 61
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -1361,6 +1361,156 @@ If the right passage exists but is not retrieved or ranked highly, the problem i
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
 
+### GEN-100 · Tools
+
+A compliance team requires that the files used by a file search tool stay in the company's own storage and are ingested by the company's own Azure AI Search resource. Which setup meets this?
+
+- **A.** The basic agent setup, which keeps the files in your own storage because Foundry manages that account for you
+- **B.** The standard agent setup, which keeps the files in your own storage and ingests them with your Azure AI Search resource
+- **C.** Any setup with a private endpoint, because the endpoint moves the managed vector store into your subscription
+- **D.** A hosted agent with the file search tool, because hosted agents never copy files outside the project's region
+
+**Answer:** B
+
+By using the standard agent setup, the file search tool ensures your files remain in your own storage, and your Azure AI Search resource ingests the files, so you keep complete control of your data. File search needs a basic or standard agent environment, and the standard setup is the one that brings your own storage and search.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search)
+
+### GEN-101 · Tools
+
+A developer holds the Foundry User role on a project and can create and run agents, but uploading files for the file search tool is denied. Which additional role does the documentation list as required for the upload?
+
+- **A.** Storage Blob Data Contributor on the project's storage account
+- **B.** Cognitive Services OpenAI Contributor on the model deployment
+- **C.** Foundry Owner on the Foundry account that holds the project
+- **D.** Search Index Data Contributor on the project's search service
+
+**Answer:** A
+
+The prerequisites list the Storage Blob Data Contributor role on the project's storage account, required for uploading files to the project's storage, and the Foundry User role on the project to create and run agents. The Foundry roles were recently renamed from Azure AI User, Azure AI Owner and similar names; the role IDs and core permissions are unchanged.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search)
+
+### GEN-102 · Tools
+
+A cost review of an agent that uses file search shows charges on top of the model's token fees. Is this expected, and is the same true of Code Interpreter?
+
+- **A.** No; both tools are free in the standard agent setup, so the extra charges must come from the search service
+- **B.** No; the tools are billed only through tokens, so the extra charges must come from the storage account
+- **C.** Yes; file search has additional charges beyond the token-based fees, and so does Code Interpreter
+- **D.** Yes for Code Interpreter only; file search is covered entirely by the token-based fees for the model
+
+**Answer:** C
+
+The documentation flags both tools: file search has additional charges beyond the token-based fees for model usage, and Code Interpreter has additional charges beyond the token-based fees for Azure OpenAI usage. Consolidating operations helps, because each concurrent conversation can create its own Code Interpreter session.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search)
+
+### GEN-103 · Tools
+
+An agent's Code Interpreter is called in two different conversations at the same moment. What does the documentation say happens?
+
+- **A.** The second call fails with a conflict error, because a project allows only one session per agent
+- **B.** Both conversations share one session, so files from either conversation are visible to the other
+- **C.** The second call waits until the first session ends, so only one session is ever active at a time
+- **D.** Each conversation gets its own session, so two Code Interpreter sessions are created
+
+**Answer:** D
+
+Each conversation creates a separate Code Interpreter session. If the agent invokes Code Interpreter concurrently in different conversations, separate sessions are created, and each session runs in an isolated environment. That is why the documentation advises monitoring session usage and consolidating operations where possible.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter)
+
+### GEN-104 · Tools
+
+What are the default time limits of a Code Interpreter session?
+
+- **A.** Active for 10 minutes by default, with no idle timeout once code is running
+- **B.** Active until the conversation is deleted, with an idle timeout of 7 days
+- **C.** Active for 24 hours by default, with an idle timeout of 60 minutes
+- **D.** Active for one hour by default, with an idle timeout of 30 minutes
+
+**Answer:** D
+
+Code Interpreter sessions have time limits. Each session is active by default for one hour with an idle timeout of 30 minutes. A new conversation creates a separate session, and each session is isolated by a Hyper-V boundary.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter)
+
+### GEN-105 · Tools
+
+A team runs Foundry agents in a customer-managed subnet and expects Python code run by Code Interpreter to reach internal services through that subnet. What does the documentation say about network access from the sandbox?
+
+- **A.** The sandbox inherits the subnet only when virtual network injection is enabled, and then it has full outbound access
+- **B.** The sandbox does not inherit the agent subnet configuration, and its dynamic sessions can't make outbound network requests
+- **C.** The sandbox inherits the agent subnet configuration, so code in it reaches internal services over the same private endpoints
+- **D.** The sandbox can reach the public internet but not private resources, because only outbound public requests are allowed
+
+**Answer:** B
+
+The Code Interpreter sandbox doesn't inherit the agent subnet configuration, and dynamic sessions can't make outbound network requests. The sandboxed Python runtime works with the files you attach for analysis and can generate files, such as charts, to return.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter)
+
+### GEN-106 · Tools
+
+A team exposes File Search to a hosted agent through a toolbox and needs each end user's files to be isolated from other users. What does the documentation warn?
+
+- **A.** When File Search is used through a toolbox in a hosted agent, user isolation isn't supported
+- **B.** User isolation is supported only if the toolbox is created in a different project from the hosted agent
+- **C.** User isolation is supported only for Code Interpreter, because File Search always uses one shared vector store
+- **D.** When File Search is used through a toolbox in a hosted agent, user isolation is applied automatically per caller
+
+**Answer:** A
+
+An Important note on the page says that when File Search is used through a toolbox in a hosted agent, user isolation isn't supported. The same note appears for Code Interpreter used through a toolbox in a hosted agent, so per-user separation has to be designed some other way.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search)
+
+### GEN-107 · Tools
+
+During a computer use loop, the service returns pending safety checks with an action. What does the documentation tell the application to do?
+
+- **A.** Delete the conversation and start again from the first step, because a pending safety check can never be acknowledged by an application
+- **B.** Send acknowledged_safety_checks automatically with the next call without asking anyone, because the application code already validated the action
+- **C.** Pause the automation, have an end user review the request, and continue only after sending acknowledged_safety_checks with the next computer_call_output
+- **D.** Ignore the checks and keep executing the model's actions, because pending checks only matter while the model is in preview
+
+**Answer:** C
+
+When pending safety checks arrive, pause the automation, require an end user to review the request, and only continue after you send acknowledged_safety_checks with the next computer_call_output. The tool's safeguards don't replace application-owned code that validates and executes actions in a sandbox, captures the resulting state, and requires explicit user approval.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use)
+
+### GEN-108 · Tools
+
+An agent with the computer use tool never performs a UI action. Which causes does the troubleshooting guidance list?
+
+- **A.** The vector store has expired after seven days, the storage account is private, or the prompt does not name a specific file
+- **B.** The agent has too many tools attached at once, the deployment uses a Standard deployment type, or the prompt is longer than the context window
+- **C.** The agent isn't configured with the computer use tool, the deployment isn't a computer use model, or the prompt doesn't require UI interaction
+- **D.** The browser has no plug-in installed on the host, the deployment is in a different region, or the project has no connections defined
+
+**Answer:** C
+
+If the agent doesn't act, confirm that it has the computer-use tool, that the deployment is the computer-use-preview model, and that the prompt requires a UI action such as typing, clicking or taking a screenshot. If the loop stops early at the iteration limit, increase the limit and make sure the code runs the requested action and sends a new screenshot after each turn.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use)
+
+### GEN-109 · Tools
+
+An agent calling a remote agent through the Agent-to-Agent (A2A) tool gets 401 or 403 errors. What does the troubleshooting guidance say to check?
+
+- **A.** That the connection's authentication type matches the endpoint's requirements
+- **B.** That the model deployment of the calling agent supports vision input
+- **C.** That the calling agent's prompt names the remote agent in its first sentence
+- **D.** That the remote agent is deployed in the same region as the calling agent
+
+**Answer:** A
+
+Authentication failures (401 or 403) with an A2A tool come from a connection authentication type mismatch: confirm the connection's authentication type matches the endpoint's requirements. If the agent never invokes the A2A tool at all, the prompt may not require the remote agent, so update it to require calling the remote agent or remove conflicting tool choice settings.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent)
+
 ### GEN-11 · RAG
 
 A team wants the least code to chunk documents and generate embeddings during indexing. What should they use?
@@ -2678,6 +2828,44 @@ In a sequential orchestration, what does each agent consume by default, and what
 By default each agent in a sequential pipeline consumes the previous agent's full conversation, meaning both the input messages given to the previous agent and its response messages. The orchestration can be configured so that agents consume only the previous agent's response messages instead.
 
 [Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential)
+
+### GEN-98 · Tools
+
+Match each file search limit in Foundry agents to its documented value.
+
+- **1. Maximum number of files in one vector store**
+  - **A.** 5,000,000 tokens
+  - **B.** 512 MB
+  - **C.** 10,000 files
+- **2. Maximum size of a single file**
+  - **A.** 5,000,000 tokens
+  - **B.** 512 MB
+  - **C.** 10,000 files
+- **3. Maximum size of a single file, counted in tokens (computed automatically when the file is attached)**
+  - **A.** 10,000 files
+  - **B.** 512 MB
+  - **C.** 5,000,000 tokens
+
+**Answer:** 1C, 2B, 3C
+
+A vector store holds up to 10,000 files. The maximum file size is 512 MB, and each file should contain no more than 5,000,000 tokens, which is computed automatically when the file is attached.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search)
+
+### GEN-99 · Tools
+
+A file search agent worked for weeks, then every run on one long-lived conversation started failing. The conversation uses a vector store created through the conversation's tool resources. What is the documented cause and fix?
+
+- **A.** The files exceeded the 512 MB limit while they were being indexed; split each file and upload the pieces to a brand new vector store
+- **B.** The vector store expired after its default period of inactivity; recreate it with the same files and reattach it to the conversation
+- **C.** The project's storage account key was rotated by an administrator; update the key in the project connection and rerun the failed runs
+- **D.** The agent's token quota for the model deployment ran out; request a higher quota for the deployment and then retry the run
+
+**Answer:** B
+
+Vector stores created through helpers such as tool_resources.file_search.vector_stores in conversations, or message attachments, have a default expiration policy of seven days after they were last active (the last time the store was part of a run). When a vector store expires, the runs on that conversation fail; recreate a store with the same files and reattach it.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search)
 
 ## Computer vision (10–15%)
 

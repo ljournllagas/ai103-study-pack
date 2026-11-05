@@ -339,5 +339,17 @@
   "GEN-94": "If your scenario requires simpler coordination without complex planning, consider using the Group Chat pattern instead.",
   "GEN-95": "max consecutive stalls before replanning, max plan resets) and a flag for human-in-the-loop plan review.",
   "GEN-96": "a flag for human-in-the-loop plan review",
-  "GEN-97": "By default, each agent in the sequence consumes the previous agent's full conversation"
+  "GEN-97": "By default, each agent in the sequence consumes the previous agent's full conversation",
+  "GEN-98": "The maximum file size is 512 MB.",
+  "GEN-99": "When a vector store expires, the runs on that conversation fail.",
+  "GEN-100": "By using the standard agent setup, the file search tool ensures your files remain in your own storage.",
+  "GEN-101": "required for uploading files to your project's storage",
+  "GEN-102": "File search has additional charges beyond the token-based fees for model usage.",
+  "GEN-103": "If your agent invokes Code Interpreter concurrently in different conversations, separate sessions are created.",
+  "GEN-104": "Each session is active by default for one hour with an idle timeout of 30 minutes.",
+  "GEN-105": "dynamic sessions can't make outbound network requests.",
+  "GEN-106": "When you use File Search through a toolbox in a hosted agent, user isolation isn't supported",
+  "GEN-107": "Pause automation, require an end user to review the request",
+  "GEN-108": "The agent isn't configured with the computer use tool, the deployment isn't a computer use model, or the prompt doesn't require UI interaction.",
+  "GEN-109": "Confirm the connection's authentication type matches your endpoint requirements."
 }
