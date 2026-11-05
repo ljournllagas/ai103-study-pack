@@ -3654,3 +3654,33 @@ test("the Build list & rows chip narrows Practice to the two exam formats and cl
   assert.equal(app.run("S.filters.format"), false);
   assert.equal(app.run("S.practice.queue.length"), app.run("QUESTIONS.length"));
 });
+
+test("every question renders, scores, exports and builds a re-learn prompt without a missing value", () => {
+  const app = load();
+  const problems = app.json(`(() => {
+    const out = [];
+    let own = ''; const bad = (id, what, text) => { const t = String(text); for (const w of ['undefined', 'NaN', '[object']) if (t.includes(w) && !own.includes(w)) out.push(id + ' ' + what); };
+    for (const q of [...QUESTIONS, ...CASES.flatMap(c => c.questions)]) {
+      own = JSON.stringify(q);   // wording the question itself contains is not a missing value
+      const right = q.answer.slice();
+      // a plausible wrong pick: the right pick reversed for an ordering, otherwise the first option of each row / the first option
+      const wrong = q.type === 'order' ? right.slice().reverse()
+        : q.type === 'rows' ? q.rows.map(r => r.start + ((right[q.rows.indexOf(r)] - r.start + 1) % r.n))
+        : [(right[0] + 1) % q.options.length];
+      if (isRight(q, wrong) && q.type !== 'multi') out.push(q.id + ' wrong pick scored right');
+      if (!isRight(q, right)) out.push(q.id + ' right pick scored wrong');
+      if (!pickComplete(q, right)) out.push(q.id + ' answer not complete');
+      for (const picked of [[], right, wrong]) {
+        bad(q.id, 'optionRows', optionRows(q, picked));
+        bad(q.id, 'optionRows feedback', optionRows(q, picked, { feedback: true, disabled: true }));
+        bad(q.id, 'review', reviewDetails([{ q, picked }]));
+        bad(q.id, 'prompt', buildLearnPrompt(q, picked, '', ''));
+      }
+      bad(q.id, 'ansStr', ansStr(q, right));
+      bad(q.id, 'pickHint', pickHint(q));
+      if (q.type === 'rows' || q.type === 'order') bad(q.id, 'optionList', optionList(q).join(' '));
+    }
+    return out;
+  })()`);
+  assert.deepEqual(problems, []);
+});
