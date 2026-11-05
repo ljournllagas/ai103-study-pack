@@ -1,6 +1,6 @@
 # Sure & wrong practice filter
 
-**Tier:** Spec-only · **Status:** reviewed (8/10, round 2/3) · **Branch:** feature/sure-and-wrong (from main)
+**Tier:** Spec-only · **Status:** approved · **Branch:** feature/sure-and-wrong (from main)
 
 ## Purpose
 
