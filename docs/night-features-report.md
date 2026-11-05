@@ -1,6 +1,6 @@
 # Night features report (2026-11-05)
 
-Branch `goal/night-features`, merged into `main` by fast-forward (the repo has no remote). Every feature was built test-first-ish, committed on its own, then read by a separate review agent; blockers and should-fix items went into a "review fix" commit before the next feature began. The suite grew from 257 to 278 tests (all passing) over the diagram and export work; every earlier feature added its own.
+Branch `goal/night-features`, merged into `main` by fast-forward (the repo has no remote). Every feature was built test-first-ish, committed on its own, then read by a separate review agent; blockers and should-fix items went into a "review fix" commit before the next feature began. The suite grew from 257 to 279 tests (all passing) over the diagram and export work; every earlier feature added its own.
 
 Live app: https://ai103-study-pack.ljournllagas.workers.dev
 
@@ -15,7 +15,7 @@ Live app: https://ai103-study-pack.ljournllagas.workers.dev
 | 5 | Readiness trend | Per-day weighted readiness, 30-day chart under Domain readiness | 0aee0d9, 9e274d4 |
 | 6 | Daily goal | Answers-a-day target with a progress bar in the streak panel | 455ef8f |
 | 7 | Review forecast | Reviews due per day for a week and the Leitner box spread | ed85b9d, d6fd4a4 |
-| 8 | Jump to (Ctrl+K) | Palette for screens, chapters and practise-by-words | 4e9b2cd, 0e27ca7 |
+| 8 | Jump to (Ctrl+K) | Palette for screens, chapters and practise-by-words; later also "Practise starred questions / mistakes / trouble spots" when you type `star`, `mist` or `trouble` | 4e9b2cd, 0e27ca7, 556a15d |
 | 9 | Starred questions | Star for later after an answer, Starred filter chip | 2b0c841, f7bf6db |
 | 10 | Answered correctly (exam results) | Right answers listed with explanations, inspired by Tutorials Dojo style review | 6e97ea1 |
 | 11 | Streak week totals | Answers this week (from Monday) beside last week | c23ee46 |
