@@ -5,16 +5,18 @@
     "skill": "Foundry workflows",
     "type": "single",
     "late": true,
-    "stem": "A team needs a repeatable process in which three existing Foundry agents run in a fixed order, a branch depends on a variable, and a person approves one step. They want to build it visually, with no orchestration code. What should they build?",
+    "stem": "A team needs a repeatable process in which three existing Foundry agents run in a fixed order, a branch depends on a variable, and a person approves one step. They want to build it visually, with no orchestration code. Which Foundry capability is designed for this?",
     "options": [
-      "A Foundry workflow, a UI-based declarative sequence of actions that orchestrates agents and business logic in a visual builder",
-      "One agent whose instructions describe all three roles, because a single agent can already branch and wait for an approver",
-      "A hosted agent in a container, because only hosted code can contain branching logic and human-in-the-loop steps",
-      "A fine-tuned model that has learned the three roles, because tuning embeds the order of the steps in its weights"
+      "A Foundry workflow, a declarative sequence of actions that orchestrates agents",
+      "A single prompt agent whose instructions describe all three roles and the approval step",
+      "A hosted agent deployed in a container, with the branching logic written in its code",
+      "A fine-tuned model trained on examples of the three roles and their order"
     ],
-    "explanation": "Workflows are UI-based tools in Foundry for declarative, predefined sequences of actions that orchestrate agents and business logic. They suit repeatable multi-agent processes with if/else branching, variables and human-in-the-loop steps without writing code. A single agent has no fixed, repeatable order, a hosted agent is code you write and deploy, and fine-tuning changes model behaviour, not process flow.",
+    "explanation": "Foundry workflows are UI-based tools for declarative, predefined sequences of actions that orchestrate agents and business logic in a visual builder. They suit repeatable multi-agent processes with if/else branching, variable handling and human-in-the-loop steps, without writing code. Retirement: Foundry retires workflows on 1 December 2026, and new workflows should use Microsoft Agent Framework. The other choices are not the visual, declarative builder described for this scenario.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-81",
@@ -26,23 +28,39 @@
     "rows": [
       {
         "label": "A step-by-step pipeline in which each agent receives the previous agent's result, in a defined order",
-        "options": ["Human in the loop", "Sequential", "Group chat"],
+        "options": [
+          "Human in the loop",
+          "Sequential",
+          "Group chat"
+        ],
         "answer": 1
       },
       {
         "label": "An approval request that pauses the run, asks a person a question and waits for the reply before continuing",
-        "options": ["Human in the loop", "Sequential", "Group chat"],
+        "options": [
+          "Human in the loop",
+          "Sequential",
+          "Group chat"
+        ],
         "answer": 0
       },
       {
         "label": "Escalation or expert hand-off, where control passes dynamically between agents based on context or rules",
-        "options": ["Human in the loop", "Sequential", "Group chat"],
+        "options": [
+          "Human in the loop",
+          "Sequential",
+          "Group chat"
+        ],
         "answer": 2
       }
     ],
-    "explanation": "Foundry's workflow templates are Human in the loop (asks the user a question and awaits input before proceeding), Sequential (passes the result from one agent to the next in a defined order) and Group chat (dynamically passes control between agents based on context or rules, for escalation, fallback or expert hand-off).",
+    "explanation": "Foundry's workflow templates are Human in the loop (asks the user a question and awaits input before proceeding), Sequential (passes the result from one agent to the next in a defined order) and Group chat (dynamically passes control between agents based on context or rules, for escalation, fallback or expert hand-off). Retirement: Foundry retires workflows on 1 December 2026; new workflows should use Microsoft Agent Framework.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
-    "answer": [1, 0, 2]
+    "answer": [
+      1,
+      0,
+      2
+    ]
   },
   {
     "id": "GEN-82",
@@ -57,9 +75,11 @@
       "Convert the hosted agent into a prompt agent first, because the designer accepts only agents that have no code of their own",
       "Create a second Foundry project for the hosted agent, because the designer lists agents only from the project that owns the canvas"
     ],
-    "explanation": "The workflow designer does not support hosted agents. To coordinate tasks, call other agents or orchestrate workflows within a hosted agent, use Microsoft Agent Framework workflows, or another agent framework with workflow capabilities, from the hosted agent's code.",
+    "explanation": "The workflow designer does not support hosted agents. To coordinate tasks, call other agents or orchestrate workflows within a hosted agent, use Microsoft Agent Framework workflows, or another agent framework with workflow capabilities, from the hosted agent's code. Retirement: Foundry retires workflows, including the designer, on 1 December 2026.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-83",
@@ -74,9 +94,11 @@
       "Foundry keeps edits in a draft that expires after the session, so the developer must switch to the YAML view to keep them",
       "Foundry saves each change as a new version automatically, so the earlier layout was simply selected from the Version list"
     ],
-    "explanation": "Foundry doesn't save workflows automatically; select Save after every change. Each save then creates a new, unchangeable version, and the Version list shows the history.",
+    "explanation": "Foundry doesn't save workflows automatically; select Save after every change. Each save then creates a new, unchangeable version, and the Version list shows the history. Retirement: Foundry retires workflows on 1 December 2026, and new workflows should use Microsoft Agent Framework.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-84",
@@ -88,23 +110,39 @@
     "rows": [
       {
         "label": "Keep the orchestration logic on a supported code-first runtime, with YAML or code that closely matches today's workflows",
-        "options": ["Microsoft Agent Framework", "Azure Logic Apps", "Agent-to-agent (A2A)"],
+        "options": [
+          "Microsoft Agent Framework",
+          "Azure Logic Apps",
+          "Agent-to-agent (A2A)"
+        ],
         "answer": 0
       },
       {
         "label": "Keep a fully visual, low-code designer for business-process automation that mixes deterministic steps with AI reasoning",
-        "options": ["Microsoft Agent Framework", "Azure Logic Apps", "Agent-to-agent (A2A)"],
+        "options": [
+          "Microsoft Agent Framework",
+          "Azure Logic Apps",
+          "Agent-to-agent (A2A)"
+        ],
         "answer": 1
       },
       {
         "label": "Connect one agent to another with a lightweight hand-off, without a formal workflow",
-        "options": ["Microsoft Agent Framework", "Azure Logic Apps", "Agent-to-agent (A2A)"],
+        "options": [
+          "Microsoft Agent Framework",
+          "Azure Logic Apps",
+          "Agent-to-agent (A2A)"
+        ],
         "answer": 2
       }
     ],
-    "explanation": "The workflow page recommends Microsoft Agent Framework for most teams, which supports the same patterns through declarative YAML or code-first authoring. Azure Logic Apps keeps a fully visual, low-code designer for business-process automation that mixes deterministic steps with AI reasoning. Agent-to-agent (A2A) suits lightweight hand-offs between two agents with no formal workflow.",
+    "explanation": "The workflow page recommends Microsoft Agent Framework for most teams, which supports the same patterns through declarative YAML or code-first authoring. Azure Logic Apps keeps a fully visual, low-code designer for business-process automation that mixes deterministic steps with AI reasoning. Agent-to-agent (A2A) suits lightweight hand-offs between two agents with no formal workflow. Retirement: Foundry retires workflows on 1 December 2026, which is why these paths exist.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
-    "answer": [0, 1, 2]
+    "answer": [
+      0,
+      1,
+      2
+    ]
   },
   {
     "id": "GEN-85",
@@ -121,7 +159,9 @@
     ],
     "explanation": "After December 1, 2026 the visual designer and in-portal workflow execution are not supported, but Foundry continues to run YAML-based workflow definitions when you deploy them as a hosted agent. The YAML definition is the portable artifact to export before the designer goes away.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-86",
@@ -129,16 +169,18 @@
     "skill": "Foundry workflows",
     "type": "single",
     "late": true,
-    "stem": "A developer's Foundry project has agents and model deployments, but the Workflows option is not visible and they cannot create or edit workflows. What does the troubleshooting guidance tell them to confirm first?",
+    "stem": "A developer's Foundry project has agents and model deployments, but the Workflows option is not visible and they cannot create or edit workflows. What should they confirm first?",
     "options": [
       "That they have the Contributor role or higher on the project",
-      "That they hold Owner on the whole subscription, because project-level roles never grant workflow access",
-      "That the project's models are deployed as Global Standard, because workflows need a global deployment type",
-      "That a private endpoint is attached to the project, because workflows are hidden on projects with public access"
+      "That they hold the Owner role on the whole Azure subscription",
+      "That the project's models are deployed with the Global Standard type",
+      "That a private endpoint is attached to the project's resource"
     ],
-    "explanation": "If the Workflows option is not visible, or workflows cannot be created or edited, confirm the Contributor role or higher on the project. The guidance names no subscription-wide Owner requirement, deployment type or private-endpoint condition.",
+    "explanation": "If the Workflows option is not visible, or workflows cannot be created or edited, confirm the Contributor role or higher on the project. The page names no subscription-wide Owner requirement, deployment type or private-endpoint condition. Retirement: Foundry retires workflows on 1 December 2026.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-87",
@@ -153,9 +195,11 @@
       "Wrap the name in Text() so that the variable is converted to a string first",
       "Rename the variable to Conversation.Var01 so that it belongs to the current conversation"
     ],
-    "explanation": "A variable used in a Power Fx formula must carry a prefix for its scope: System. for system variables and Local. for local variables. A variable you save from a node is local, so Local.Var01 is valid. A missing prefix gives \"Name isn't valid\", whereas a type conversion such as Text() addresses the different \"Type mismatch\" error.",
+    "explanation": "A variable used in a Power Fx formula must carry a prefix for its scope: System. for system variables and Local. for local variables. A variable you save from a node is local, so Local.Var01 is valid. A missing prefix gives \"Name isn't valid\", whereas a type conversion such as Text() addresses the different \"Type mismatch\" error. Retirement: Foundry retires workflows on 1 December 2026.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-88",
@@ -170,8 +214,10 @@
       "Ask for JSON in the agent's instructions and read the reply directly, since no response format setting exists",
       "Enable the YAML visualizer view, which converts every agent reply to JSON before the next node runs"
     ],
-    "explanation": "To return structured output, open the agent's details, select the parameter icon, set Text format to JSON Schema and paste the schema. In the action settings, save the output (json_object or json_schema) as a new variable that later nodes can read. The YAML view only changes how the workflow definition is stored and edited.",
+    "explanation": "To return structured output, open the agent's details, select the parameter icon, set Text format to JSON Schema and paste the schema. In the action settings, save the output (json_object or json_schema) as a new variable that later nodes can read. The YAML view only changes how the workflow definition is stored and edited. Retirement: Foundry retires workflows on 1 December 2026.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   }
 ]

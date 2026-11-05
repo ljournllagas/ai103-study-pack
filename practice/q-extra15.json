@@ -5,12 +5,12 @@
     "skill": "Fine-tuning",
     "type": "single",
     "late": true,
-    "stem": "During a supervised fine-tuning job, training loss keeps falling while the full validation loss rises after each epoch. What does Microsoft's guidance say to do?",
+    "stem": "During a supervised fine-tuning job, training loss keeps falling while the full validation loss rises after each epoch. What should the team do?",
     "options": [
       "Inspect the failing validation examples, rather than judging the model on training performance",
-      "Continue training for more epochs, because falling training loss shows the model is still improving on the task",
-      "Merge the validation file into the training file so that both losses fall together from the next epoch",
-      "Ignore validation loss, because it is only reported once at the very end of the whole training job"
+      "Continue training for more epochs and judge progress by the falling training loss alone",
+      "Merge the validation file into the training file and rerun the job on the combined data",
+      "Disregard the validation loss curve and report the final training loss as the result"
     ],
     "answer": [
       0
@@ -24,7 +24,7 @@
     "skill": "Fine-tuning",
     "type": "single",
     "late": true,
-    "stem": "A fine-tuned model overfits its training data. Which hyperparameter change does the documentation say can help reduce overfitting?",
+    "stem": "A fine-tuned model overfits its training data. Which hyperparameter change can help reduce overfitting?",
     "options": [
       "A smaller learning rate multiplier",
       "A larger number of epochs",
@@ -45,15 +45,15 @@
     "late": true,
     "stem": "A fine-tuning job has produced several checkpoints. How should the team choose which one to deploy?",
     "options": [
-      "Compare them on validation metrics and held-out task results, not by position",
-      "Always deploy the latest checkpoint, because later training is always better than earlier training",
-      "Deploy the checkpoint with the lowest training loss, because it fits the examples best",
-      "Deploy the earliest checkpoint, since an earlier checkpoint is always the least overfit one"
+      "Compare them on validation metrics and on held-out task results before deploying",
+      "Deploy whichever checkpoint was produced last, once the training job has succeeded",
+      "Deploy the checkpoint with the lowest training loss, ignoring held-out task results",
+      "Deploy the earliest checkpoint produced, before the model can start to overfit"
     ],
     "answer": [
       0
     ],
-    "explanation": "Checkpoints appear as training progresses. The documentation says to inspect the returned checkpoint identifiers and metrics rather than assuming the latest version performs best, and to compare candidates on held-out tasks before choosing one to deploy.",
+    "explanation": "Checkpoints appear as training progresses. Inspect the returned checkpoint identifiers and metrics rather than assuming the latest version performs best, and compare candidates on held-out tasks before choosing one to deploy. Picking by position or by training loss alone ignores how the checkpoint performs on validation and held-out data.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning"
   },
   {
@@ -81,7 +81,7 @@
     "skill": "Fine-tuning",
     "type": "single",
     "late": true,
-    "stem": "A team submitted a supervised fine-tuning job through the REST API and now wants to deploy the resulting model. Where does the documentation say to deploy it?",
+    "stem": "A team submitted a supervised fine-tuning job through the REST API and now wants to deploy the resulting model. Where should they deploy it?",
     "options": [
       "In the Foundry portal, whichever way the training job was submitted",
       "With the same REST call that submitted the job, by adding a deployment name to the job body",
@@ -91,7 +91,7 @@
     "answer": [
       0
     ],
-    "explanation": "The documentation says to use the Foundry portal to deploy the model, regardless of how you submit the training job, and to follow the guide for deploying fine-tuned models for the supported serving option.",
+    "explanation": "Deploy the model in the Foundry portal, regardless of how the training job was submitted, and follow the guide for deploying fine-tuned models for the supported serving option and inference procedure.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning"
   }
 ]

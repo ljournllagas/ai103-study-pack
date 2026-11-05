@@ -5,27 +5,43 @@
     "skill": "Tools",
     "type": "rows",
     "late": true,
-    "stem": "Match each file search limit in Foundry agents to its documented value.",
+    "stem": "Match each file search limit in Foundry agents to its value.",
     "rows": [
       {
         "label": "Maximum number of files in one vector store",
-        "options": ["10,000 files", "512 MB", "5,000,000 tokens"],
+        "options": [
+          "10,000 files",
+          "512 MB",
+          "5,000,000 tokens"
+        ],
         "answer": 0
       },
       {
         "label": "Maximum size of a single file",
-        "options": ["10,000 files", "512 MB", "5,000,000 tokens"],
+        "options": [
+          "10,000 files",
+          "512 MB",
+          "5,000,000 tokens"
+        ],
         "answer": 1
       },
       {
-        "label": "Maximum size of a single file, counted in tokens (computed automatically when the file is attached)",
-        "options": ["10,000 files", "512 MB", "5,000,000 tokens"],
+        "label": "Recommended maximum tokens per file (computed automatically when the file is attached)",
+        "options": [
+          "10,000 files",
+          "512 MB",
+          "5,000,000 tokens"
+        ],
         "answer": 2
       }
     ],
     "explanation": "A vector store holds up to 10,000 files. The maximum file size is 512 MB, and each file should contain no more than 5,000,000 tokens, which is computed automatically when the file is attached.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",
-    "answer": [0, 1, 2]
+    "answer": [
+      0,
+      1,
+      2
+    ]
   },
   {
     "id": "GEN-99",
@@ -33,7 +49,7 @@
     "skill": "Tools",
     "type": "single",
     "late": true,
-    "stem": "A file search agent worked for weeks, then every run on one long-lived conversation started failing. The conversation uses a vector store created through the conversation's tool resources. What is the documented cause and fix?",
+    "stem": "A file search agent worked for weeks, then every run on one long-lived conversation started failing. The conversation uses a vector store created through the conversation's tool resources. What is the cause and fix?",
     "options": [
       "The vector store expired after its default period of inactivity; recreate it with the same files and reattach it to the conversation",
       "The files exceeded the 512 MB limit while they were being indexed; split each file and upload the pieces to a brand new vector store",
@@ -42,7 +58,9 @@
     ],
     "explanation": "Vector stores created through helpers such as tool_resources.file_search.vector_stores in conversations, or message attachments, have a default expiration policy of seven days after they were last active (the last time the store was part of a run). When a vector store expires, the runs on that conversation fail; recreate a store with the same files and reattach it.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-100",
@@ -59,41 +77,47 @@
     ],
     "explanation": "By using the standard agent setup, the file search tool ensures your files remain in your own storage, and your Azure AI Search resource ingests the files, so you keep complete control of your data. File search needs a basic or standard agent environment, and the standard setup is the one that brings your own storage and search.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-101",
-    "domain": "genai",
-    "skill": "Tools",
+    "domain": "plan",
+    "skill": "Security / RBAC",
     "type": "single",
     "late": true,
-    "stem": "A developer holds the Foundry User role on a project and can create and run agents, but uploading files for the file search tool is denied. Which additional role does the documentation list as required for the upload?",
+    "stem": "A developer who has the Foundry User role on a project can create and run agents, but uploading files for the file search tool is denied. You need to grant the additional role that the upload requires. Which role should you assign?",
     "options": [
       "Storage Blob Data Contributor on the project's storage account",
       "Search Index Data Contributor on the project's search service",
       "Foundry Owner on the Foundry account that holds the project",
       "Cognitive Services OpenAI Contributor on the model deployment"
     ],
-    "explanation": "The prerequisites list the Storage Blob Data Contributor role on the project's storage account, required for uploading files to the project's storage, and the Foundry User role on the project to create and run agents. The Foundry roles were recently renamed from Azure AI User, Azure AI Owner and similar names; the role IDs and core permissions are unchanged.",
+    "explanation": "The file search prerequisites list the Storage Blob Data Contributor role on the project's storage account as required for uploading files to the project's storage, alongside the Foundry User role on the project to create and run agents. The search, owner and OpenAI contributor roles are not listed for the upload.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-102",
-    "domain": "genai",
-    "skill": "Tools",
+    "domain": "plan",
+    "skill": "Cost",
     "type": "single",
     "late": true,
-    "stem": "A cost review of an agent that uses file search shows charges on top of the model's token fees. Is this expected, and is the same true of Code Interpreter?",
+    "stem": "A cost review of an agent that uses file search shows charges on top of the model's token fees. Is this expected?",
     "options": [
-      "Yes; file search has additional charges beyond the token-based fees, and so does Code Interpreter",
-      "Yes for Code Interpreter only; file search is covered entirely by the token-based fees for the model",
-      "No; the tools are billed only through tokens, so the extra charges must come from the storage account",
-      "No; both tools are free in the standard agent setup, so the extra charges must come from the search service"
+      "Yes; file search has additional charges beyond the token-based fees for model usage",
+      "No; file search is covered entirely by the token-based fees for the model, so the extra charges are unexpected",
+      "No; the file search tool is billed only through tokens, so the extra charges must come from the storage account",
+      "No; file search is free in the standard agent setup, so the extra charges must come from the search service"
     ],
-    "explanation": "The documentation flags both tools: file search has additional charges beyond the token-based fees for model usage, and Code Interpreter has additional charges beyond the token-based fees for Azure OpenAI usage. Consolidating operations helps, because each concurrent conversation can create its own Code Interpreter session.",
+    "explanation": "File search has additional charges beyond the token-based fees for model usage, so charges on top of the token fees are expected. The claims that tokens cover everything, that only the storage account adds cost, or that the standard setup is free all contradict that statement.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-103",
@@ -101,16 +125,18 @@
     "skill": "Tools",
     "type": "single",
     "late": true,
-    "stem": "An agent's Code Interpreter is called in two different conversations at the same moment. What does the documentation say happens?",
+    "stem": "Two users run an agent's Code Interpreter in different conversations at the same moment. How are the sessions handled?",
     "options": [
       "Each conversation gets its own session, so two Code Interpreter sessions are created",
       "Both conversations share one session, so files from either conversation are visible to the other",
       "The second call waits until the first session ends, so only one session is ever active at a time",
       "The second call fails with a conflict error, because a project allows only one session per agent"
     ],
-    "explanation": "Each conversation creates a separate Code Interpreter session. If the agent invokes Code Interpreter concurrently in different conversations, separate sessions are created, and each session runs in an isolated environment. That is why the documentation advises monitoring session usage and consolidating operations where possible.",
+    "explanation": "Each session runs in an isolated environment, and if the agent invokes Code Interpreter concurrently in different conversations, separate sessions are created. Because each conversation creates its own session, you should monitor session usage and consolidate operations where possible.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-104",
@@ -118,16 +144,18 @@
     "skill": "Tools",
     "type": "single",
     "late": true,
-    "stem": "What are the default time limits of a Code Interpreter session?",
+    "stem": "A long-running Code Interpreter analysis stops after sitting idle. Which default time limits apply to a Code Interpreter session?",
     "options": [
       "Active for one hour by default, with an idle timeout of 30 minutes",
       "Active for 24 hours by default, with an idle timeout of 60 minutes",
       "Active for 10 minutes by default, with no idle timeout once code is running",
       "Active until the conversation is deleted, with an idle timeout of 7 days"
     ],
-    "explanation": "Code Interpreter sessions have time limits. Each session is active by default for one hour with an idle timeout of 30 minutes. A new conversation creates a separate session, and each session is isolated by a Hyper-V boundary.",
+    "explanation": "Each Code Interpreter session is active by default for one hour with an idle timeout of 30 minutes, so long idle gaps end the session. A new conversation creates a separate session, and each session is isolated by a Hyper-V boundary.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-105",
@@ -135,7 +163,7 @@
     "skill": "Tools",
     "type": "single",
     "late": true,
-    "stem": "A team runs Foundry agents in a customer-managed subnet and expects Python code run by Code Interpreter to reach internal services through that subnet. What does the documentation say about network access from the sandbox?",
+    "stem": "A team runs Foundry agents in a customer-managed subnet and needs Python code run by Code Interpreter to reach internal services through that subnet. What network access should they expect from the sandbox?",
     "options": [
       "The sandbox does not inherit the agent subnet configuration, and its dynamic sessions can't make outbound network requests",
       "The sandbox inherits the agent subnet configuration, so code in it reaches internal services over the same private endpoints",
@@ -144,7 +172,9 @@
     ],
     "explanation": "The Code Interpreter sandbox doesn't inherit the agent subnet configuration, and dynamic sessions can't make outbound network requests. The sandboxed Python runtime works with the files you attach for analysis and can generate files, such as charts, to return.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-106",
@@ -152,16 +182,18 @@
     "skill": "Tools",
     "type": "single",
     "late": true,
-    "stem": "A team exposes File Search to a hosted agent through a toolbox and needs each end user's files to be isolated from other users. What does the documentation warn?",
+    "stem": "A team exposes File Search to a hosted agent through a toolbox and needs each end user's files to be isolated from other users. Which limitation applies?",
     "options": [
       "When File Search is used through a toolbox in a hosted agent, user isolation isn't supported",
       "When File Search is used through a toolbox in a hosted agent, user isolation is applied automatically per caller",
       "User isolation is supported only if the toolbox is created in a different project from the hosted agent",
       "User isolation is supported only for Code Interpreter, because File Search always uses one shared vector store"
     ],
-    "explanation": "An Important note on the page says that when File Search is used through a toolbox in a hosted agent, user isolation isn't supported. The same note appears for Code Interpreter used through a toolbox in a hosted agent, so per-user separation has to be designed some other way.",
+    "explanation": "When File Search is used through a toolbox in a hosted agent, user isolation isn't supported, and all users in the same project share access to any vector stores referenced in the tool configuration or provided at runtime. Per-user separation therefore has to be handled some other way.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-107",
@@ -169,7 +201,7 @@
     "skill": "Tools",
     "type": "single",
     "late": true,
-    "stem": "During a computer use loop, the service returns pending safety checks with an action. What does the documentation tell the application to do?",
+    "stem": "During a computer use loop, the service returns pending safety checks with an action. What should the application do?",
     "options": [
       "Pause the automation, have an end user review the request, and continue only after sending acknowledged_safety_checks with the next computer_call_output",
       "Send acknowledged_safety_checks automatically with the next call without asking anyone, because the application code already validated the action",
@@ -178,7 +210,9 @@
     ],
     "explanation": "When pending safety checks arrive, pause the automation, require an end user to review the request, and only continue after you send acknowledged_safety_checks with the next computer_call_output. The tool's safeguards don't replace application-owned code that validates and executes actions in a sandbox, captures the resulting state, and requires explicit user approval.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-108",
@@ -186,7 +220,7 @@
     "skill": "Tools",
     "type": "single",
     "late": true,
-    "stem": "An agent with the computer use tool never performs a UI action. Which causes does the troubleshooting guidance list?",
+    "stem": "The response from an agent with the computer use tool contains no computer_call, so no UI action is ever performed. Which conditions should you confirm?",
     "options": [
       "The agent isn't configured with the computer use tool, the deployment isn't a computer use model, or the prompt doesn't require UI interaction",
       "The agent has too many tools attached at once, the deployment uses a Standard deployment type, or the prompt is longer than the context window",
@@ -195,7 +229,9 @@
     ],
     "explanation": "If the agent doesn't act, confirm that it has the computer-use tool, that the deployment is the computer-use-preview model, and that the prompt requires a UI action such as typing, clicking or taking a screenshot. If the loop stops early at the iteration limit, increase the limit and make sure the code runs the requested action and sends a new screenshot after each turn.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-109",
@@ -203,7 +239,7 @@
     "skill": "Tools",
     "type": "single",
     "late": true,
-    "stem": "An agent calling a remote agent through the Agent-to-Agent (A2A) tool gets 401 or 403 errors. What does the troubleshooting guidance say to check?",
+    "stem": "An agent calling a remote agent through the Agent-to-Agent (A2A) tool gets 401 or 403 errors. What should you check?",
     "options": [
       "That the connection's authentication type matches the endpoint's requirements",
       "That the remote agent is deployed in the same region as the calling agent",
@@ -212,6 +248,8 @@
     ],
     "explanation": "Authentication failures (401 or 403) with an A2A tool come from a connection authentication type mismatch: confirm the connection's authentication type matches the endpoint's requirements. If the agent never invokes the A2A tool at all, the prompt may not require the remote agent, so update it to require calling the remote agent or remove conflicting tool choice settings.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   }
 ]

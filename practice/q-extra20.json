@@ -12,7 +12,9 @@
       "A red team scan, which runs adversarial tests against the agent",
       "An alert rule that fires on latency and token usage thresholds"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "Foundry separates two kinds of recurring evaluation: scheduled evaluation runs on a fixed schedule, while continuous evaluation samples live traffic as it occurs. Red team scans probe for risks such as data leakage, and alerts detect anomalies; neither scores production answers with evaluators.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard"
   },
@@ -22,15 +24,17 @@
     "skill": "Continuous evaluation",
     "type": "single",
     "late": true,
-    "stem": "A busy agent's continuous evaluation rule is enabled, yet many evaluation runs are skipped with an hourly run limit message. What does the documentation say to do?",
+    "stem": "A busy agent's continuous evaluation rule is enabled, yet many evaluation runs are skipped with an hourly run limit message. What should the team do?",
     "options": [
-      "Increase max_hourly_runs in the rule, or wait for the next hour; the default is 100 runs per hour",
-      "Assign the project managed identity the Foundry User role, because skipped runs are an authorization error",
-      "Recreate the Application Insights resource and reconnect the project so the run quota resets",
-      "Switch the rule to a scheduled evaluation, because scheduled runs are exempt from any run limit"
+      "Increase max_hourly_runs in the rule, or wait for the next hour",
+      "Assign the project managed identity the Foundry User role on the Application Insights resource",
+      "Recreate the Application Insights resource and reconnect the project to the agent",
+      "Switch the rule to a scheduled evaluation instead of a continuous evaluation"
     ],
-    "answer": [0],
-    "explanation": "The troubleshooting table lists skipped evaluation runs under an hourly run limit and gives the fix: raise max_hourly_runs in the rule or wait for the next hour, with 100 runs per hour as the default. The Foundry User role is the fix when continuous evaluation results do not appear, which is a different symptom.",
+    "answer": [
+      0
+    ],
+    "explanation": "Skipped evaluation runs mean the hourly run limit was reached. Increase max_hourly_runs in the evaluation rule or wait for the next hour; the default limit is 100 runs per hour. The Foundry User role is the fix when continuous evaluation results do not appear, which is a different symptom.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard"
   },
   {
@@ -46,7 +50,9 @@
       "In the model deployment itself, with storage billed per token retained",
       "In an Azure AI Search index, with retention set by the index's own settings"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "Monitoring data is stored in the connected Application Insights resource, and retention and billing follow that resource's configuration. Log-based views also need access to the associated Log Analytics workspace.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard"
   },
@@ -56,15 +62,17 @@
     "skill": "Continuous evaluation",
     "type": "single",
     "late": true,
-    "stem": "A developer sees authorization errors on the agent Monitor dashboard's log-based views, and the Log Analytics tables are protected. Which roles does the documentation say to assign?",
+    "stem": "A developer sees authorization errors on the agent Monitor dashboard's log-based views, and the Log Analytics tables are protected. Which roles should be assigned?",
     "options": [
       "Log Analytics Reader, plus Privileged Monitoring Data Reader for the protected tables",
       "Foundry Owner on the project, which also grants access to every Log Analytics table",
       "Cognitive Services Usages Reader assigned at subscription scope for the whole workspace",
       "Monitoring Contributor, which replaces the need for Log Analytics access"
     ],
-    "answer": [0],
-    "explanation": "For log access the documentation says to assign the Log Analytics Reader role, and if the tables are protected to also assign Privileged Monitoring Data Reader. Confirming access in the IAM pane of Application Insights and Log Analytics is the first check.",
+    "answer": [
+      0
+    ],
+    "explanation": "For log access, assign the Log Analytics Reader role, and if the tables are protected also assign Privileged Monitoring Data Reader. Confirming access in the IAM pane of Application Insights and Log Analytics is the first check.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard"
   },
   {
@@ -80,7 +88,9 @@
       "Call the Foundry evaluators directly from its own code on every response and upload the scores to the project",
       "Be redeployed as a hosted agent in the same Foundry project so that the platform can instrument it"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "Foundry can monitor agents that run elsewhere. The agent is instrumented to follow the OpenTelemetry semantic conventions for generative AI and configured to send telemetry to the same Application Insights instance as the Foundry project, which is what enables the continuous evaluation features.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard"
   }

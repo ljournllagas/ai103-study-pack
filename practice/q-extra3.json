@@ -14,7 +14,7 @@
     "answer": [
       0
     ],
-    "explanation": "Reasoning effort controls how much LLM processing happens during query planning. At minimal, the planning step is skipped and the query goes straight to the knowledge sources; low is the default, and low and medium both send the query to an LLM for planning. Reranking, citations and query types are separate settings.",
+    "explanation": "Retrieval reasoning effort controls whether LLM-based query planning (preview) runs. At minimal effort the planning step is skipped and queries are issued directly to knowledge sources; at low and medium effort the knowledge base sends the query and conversation history to an LLM, and low is the default. The page describes no change to reranking, source references or query types at minimal effort.",
     "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
   },
   {
@@ -22,35 +22,35 @@
     "domain": "info",
     "skill": "Indexer mappings",
     "type": "single",
-    "stem": "An indexer must populate an index field from a value produced by an enrichment skill rather than from a source document field. Which configuration does this?",
+    "stem": "A document key contains URL-unsafe characters such as dashes and backslashes, and the key must remain addressable through the Lookup API. Which mapping function should the field mapping use?",
     "options": [
-      "fieldMappings on the indexer",
-      "outputFieldMappings on the indexer",
-      "A scoring profile on the target field",
-      "A synonym map on the target field"
+      "base64Encode",
+      "base64Decode",
+      "extractTokenAtPosition",
+      "jsonArrayToStringCollection"
     ],
     "answer": [
-      1
+      0
     ],
-    "explanation": "fieldMappings map source document fields to index fields, while outputFieldMappings map nodes in the enrichment tree (skill outputs) to index fields. Selecting fieldMappings for a skill output is a common cause of an empty index field.",
-    "source": "https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections"
+    "explanation": "Only URL-safe characters can appear in a document key, and the field-mapping guidance uses base64Encode to convert a URL-unsafe source key at indexing time. base64Decode reverses an encoded string, extractTokenAtPosition splits a token, and jsonArrayToStringCollection converts an array.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings"
   },
   {
     "id": "TXT-19",
     "domain": "text",
     "skill": "Voice agents",
     "type": "single",
-    "stem": "A voice agent needs the lowest possible response latency. Which architecture fits best?",
+    "stem": "A voice agent must respond with low perceived latency and without hand-built chaining of separate modules. Which architecture fits best?",
     "options": [
-      "Cascaded: speech to text, then a text model, then text to speech",
-      "Native speech-to-speech with a realtime model",
-      "Batch transcription followed by translation",
-      "Text to speech only, driven by a script"
+      "Cascaded: speech to text, then dialog management, then text to speech",
+      "One integrated speech-to-speech API, such as the Voice Live API",
+      "Batch transcription of the call audio, followed by translation of the transcript",
+      "Text to speech only, driven by a pre-written script for every possible reply"
     ],
     "answer": [
       1
     ],
-    "explanation": "Native speech-to-speech sends caller audio to a realtime model that produces spoken output directly, removing two hops and their latency. The cascaded pipeline offers broader model and voice choice but each stage adds delay; batch transcription is asynchronous and cannot serve a live call.",
+    "explanation": "The Voice Live API is designed for low-latency speech-to-speech interactions and integrates speech recognition, generative AI and text to speech in one interface, so you don't orchestrate the components yourself. Chaining separate modules such as speech to text, dialog management and text to speech can lead to increased engineering complexity and end-user perceived latency. Batch transcription and scripted text to speech are not interactive speech-to-speech solutions.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live"
   }
 ]

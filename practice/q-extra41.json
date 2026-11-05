@@ -1,0 +1,222 @@
+[
+  {
+    "id": "INFO-83",
+    "domain": "info",
+    "skill": "custom skill managed identity",
+    "type": "multi",
+    "late": true,
+    "stem": "You are building an enrichment pipeline in Azure AI Search that calls a Custom Web API skill hosted in an Azure function app. The function app must authenticate the search service by using Microsoft Entra ID, with no API keys. You need to configure the caller identity, the function app, and the skill definition. What should you do? (Choose three.)",
+    "options": [
+      "Configure the search service to use a system-assigned or user-assigned managed identity.",
+      "Configure the function app for Microsoft Entra ID authentication.",
+      "Set authResourceId in the skill definition to the application (client) ID of the function app, in the api://<appId> format.",
+      "Set authResourceId to the function app's managed identity principal ID",
+      "Set the skill uri to an endpoint that differs from the app identified by authResourceId so that one token can be reused across apps."
+    ],
+    "answer": [
+      0,
+      1,
+      2
+    ],
+    "explanation": "The search service must use a managed identity so Microsoft Entra ID can authenticate the caller, the function app must be configured for Microsoft Entra ID, and the skill must carry an authResourceId that holds the application (client) ID in api://<appId> format. A search service resource ID is not the value that property takes, and a uri that does not match the app identified by authResourceId can cause authentication failures or requests sent to an unintended endpoint.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/cognitive-search-custom-skill-interface"
+  },
+  {
+    "id": "INFO-84",
+    "domain": "info",
+    "skill": "index schema updates without rebuild",
+    "type": "multi",
+    "late": true,
+    "stem": "A production Azure AI Search index must stay online while its schema changes. You need to store a new tags value on documents, boost recent documents in relevance ranking, and return an existing field that is currently hidden from query results. Which three changes can you make without dropping and rebuilding the index? (Choose three.)",
+    "options": [
+      "Add a new field named tags to the index schema.",
+      "Add a scoring profile that boosts recent documents.",
+      "Set the retrievable attribute on the existing hidden field.",
+      "Change the data type of the existing category field from Edm.String to Collection(Edm.String).",
+      "Add the existing title field to a suggester."
+    ],
+    "answer": [
+      0,
+      1,
+      2
+    ],
+    "explanation": "Adding a new field, adding or updating scoring profiles, and setting the retrievable attribute on an existing field are schema changes that need no rebuild. Changing a field's data type requires a full rebuild, and adding a field that already exists to a suggester also requires rebuilding the index.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-howto-reindex"
+  },
+  {
+    "id": "INFO-85",
+    "domain": "info",
+    "skill": "knowledge store definition",
+    "type": "multi",
+    "late": true,
+    "stem": "You are adding a knowledge store to an Azure AI Search skillset so that Power BI can report on enriched content in Azure Table Storage. You need to specify where the enriched content is saved and control the schema of the projected tables. What should you do? (Choose two.)",
+    "options": [
+      "Add a knowledgeStore element to the skillset with a storage connection string and table projections.",
+      "Add a Shaper skill to the skillset and assign the named shape to the table projection.",
+      "Add a projection to the index definition that names the target table",
+      "Run the Power BI queries against the knowledge store through the Azure AI Search query API.",
+      "Declare the table columns in the data source definition of the Azure Storage account."
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "A knowledge store is defined inside the skillset with an Azure Storage connection string and projections of tables, objects, or files. The projection type decides the storage used but not the structure, which comes from Shaper skill output, so a Shaper skill with a named shape assigned to the projection controls the table schema. It is not defined on the index, and Azure AI Search offers no query support for retrieving content from it.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/knowledge-store-concept-intro"
+  },
+  {
+    "id": "INFO-86",
+    "domain": "info",
+    "skill": "integrated vectorization behavior",
+    "type": "rows",
+    "late": true,
+    "stem": "You are designing integrated vectorization in Azure AI Search for a RAG application that indexes large PDF files from Azure Blob Storage. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "Chunking is necessary for large documents so that their content meets the token input requirements of embedding models.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "The service can convert a vector returned in a search result back into human-readable text.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "A shared private link can secure the connection to an embedding model that is hosted on an external OpenAI endpoint outside Azure.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "The vectorizer on the index must use the same embedding model that was used to encode the indexed content.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      }
+    ],
+    "explanation": "Chunking is necessary unless raw documents are small, because embedding models have token input limits. Vector conversions are one-way, from nonvector to vector, so a vector cannot be turned back into text. Shared private links work only for Azure-to-Azure connections, so an external OpenAI or other external model is reached over the public internet. The vectorizer must match the embedding model used to encode the content.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-integrated-vectorization"
+  },
+  {
+    "id": "INFO-87",
+    "domain": "info",
+    "skill": "OCR skill parameters",
+    "type": "rows",
+    "late": true,
+    "stem": "You are adding the OCR skill to an Azure AI Search skillset to extract text from scanned images stored in Blob Storage. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "The default value of lineEnding is Space.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Setting defaultLanguageCode to unk causes all languages found in the image to be detected and returned.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "When defaultLanguageCode is not specified, the OCR skill detects the language of the image text automatically.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "Setting textExtractionAlgorithm to handwritten restricts extraction to handwritten text.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ],
+    "explanation": "The line separator defaults to Space, and setting the language to unk makes the skill auto-detect and return all languages found. If the language code is unspecified or null, the language is set to English instead of being detected. The textExtractionAlgorithm parameter is deprecated and unused because the current Read API algorithm extracts printed and handwritten text at once.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-ocr"
+  },
+  {
+    "id": "INFO-88",
+    "domain": "info",
+    "skill": "index projection configuration",
+    "type": "rows",
+    "late": true,
+    "stem": "Select the correct index projection configuration for each requirement.",
+    "rows": [
+      {
+        "label": "Every document in a single index must have a uniform shape, with parent fields repeated on each chunk.",
+        "options": [
+          "Same targetIndexName on the indexer and the selector, with projectionMode set to skipIndexingParentDocuments",
+          "Same targetIndexName on the indexer and the selector, with projectionMode set to includeIndexingParentDocuments",
+          "Indexer targetIndexName set to the parent index and selector targetIndexName set to the child index",
+          "Same targetIndexName on the indexer and the selector, plus an indexer field mapping on the parent key field"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "Parent documents and chunk documents must coexist in one index, with null chunk fields on the parent documents.",
+        "options": [
+          "Indexer targetIndexName set to the parent index and selector targetIndexName set to the child index",
+          "Same targetIndexName on the indexer and the selector, with projectionMode set to includeIndexingParentDocuments",
+          "Same targetIndexName on the indexer and the selector, plus an indexer field mapping on the parent key field",
+          "Same targetIndexName on the indexer and the selector, with projectionMode set to skipIndexingParentDocuments"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "Metadata lookups must run against a parent index while search runs against a separate child index.",
+        "options": [
+          "Same targetIndexName on the indexer and the selector, plus an indexer field mapping on the parent key field",
+          "Same targetIndexName on the indexer and the selector, with projectionMode set to skipIndexingParentDocuments",
+          "Indexer targetIndexName set to the parent index and selector targetIndexName set to the child index",
+          "Same targetIndexName on the indexer and the selector, with projectionMode set to includeIndexingParentDocuments"
+        ],
+        "answer": 2
+      }
+    ],
+    "explanation": "Repeating parent fields in one index with skipIndexingParentDocuments gives a uniform document shape. The default includeIndexingParentDocuments adds parent documents with null chunk fields, so shapes are mixed. Separate parent and child indexes need the indexer pointed at the parent index and the selector at the child index. A field mapping on the parent key field is not a valid option, because it disrupts change tracking and synchronized data refresh.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections"
+  },
+  {
+    "id": "INFO-89",
+    "domain": "info",
+    "skill": "index rebuild sequence",
+    "type": "order",
+    "late": true,
+    "stem": "You need to change the data type of a field in a production Azure AI Search index, which requires an index drop and rebuild. Arrange the actions in the correct order.",
+    "options": [
+      "Get the existing index definition to use as the basis of the new version.",
+      "Back up a copy of the index content by using a backup and restore solution.",
+      "Drop the existing index, which immediately drops queries that target it.",
+      "Post a revised index with the changed field definitions and configurations.",
+      "Load the index with documents from an external source."
+    ],
+    "explanation": "A field definition change needs a rebuild. You get the current index definition, consider backing up the content, drop the existing index, post the revised index with the changed field definitions, and then load documents from an external source so they are indexed with the new schema. Dropping is irreversible and destroys the physical storage for the fields.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-howto-reindex"
+  }
+]

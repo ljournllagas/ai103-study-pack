@@ -1628,12 +1628,31 @@ function weakRank(q){
   if (!hasHistory(r)) return 0;
   return r.lastCorrect === false ? 1 : 2 + r.box;
 }
+/* The real exam mixes formats; a plain per-domain draw left a paper with no choose-N question 85% of the time.
+   Every paper carries at least this many of each non-single format. */
+const EXAM_MIN = { multi: 2, yn: 1, rows: 1, order: 1 };
+function formatOf(q){
+  if (q.type !== 'rows') return q.type;
+  const r = q.rows[0];
+  return q.options.slice(r.start, r.start + r.n).join() === 'Yes,No' ? 'yn' : 'rows';
+}
 function drawExam(focus = false){
-  let picked = [];
+  let picked = [], rest = [];
   for (const [id, n] of Object.entries(DRAW)){
     let pool = shuffle(byDomain(QUESTIONS, id));
     if (focus) pool = pool.sort((a, b) => weakRank(a) - weakRank(b));   // stable, so ties stay shuffled
     picked = picked.concat(pool.slice(0, Math.min(n, pool.length)));
+    rest = rest.concat(pool.slice(n));
+  }
+  for (const [kind, min] of Object.entries(EXAM_MIN)){
+    let short = min - picked.filter(q => formatOf(q) === kind).length;
+    for (const q of rest.filter(x => formatOf(x) === kind)){
+      if (short <= 0) break;
+      const i = picked.findIndex(p => p.domain === q.domain && p.type === 'single');   // swap a same-domain single so the domain mix holds
+      if (i < 0) continue;
+      picked[i] = q;
+      short--;
+    }
   }
   return shuffle(picked).slice(0, EXAM_SIZE);
 }

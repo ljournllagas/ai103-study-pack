@@ -1,0 +1,400 @@
+[
+  {
+    "domain": "plan",
+    "late": true,
+    "id": "PLAN-96",
+    "skill": "AI gateway policies",
+    "type": "multi",
+    "stem": "You manage several model deployments in Microsoft Foundry behind Azure API Management. You need to cap each application's token consumption over a set period, reuse earlier completions for semantically similar prompts to cut backend calls, and stop forwarding requests to a backend that is not responding. Which three capabilities should you use? (Choose three.)",
+    "options": [
+      "The llm-token-limit policy with a counter key per application",
+      "The llm-emit-token-metric policy with custom dimensions",
+      "Backend circuit breaker rules on the API Management backends",
+      "Managed identity authentication to the model deployments",
+      "Semantic caching policies backed by Azure Managed Redis"
+    ],
+    "explanation": "A token limit policy enforces a TPM limit or token quota per API consumer by counter key. Semantic caching stores and reuses completions for similar prompts, which reduces backend calls. A backend circuit breaker stops forwarding requests to unresponsive backends. The token metric policy only emits usage metrics to Azure Monitor, and managed identity only authenticates to AI services without keys; neither limits, caches, or stops traffic.",
+    "source": "https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities",
+    "answer": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "domain": "plan",
+    "late": true,
+    "id": "PLAN-97",
+    "skill": "Indexer monitoring",
+    "type": "multi",
+    "stem": "You operate an Azure AI Search indexer that processes millions of source documents. You need to retrieve the history of recent runs from a script, be alerted on indexer progress, and download detailed logs for one failed run. Which three actions should you take? (Choose three.)",
+    "options": [
+      "Call the Get Indexer Status REST operation and read the execution history",
+      "Treat a top-level status of running as proof that a run is executing right now",
+      "Create an Azure Monitor alert on the Document processed count metric",
+      "Expect the portal indexer list to update the instant a run starts, without refreshing",
+      "In the portal, select the failed run's status and choose Download as CSV"
+    ],
+    "explanation": "Get Indexer Status returns the overall status plus up to the 50 most recent runs. Azure Monitor metrics such as Document processed count can monitor indexer progress and drive alerts. Selecting a run's status in the portal lets you download its detailed logs as CSV. A top-level running status only means the indexer is set up and available, and the portal pages refresh every few minutes, so neither gives live run evidence.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers",
+    "answer": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "domain": "plan",
+    "late": true,
+    "id": "PLAN-98",
+    "skill": "Foundry deployment templates",
+    "type": "multi",
+    "stem": "You are authoring a Bicep template that your organization will use for every Foundry resource it creates. Public endpoints are banned and traffic must stay on your virtual network. You must also control the encryption-key lifecycle and rotation cadence, and the platform team must enforce allowed regions and SKUs on every resource. Which three controls should you add? (Choose three.)",
+    "options": [
+      "Customer-managed keys for encryption",
+      "Role-based access control for builders and administrators",
+      "Private endpoints for network isolation",
+      "Agent capability settings for agent state in your own resources",
+      "Custom Azure Policy definitions across the organization"
+    ],
+    "explanation": "Private endpoints keep traffic on the virtual network when public endpoints are banned. Customer-managed keys give you control of the key lifecycle, rotation, and revocation. Custom Azure Policy definitions enforce a baseline such as allowed regions and SKUs across every Foundry resource. RBAC addresses least-privilege access and agent capability settings address where agent state is stored, so neither meets these requirements.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/create-resource-template",
+    "answer": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "domain": "plan",
+    "late": true,
+    "id": "PLAN-99",
+    "skill": "Fine-tuning training types",
+    "type": "multi",
+    "stem": "Your team plans two fine-tuning jobs in Microsoft Foundry. Job 1 is a production job whose training data must stay in the Foundry resource's region. Job 2 is a low-cost experiment that can be preempted and resumed later, with no SLA or residency guarantees. Which two training types should you choose? (Choose two.)",
+    "options": [
+      "Global training",
+      "Standard training",
+      "Data zone training in the EU data zone",
+      "Developer training",
+      "Data zone training in the US data zone"
+    ],
+    "explanation": "Standard training runs in the current resource's region and guarantees data residency. Developer training uses idle capacity at significant savings, with no SLA or residency guarantees, and jobs can be preempted and resumed later. Global copies data and weights to the region where training occurs, and data zone training runs within a zone rather than a single region; only the US data zone is currently supported.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview",
+    "answer": [
+      1,
+      3
+    ]
+  },
+  {
+    "domain": "plan",
+    "late": true,
+    "id": "PLAN-100",
+    "skill": "Local authentication",
+    "type": "rows",
+    "stem": "You disable local authentication on a Foundry Tools resource to enforce Microsoft Entra authentication. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "A request that uses the old key and returns an HTTP 401 response indicates that the change has taken effect.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "The shared gateway stops accepting previously valid keys at the moment the control-plane change is made.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "A DisableLocalAuth value of true on the retrieved resource means local authentication is disabled.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Re-enabling local authentication takes effect immediately.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ],
+    "explanation": "The control-plane change is immediate, but the gateway can keep accepting valid keys until its cached configuration refreshes, which can take minutes to several hours, and re-enabling propagates the same way. A DisableLocalAuth value of true shows the setting, and an HTTP 401 for a request that uses the old key confirms the change has taken effect.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/disable-local-auth"
+  },
+  {
+    "domain": "plan",
+    "late": true,
+    "id": "PLAN-101",
+    "skill": "Quota tiers",
+    "type": "rows",
+    "stem": "You manage Foundry Models quota for an Azure subscription. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "An approved quota increase request moves the subscription to a higher quota tier.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "Setting the tier upgrade policy to NoAutoUpgrade (preview) keeps the subscription in its current tier.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "For models onboarded to subscription-level quota management, Global Standard deployments of the same model and version share one quota pool across all regions.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Foundry recommends quota as the primary tool for managing costs.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ],
+    "explanation": "A quota increase gives more quota but the subscription stays in its current tier. The tier upgrade policy can be set to NoAutoUpgrade (preview) to opt out of automatic upgrades. Onboarded models draw Global Standard quota from one pool across all regions of the subscription. Quota isn't the recommended tool for managing costs.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/quotas-limits"
+  },
+  {
+    "domain": "plan",
+    "late": true,
+    "id": "PLAN-102",
+    "skill": "Data residency",
+    "type": "rows",
+    "stem": "You are choosing Foundry Models deployment types for workloads with data residency requirements. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "For every deployment type, including Global types, data stored at rest remains in the designated Azure geography.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "The EU data zone covers only EU member states, so EFTA countries such as Norway and Switzerland are excluded.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "With Standard deployments, prompts and responses can be processed between regions within the customer-specified geography for operational purposes.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Global Batch requests draw from the same enqueued token quota as online workloads.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ],
+    "explanation": "Data at rest stays in the designated geography for all deployment types, and Standard and Regional Provisioned processing stays within that geography but can move between its regions. The EU data zone follows the Azure EU Data Boundary, which can include EFTA countries. Global Batch has a separate enqueued token quota, so online workloads are not disrupted.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
+  },
+  {
+    "domain": "plan",
+    "late": true,
+    "id": "PLAN-103",
+    "skill": "Observability lifecycle",
+    "type": "rows",
+    "stem": "You are planning observability for a generative AI application in Microsoft Foundry. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "Evaluations in the agents playground are enabled by default for all Foundry projects and are billed by consumption.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "To turn off playground evaluations, you must delete the Application Insights resource connected to the project.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "Scheduled evaluation uses test datasets to detect system drift after deployment.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Azure Monitor alerts on quality thresholds belong to the pre-production evaluation stage.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ],
+    "explanation": "Playground evaluations are on by default and included in consumption-based billing; you turn them off by unselecting all evaluators in the playground metrics, not by deleting Application Insights. Scheduled evaluation runs test datasets to detect drift, and Azure Monitor alerts are part of post-production monitoring rather than pre-production evaluation.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+  },
+  {
+    "domain": "plan",
+    "late": true,
+    "id": "PLAN-104",
+    "skill": "Azure AI Search roles",
+    "type": "rows",
+    "stem": "Match each requirement to the Azure AI Search built-in role that provides it with the least privilege.",
+    "rows": [
+      {
+        "label": "Create and manage indexes, indexers, and skillsets on the search service",
+        "options": [
+          "Reader",
+          "Contributor",
+          "Search Service Contributor",
+          "Search Index Data Contributor"
+        ],
+        "answer": 2
+      },
+      {
+        "label": "Load documents into indexes without being able to modify object definitions or retrieve admin keys",
+        "options": [
+          "Search Index Data Contributor",
+          "Search Index Data Reader",
+          "Search Service Contributor"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "Query indexes and retrieve from knowledge bases with no ability to load documents",
+        "options": [
+          "Reader",
+          "Search Index Data Reader",
+          "Search Index Data Contributor",
+          "Owner"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "View service metrics and object definitions with read-only control plane access",
+        "options": [
+          "Search Index Data Reader",
+          "Reader",
+          "Search Service Contributor"
+        ],
+        "answer": 1
+      }
+    ],
+    "explanation": "Search Service Contributor can create search objects such as indexes, indexers, and skillsets. Search Index Data Contributor adds read-write content access but can't modify object definitions or retrieve admin keys. Search Index Data Reader is read-only for queries and knowledge base retrieval. Reader gives read-only control plane access to metrics and object definitions but can't query indexes.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-security-rbac"
+  },
+  {
+    "domain": "plan",
+    "late": true,
+    "id": "PLAN-105",
+    "skill": "Quota management",
+    "type": "order",
+    "stem": "You need to edit the quota allocation of a model deployment in the new Foundry portal so unused capacity can be reassigned. Arrange the actions in the correct order.",
+    "options": [
+      "Sign in to Microsoft Foundry and make sure the New Foundry toggle is on",
+      "Select Manage from the upper-right navigation",
+      "Select Quota from the left pane",
+      "Select a deployment in the list to open its details pane",
+      "Select the pencil icon in the Affiliated deployments using shared quota table"
+    ],
+    "explanation": "In the new Foundry portal you sign in with the New Foundry toggle on, select Manage, then Quota, open a deployment's details pane, and in the Affiliated deployments using shared quota section select the pencil icon to edit the allocation.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota"
+  },
+  {
+    "domain": "plan",
+    "late": true,
+    "id": "PLAN-106",
+    "skill": "Search role assignment",
+    "type": "order",
+    "stem": "You need to grant a managed identity the Search Index Data Reader role on an Azure AI Search service by using the Azure portal. Arrange the actions in the correct order.",
+    "options": [
+      "Go to your search service in the Azure portal",
+      "Select Access control (IAM) from the left pane",
+      "Select + Add, and then Add role assignment",
+      "Select the Search Index Data Reader role",
+      "On the Members tab, select the managed identity",
+      "On the Review + assign tab, select Review + assign"
+    ],
+    "explanation": "The portal flow starts at the search service, opens Access control (IAM), and adds a role assignment. You then select the role, pick the identity on the Members tab, and finish on the Review + assign tab.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-security-rbac"
+  },
+  {
+    "domain": "plan",
+    "late": true,
+    "id": "PLAN-107",
+    "skill": "Foundry resource templates",
+    "type": "order",
+    "stem": "You configured a Foundry resource in the Azure portal and need to turn its configuration into a reusable Bicep file. Arrange the actions in the correct order.",
+    "options": [
+      "In the Azure portal, go to your Foundry resource",
+      "In the left menu, expand Automation and select Export template",
+      "Select the Bicep tab to view the generated Bicep code",
+      "Select Download to save the file locally",
+      "Replace hardcoded subscription IDs and resource names with Bicep parameters"
+    ],
+    "explanation": "You export from the resource's Automation menu, view the Bicep tab, and download the file. Before reuse, you replace the hardcoded subscription IDs, resource group names, and resource IDs with parameters.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/create-resource-template"
+  },
+  {
+    "domain": "plan",
+    "late": true,
+    "id": "PLAN-108",
+    "skill": "Private endpoint validation",
+    "type": "order",
+    "stem": "You just selected Review + create for a private endpoint on a network-isolated Foundry resource. Arrange the actions in the correct order to finish and validate the configuration.",
+    "options": [
+      "Select Create to create the private endpoint",
+      "Configure DNS so the Foundry endpoint name resolves to the private endpoint",
+      "Confirm the private endpoint connection status is Approved in the portal",
+      "From a VM in the virtual network, resolve the endpoint and confirm the private IP address",
+      "Test connectivity to the private endpoint IP address on port 443"
+    ],
+    "explanation": "After the private endpoint is created, you configure DNS for name resolution. You then validate: confirm the connection is Approved, resolve the endpoint from inside the virtual network to the private IP address, and test connectivity to that address on port 443.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link"
+  }
+]

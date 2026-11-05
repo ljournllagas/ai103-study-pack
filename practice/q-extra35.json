@@ -14,7 +14,9 @@
     ],
     "explanation": "Audio content extraction transcribes audio files into WebVTT transcripts. Diarization distinguishes between speakers in a conversation and attributes parts of the transcript to specific speakers; optional speaker role detection maps speakers to roles, and word-level timestamps are available on request.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "INFO-64",
@@ -22,7 +24,7 @@
     "skill": "Content Understanding audio",
     "type": "single",
     "late": true,
-    "stem": "A contact center wants each transcript line labelled as the agent or the customer, not just as speaker 1 or speaker 2. Which audio capability does the documentation name for this?",
+    "stem": "A contact center wants each transcript line labelled as the agent or the customer, not just as speaker 1 or speaker 2. Which audio capability should the team use?",
     "options": [
       "Speaker role detection, which identifies agent and customer roles within contact center call data",
       "Multilingual transcription, which labels each phrase with the language of the person speaking it",
@@ -31,7 +33,9 @@
     ],
     "explanation": "Speaker role detection identifies agent and customer roles within contact center call data, and is an optional feature of audio content extraction on top of diarization, which separates the speakers. The prebuilt call center analyzer returns transcripts with speaker role detection results.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "INFO-65",
@@ -39,7 +43,7 @@
     "skill": "Content Understanding audio",
     "type": "single",
     "late": true,
-    "stem": "A team needs a call summary, the call's sentiment and the people and companies mentioned from call recordings, with no analyzer to build and no schema to define. Which does the documentation point to?",
+    "stem": "A team needs a call summary, the call's sentiment and the people and companies mentioned from call recordings, with no analyzer to build and no schema to define. Which should the team use?",
     "options": [
       "The prebuilt post-call analyzer, prebuilt-callCenter, which returns the transcript with speaker roles, a summary and the sentiment",
       "The prebuilt document analyzer, which reads the audio file as a document and returns its extracted text and its fields",
@@ -48,7 +52,9 @@
     ],
     "explanation": "Prebuilt audio analyzers extract insights without creating an analyzer setup. The post-call analysis analyzer (prebuilt-callCenter) analyzes call recordings and generates conversation transcripts with speaker role detection results, a call summary, the call sentiment, the top five articles mentioned, the companies and people mentioned, and relevant call categories.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "INFO-66",
@@ -56,7 +62,7 @@
     "skill": "Content Understanding audio",
     "type": "single",
     "late": true,
-    "stem": "In what format and structure do all the prebuilt Content Understanding audio analyzers return transcripts?",
+    "stem": "A team is choosing how to store transcripts for speaker-level search. In what format and structure do the prebuilt Content Understanding audio analyzers return them?",
     "options": [
       "Standard WebVTT format, separated by speaker",
       "A single block of plain text, without speaker labels",
@@ -65,7 +71,9 @@
     ],
     "explanation": "All the prebuilt audio analyzers generate transcripts in standard WEBVTT format separated by speaker. They are set to use multilingual transcription and have returnDetails enabled.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "INFO-67",
@@ -82,7 +90,9 @@
     ],
     "explanation": "Multilingual transcription generates multilingual transcripts and applies the language and locale per phrase. The feature is enabled when you don't specify a language or locale, or when locales is set to auto. Specifying several locales enables language detection instead, which transcribes the file in the dominant language.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "INFO-68",
@@ -90,7 +100,7 @@
     "skill": "Content Understanding audio",
     "type": "single",
     "late": true,
-    "stem": "A team's recordings are in a single language that is not in the locales supported for multilingual transcription, and the transcripts are poor. What does the documentation advise?",
+    "stem": "A team's recordings are in a single language that is not in the locales supported for multilingual transcription, and the transcripts are poor. What should the team do?",
     "options": [
       "Configure the locales explicitly, since unsupported locales might produce a result based on the closest supported locale",
       "Leave the locales on auto, because the service always matches each file to a model that supports its language",
@@ -99,7 +109,9 @@
     ],
     "explanation": "When multilingual transcription is used, files with unsupported locales might produce a result based on the closest supported locale, which might be incorrect; this behaviour is expected. To avoid transcription quality issues, configure locales when you don't use multilingual transcription.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "INFO-69",
@@ -116,7 +128,9 @@
     ],
     "explanation": "Language detection automatically detects the dominant language or locale and uses it to transcribe the file. It is enabled by specifying multiple locales, and the transcription is single-language. Leaving the locale unspecified, or setting auto, enables multilingual transcription instead.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "INFO-70",
@@ -124,15 +138,17 @@
     "skill": "Content Understanding audio",
     "type": "single",
     "late": true,
-    "stem": "A pipeline sends one recording of 3 hours and 400 MB with the locale unset (multilingual transcription). Which processing does the documentation's locale table give for a file of that size?",
+    "stem": "A pipeline sends one recording of 3 hours and 400 MB with the locale unset (multilingual transcription). What processing applies to a file of that size?",
     "options": [
       "Regular latency, because the file is over 300 MB and over 2 hours but not over 4 hours",
       "Near-real-time latency, because the file is under the 1 GB limit of multilingual transcription",
       "A rejection, because multilingual transcription only accepts files of at most 2 hours",
       "Near-real-time latency, because every file under 4 hours is processed on the fast path"
     ],
-    "explanation": "With the locale unset or auto, files of 300 MB and/or 2 hours or less get multilingual transcription with near-real-time latency, and files over 300 MB and over 2 hours, up to 4 hours, are also transcribed with multilingual transcription but at regular latency. For languages with fast transcription support and files within 300 MB and/or 2 hours, transcription time is reduced substantially.",
+    "explanation": "With the locale unset or auto, files of 300 MB and/or 2 hours or less get multilingual transcription with near-real-time latency. Files over 300 MB and over 2 hours, up to 4 hours, are also transcribed with multilingual transcription but at regular latency, so a 3-hour 400 MB file gets regular latency and is not rejected.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   }
 ]

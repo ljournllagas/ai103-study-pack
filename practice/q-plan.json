@@ -4,7 +4,7 @@
     "domain": "plan",
     "skill": "Deployment types",
     "type": "single",
-    "stem": "A European retailer is deploying a chat model. Prompts and responses must be processed only within the Microsoft-defined EU data zone, and the company wants pay-per-token billing. Which deployment type should you choose?",
+    "stem": "A European retailer is deploying a chat model. Prompts and responses must be processed only within the Microsoft-defined EU data zone, and the company wants pay-per-token billing with higher default quotas than geography-based deployment types. Which deployment type should you choose?",
     "options": [
       "Global Standard deployment",
       "Data Zone Standard",
@@ -14,7 +14,7 @@
     "answer": [
       1
     ],
-    "explanation": "The requirement is a data zone. Data Zone Standard processes prompts and responses only within the Microsoft-defined zone. Standard confines processing to an Azure geography, which can include regions outside the EU data zone, so it does not satisfy the requirement. Global Standard may process anywhere; Batch is asynchronous.",
+    "explanation": "Data Zone Standard routes traffic only within the Microsoft-defined data zone (US, EU, or APAC), is a pay-per-token type, and provides higher default quotas than geography-based deployment types. Standard is a geography-based type, so it offers lower default quotas. Global Standard can process prompts and responses in any geography where the model is deployed, and Global Batch is discounted asynchronous processing.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
   },
   {
@@ -220,20 +220,20 @@
     "domain": "plan",
     "skill": "Guardrails",
     "type": "multi",
-    "stem": "Which intervention points can a Foundry guardrail scan for an agent? (Choose three.)",
+    "stem": "Which three of the following are guardrail intervention points for an agent? (Choose three.)",
     "options": [
       "User input",
       "Tool call",
       "Tool response",
-      "Model weights",
-      "Deployment SKU"
+      "Embedding generation",
+      "Model training job"
     ],
     "answer": [
       0,
       1,
       2
     ],
-    "explanation": "There are four intervention points: user input, tool call (agents only, preview), tool response (agents only, preview), and output. Model weights and deployment SKU are not content intervention points. The fourth correct option, output, is not listed here.",
+    "explanation": "The page lists four intervention points: user input, tool call (preview, agents only), tool response (preview, agents only), and output. Embedding generation and a model training job are not intervention points. The fourth supported point, output, is not offered in this list.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
   },
   {
@@ -315,15 +315,15 @@
     "type": "single",
     "stem": "An agent retrieves email bodies written by external parties. Some emails contain instructions intended to manipulate the agent. Which control detects this?",
     "options": [
-      "Prompt Shields with indirect attack detection",
-      "Prompt Shields with user prompt attack detection",
+      "Indirect attacks control",
+      "User prompt attacks control",
       "Content harm classification for violence",
       "Protected material detection"
     ],
     "answer": [
       0
     ],
-    "explanation": "Instructions embedded in retrieved content are an indirect attack (also called XPIA or cross-prompt injection). Indirect attack detection is the specific control. User prompt attack detection covers the end user's own prompt, not content the model retrieves.",
+    "explanation": "The emails are content the agent retrieves, not text the end user typed, so the scenario is an indirect attack. The page lists indirect attacks as a risk that applies to agents. The user prompt attacks risk covers the prompt the user sends, violence is a content-harm category, and protected material is about reproducing copyrighted content.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
   },
   {
@@ -346,8 +346,8 @@
   },
   {
     "id": "PLAN-20",
-    "domain": "plan",
-    "skill": "Monitoring",
+    "domain": "genai",
+    "skill": "Observability",
     "type": "single",
     "stem": "Users report that a deployed agent is slow. You need to determine whether retrieval, a tool call, or the model call is responsible. What should you inspect?",
     "options": [
@@ -360,7 +360,8 @@
       1
     ],
     "explanation": "Metrics give aggregates and cannot attribute time to a step. Tracing produces spans per operation with durations, which is exactly what identifies the slow component. Indexer history is about ingestion, not request latency.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability",
+    "seqDomain": "plan"
   },
   {
     "id": "PLAN-21",
@@ -390,30 +391,30 @@
       "A post-release user satisfaction survey reviewed at the end of each month",
       "An evaluation run against a golden dataset as a gate in the CI/CD pipeline",
       "A weekly quality report emailed to the team and discussed in the sprint review",
-      "A content filter configured to block low-quality answers"
+      "A manual sign-off checklist that a reviewer completes before each release"
     ],
     "answer": [
       1
     ],
-    "explanation": "The documented pattern is to treat evaluations as an automated gate: deploy to a non-production project, run the evaluation set, and promote only if scores do not regress. Surveys and reports arrive after release, and content filters do not measure relevance or groundedness.",
+    "explanation": "The observability page describes integrating automated quality gates into CI/CD pipelines, so an evaluation run against a golden dataset in the pipeline can stop a regression before release. Surveys and weekly reports arrive after release, and a manual checklist is not an automated gate.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
   },
   {
     "id": "PLAN-23",
     "domain": "plan",
-    "skill": "Cost",
+    "skill": "Deployment types",
     "type": "single",
-    "stem": "A team must cut the cost of a nightly document-classification workload by about half without reducing quality. Which change achieves this with least effort?",
+    "stem": "A data team is preparing a Global Batch workload. How does the deployment accept the requests?",
     "options": [
-      "Reduce max_output_tokens to 5 for every request",
-      "Move the workload to a Batch deployment",
-      "Increase the temperature to shorten each response",
-      "Disable the content filter"
+      "As a large number of requests sent in a single file",
+      "As one synchronous HTTP request per document, sent as fast as possible",
+      "As a streaming connection that keeps each response open until the batch completes",
+      "As an interactive chat session that runs each prompt in sequence"
     ],
     "answer": [
-      1
+      0
     ],
-    "explanation": "Batch deployments target roughly 50% lower cost for asynchronous, non-time-sensitive jobs, and this workload is nightly. Truncating output would break the classification, temperature does not affect cost meaningfully, and disabling a safety control is neither a cost lever nor acceptable.",
+    "explanation": "With batch processing, rather than sending one request at a time, you send a large number of requests in a single file. One synchronous request per document, a long-lived streaming connection and an interactive chat session are not how a batch deployment accepts work.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
   },
   {
@@ -421,7 +422,7 @@
     "domain": "plan",
     "skill": "Residency",
     "type": "single",
-    "stem": "Which statement about Global Standard deployments is correct?",
+    "stem": "Global Standard is proposed for a new deployment. A reviewer asks where data is stored at rest and where inference may be processed. Which statement is correct?",
     "options": [
       "Data at rest and inference data both stay in the geography you select",
       "Data at rest stays in the geography, but inference may be processed in any Azure region",
@@ -441,15 +442,15 @@
     "type": "single",
     "stem": "A support transcript contains a customer's national ID number that must not appear in the model's summary. Which control addresses this most directly?",
     "options": [
-      "Prompt Shields",
-      "PII detection",
+      "User prompt attacks detection",
+      "PII detection (preview)",
       "Protected material detection",
       "Task adherence"
     ],
     "answer": [
       1
     ],
-    "explanation": "The PII control detects personally identifiable information so the guardrail can block it, and Azure Language PII detection can also redact it. Prompt Shields is for attacks, protected material is for copyright, and task adherence measures whether an agent follows its instructions.",
+    "explanation": "The guardrail risk list includes a personally identifiable information control (preview) that applies to both models and agents, which is the control for a national ID number appearing in a summary. The user prompt attacks, protected material and task adherence controls address different risks.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
   },
   {
@@ -475,17 +476,17 @@
     "domain": "plan",
     "skill": "Security",
     "type": "single",
-    "stem": "A security review finds that anyone with the Foundry resource's account key has full access regardless of their RBAC role. Which change addresses the finding?",
+    "stem": "A security review requires the Foundry resource to accept only Microsoft Entra ID authentication, so that the account key no longer grants access. Which change addresses the finding?",
     "options": [
       "Rotate the account key every 30 days and store it in Key Vault",
-      "Disable local (key) authentication and require Entra ID",
-      "Move the resource to another region and recreate its deployments",
-      "Enable a content filter on every deployment"
+      "Disable local authentication and require Microsoft Entra ID",
+      "Regenerate both account keys and limit who may list them",
+      "Restrict key use to the corporate network with an IP firewall rule"
     ],
     "answer": [
       1
     ],
-    "explanation": "Keys bypass RBAC entirely: possession of the key grants full access. Rotating keys reduces exposure but does not fix the model. Disabling local authentication and requiring Entra ID makes every caller subject to identity and RBAC.",
+    "explanation": "Foundry Tools supports Microsoft Entra authentication, and organizations can disable local authentication methods and enforce Entra authentication instead, for example with the Azure policy or the disableLocalAuth property. Rotating, regenerating, or network-restricting keys leaves key authentication enabled.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/disable-local-auth"
   }
 ]

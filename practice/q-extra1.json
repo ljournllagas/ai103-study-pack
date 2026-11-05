@@ -40,53 +40,53 @@
     "domain": "plan",
     "skill": "Governance",
     "type": "single",
-    "stem": "A generation component must not be able to publish its output to the customer portal. Which design enforces that?",
+    "stem": "A generation agent's identity must hold no permission to publish its output to the customer portal. Which design enforces that?",
     "options": [
       "Give the generation component the publishing credential and rely on its self-critique score",
-      "An identity scoped to generation only, with a separate publishing service that authorizes the caller",
+      "An agent identity with no publish role on a publishing service that checks role assignments",
       "Instruct the model in the system prompt not to publish anything without human approval",
       "Rotate the publishing credential every day while leaving it available to the generation component"
     ],
     "answer": [
       1
     ],
-    "explanation": "Agents can run under their own Microsoft Entra identity with scoped access, so the generating component can hold no publish permission at all. The publishing service then authorizes the caller, which makes the boundary technical rather than instructional.",
+    "explanation": "A newly created agent identity starts without resource permissions, and the downstream resource checks the agent identity's RBAC role assignments before granting or denying access. If the identity is never given a publish role, publishing is denied technically rather than by instruction. A held credential, a system-prompt instruction, or daily rotation all leave the component able to publish.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity"
   },
   {
     "id": "PLAN-31",
     "domain": "plan",
-    "skill": "Governance",
+    "skill": "Preview status",
     "type": "single",
-    "stem": "A design depends on a capability Microsoft labels as preview, while the customer contract requires a production SLA. What is the soundest release position?",
+    "stem": "A design depends on a voice-based agent, which is in preview, while the customer contract requires a production SLA. What is the soundest release position?",
     "options": [
       "Ship it, because preview features are usually stable enough to meet a production SLA",
-      "Keep it off the SLA-bound path: use a GA alternative, or gate it behind an explicit risk acceptance",
+      "Keep it off the SLA-bound path: use a GA alternative or accept the risk explicitly",
       "Ship it and add detailed logging and alerting so any outage can be shown to the customer",
-      "Ship it only to internal users first and keep the preview status undisclosed to the customer"
+      "Ship it after a load test shows the feature stays up under the expected production traffic"
     ],
     "answer": [
       1
     ],
-    "explanation": "Preview capabilities are provided without a service-level agreement and are not recommended for production workloads. Either avoid them on the SLA path or make the risk explicit and governed; logging does not create an SLA.",
+    "explanation": "Preview capabilities are provided without a service-level agreement and aren't recommended for production workloads until you review their support, security, compliance, and availability requirements. Keep the feature off the SLA path or accept the risk explicitly. Logging, alerting or a load test does not create an SLA.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
   },
   {
     "id": "PLAN-33",
     "domain": "plan",
-    "skill": "Identity",
+    "skill": "Azure AI Search roles",
     "type": "single",
-    "stem": "A managed identity must query an Azure AI Search index using its own identity, with no keys. Which role should be assigned on the search service?",
+    "stem": "A team grants a principal Search Service Contributor to manage indexes and assumes the principal cannot reach index content. Which capability does the role still provide?",
     "options": [
-      "Search Index Data Reader",
-      "Search Service Contributor",
-      "Owner on the resource group",
-      "Foundry User"
+      "It can retrieve admin and query API keys through control-plane operations",
+      "It can query and load documents directly through role-based access",
+      "It can only view metrics and object definitions, with no key access",
+      "It has no data-plane access at all because it is a control-plane role"
     ],
     "answer": [
       0
     ],
-    "explanation": "Search Index Data Reader grants read-only content access through Microsoft Entra ID, which is exactly what a keyless query client needs. Search Service Contributor manages objects but can't query indexes through roles, Owner is a far broader control-plane role that can't query them through roles either, and Foundry User does not authorize Search data access. Role-based access must be enabled on the search service.",
+    "explanation": "Search Service Contributor has full control-plane access and data-plane access limited to object management, but it can retrieve admin and query API keys through control-plane operations, so the assumption is unsafe. Data Reader can query content, Reader is the read-only control-plane role, and this role does have object-management data-plane access.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-security-rbac"
   },
   {
@@ -112,18 +112,18 @@
     "domain": "plan",
     "skill": "Architecture",
     "type": "single",
-    "stem": "Several projects in one Foundry resource must reuse one approved Azure AI Search connection, while project teams must not be able to administer unrelated resources. What is the best design?",
+    "stem": "Several projects in one Foundry resource must reuse one approved Azure AI Search service without repeating the connection setup in each project. What is the best design?",
     "options": [
       "Each project creates its own project-level connection that reuses the same shared search key",
-      "A shared account-level connection owned by the platform team; project identities get data-plane access only",
-      "Grant every developer Contributor on the subscription so each project can manage connections itself",
+      "A connection defined once at the Foundry resource level that every project reuses",
+      "A new search service per project, each with its own connection set up by the team",
       "Embed the search admin key in each application's settings and rotate it by hand each quarter"
     ],
     "answer": [
       1
     ],
-    "explanation": "A connection that several projects reuse must be shared at the account level, not scoped to one project. Connections centralise credentials so they are not copied into code, and project identities should receive only data-plane roles, never administrative rights on other resources.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry"
+    "explanation": "The architecture page describes projects reusing existing model deployments and connections without repeated IT setup, with Azure AI Search referenced by the Foundry resource through connections. A connection defined once at the resource level fits that. Per-project connections or services repeat the setup, and a key embedded in each application scatters the credential.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/architecture"
   },
   {
     "id": "GEN-34",
@@ -148,7 +148,7 @@
     "domain": "genai",
     "skill": "Memory",
     "type": "single",
-    "stem": "During a single support chat, the assistant needs the order number the customer just supplied. Policy says nothing about that chat may be retained once it ends. Where should the value live?",
+    "stem": "During a single support chat, the assistant needs the order number the customer just supplied. The team does not want the service to store conversation state for that chat, and the application will supply the context on each request. Where should the value live?",
     "options": [
       "Durable per-user memory that stores the order number and carries it into later chats",
       "Turn state held in the application, discarded at chat end, with response storage disabled",
@@ -158,13 +158,13 @@
     "answer": [
       1
     ],
-    "explanation": "Keeping the order number in application-held turn state, with response storage disabled, means nothing outlives the chat. Durable per-user and global scopes persist by design, and fine-tuning would bake the value into a model.",
+    "explanation": "With response storage disabled (store set to false) the application supplies the context for each subsequent request, so the order number stays in application-held turn state that the app can discard when the chat ends. This is not a blanket guarantee of zero retention across every service process. Durable per-user and global memory persist values across chats by design, and fine-tuning would bake the value into a model.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
   },
   {
     "id": "GEN-36",
-    "domain": "genai",
-    "skill": "Tools",
+    "domain": "plan",
+    "skill": "Tool governance",
     "type": "single",
     "stem": "An agent has both a file-search tool and a web-search tool. For one tenant, requests must never reach the public web. Which control enforces that?",
     "options": [
@@ -176,25 +176,26 @@
     "answer": [
       1
     ],
-    "explanation": "Tool access is a configuration boundary: a tool the agent does not have cannot be called, and a toolbox lets you curate a different toolset per agent. A prompt instruction is advisory and can be overridden by content; temperature and token limits do not affect tool availability.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview"
+    "explanation": "Tool availability is a configuration boundary: an agent that was never given the web-search tool has no way to call it, and a toolbox lets administrators manage tool availability and configuration centrally. Temperature and output-token limits do not change which tools an agent has, and a prompt instruction leaves the tool attached.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview",
+    "seqDomain": "genai"
   },
   {
     "id": "GEN-37",
     "domain": "genai",
     "skill": "Tools",
     "type": "single",
-    "stem": "Two operations in one OpenAPI document share an operationId and have descriptions that overlap, and the agent keeps choosing the wrong one. What should be corrected first?",
+    "stem": "Two operations in one OpenAPI tool have vague, similar identifiers, and the agent keeps choosing the wrong operation. What should be corrected first?",
     "options": [
       "Increase the model size so it can tell the two operations apart",
-      "Give each operation a unique operationId and a distinct description",
+      "Rename the operations with descriptive operationId values",
       "Remove authentication from the API so the agent can call either operation",
       "Convert the OpenAPI tool to function calling and keep the same two operations"
     ],
     "answer": [
       1
     ],
-    "explanation": "The OpenAPI specification requires each operation to have a unique operationId, and operations are selected from their identifiers and descriptions. Duplicate ids plus overlapping descriptions make selection ambiguous, so fix the contract before changing the model or the tool type.",
+    "explanation": "The OpenAPI tool requires an operationId for each operation, and descriptive operationId values let the model choose the right operation; vague, similar ones make that choice ambiguous. A larger model, removing authentication or switching the tool type does not make the two operations easier to tell apart.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/openapi"
   },
   {
@@ -202,17 +203,17 @@
     "domain": "genai",
     "skill": "Function calling",
     "type": "single",
-    "stem": "Order these events: (1) the application runs the function, (2) the model returns a call with arguments, (3) the application returns the result, (4) the model writes the final answer.",
+    "stem": "A support agent's model returns two function_call items in one response because it needs both a customer lookup and an order lookup. How should the application handle the response?",
     "options": [
-      "2 → 1 → 3 → 4",
-      "1 → 2 → 3 → 4",
-      "2 → 3 → 1 → 4",
-      "3 → 1 → 2 → 4"
+      "Run only the first call, send its output back, and wait for the model to request the second call",
+      "Run each call in the output array and return all results in a single responses.create call",
+      "Merge both calls into one request by combining their arguments and run the function once",
+      "Discard both calls and ask the model to choose a single function for the turn"
     ],
     "answer": [
-      0
+      1
     ],
-    "explanation": "The model proposes the call first, the application executes it, the output is submitted back as a tool result, and only then does the model produce the final answer (possibly calling more tools). The model never executes application code.",
+    "explanation": "The function-calling guidance for multiple calls in one response says to handle each function call in the output array and return all results in a single responses.create call. Running only the first call adds a round trip, combining the arguments changes both calls, and discarding the calls ignores the model's request.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling"
   },
   {
@@ -241,7 +242,7 @@
     "stem": "A request must always pass through extraction, then validation, then summarisation, with each stage consuming the previous stage's saved output. Which pattern is the clearest fit?",
     "options": [
       "Concurrent orchestration",
-      "Sequential workflow",
+      "Sequential orchestration",
       "Group chat",
       "Magentic orchestration"
     ],
@@ -256,7 +257,7 @@
     "domain": "genai",
     "skill": "Cost",
     "type": "single",
-    "stem": "A team needs lower cost and latency for a narrow, well-defined task and has thousands of high-quality examples. Which approach does Microsoft describe for this?",
+    "stem": "A team needs lower cost and latency for a narrow, well-defined task and has thousands of high-quality examples. Which approach should the team take?",
     "options": [
       "Use the largest reasoning model available and pair it with a much longer prompt",
       "Specialize a smaller model on teacher-generated examples (fine-tuning or distillation)",
@@ -274,17 +275,17 @@
     "domain": "genai",
     "skill": "Observability",
     "type": "single",
-    "stem": "Which four signal groups belong on an operational dashboard for a production RAG agent?",
+    "stem": "A team builds an operational dashboard for a production RAG agent. Which signals should it track?",
     "options": [
-      "Token cost, latency by span, guardrail events, and retrieval and grounding quality",
-      "CPU, disk, network, and memory of the developer workstation and the build agents",
-      "Number of commits, pull requests, build minutes, and code review turnaround",
+      "Token consumption, latency, error rates, and quality scores",
+      "Prompt authoring history, playground session counts, and the number of saved prompt templates",
+      "Model benchmark leaderboard rankings, training dataset sizes, and published model release dates",
       "Model version list, region list, SKU list, and the catalog of available deployments"
     ],
     "answer": [
       0
     ],
-    "explanation": "A production dashboard covers cost (tokens), latency (per span so you can attribute it), safety (guardrail hits), and quality (retrieval and groundedness). Infrastructure metrics of a workstation and delivery metadata do not describe runtime behaviour of the AI system.",
+    "explanation": "Production monitoring in Foundry delivers real-time dashboards that track operational metrics, token consumption, latency, error rates and quality scores, so the dashboard should show cost, speed, reliability and output quality. Authoring history, leaderboards and catalog lists describe models or authoring activity, not the runtime health of the deployed agent.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
   }
 ]

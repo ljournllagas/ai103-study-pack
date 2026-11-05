@@ -81,7 +81,7 @@
     "skill": "Responses API",
     "type": "single",
     "late": true,
-    "stem": "A team uses Code Interpreter through the Responses API and asks how long an idle container stays available between uses. What is the documented behaviour?",
+    "stem": "A team uses Code Interpreter through the Responses API and needs to know how long an idle container stays available between uses. What happens to it?",
     "options": [
       "The container expires if it is not used for 20 minutes",
       "The container is deleted at the end of every request",

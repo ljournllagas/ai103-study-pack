@@ -24,7 +24,7 @@
     "skill": "Multimodal input",
     "type": "single",
     "late": true,
-    "stem": "A team sets the image detail to low for a vision-enabled chat model. What limitation does Microsoft document for this setting?",
+    "stem": "A team sets the image detail to low for a vision-enabled chat model to save tokens. What trade-off should they expect?",
     "options": [
       "It can reduce the accuracy of object and text recognition in the image",
       "It limits each request to a single image, so multi-image prompts are rejected",
@@ -102,7 +102,7 @@
     "late": true,
     "stem": "A vision chat call sets a small max_tokens value. Image descriptions stop in the middle of a sentence, and the response's finish reason is length. What should the developer change?",
     "options": [
-      "Increase max_tokens (max_completion_tokens for o-series reasoning models)",
+      "Increase the max_tokens value so the model has room to finish",
       "Set the image detail to low so fewer tokens are spent reading each image",
       "Lower the number of images in the request so more room remains for the answer",
       "Switch the image to a base64 data URL so the model returns a longer description"

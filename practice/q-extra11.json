@@ -58,8 +58,8 @@
   },
   {
     "id": "GEN-56",
-    "domain": "genai",
-    "skill": "Hosted agents",
+    "domain": "plan",
+    "skill": "Security",
     "type": "single",
     "late": true,
     "stem": "A hosted agent's container calls a model deployment and your own Azure Storage account at runtime. Which identity does it authenticate with, and what must you do for the storage account?",
@@ -81,7 +81,7 @@
     "skill": "Hosted agents",
     "type": "single",
     "late": true,
-    "stem": "A team wants to send 10 percent of a hosted agent's traffic to a new version while 90 percent stays on the current version. What does the platform support?",
+    "stem": "A team wants to send 10 percent of a hosted agent's traffic to a new version while 90 percent stays on the current version. Which statement is true about routing traffic this way?",
     "options": [
       "Traffic splitting is not supported; an endpoint serves one version at a time, so you deploy a new version",
       "A weighted traffic percentage that you set on the agent endpoint for each version, with the remainder routed to the current version",
@@ -115,8 +115,8 @@
   },
   {
     "id": "GEN-59",
-    "domain": "genai",
-    "skill": "Hosted agents",
+    "domain": "plan",
+    "skill": "Cost",
     "type": "single",
     "late": true,
     "stem": "A hosted agent's cost climbs with the number of users active at the same time, and the team had set generous CPU and memory on the agent version. Why does oversizing raise the bill?",

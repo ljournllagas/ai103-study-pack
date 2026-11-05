@@ -1,0 +1,525 @@
+[
+ {
+  "id": "GEN-120",
+  "domain": "genai",
+  "skill": "Memory scope",
+  "type": "multi",
+  "late": true,
+  "stem": "You are building a customer support agent that uses the memory search tool in Foundry Agent Service (preview). Your backend service calls the API on behalf of signed-in customers. You need each customer's memories isolated from other customers without hard-coding customer identifiers in the agent definition, and the end user's identity must come from your service rather than from the service's own token. Which two actions should you perform? (Choose two.)",
+  "options": [
+   "Send the customer's ID in the x-memory-user-id request header on each response call",
+   "Set default_ttl_seconds to 0 so that each customer's memories are kept apart",
+   "Set the scope of the memory search tool to {{$userId}}",
+   "Set the scope of the memory search tool to one static value shared by all customers",
+   "Call the low-level memory APIs and rely on automatic identity extraction to resolve the user"
+  ],
+  "answer": [
+   0,
+   2
+  ],
+  "explanation": "Setting the tool's scope to {{$userId}} gives per-user isolation without hard-coded identifiers, and the x-memory-user-id header is how a proxy or backend service tells the system which end user it acts for. A static scope removes per-user isolation, automatic identity extraction isn't supported for low-level memory APIs, and a TTL of 0 only means memories don't expire.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/memory-usage"
+ },
+ {
+  "id": "GEN-121",
+  "domain": "genai",
+  "skill": "Memory retention",
+  "type": "multi",
+  "late": true,
+  "stem": "You are defining a retention policy for memory stores in Foundry Agent Service (preview) by using a default TTL. Which three statements correctly describe how the policy behaves? (Choose three.)",
+  "options": [
+   "A memory that a user added by asking the agent to remember something is exempt from the store's TTL",
+   "A default_ttl_seconds value of 0 indicates that memories do not expire",
+   "Item-level create and update operations are not subject to the store's TTL",
+   "A memory added by a direct remember command is still subject to the store's TTL",
+   "The default TTL applies only to memory stores created after TTL support was introduced"
+  ],
+  "answer": [
+   1,
+   3,
+   4
+  ],
+  "explanation": "TTL applies to all memories, including those from direct memory commands, extraction and consolidation, and item-level create, update, and delete operations, and direct commands don't override it. A value of 0 means no expiration. TTL affects only stores created after TTL support was introduced, so an older store isn't changed retroactively.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/memory-usage"
+ },
+ {
+  "id": "GEN-122",
+  "domain": "genai",
+  "skill": "Toolbox tool search",
+  "type": "multi",
+  "late": true,
+  "stem": "A Foundry toolbox contains several hundred tools and has tool search enabled, so the model sees only the tool_search and call_tool meta-tools by default. You need a small set of critical tools to be always available to the model, discovery to work with the internal terminology your organization uses, and frequently used tools to be surfaced without manual curation. Which three actions should you perform? (Choose three.)",
+  "options": [
+   "Add each tool to the agent as a function-calling tool so the model can call it directly",
+   "Add context to the tools by using the terms your organization uses",
+   "Disable tool search so that every tool definition is sent with each model request",
+   "Pin the critical tools",
+   "Auto-pin the frequently used tools"
+  ],
+  "answer": [
+   1,
+   3,
+   4
+  ],
+  "explanation": "Tool search hides tools by default, and you control how they are surfaced: pin critical tools so they are always available, add context that uses your organization's terms to improve discovery, and auto-pin frequently used tools. Disabling tool search sends every definition with each request, which raises cost and hurts selection accuracy, and function calling isn't a toolbox tool because it executes client-side.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview"
+ },
+ {
+  "id": "GEN-123",
+  "domain": "genai",
+  "skill": "Toolbox governance",
+  "type": "multi",
+  "late": true,
+  "stem": "Several agents built with Microsoft Agent Framework and LangGraph consume tools from one Foundry toolbox. You need to apply Responsible AI guardrails to tool inputs and outputs for all of the agents in one place, and you need to roll out an updated tool configuration to every consuming agent without changing or redeploying any of them. Which two actions should you perform? (Choose two.)",
+  "options": [
+   "Configure the guardrails separately in each consuming agent's own definition",
+   "Add the tools to the toolbox as function-calling tools so that the toolbox runs them for each agent",
+   "Apply the guardrails at the toolbox level",
+   "Update each consuming agent's code to reference the new tool configuration and then redeploy the agents",
+   "Create and test a new toolbox version, and then promote it to default"
+  ],
+  "answer": [
+   2,
+   4
+  ],
+  "explanation": "A toolbox applies guardrails to tool inputs and outputs at the toolbox level, so governance is consistent across agents. Versioning lets you create and test a new version and promote it to default, and every agent that points to the toolbox picks it up with no code changes. Per-agent guardrails and agent redeployments defeat that, and function calling isn't supported in a toolbox because it runs client-side.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview"
+ },
+ {
+  "id": "GEN-124",
+  "domain": "genai",
+  "skill": "MCP tool safety",
+  "type": "multi",
+  "late": true,
+  "stem": "You connect a third-party remote MCP server to an agent in Foundry Agent Service. You need to reduce the risk of indirect prompt injection from content that the server returns, prevent unreviewed changes to resources through its tools, and support auditing and troubleshooting. Which three actions should you perform? (Choose three.)",
+  "options": [
+   "Store the server's API key in the agent instructions so that calls are authenticated automatically",
+   "Log approvals and tool calls",
+   "Skip reviewing the server's tool descriptions because Microsoft tests and verifies every remote MCP server before you can add it",
+   "Treat tool descriptions, annotations, and results from the server as untrusted input",
+   "Require approval for high-risk operations, such as tools that write data or change resources"
+  ],
+  "answer": [
+   1,
+   3,
+   4
+  ],
+  "explanation": "Tool descriptions, annotations, and results from remote MCP servers can carry indirect prompt injection, so treat them as untrusted. Require approval for high-risk operations and log approvals and tool calls for auditing. Microsoft doesn't test or verify third-party MCP servers, and credentials belong in a project connection rather than hard-coded in instructions.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol"
+ },
+ {
+  "id": "GEN-125",
+  "domain": "genai",
+  "skill": "Private MCP servers",
+  "type": "multi",
+  "late": true,
+  "stem": "Your organization requires that the MCP server used by a Foundry agent is not exposed to the public internet. You are deploying the server and configuring network access. Which two actions should you perform? (Choose two.)",
+  "options": [
+   "Deploy the MCP server on Azure Container Apps with external ingress and restrict callers by IP address",
+   "Use a public MCP endpoint with a Basic agent setup, because the Basic setup keeps MCP traffic private",
+   "Deploy the MCP server on Azure Container Apps with internal-only ingress on the dedicated MCP subnet",
+   "Place the MCP server in the subnet that the agent uses so that no separate subnet is needed",
+   "Set up private networking for the agent, including a dedicated MCP subnet in your virtual network"
+  ],
+  "answer": [
+   2,
+   4
+  ],
+  "explanation": "Private MCP endpoints require private networking setup and a dedicated MCP subnet in your virtual network, and the server is deployed on Azure Container Apps with internal-only ingress on that subnet. Public endpoints work with both Basic and Standard agent setups but are exposed to the internet, and external ingress is public as well.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol"
+ },
+ {
+  "id": "GEN-126",
+  "domain": "genai",
+  "skill": "Memory retrieval",
+  "type": "rows",
+  "late": true,
+  "stem": "You build an agent that uses a memory store in Foundry Agent Service (preview). For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+  "rows": [
+   {
+    "label": "Static memories are injected at the start of each conversation, and contextual memories are retrieved on each turn based on the latest messages.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 0,
+    "fixed": true
+   },
+   {
+    "label": "After each agent response, writes to long-term memory complete only after the configured period of inactivity.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 0,
+    "fixed": true
+   },
+   {
+    "label": "When you call the low-level memory APIs directly, the scope is resolved automatically from the caller's identity.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 1,
+    "fixed": true
+   },
+   {
+    "label": "To retrieve contextual memories, you call search_memories with a scope but without items or previous_search_id.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 1,
+    "fixed": true
+   }
+  ],
+  "explanation": "Static memories are injected at conversation start and contextual memories are retrieved per turn, and writes to long-term memory are debounced by the update delay. Automatic identity extraction isn't supported for low-level memory APIs, so you pass scope explicitly. Calling search_memories without items returns static user profile memories; contextual retrieval passes the latest messages as items.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/memory-usage"
+ },
+ {
+  "id": "GEN-127",
+  "domain": "genai",
+  "skill": "Toolbox supported tools",
+  "type": "rows",
+  "late": true,
+  "stem": "You are planning the tools to include in a Foundry toolbox. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+  "rows": [
+   {
+    "label": "A function-calling tool can be added to a toolbox.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 1,
+    "fixed": true
+   },
+   {
+    "label": "Code interpreter can be added to a toolbox.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 0,
+    "fixed": true
+   },
+   {
+    "label": "An agent-to-agent (A2A) tool can be added to a toolbox.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 0,
+    "fixed": true
+   },
+   {
+    "label": "Tool search is available when you integrate tools directly into an agent without a toolbox.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 1,
+    "fixed": true
+   }
+  ],
+  "explanation": "Code interpreter and A2A are among the tools a toolbox supports. Function calling isn't, because function execution is client-side. Tool search is a toolbox capability that isn't available with direct tool integration.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview"
+ },
+ {
+  "id": "GEN-128",
+  "domain": "genai",
+  "skill": "Agent tracing",
+  "type": "rows",
+  "late": true,
+  "stem": "You are enabling tracing for agents in a Microsoft Foundry project. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+  "rows": [
+   {
+    "label": "Foundry stores trace data in Azure Monitor Application Insights.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 0,
+    "fixed": true
+   },
+   {
+    "label": "Trace data retention and sampling follow your Application Insights configuration.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 0,
+    "fixed": true
+   },
+   {
+    "label": "Tracing is available only in a limited set of regions where Foundry is supported.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 1,
+    "fixed": true
+   },
+   {
+    "label": "Tracing for prompt agents and hosted agents is in preview.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 1,
+    "fixed": true
+   }
+  ],
+  "explanation": "In Foundry, traces are exported to Azure Monitor Application Insights, and retention and sampling follow that resource's configuration. Tracing is available in all regions where Foundry is supported, and it is generally available for prompt and hosted agents; workflow and external agents are the ones in preview.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/concepts/trace-agent-concept"
+ },
+ {
+  "id": "GEN-129",
+  "domain": "genai",
+  "skill": "Structured output schemas",
+  "type": "rows",
+  "late": true,
+  "stem": "You are designing JSON schemas for structured outputs with Azure OpenAI models in Foundry. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+  "rows": [
+   {
+    "label": "A schema can have up to 100 object properties in total and up to five levels of nesting.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 0,
+    "fixed": true
+   },
+   {
+    "label": "You can emulate an optional field by declaring its type as a union with null while keeping the field in the required list.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 0,
+    "fixed": true
+   },
+   {
+    "label": "The root object of a schema can be the anyOf type.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 1,
+    "fixed": true
+   },
+   {
+    "label": "Structured outputs are supported when you use the model through Foundry Agents Service.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 1,
+    "fixed": true
+   }
+  ],
+  "explanation": "Azure OpenAI structured outputs allow up to 100 object properties and five levels of nesting, and all fields must be required, so an optional field is emulated with a union type that includes null. Root objects can't be the anyOf type, and structured outputs aren't supported with Foundry Agents Service.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs"
+ },
+ {
+  "id": "GEN-130",
+  "domain": "genai",
+  "skill": "A2A tool",
+  "type": "rows",
+  "late": true,
+  "stem": "You are connecting a Foundry agent to other agents by using the A2A tool in Foundry Agent Service. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+  "rows": [
+   {
+    "label": "The Connected Agents tool from the classic Agents API is available in the new Foundry Agent Service.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 1,
+    "fixed": true
+   },
+   {
+    "label": "When the target is a Foundry agent, streaming responses are supported over A2A.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 1,
+    "fixed": true
+   },
+   {
+    "label": "The calling identity needs the Foundry Agent Consumer role or higher on the target project to call a Foundry agent target.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 0,
+    "fixed": true
+   },
+   {
+    "label": "If the remote endpoint requires authentication to read its agent card, you set send_credentials_for_agent_card to true in the A2A tool definition.",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "answer": 0,
+    "fixed": true
+   }
+  ],
+  "explanation": "The classic Connected Agents tool isn't available in the new service; the A2A tool replaces it. For Foundry agent targets only text modality is supported and streaming isn't, and the caller needs the Foundry Agent Consumer role or higher. Otherwise the agent card is fetched anonymously, so authenticated agent cards need send_credentials_for_agent_card set to true.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent"
+ },
+ {
+  "id": "GEN-131",
+  "domain": "genai",
+  "skill": "Trace spans",
+  "type": "rows",
+  "late": true,
+  "stem": "Match each requirement to the OpenTelemetry GenAI span name or attribute that Foundry agent tracing uses to record it.",
+  "rows": [
+   {
+    "label": "Record the planning or task decomposition phase of an agent",
+    "options": [
+     "plan",
+     "invoke_agent",
+     "search_memory",
+     "gen_ai.tool.definitions"
+    ],
+    "answer": 0
+   },
+   {
+    "label": "Record the execution of a tool",
+    "options": [
+     "plan",
+     "invoke_agent",
+     "execute_tool",
+     "upsert_memory"
+    ],
+    "answer": 2
+   },
+   {
+    "label": "Record a search of the agent's stored memory",
+    "options": [
+     "execute_tool",
+     "plan",
+     "create_trace",
+     "search_memory"
+    ],
+    "answer": 3
+   },
+   {
+    "label": "Record the arguments that were passed to a tool call",
+    "options": [
+     "gen_ai.tool.definitions",
+     "gen_ai.tool.call.arguments",
+     "gen_ai.tool.call.result",
+     "execute_tool"
+    ],
+    "answer": 1
+   }
+  ],
+  "explanation": "The plan span records a planning or task decomposition phase, execute_tool records a tool execution, and memory operations such as search_memory are recorded as child spans. The gen_ai.tool.call.arguments attribute holds the arguments passed to a tool call, while gen_ai.tool.call.result holds the result and gen_ai.tool.definitions the available tool definitions.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/concepts/trace-agent-concept"
+ },
+ {
+  "id": "GEN-132",
+  "domain": "genai",
+  "skill": "Agent types",
+  "type": "rows",
+  "late": true,
+  "stem": "Match each requirement to the Foundry Agent Service approach that meets it.",
+  "rows": [
+   {
+    "label": "You need a text agent defined only by instructions, a model, and tools, with no code or infrastructure to maintain.",
+    "options": [
+     "Prompt agent",
+     "Hosted agent",
+     "Toolbox",
+     "Responses API call from your own code"
+    ],
+    "answer": 0
+   },
+   {
+    "label": "You need real-time spoken conversations without hosting the voice orchestration yourself.",
+    "options": [
+     "Prompt agent",
+     "Hosted agent",
+     "Toolbox",
+     "Voice-based prompt agent"
+    ],
+    "answer": 3
+   },
+   {
+    "label": "You need to bring your own code and framework as a container, with a managed endpoint and a dedicated Microsoft Entra identity.",
+    "options": [
+     "Prompt agent",
+     "Hosted agent",
+     "Voice-based prompt agent",
+     "Responses API call from your own code"
+    ],
+    "answer": 1
+   },
+   {
+    "label": "You already run agent code elsewhere and need Foundry models and tools without an agent resource to manage.",
+    "options": [
+     "Hosted agent",
+     "Toolbox",
+     "Responses API call from your own code",
+     "Prompt agent"
+    ],
+    "answer": 2
+   }
+  ],
+  "explanation": "A prompt agent is configuration only and Foundry runs it. A voice-based prompt agent has Foundry manage the voice orchestration through Voice Live. A hosted agent runs your own code as a container with a managed endpoint and a dedicated identity. Calling the Responses API directly builds an ephemeral agent with no persisted agent resource; a toolbox only shares tools.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
+ },
+ {
+  "id": "GEN-133",
+  "domain": "genai",
+  "skill": "Memory setup",
+  "type": "order",
+  "late": true,
+  "stem": "You need to confirm that an agent can recall a user preference by using memory in Foundry Agent Service (preview). Arrange the actions in the correct order.",
+  "options": [
+   "Create a memory store for the agent",
+   "Attach the memory search tool to the agent",
+   "Send a preference in a conversation and wait for the configured update delay",
+   "Start a new conversation and ask a related question to confirm recall"
+  ],
+  "explanation": "The store must exist before the memory search tool can be attached to the agent. The preference is then sent in a conversation, and you wait for the update delay so the service can remember it. A new conversation with a related question proves that the memory persisted across conversations.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/memory-usage"
+ },
+ {
+  "id": "GEN-134",
+  "domain": "genai",
+  "skill": "Agent lifecycle",
+  "type": "order",
+  "late": true,
+  "stem": "You have created a hosted agent in Foundry Agent Service and now follow the agent development lifecycle. Arrange the actions in the correct order.",
+  "options": [
+   "Test the agent in the agents playground or locally",
+   "Trace model calls, tool invocations, and decisions",
+   "Evaluate quality and catch regressions",
+   "Optimize the agent's instructions by using the agent optimizer (preview)",
+   "Publish the agent as a managed resource with a stable endpoint",
+   "Monitor performance and reliability with metrics and dashboards"
+  ],
+  "explanation": "After creating the agent you test it, trace what it did, and evaluate quality. The agent optimizer (preview) then improves the hosted agent's instructions before you publish it as a managed resource with a stable endpoint, and monitoring with service metrics and dashboards follows publication.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
+ },
+ {
+  "id": "GEN-135",
+  "domain": "genai",
+  "skill": "MCP first call",
+  "type": "order",
+  "late": true,
+  "stem": "You need to run the first successful MCP tool call from a prompt agent in Foundry Agent Service. Arrange the actions in the correct order.",
+  "options": [
+   "Configure the MCP tool with approval required and attach it to the agent",
+   "Review the requested server, tool, and arguments, and approve the expected call",
+   "Confirm that the final response contains information returned by the MCP tool",
+   "Run the clean-up operation to delete the conversation and agent resources"
+  ],
+  "explanation": "The documented first-success route is connect, approve, verify, and clean up. Approval must be required on the tool before the run can pause for review, the approved call produces the tool output you verify in the final response, and clean-up removes the resources the sample created.",
+  "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol"
+ }
+]

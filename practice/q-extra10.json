@@ -24,7 +24,7 @@
     "skill": "Quota",
     "type": "single",
     "late": true,
-    "stem": "A team has assigned all of its quota for a model in a region to existing deployments and cannot create another deployment of that model there. What are the documented ways to proceed?",
+    "stem": "A team has assigned all of its quota for a model in a region to existing deployments and cannot create another deployment of that model there. What should the team do?",
     "options": [
       "Reduce the TPM on other deployments of the same model, or get an approved quota increase for that region",
       "Create a second resource in the same subscription and region, which carries its own fresh quota",

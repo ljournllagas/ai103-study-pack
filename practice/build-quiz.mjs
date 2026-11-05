@@ -69,6 +69,7 @@ for (const file of qFiles) {
     ids.add(q.id);
 
     if (!DOMAIN_IDS.has(q.domain)) errors.push(`${q.id}: unknown domain "${q.domain}"`);
+    if (q.seqDomain !== undefined && !DOMAIN_IDS.has(q.seqDomain)) errors.push(`${q.id}: unknown seqDomain "${q.seqDomain}"`);
     if (typeof q.stem !== "string" || !q.stem.trim()) errors.push(`${q.id}: missing stem`);
     if (typeof q.skill !== "string" || !q.skill.trim()) errors.push(`${q.id}: missing skill`);
     if (!["single", "multi", "order", "rows"].includes(q.type)) errors.push(`${q.id}: bad type ${q.type}`);
@@ -110,7 +111,9 @@ if (errors.length) {
 }
 
 const order = Object.fromEntries(DOMAINS.map((d, i) => [d.id, i]));
-questions.sort((a, b) => order[a.domain] - order[b.domain] || a.id.localeCompare(b.id));
+// seqDomain pins a retagged question to the slot it held, so fixing a domain never shifts the answer-balance sequence below.
+const slot = q => order[q.seqDomain ?? q.domain];
+questions.sort((a, b) => slot(a) - slot(b) || a.id.localeCompare(b.id));
 
 /* Deterministic option shuffle: removes any answer-position bias without making
    rebuilds unstable. Answer indices are remapped with the options. */

@@ -42,22 +42,22 @@ Which design satisfies R2?
 
 **Answer:** B
 
-The ordering is the design requirement: redaction must run before anything is persisted, otherwise the unredacted copy remains in telemetry. Logging redacted text plus metadata (timestamps, turn boundaries, tool calls) preserves reconstruction without retaining personal data; disabling telemetry loses the diagnostic requirement.
+Text PII detection returns redaction results synchronously, and the page says to apply privacy controls before storage. Redacting first means no raw transcript reaches telemetry, while redacted text plus metadata still lets investigators reconstruct the call. Writing raw text first leaves an unredacted copy, and logging only an outcome code or disabling telemetry removes the ability to reconstruct a call.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/overview)
 
 ### CS1-Q3
 
-Which mechanism satisfies R3?
+The account-change operation is exposed to the agent as a remote MCP tool. Which mechanism satisfies R3?
 
 - **A.** Instruct the model in its system prompt to double-check carefully before making account changes
-- **B.** Require pre-execution approval on the account-change tool, showing the customer, operation and arguments
+- **B.** Require pre-execution approval on the account-change tool, showing the tool name and its arguments
 - **C.** Log every account change and email the representative a notification afterwards
 - **D.** Increase the agent's max iterations so it can double-check each change before applying it
 
 **Answer:** B
 
-Approval must sit on the consequential tool call, before execution, and must surface what will happen. A prompt instruction is not a control, after-the-fact logging does not prevent the change, and iteration limits do not gate an action.
+The page says to require approval for high-risk operations, especially tools that write data or change resources, and to review the requested tool name and arguments before approving. A prompt instruction is not an approval step, after-the-fact logging and notification does not stop the change, and a higher iteration limit does not gate an action.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol)
 
@@ -65,14 +65,14 @@ Approval must sit on the consequential tool call, before execution, and must sur
 
 Which design satisfies R4?
 
-- **A.** Give the generation component the publishing credential and rely on a self-critique score to block bad output
-- **B.** Keep the publishing credential in the generator but rotate it every 30 days and log each use of it
-- **C.** Ask the model in its system prompt not to publish anything unless a representative has approved it
-- **D.** Keep the publish credential away from the generator; the publisher verifies the caller and accepts approved versions
+- **A.** Give the generation component its own publishing credential and rely on a self-critique score step to block unapproved output
+- **B.** Keep the publishing role on the generator's identity but rotate its credential every 30 days and log each use of it
+- **C.** Ask the model in its system prompt not to publish anything unless a representative has approved it, and log each refusal
+- **D.** Grant the generator's agent identity no publish role; the publishing service checks the caller's RBAC role assignments
 
 **Answer:** D
 
-Separation of duties: the generating agent runs under its own scoped Entra identity and holds no publish permission, while the publishing service authorizes the caller. Prompt instructions are not authorization, and rotation does not remove the capability.
+A new agent identity starts with no permissions, and the downstream resource checks the agent identity's RBAC role assignments before granting access. So the generator's identity gets no publish role, and the publishing service authorizes the caller. A prompt instruction or self-critique score is not an authorization check, and rotating or logging a credential leaves the publish capability in place.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity)
 
@@ -105,7 +105,7 @@ Fabrikam equips 2,000 field technicians with a mobile assistant. Technicians pho
 
 ### CS2-Q1
 
-A technician asks whether a connector is damaged, but the connector is outside the frame. What should the assistant do under R1?
+A technician asks whether a connector is damaged, but the connector is outside the frame. Under R1, what should the assistant do?
 
 - **A.** Describe the whole panel in detail instead of answering the connector question
 - **B.** Answer with the most common failure mode for that model of equipment
@@ -114,7 +114,7 @@ A technician asks whether a connector is damaged, but the connector is outside t
 
 **Answer:** C
 
-Grounded visual answering means answering from observable evidence and declaring when the evidence is missing. Inferring, substituting a different answer, or answering from prior probabilities all violate R1.
+The page advises giving the model an alternative path when the answer isn't present, which helps it avoid generating false responses. Stating that the connector is not visible and asking for a photo that includes it is that path. Inferring from other equipment, describing something else, or citing a common failure mode would produce an answer the photo does not support.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/prompt-engineering)
 
@@ -139,27 +139,27 @@ Which approach satisfies R3?
 
 - **A.** Real-time transcription of each call as it is submitted, one call at a time
 - **B.** Speech translation straight to English without producing a transcript first
-- **C.** Fast transcription of each file synchronously, returning text with no speaker labels
+- **C.** Fast transcription of each file synchronously, which returns the transcript of one audio file per request
 - **D.** Batch transcription with diarization, then translation of the transcripts
 
 **Answer:** D
 
-8,000 hours is an asynchronous bulk workload, so batch transcription is the fit; diarization supplies speaker separation. The transcripts are then translated. Real-time and per-file fast transcription do not scale to that volume, and skipping the transcript loses the speaker-labelled record.
+R3 is a bulk asynchronous workload: the page says to use batch transcription to transcribe a large amount of audio data in storage, retrieving results asynchronously, and lists diarization among the features a batch job can require. The transcripts are then translated. Real-time transcription is for live audio, synchronous fast transcription returns results per file, and speech translation without a transcript loses the speaker-separated record.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/batch-transcription)
 
 ### CS2-Q4
 
-Which combination addresses R4 while keeping the image usable?
+The mobile assistant calls a model deployment directly, not a Foundry agent. Which combination addresses R4 while keeping the image usable?
 
 - **A.** Raise the model temperature and top-p so the model becomes less likely to follow any printed text in the image
-- **B.** Reject every partner image that contains any printed text, even when the image is otherwise legitimate
+- **B.** Reject every partner image that contains any printed text, even when the image is otherwise legitimate and came from a known partner
 - **C.** Remove OCR from the image pipeline so the model never reads any printed text in the partner photos it receives
-- **D.** Treat image text as untrusted data, use Prompt Shields indirect attack detection, and apply spotlighting on model calls
+- **D.** Enable the indirect attacks and spotlighting (preview) risks in a guardrail applied to the model deployment the assistant calls
 
 **Answer:** D
 
-Defence in depth: mark embedded text as data, detect injection with Prompt Shields indirect attack detection, and lower the model's trust with spotlighting (preview, model-only, so it applies to model calls and not to a Foundry agent). Blanket rejection breaks legitimate images, temperature is unrelated, and removing OCR removes the feature rather than the risk.
+Guardrails list indirect attacks and spotlighting (preview) as risks that apply to models. Spotlighting does not apply to agents, which is why the scenario has the assistant call a model deployment directly. Blanket rejection breaks legitimate images, temperature and top-p are not guardrail risk controls, and removing OCR removes the feature rather than the risk.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview)
 
@@ -207,16 +207,16 @@ Keyword matching handles exact SKUs and part numbers; vector search handles para
 
 ### CS3-Q2
 
-Which combination best satisfies R2?
+Contoso retrieves catalogue content through agentic retrieval. Which combination best satisfies R2?
 
 - **A.** Raise the temperature so the model explores a wider range of sources and phrasings before answering
-- **B.** Index chunk IDs and source metadata, answer only from context citing those IDs, and measure groundedness
-- **C.** Ask the model in the system prompt to be accurate, then trust its answer without any further checks
+- **B.** Use agentic retrieval so each response carries grounding data and citations, and answer only from that content
+- **C.** Ask the model in the system prompt to be accurate, then trust its answer without checking it against any retrieved source
 - **D.** Summarise all the documents into one long system prompt so that the model has every source available
 
 **Answer:** B
 
-Citations need retrievable identifiers: store chunk IDs and source metadata in the index, instruct the model to answer only from the supplied context and cite those IDs, and measure groundedness so unsupported claims are caught. Trust, temperature and prompt stuffing do not make an answer traceable.
+The page says agentic retrieval returns structured responses with grounding data, citations, and execution metadata, and that its built-in citation tracking shows provenance. Answering only from that returned content ties each answer to a source. Trusting the model, raising the temperature, or stuffing every document into a system prompt provides no provenance.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
 
@@ -261,7 +261,7 @@ Which process satisfies R5?
 
 **Answer:** B
 
-The pattern is a quality gate: deploy to a non-production project, run the evaluation set, and promote only if scores do not regress. Manual review catches code changes but not quality shifts, reports are not gates, and content filters do not measure relevance or groundedness.
+The page says you can integrate automated quality gates into CI/CD pipelines. An evaluation run on a golden dataset as a pipeline gate blocks promotion when quality regresses. Manual code review does not measure answer quality, a weekly report arrives after release, and a runtime content filter is not a pre-release gate.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/concepts/observability)
 
@@ -303,7 +303,7 @@ Which approach satisfies R2?
 
 **Answer:** D
 
-Agentic retrieval uses the conversation history and an LLM to break a complex query into focused subqueries, and it can return source references and an activity log alongside the merged content. A last-message keyword query ignores earlier turns, the semantic ranker only reorders results of a query it is given, and an indexer schedule does not hold conversation state.
+Agentic retrieval (LLM-based query planning is preview) uses the conversation history and an LLM to break a complex query into focused subqueries, and it can return source references and an activity log alongside the merged content. A last-message keyword query ignores earlier turns, the semantic ranker only reorders results of a query it is given, and an indexer schedule does not hold conversation state.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
 
@@ -368,14 +368,14 @@ Wingtip Studio makes short product videos with Sora 2 on Azure. A web front end 
 
 Which capability satisfies R1?
 
-- **A.** Remix, which applies a targeted adjustment to an existing video instead of regenerating it
-- **B.** Submitting the original prompt again with the changed wording, which produces a new clip
-- **C.** An image-to-video job that uses the clip's final frame as the starting frame of a new clip
-- **D.** A higher output resolution on the job, which makes the model keep more of the original frames
+- **A.** Remix, which submits a remix ID for the approved video together with a prompt describing the change
+- **B.** Re-prompt, which submits the original prompt again with the changed wording to produce a new clip
+- **C.** Image-to-video, which uses one reference image as the visual anchor for the first frame of a new clip
+- **D.** Resolution, which raises the output resolution on the job so the model keeps more of the original frames
 
 **Answer:** A
 
-Sora 2 supports remix: targeted adjustments to existing videos instead of regenerating from scratch. A resubmitted prompt, an image-to-video job and a resolution setting each generate a new clip rather than editing the approved one.
+Sora 2 supports remix, which makes targeted adjustments to an existing video instead of regenerating it from scratch, and the create call accepts a remix ID. A resubmitted prompt and an image-to-video job start new render jobs, and a resolution setting does not edit the approved clip.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
 
@@ -400,12 +400,12 @@ What should the application do to satisfy R3?
 
 - **A.** Screen reference images and replace any that show human faces, because the Sora 2 API rejects them
 - **B.** Retry the rejected job with a longer polling timeout, because face images only need more render time
-- **C.** Assign the Cognitive Services User role to the caller, because that role permits human faces in inputs
-- **D.** Move the deployment to the Global Batch type, because batch jobs skip the checks on reference images
+- **C.** Resize the photos to a supported 720x1280 or 1280x720 resolution, because the check only rejects other sizes
+- **D.** Describe the staff members as fictional characters in the prompt, because the check then accepts the photo
 
 **Answer:** A
 
-Input images with faces of humans are currently rejected by the Sora 2 API, so the pipeline has to keep them out of reference images. A longer timeout, a different deployment type and a role assignment do not change that restriction.
+The page states that input images with faces of humans are currently rejected, and that reference images must respect the content rules to avoid failed generations. So the pipeline must screen out reference photos showing faces. A longer timeout, a prompt that calls the people fictional, or resizing the photo does not change that restriction. The restriction is stated as current and may change.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
 
@@ -413,14 +413,14 @@ Input images with faces of humans are currently rejected by the Sora 2 API, so t
 
 Which design satisfies R4?
 
-- **A.** The model runs each function with the application's administrator credentials, since it knows the function's schema
-- **B.** The application skips checking the proposed calls, because the model always produces arguments that match the schema
+- **A.** The model validates its own proposed calls, and the application runs them under a shared service principal with contributor rights
+- **B.** The application verifies each proposed call, then runs it under a contributor-level identity so that any function can succeed
 - **C.** The model's service identity gets write access to the product database so that the model can run the function directly
 - **D.** The application checks each call the model proposes, runs the function itself with read-only data access, and returns the result
 
 **Answer:** D
 
-With function calling the model only generates calls and arguments, and the application executes the functions and returns the results. The guidance is to always verify the generated calls, to grant the minimum access such as read-only database access, and to remember that a model can produce a call that does not match the schema.
+The model only generates function calls, so the application runs the functions and returns the results. The page says to always verify the generated calls and to grant only the minimum access, such as read-only database access. Letting the model validate itself, giving the model write access, or running functions with contributor-level rights breaks one of those rules.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling)
 
@@ -428,13 +428,13 @@ With function calling the model only generates calls and arguments, and the appl
 
 Which setup satisfies R5?
 
-- **A.** The results of a red team scan, which are retained for as long as the scan's schedule stays enabled
+- **A.** The Monitor settings panel, which holds the agent's telemetry itself and applies a fixed retention period of its own
 - **B.** The Foundry project's storage account, which stores the agent's telemetry with a retention period that Microsoft fixes
-- **C.** The agent's Monitor tab, whose data sits in the connected Application Insights resource that the security team configures
+- **C.** The agent's Monitor tab, with its data held in the connected Application Insights resource under that resource's settings
 - **D.** The model deployment's metrics page, which keeps the agent's telemetry for as long as the deployment exists
 
 **Answer:** C
 
-The Monitor tab shows token usage, latency and run success, and its data is stored in the connected Application Insights resource, with retention and billing following that resource's configuration. A deployment metrics page, a project storage account and red team results are not where the monitoring data is kept.
+The Monitor tab shows the agent's operational data, which is stored in the connected Application Insights resource, so retention and billing follow that resource's configuration. The Monitor settings panel only controls which charts and evaluations run, and a deployment metrics page or project storage account is not where the page says the data is stored.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)

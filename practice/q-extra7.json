@@ -43,7 +43,7 @@
     "skill": "Function calling",
     "type": "single",
     "late": true,
-    "stem": "An agent's model sometimes emits calls to functions that were never defined in the request. Which documented mitigation should the team try first?",
+    "stem": "An agent's model sometimes emits calls to functions that were never defined in the request. What should the team try first?",
     "options": [
       "Add a system-message line: \"Only use the functions you have been provided with.\"",
       "Raise the temperature to 1.5 so the model explores other options instead of undefined ones",
@@ -62,7 +62,7 @@
     "skill": "Function calling",
     "type": "single",
     "late": true,
-    "stem": "A hotel-search assistant calls search_hotels with a guessed city whenever the user leaves the location out. What is the documented way to stop the guessing?",
+    "stem": "A hotel-search assistant calls search_hotels with a guessed city whenever the user leaves the location out. What should the team do to stop the guessing?",
     "options": [
       "Tell the model in the system message to ask for clarification rather than assume parameter values",
       "Make every parameter optional in the function schema so the model can leave the city out of the call",
@@ -81,7 +81,7 @@
     "skill": "Function calling",
     "type": "single",
     "late": true,
-    "stem": "A function the model can call queries a customer database. Which design follows Microsoft's least-privilege guidance for function calling?",
+    "stem": "A function the model can call queries a customer database. Which design applies least privilege to the function?",
     "options": [
       "Give the application read-only access to the database",
       "Rely on the function definition not exposing write operations",

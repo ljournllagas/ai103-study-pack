@@ -79,10 +79,11 @@ function load(store = {}, opts = {}) {
   // (same domain). The tests of the two formats put their questions into the queue themselves.
   vm.runInContext(`{
     const real = drawExam;
+    globalThis.drawExamReal = real;   // the stratified draw, for the test that checks the format mix
     drawExam = function(){
       const queue = real(...arguments), used = new Set(queue.map(q => q.id));
-      return queue.map(q => (q.type !== 'order' && q.type !== 'rows') ? q
-        : QUESTIONS.find(p => p.domain === q.domain && (p.type === 'single' || p.type === 'multi') && !used.has(p.id) && used.add(p.id)));
+      return queue.map(q => q.type === 'single' ? q
+        : QUESTIONS.find(p => p.domain === q.domain && p.type === 'single' && !used.has(p.id) && used.add(p.id)));
     };
   }`, ctx);
   return {
@@ -863,10 +864,13 @@ test("validateCode accepts good shapes and rejects bad ones", () => {
   assert.deepEqual(validateCode({ id: "C" }, { caseStudy: true }), []);
 });
 
-test("the bank has 16 code questions, and existing options did not move", () => {
+test("the bank has code questions with the expected shape, and existing options did not move", () => {
   const app = load();
   const code = app.json("QUESTIONS.filter(q => q.code)");
-  assert.deepEqual(code.map(q => q.id).sort(), Array.from({ length: 16 }, (_, i) => "CODE-" + String(i + 1).padStart(2, "0")));
+  const ids = code.map(q => q.id).sort();
+  assert.equal(new Set(ids).size, ids.length, "code ids are unique");
+  assert.ok(ids.length >= 14, "the bank keeps a code-reading set");
+  assert.ok(ids.every(id => /^CODE-\d{2}$/.test(id)), ids.join());
   for (const q of code) {
     assert.equal(q.type, "single", q.id);
     assert.equal(q.options.length, 4, q.id);
@@ -907,12 +911,13 @@ test("code reaches the re-learn prompt, the bank markdown, and search", () => {
 
 test("the Code reading chip filters, combines and clears", async () => {
   const app = load();
+  const codeCount = app.run("QUESTIONS.filter(q => q.code).length");
   app.run("S.mode = 'practice'; ensurePractice()");
-  assert.match(app.run("practiceView()"), /data-act="code"\s+aria-pressed="false">Code reading \(16\)/);
+  assert.match(app.run("practiceView()"), new RegExp(`data-act="code"\\s+aria-pressed="false">Code reading \\(${codeCount}\\)`));
   await app.click({ act: "code" });
-  assert.equal(app.run("S.practice.queue.length"), 16);
+  assert.equal(app.run("S.practice.queue.length"), codeCount);
   app.run("S.filters.domain = 'vision'");
-  assert.equal(app.run("filteredPool().length"), 2);
+  assert.equal(app.run("filteredPool().length"), app.run("QUESTIONS.filter(q => q.code && q.domain === 'vision').length"));
   app.run("S.filters.mistakes = true; buildPracticeSet()");
   assert.match(app.run("practiceView()"), /code reading/);
   assert.match(app.run("practiceView()"), /mistake, guess, code, and search combination/);
@@ -928,12 +933,28 @@ test("the exam draw keeps the real domain weights", () => {
   }
 });
 
+test("every exam paper carries the minimum mix of non-single formats", () => {
+  const app = load();
+  for (const focus of [false, true]) for (let i = 0; i < 40; i++) {
+    const paper = app.json(`drawExamReal(${focus}).map(q => ({ id: q.id, domain: q.domain, f: formatOf(q) }))`);
+    const n = f => paper.filter(q => q.f === f).length;
+    assert.equal(paper.length, 51);
+    assert.equal(new Set(paper.map(q => q.id)).size, 51, "no question twice");
+    assert.ok(n('multi') >= 2 && n('yn') >= 1 && n('rows') >= 1 && n('order') >= 1, JSON.stringify(paper.map(q => q.f)));
+    assert.deepEqual(app.json(`drawExamReal(${focus}).reduce((m, q) => (m[q.domain] = (m[q.domain] || 0) + 1, m), {})`), { plan: 14, genai: 17, vision: 7, text: 7, info: 6 });
+  }
+});
+
 test("code questions have their own balanced answer spread", () => {
   const app = load();
   const letters = app.json("QUESTIONS.filter(q => q.code).sort((a, b) => a.id.localeCompare(b.id)).map(q => q.answer[0])");
-  for (let i = 0; i < letters.length; i += 4) {
-    assert.deepEqual(letters.slice(i, i + 4).sort(), [0, 1, 2, 3], "each block of four uses every letter once");
+  const full = letters.length - letters.length % 4;
+  for (let i = 0; i < full; i += 4) {
+    assert.deepEqual(letters.slice(i, i + 4).sort(), [0, 1, 2, 3], "each full block of four uses every letter once");
   }
+  const tail = letters.slice(full);
+  assert.equal(new Set(tail).size, tail.length, "the final partial block uses distinct letters");
+  assert.ok(tail.every(l => l >= 0 && l <= 3), tail.join());
 });
 
 test("a code fence inside code is rejected, and mistakes export includes the code", () => {
@@ -2968,7 +2989,7 @@ test("recurring misses dedupe within an attempt and cap at eight rows", () => {
   assert.equal(primary.json("recurringMisses()[0].skill"), "RAG", "more misses beats more attempts");
 
   const many = load();
-  const ids = many.json("['RAG', 'Guardrails', 'RBAC', 'Translation', 'Inpainting', 'Speech to text', 'Content Understanding', 'Deployment types', 'Evaluation'].map(s => QUESTIONS.find(q => q.skill === s).id)");
+  const ids = many.json("['RAG', 'Guardrails', 'RBAC', 'Translation', 'Inpainting', 'Speech to text', 'Content Understanding', 'Deployment types', 'Evaluation'].map(s => QUESTIONS.find(q => q.skill === s && (s !== 'Content Understanding' || q.domain === 'vision')).id)");
   many.run(`saved.exams = [
     { at: 1, answered: 51, correct: 40, total: 51, domains: {}, missed: ${JSON.stringify(ids)} },
     { at: 2, answered: 51, correct: 40, total: 51, domains: {}, missed: [] }

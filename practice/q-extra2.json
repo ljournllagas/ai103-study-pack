@@ -7,14 +7,14 @@
     "stem": "The image service returns a base64 payload instead of a link. How should the application turn that into a stored file?",
     "options": [
       "Decode the base64 string and write the bytes to a file or blob",
-      "Request the image URL again from the service using a different prompt",
-      "Send the base64 string back to the model as a chat message to convert it",
-      "Store the base64 string as the image's file name"
+      "Request the image again with response_format set to url to get a link",
+      "Pass the base64 string to an image hosting API to get a download link",
+      "Save the base64 string as a text file with a .png extension"
     ],
     "answer": [
       0
     ],
-    "explanation": "Base64 responses are inline image bytes. Decode the string, then write the bytes using the correct extension for the requested output format. The string is not a URL and cannot be fetched.",
+    "explanation": "GPT-image-1 models always return base64-encoded image data in the b64_json field, with no URL option. Decode the base64 string and write the resulting bytes to a file or blob. Asking for a URL doesn't work for these models, and the raw string isn't a valid image file.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e"
   },
   {
@@ -60,10 +60,10 @@
     "type": "single",
     "stem": "Reviewers must find the exact interval in a long video that contains a spoken claim, on-screen text, and product imagery. What should you configure?",
     "options": [
-      "One document per video that holds the full transcript and one summary field for the whole file",
-      "A video analyzer with segmentation enabled, returning timestamped segments with transcript and extracted fields",
-      "A single thumbnail of the first frame of the video plus a text caption describing the whole clip",
-      "An audio-only transcription of the spoken claims, returned as plain text with no timestamps"
+      "One document per video, holding the full transcript and a single summary field",
+      "A video analyzer with segmentation enabled that returns timestamped segments",
+      "A thumbnail of the first frame plus one text caption describing the whole clip",
+      "An audio-only transcription of the spoken claims, returned as untimed plain text"
     ],
     "answer": [
       1
@@ -94,17 +94,17 @@
     "domain": "text",
     "skill": "Translation",
     "type": "single",
-    "stem": "One chat message mixes French and German sentences. Translator returns an incomplete English result. What is the documented mitigation?",
+    "stem": "One chat sentence mixes French and German words, and Translator's text translation returns an incorrect or incomplete English result. Which mitigation should the team apply?",
     "options": [
-      "Send the whole message again with source language set to auto-detect",
-      "Split the message into single-language segments and give each one its source language",
-      "Raise the translation temperature so the service tolerates mixed languages",
-      "Run the message through text to speech first and translate the spoken audio"
+      "Send the whole sentence again with the source language left on auto-detect and no other changes",
+      "Split the sentence into single-language segments, each translated with its own source language",
+      "Retry the same request unchanged, because incomplete output is a transient service condition",
+      "Convert the sentence to speech with text to speech first and translate the resulting audio"
     ],
     "answer": [
       1
     ],
-    "explanation": "Translator expects a request to be in one source language. A mixed-language utterance degrades because the service cannot apply one language model consistently. Segmenting by language and translating each segment with its own source language is the documented mitigation.",
+    "explanation": "The Text translation API doesn't support translating sentences that contain mixed language input, so results can be incorrect or incomplete when a single sentence includes multiple languages. The listed workarounds are to specify the intended source language, remove the mixed-language sentence, or split the text into single-language segments. Resending the same mixed input or retrying leaves the problem in place.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/reference/known-issues"
   },
   {
@@ -133,14 +133,14 @@
     "stem": "Diagnostics must keep enough detail to investigate a support call without retaining personal data. What should telemetry store?",
     "options": [
       "The raw transcript, with PII detection run later as a batch job on the stored copy",
-      "The service-redacted text plus non-sensitive metadata such as timestamps and tool calls",
+      "The service-redacted text plus non-sensitive metadata such as timestamps",
       "Only the call duration and the final outcome code, with no other detail recorded",
       "Nothing at all; disable telemetry entirely so that no call data is ever stored"
     ],
     "answer": [
       1
     ],
-    "explanation": "PII detection returns redacted text that preserves sentence structure while replacing the identified entities, so investigators keep usable diagnostics without the personal data. The raw transcript must not be persisted first, and dropping telemetry loses the investigation capability.",
+    "explanation": "PII detection returns redacted results alongside entity categories and confidence scores, so telemetry can keep the redacted text plus non-sensitive metadata and still support an investigation. Storing the raw transcript retains the personal data first, while keeping only a duration and outcome code or disabling telemetry leaves too little to investigate a call.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/overview"
   },
   {
@@ -194,7 +194,7 @@
     "answer": [
       1
     ],
-    "explanation": "Azure AI Search exposes vector filter mode. Pre-filter applies the filter before the nearest-neighbour search, so disallowed documents never occupy the top-k slots; post-filter can return fewer results than requested. Filtering in the prompt is not a security boundary.",
+    "explanation": "Pre-filtering applies the filter before the vector query runs, so only permitted documents are considered, and k results are returned if they exist. Post-filter modes apply the filter after query execution and can create false negatives for selective filters and small k values. Filtering in the prompt happens after retrieval and is not a security boundary.",
     "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-filters"
   },
   {
@@ -223,14 +223,14 @@
     "stem": "An existing index has a tenantId field created with filterable set to false. It must now support authorization filters. What is required?",
     "options": [
       "Nothing; filterable can be switched on at query time without changing the index schema",
-      "Rebuild the index or add a new filterable field and reindex; attributes are fixed at creation",
+      "Add a new filterable field or rebuild the index, then reindex the documents",
       "Add the field to the semantic configuration as a prioritized content field for ranking",
       "Increase the field's vector dimensions and reindex the existing documents with them"
     ],
     "answer": [
       1
     ],
-    "explanation": "Structural attributes - key, type, searchable, filterable, sortable, facetable and the analyzer - are fixed when the field is created and cannot be changed in place, so the practical path is a new index or a new field with filterable enabled, followed by reindexing. (Retrievable is the one attribute that can be changed on an existing field.)",
+    "explanation": "Revisions to a field name, data type, or attributes such as searchable, filterable, sortable and facetable require a full rebuild, so the field cannot simply be switched to filterable in place. The practical path is a new filterable field or a rebuilt index, followed by reindexing. Setting retrievable on an existing field is one of the changes that needs no rebuild.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-howto-reindex"
   },
   {
@@ -248,7 +248,7 @@
     "answer": [
       1
     ],
-    "explanation": "The standard analyzer splits on punctuation, so AB-12/34 becomes several tokens and exact matching breaks. A keyword analyzer preserves the entire value as one token, which is what exact identifier matching needs. The semantic ranker is a reranking layer, not an analyzer.",
+    "explanation": "The keyword analyzer treats the entire content of a field as a single token, which suits IDs, zip codes and some product names, so a code like AB-12/34 is matched as one value. The standard analyzer is the default, a language analyzer applies language-specific processing, and the semantic ranker is a reranking layer rather than an analyzer.",
     "source": "https://learn.microsoft.com/en-us/azure/search/index-add-custom-analyzers"
   },
   {
@@ -266,7 +266,7 @@
     "answer": [
       1
     ],
-    "explanation": "202 Accepted means the analysis is running asynchronously. The response carries an operation location; the client polls it until the operation succeeds or fails, then retrieves the result. Retrying the original request starts duplicate work.",
+    "explanation": "202 Accepted means the analysis runs asynchronously: the response header includes an Operation-Location field that you use to retrieve the result. The client polls that URL while the status is Running or NotStarted, then reads the extracted fields once the status is Succeeded. The 202 response itself carries no extracted fields.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/quickstart/use-rest-api"
   },
   {
@@ -276,15 +276,15 @@
     "type": "single",
     "stem": "A Blob indexer must expose images embedded in PDFs at a normalized image path so downstream image skills can analyse them. What must be configured?",
     "options": [
-      "A scoring profile on the content field that boosts documents containing images",
-      "Normalized image generation in document extraction, so images land in the enrichment tree",
-      "A synonym map that links image file names to the text of their parent documents",
-      "A larger vector field on the index so that embedded images can be stored in it"
+      "dataToExtract set to storageMetadata in the indexer configuration",
+      "imageAction set to generateNormalizedImages in the indexer configuration",
+      "parsingMode set to json so each blob is parsed as a JSON document",
+      "The OCR skill context set to /document/content instead of the image path"
     ],
     "answer": [
       1
     ],
-    "explanation": "Embedded images are not available to downstream skills until normalized image generation is enabled during document extraction; the images are then addressable in the enrichment tree (for example under a normalized_images collection) for OCR or image analysis.",
+    "explanation": "The OCR skill works with the /document/normalized_images field, which the Azure blob indexer produces when imageAction is set to a value other than none; generateNormalizedImages is the setting shown in the indexer definition. Settings such as dataToExtract, parsingMode or the skill context are not what generates that field.",
     "source": "https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-ocr"
   }
 ]

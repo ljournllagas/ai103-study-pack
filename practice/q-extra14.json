@@ -24,7 +24,7 @@
     "skill": "Evaluation",
     "type": "single",
     "late": true,
-    "stem": "Which set of built-in evaluators does Microsoft's reference suggest combining for a translation application?",
+    "stem": "A team is choosing built-in evaluators to combine for a translation application. Which set should it use?",
     "options": [
       "BLEU, METEOR, Fluency and Coherence",
       "Retrieval, Groundedness, Relevance and Content Safety",
@@ -34,7 +34,7 @@
     "answer": [
       0
     ],
-    "explanation": "The reference pairs BLEU and METEOR, which measure n-gram overlap with a ground truth, with Fluency and Coherence for translation applications. The second set is the suggestion for RAG applications, the third for agent applications, and the fourth mixes RAG and risk evaluators and is not a suggested combination.",
+    "explanation": "For translation applications the suggested combination is BLEU and METEOR, which measure n-gram overlap between the response and a ground truth, together with Fluency and Coherence. The Retrieval, Groundedness, Relevance and Content Safety set is the suggestion for RAG applications, and the Output Quality, Tool Use Quality, Rubric and Content Safety set is for agent applications. The Groundedness Pro, Indirect Attack and Code Vulnerability set is not a suggested combination.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators"
   },
   {

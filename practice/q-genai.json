@@ -1,7 +1,7 @@
 [
   {
     "id": "GEN-01",
-    "domain": "genai",
+    "domain": "plan",
     "skill": "Model choice",
     "type": "single",
     "stem": "A factory wants a model that runs on an industrial PC with no internet connection to classify short maintenance notes. Which choice fits best?",
@@ -14,12 +14,13 @@
     "answer": [
       1
     ],
-    "explanation": "Offline, on-device, simple classification is the textbook case for a small language model running locally through Foundry Local. A flagship LLM requires connectivity and costs far more; reasoning models are slower and unnecessary for classification.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry-local/what-is-foundry-local"
+    "explanation": "Foundry Local runs AI entirely on the device, so the app works offline, and its curated catalog holds models optimized for on-device use. A cloud deployment type, a high-effort reasoning model, or a video generation model does not fit an offline industrial PC classifying short notes.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry-local/what-is-foundry-local",
+    "seqDomain": "genai"
   },
   {
     "id": "GEN-02",
-    "domain": "genai",
+    "domain": "plan",
     "skill": "Model choice",
     "type": "single",
     "stem": "A task requires multi-step mathematical reasoning where intermediate steps must be correct. Which model class should you deploy?",
@@ -27,13 +28,14 @@
       "A small language model",
       "An embedding model",
       "A reasoning model",
-      "An image generation model"
+      "A general-purpose chat model without reasoning capability"
     ],
     "answer": [
       2
     ],
-    "explanation": "Reasoning models spend additional tokens on internal reasoning and are designed for multi-step maths, planning and code. You control the budget with reasoning_effort rather than temperature.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning"
+    "explanation": "Reasoning models spend more time processing and understanding the request, which makes them exceptionally strong in areas like science, coding and math. An embedding model only produces vectors, a small language model is not described as a math specialist, and a general chat model lacks that extra reasoning time.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
+    "seqDomain": "genai"
   },
   {
     "id": "GEN-03",
@@ -94,17 +96,17 @@
     "domain": "genai",
     "skill": "Parameters",
     "type": "single",
-    "stem": "Which statement about sampling parameters on a reasoning model is correct?",
+    "stem": "A developer migrating a chat app to a reasoning model other than GPT-6 Astra tries to raise temperature for hard tasks. Which statement about sampling parameters is correct?",
     "options": [
       "Temperature should be raised for hard reasoning tasks",
-      "Reasoning models do not support temperature and top_p like chat models",
+      "They do not support temperature, top_p or the penalty parameters",
       "Raising temperature improves factual accuracy on any model",
       "Temperature has no effect on the output of any model, reasoning or chat"
     ],
     "answer": [
       1
     ],
-    "explanation": "Reasoning models other than GPT-6 Astra don't support temperature or top_p and control their internal reasoning budget instead; on a standard chat model, the practical guidance is to adjust temperature or top_p, not both.",
+    "explanation": "Reasoning models other than GPT-6 Astra don't support temperature, top_p, presence_penalty, frequency_penalty, logprobs, top_logprobs, logit_bias or max_tokens, so raising temperature is not a lever for hard tasks. The claim that temperature never matters for any model overreaches, because GPT-6 Astra is the exception.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning"
   },
   {
@@ -148,17 +150,17 @@
     "domain": "genai",
     "skill": "RAG",
     "type": "single",
-    "stem": "Answers cite the wrong passages even though the correct passage exists in the index. What should you investigate first?",
+    "stem": "Answers cite the wrong passages even though the correct passage exists in the index and the model follows its instructions. Which area should you improve?",
     "options": [
       "Switch to a larger model with a bigger context window",
       "Retrieval quality: hybrid search, semantic ranking, chunking",
-      "Disable the content filter that is blocking the correct passage",
-      "Lower max_output_tokens so fewer passages are cited"
+      "Fine-tune the model so it memorises which passage answers which question",
+      "Lower max_output_tokens so that fewer passages are cited"
     ],
     "answer": [
       1
     ],
-    "explanation": "If the right passage exists but is not retrieved or ranked highly, the problem is retrieval, not generation. The first fixes are enabling hybrid search with semantic ranking and tuning chunking. Model size and token limits do not change which chunks are retrieved.",
+    "explanation": "Good grounding combines appropriate content, smart queries, and query logic that can identify the best chunks for answering a question, and chunking at indexing lets portions of large documents be matched on independently. If the right passage is in the index but not surfaced, retrieval is the weak point. Model size, fine-tuning and token limits do not change which chunks are retrieved.",
     "source": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
   },
   {
@@ -182,7 +184,7 @@
   {
     "id": "GEN-12",
     "domain": "genai",
-    "skill": "RAG",
+    "skill": "Fine-tuning",
     "type": "single",
     "stem": "Which problem is fine-tuning the right solution for?",
     "options": [
@@ -202,12 +204,12 @@
     "domain": "genai",
     "skill": "Fine-tuning",
     "type": "single",
-    "stem": "A team is preparing a supervised fine-tuning dataset. Which statement about the data is correct?",
+    "stem": "A team is preparing data for supervised fine-tuning. Which dataset format should they prepare?",
     "options": [
       "A single CSV file with one row per training example and a label column",
-      "JSONL with one chat-format conversation per line and separate validation data",
-      "One plain-text file per output class, zipped into a single archive",
-      "Parquet files containing precomputed embeddings for each training example"
+      "Separate training and validation JSONL files, one conversation per line",
+      "One plain-text file per output class, with every example for that class zipped into a single archive",
+      "Parquet files containing precomputed embeddings for each training example and its expected output"
     ],
     "answer": [
       1
@@ -266,7 +268,7 @@
     "answer": [
       1
     ],
-    "explanation": "The OpenAPI tool takes a specification and lets the service invoke the API directly, with authentication supplied through a connection. Function calling would require hosting and executing the call yourself.",
+    "explanation": "The OpenAPI tool lets the agent's model call an external REST API described by an OpenAPI 3.0 or 3.1 specification, with authentication set through a project connection. Function calling means your own app runs the function, Code Interpreter runs Python in a sandbox, and File Search queries uploaded files, so none of them targets an OpenAPI-described REST API.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/openapi"
   },
   {
@@ -328,17 +330,17 @@
     "domain": "genai",
     "skill": "Tools",
     "type": "single",
-    "stem": "Which pair correctly matches the protocol to its purpose?",
+    "stem": "A team must give an agent access to custom tools and also let it exchange messages with another team's agent. Which protocol assignment is correct?",
     "options": [
-      "MCP is for agent-to-agent communication; A2A is for tools",
-      "MCP is for tools; A2A is for agent-to-agent communication",
-      "Both MCP and A2A are for tools",
-      "Both MCP and A2A are for agent discovery only"
+      "MCP carries agent-to-agent messages; A2A exposes tools to agents",
+      "MCP exposes tools to agents; A2A carries agent-to-agent messages",
+      "MCP exposes tools to agents; A2A carries only agent-to-user chat messages",
+      "MCP carries agent-to-agent messages; A2A carries only agent-to-user chat messages"
     ],
     "answer": [
       1
     ],
-    "explanation": "The Model Context Protocol standardises how agents discover and invoke tools. Agent2Agent (A2A) standardises discovery and communication between agents, including across platforms and frameworks.",
+    "explanation": "Foundry adds custom tools through functions, OpenAPI specs and MCP servers, while the A2A protocol is for agent-to-agent communication. MCP is therefore the protocol for tools and A2A the one for communication between agents; the other pairings swap or blur those roles.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
   },
   {
@@ -346,17 +348,17 @@
     "domain": "genai",
     "skill": "Agents",
     "type": "single",
-    "stem": "A team wants the fastest path to a production agent with no code or containers to maintain. Which agent type should they choose?",
+    "stem": "A team wants the fastest path to a production text agent, defined by configuration, with no code or containers to maintain. Which agent type should they choose?",
     "options": [
       "Hosted agent",
       "Prompt agent",
-      "A custom LangGraph agent on App Service",
-      "An ephemeral agent built by hand"
+      "Voice-based prompt agent",
+      "An agent you run elsewhere that calls the Responses API"
     ],
     "answer": [
       1
     ],
-    "explanation": "A prompt agent is defined entirely by configuration (instructions, model, tools) and Foundry runs it, so there is no application code, container or scaling to manage. Hosted agents are for custom code and orchestration.",
+    "explanation": "A prompt agent is defined entirely by configuration (instructions, model, tools) and Foundry runs it, so there is no application code, container or scaling to manage. A hosted agent is your own code run as a container, a voice-based prompt agent targets real-time spoken conversations, and an agent you run elsewhere leaves you hosting it.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
   },
   {
@@ -420,15 +422,15 @@
     "type": "single",
     "stem": "A workflow must pause and wait for a human to approve a refund before the agent executes it. Which mechanism provides this?",
     "options": [
-      "A higher max_output_tokens limit so the agent can wait longer",
+      "A system-prompt instruction telling the agent to ask the user before issuing refunds",
       "A tool approval requirement such as require_approval set to always",
-      "A semantic cache that stores the earlier refund decisions",
+      "An allowed_tools list that restricts the agent to the refund tool only",
       "A second model deployment that reviews the refund first"
     ],
     "answer": [
       1
     ],
-    "explanation": "Approval controls on tools (for example require_approval on MCP tools, or an approval mode in Agent Framework) pause execution and emit a request for human confirmation before the irreversible action. Token limits and caching do not gate actions.",
+    "explanation": "Configuring the tool with require_approval set to always makes the agent emit an approval request that a person reviews before the call runs, which the guidance recommends for high-risk operations. Approval requirements should be enforced independently of model-generated decisions, so a prompt instruction does not do it, allowed_tools only narrows which tools exist, and a second model is not a human approval.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol"
   },
   {
@@ -454,7 +456,7 @@
     "domain": "genai",
     "skill": "Orchestration",
     "type": "single",
-    "stem": "Agents built by two different vendors on different frameworks must discover and call each other. Which protocol should be used?",
+    "stem": "Agents built by two different vendors on different frameworks must exchange context and collaborate with each other. Which protocol should be used?",
     "options": [
       "MCP",
       "A2A",
@@ -464,7 +466,7 @@
     "answer": [
       1
     ],
-    "explanation": "A2A (Agent2Agent) enables agent discovery, direct communication and coordinated task execution across remote agents and platforms. MCP is for tools; OpenAPI describes HTTP APIs; SSML is for speech synthesis.",
+    "explanation": "The A2A tool enables agent-to-agent communication through a standardized protocol, letting a Foundry agent exchange context and collaborate with external agents. MCP is for tools, OpenAPI describes HTTP APIs, and SSML is for speech synthesis.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent"
   },
   {
@@ -528,15 +530,15 @@
     "type": "single",
     "stem": "A product team wants to fix answers that miss recently published product facts by fine-tuning the model on marketing material. Why is this the wrong first move?",
     "options": [
-      "Fine-tuning always lowers accuracy because marketing material is too promotional to learn from",
-      "Fine-tuning adapts behaviour and format but does not reliably add fresh knowledge; retrieval is the remedy",
-      "Fine-tuning permanently overwrites the base model and a tuned deployment cannot be reverted",
+      "Fine-tuning adds training and hosting costs, so it can never be used for a product catalog of any size",
+      "Fine-tuning adjusts tone and format, and it doesn't replace retrieval for current information",
+      "Fine-tuning needs held-out evaluation data, and marketing material cannot be split into a validation set",
       "Fine-tuning requires the Developer deployment type, and that type cannot serve updated facts"
     ],
     "answer": [
       1
     ],
-    "explanation": "The fine-tuning overview states that fine-tuning does not replace retrieval for current information. It adapts style, format and task behaviour; a knowledge gap that changes monthly belongs in a search index the model can query.",
+    "explanation": "The fine-tuning overview says it can align style and structure but doesn't replace retrieval for current information. A knowledge gap that changes as products are published belongs in a search index the model can query, not in training data.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview"
   },
   {
@@ -547,14 +549,14 @@
     "stem": "Finance wants to attribute model cost to individual features. What should the telemetry capture?",
     "options": [
       "Only the HTTP request count and average response time per endpoint",
-      "Input, output and reasoning token counts per call, tagged by feature",
+      "Token consumption per call, with a span attribute naming the feature",
       "The content filter severity distribution for each model call",
       "The indexer run schedule and the number of documents ingested"
     ],
     "answer": [
       1
     ],
-    "explanation": "Cost is driven by tokens, and reasoning models add reasoning tokens. Traces should record token usage per model call, tagged so it can be aggregated by feature, deployment or tenant. Request counts alone cannot attribute cost.",
+    "explanation": "Tracing captures token consumption, and span attributes are key-value pairs that carry custom annotations, so tagging each call with its feature lets you group token use by feature. Request counts, content filter severity and indexer schedules do not measure tokens, so they cannot attribute model cost.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/concepts/trace-agent-concept"
   },
   {
@@ -572,7 +574,7 @@
     "answer": [
       1
     ],
-    "explanation": "Deterministic business rules belong in code. Exposing the pricing service as a tool keeps the calculation exact and auditable while the model handles language and intent. Prompting, fine-tuning on past prices, and higher temperature all leave room for invention.",
+    "explanation": "Function calling lets the model request a call that your app executes, and the agent then continues with accurate, real-time data from your systems, so the price comes from the deterministic service instead of from the model. Prompting, fine-tuning on past prices and a higher temperature still leave the model generating the number itself.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling"
   }
 ]

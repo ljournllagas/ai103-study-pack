@@ -5,7 +5,7 @@
     "skill": "Custom speech lifecycle",
     "type": "order",
     "late": true,
-    "stem": "A team improves speech recognition for its domain vocabulary with custom speech. Click the steps in the order the overview lists them.",
+    "stem": "A team improves speech recognition for its domain vocabulary with custom speech. Click the custom speech workflow steps in their published sequence, from creating the project to deploying the model.",
     "options": [
       "Create a project and choose a model",
       "Upload test data to evaluate the speech to text offering",
@@ -14,7 +14,7 @@
       "Test the model quantitatively, using the word error rate to judge whether more training is needed",
       "Deploy the model to a custom endpoint once the test results are satisfactory"
     ],
-    "explanation": "The custom speech overview lists six steps: create a project and choose a model, upload test data, train a model, test recognition quality in Speech Studio, test the model quantitatively with the word error rate, and deploy to a custom endpoint. Testing before and after training is optional but recommended, and a hosted endpoint is not needed when the model is used only with the batch transcription API.",
+    "explanation": "The custom speech workflow runs in this sequence: create a project and choose a model, upload test data, train a model, test recognition quality in Speech Studio, test the model quantitatively with the word error rate, and deploy to a custom endpoint. Testing before and after training is optional but recommended, and a hosted endpoint is not needed when the model is used only with the batch transcription API.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/custom-speech-overview",
     "answer": [
       0,

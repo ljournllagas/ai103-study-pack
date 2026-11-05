@@ -4,6 +4,8 @@
 
 This page records the audit so the claims are checkable rather than asserted.
 
+**Current state (2026-11-05):** 450 bank questions + 25 case questions = **475 items**. All five exam-alignment criteria pass, with 0 unsupported answers, 0 ambiguous distractors, 0 misfiled domains and 0 duplicate items — see §37. The sections below are the historical audit log, kept as it was written at each round.
+
 ---
 
 ## 1. What was audited
@@ -851,3 +853,128 @@ The pack had question coverage of Content Understanding for documents and video 
 The field mapping, indexer monitoring and custom skill pages had one question each. Twelve were added (`practice/q-extra36.json`, `INFO-71` to `INFO-82`) from the field mapping and monitoring pages: implicit versus explicit mappings, the underscore name mismatch, type mismatch, the one-to-many fork, the complex-type target error, case-insensitive names, overriding defaults, Success versus Failed and the Max failed items setting, Reset, high-volume indexers that always show In Progress, warnings, and Get Indexer Status. `07-information-extraction.md` §1 now teaches them. The custom skill interface page was not used and stays at one question.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all twelve quotes on the live pages (exit code checked).
+
+## 36. Exam-format balance (2026-11-05)
+
+Microsoft's exam-experience page lists the question formats used across role-based exams: **Multiple choice, Build list, Hot area, Drag and drop, Case studies, Labs and Active screen** (<https://learn.microsoft.com/en-us/credentials/support/exam-duration-exam-experience>). It also says most exams contain **40–60 questions**; this app's exam draw is 51.
+
+| App format | Official format | Before | After |
+|---|---|---:|---:|
+| single | Multiple choice | 371 | 370 |
+| multi | Multiple choice (multiple response) | 1 | **20** |
+| rows — Yes/No | Hot area | 3 | **20** |
+| rows — one choice per row | Hot area / drag and drop | 15 | **20** |
+| order | Build list | 7 | **20** |
+| case study | Case studies | 5 cases / 25 Q | 5 cases / 25 Q |
+
+Before this round the bank was almost entirely single answer. Fifty-four sourced questions in `q-extra37.json` to `q-extra41.json` (13 Plan, 16 Gen AI, 10 Vision, 8 Text, 7 Info) completed the four non-single formats to 20 each. All are `"late": true`, so adding them moved no earlier question's options. `practice/exam-alignment.mjs` is the gate: each non-single format needs at least 20 items, the largest/smallest ratio may not exceed 2, and every domain needs at least `max(2, 3%)` of multi, rows and order. It prints:
+
+```
+format     plan  genai vision   text   info  total
+single       98    108     36     49     79    370
+multi         5      6      3      3      3     20
+yn            5      6      3      3      3     20
+match         5      6      2      4      3     20
+order         5      5      4      3      3     20
+OK: every format meets the floor in every domain
+```
+
+**Labs and Active screen are not simulated.** They require a live portal or VM and cannot be represented by a static practice bank; every other official format is present.
+
+## 37. Five-criteria independent audit (2026-11-05)
+
+**Verdict: all five criteria pass on 475 items — 450 bank questions and 25 case questions. 0 unsupported answers, 0 ambiguous distractors, 0 misfiled domains, 0 format failures, 0 duplicate items, 0 wording failures.**
+
+### 37.1 Criteria and the official basis
+
+| # | Criterion | Test used |
+|---|---|---|
+| 1 | Aligned with how AI-103 is taken | Every item maps to an official question type; answer shape matches the UI; 51-question timed draw; case studies present. Source: [exam duration and experience](https://learn.microsoft.com/en-us/credentials/support/exam-duration-exam-experience). |
+| 2 | Valid source that proves the key | A live `learn.microsoft.com` page per item plus a verbatim quote in `source-evidence.json`; the quote must directly or by clear application support the marked answer, and every distractor must be wrong. |
+| 3 | Correct domain | The tested skill must fall under the five domains and 64 bullets in the [AI-103 study guide](https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-103). |
+| 4 | Microsoft question wording | Applied/scenario stem, parallel and plausible options, one defensible answer, no length/absolute/mirrored-option cue, standard "What should you do / Which two (Choose two)" phrasing. |
+| 5 | Question types covered equally | Every official non-simulable format present, 20 items each, ratio ≤ 2, and every domain above its per-format floor. |
+
+### 37.2 Method
+
+Six **fresh-context sub-agents** ran on **DeepSeek V4.1 Flash in MAX**. They did not write the questions and were told to judge only against the cited Microsoft Learn page, not the bank's explanations or this document. One agent audited each exam domain; a sixth audited all 30 case questions at that stage plus the format inventory. The packets were generated from the built `questions.json`, so every item audited was exactly what the app serves.
+
+Each agent returned a verdict for **every** item in its scope: `c1Format`, `c2Source` (direct / applied / unsupported), `c2Distractors` (clear / ambiguous), `c3Domain` (pass / misfiled), `c4Wording` (pass / warn / fail), and a duplicate pointer. Findings were written to `.audit/reports/*.json`.
+
+### 37.3 What the first pass found, and the fixes
+
+| Finding | Count | Resolution |
+|---|---:|---|
+| Wrong or unsupported answer | **0** | — |
+| Ambiguous/defensible distractor | **0** | — |
+| Misfiled domain | **0** | — |
+| C1 format failure | **0** | — |
+| Duplicate item | **16** | 10 bank items retargeted in place to a different documented fact; `CODE-12` deleted after its re-audit found an ambiguity; 5 redundant case "Choose two" items removed (case count 30 → 25). See below. |
+| C4 wording warning/failure | **23** | All cleared: scenarios added, mirrored/paired-option distractors replaced, meta-options removed, awkward stems rewritten. |
+| `CODE-12` ambiguity | **1** | Deleted after re-audit found two documented status vocabularies (REST job loop vs `videos.retrieve`), which made two options defensible. Bank 451 → 450. |
+
+The 10 duplicate bank items were retargeted **in place**, keeping id, type and position so no other question's option order moved: `TXT-22`, `TXT-28`, `GEN-38`, `INFO-01`, `INFO-04`, `INFO-08`, `INFO-22`, `PLAN-23`, `PLAN-33` and `CODE-11`. Each replacement was re-audited by the same independent agent against its cited page. `CODE-12` was the eleventh bank duplicate; it was deleted rather than retargeted because the same re-audit found its status vocabulary ambiguous. The five case items were `CS1-Q6` to `CS5-Q6`, each of which repeated facts already answered by Q1–Q5 in the same case.
+
+Two retargets took more than one pass, both caught by the auditor: `PLAN-23` first moved onto a fact already covered by `PLAN-54` row 3, then by `PLAN-102` row 4; the final version tests the Global Batch request format ("a large number of requests in a single file"). `PLAN-33` first repeated `PLAN-104` row 3, then row 1; the final version tests the Search Service Contributor admin-key caveat. `CODE-11` first repeated `VIS-01`/`VIS-15`; the final version tests the 16-input-image limit.
+
+### 37.4 Final independent verdicts
+
+| Scope | Checked | Pass | Warn | Fail | Unsupported | Ambiguous | Misfiled | Duplicates |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Plan | 118 | **118** | 0 | 0 | 0 | 0 | 0 | 0 |
+| Generative AI and agents | 131 | **131** | 0 | 0 | 0 | 0 | 0 | 0 |
+| Computer vision | 48 | **48** | 0 | 0 | 0 | 0 | 0 | 0 |
+| Text analysis and speech | 62 | **62** | 0 | 0 | 0 | 0 | 0 | 0 |
+| Information extraction | 91 | **91** | 0 | 0 | 0 | 0 | 0 | 0 |
+| Case studies | 25 | **25** | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Total** | **475** | **475** | **0** | **0** | **0** | **0** | **0** | **0** |
+
+Of the 475 answers, **404 are direct** (the quote states the answer) and **71 are applied** (the quote states the principle and the scenario answer follows). The applied items are concentrated in Text/speech (25) and case studies (11), where scenario reasoning is the point.
+
+### 37.5 Domain and format matrix
+
+Bank domain counts against the official weights (the exam draw, not the raw bank size, is what must match the weights):
+
+| Domain | Official weight | Bank | Bank share | Exam draw |
+|---|---|---:|---:|---:|
+| Plan and manage | 25–30% | 118 | 26.2% | 14 (27.5%) |
+| Generative AI and agents | 30–35% | 131 | 29.1% | 17 (33.3%) |
+| Computer vision | 10–15% | 48 | 10.7% | 7 (13.7%) |
+| Text analysis and speech | 10–15% | 62 | 13.8% | 7 (13.7%) |
+| Information extraction | 10–15% | 91 | 20.2% | 6 (11.8%) |
+
+Information extraction is deliberately deeper than its exam share (91 practice items) because it is the most service-specific domain; the 51-question exam draw still uses 6 items (11.8%), inside the official band. Every one of the 450 bank items was independently judged to sit under its tagged domain.
+
+### 37.6 Commands and outputs
+
+```
+node build-quiz.mjs          OK 450 questions / 5 case studies / 25 case questions
+node exam-alignment.mjs      OK: every format meets the floor in every domain
+node audit-criteria.mjs      ALL FIVE CRITERIA PASS
+node verify-sources.mjs      checked 475 questions against 101 live pages — every quote found
+node page-dates.mjs          checked 101 pages against a baseline of 101 — no drift
+node coverage.mjs            48 topics, 1 uncovered (idempotency, deliberate)
+node length-bias.mjs         right option longest in 111/395 singles (28%; limit 40%)
+node --test app.test.mjs     194 tests, 194 pass, 0 fail
+```
+
+`audit-criteria.mjs` is the combined gate. It fails on any missing source/quote, any unsupported answer or ambiguous distractor in the independent reports, any misfiled domain, any C1/C4 failure, or any C5 floor breach. Its current output:
+
+```
+AI-103 question audit — 475 items (450 bank + 25 case)
+  C1 PASS: single/multi/order/rows/case studies all present and answerable; 475 items
+  C2 PASS: 101 Learn pages, 475 quotes, 475 independent verdicts, 0 unsupported/ambiguous
+  C3 PASS: all bank items in the five exam domains (plan=118 genai=131 vision=48 text=62 info=91); 0 misfiled
+  C4 PASS: no all/none-of-the-above, no duplicate options, answer-length cue within limit, 0 wording failures
+  C5 PASS: multi/Yes-No/per-row/order each >= 20, ratio <= 2, every domain above its floor
+ALL FIVE CRITERIA PASS
+```
+
+### 37.7 Limits
+
+- **Applied citations.** 71 answers rest on a principle plus scenario reasoning, not a single sentence that states the answer. Each was re-read and judged by the independent auditor, but this is a judgement, not a quotation.
+- **`audit.mjs`'s 62 lexical flags are not answer errors.** The heuristic flags any explanation that names a distractor's words; the independent per-item audit (which does not use that heuristic) found 0 wrong keys. The 62 are the heuristic's known false positives.
+- **Preview features can change.** Several questions test preview behaviour (guardrails, agentic retrieval, Foundry workflows, agent identity). `page-dates.mjs` records the cited pages' last-updated date and will flag movement; re-running `verify-sources.mjs` after a page changes is the maintenance step.
+- **Five length flags remain below the gate.** Five singles have the right option longest by at least 1.2× the mean distractor (1.3% of singles, against a 40% gate). None is a wording failure; they are recorded rather than rewritten because no answer is affected.
+- **Labs/Active screen are not simulated.** They are official formats but require a live environment. Every other official format is represented.
+- **Phrasing, not exam-likelihood.** The audit judges correctness, sourcing, domain fit, type and wording. It does not predict which facts Microsoft will ask on a given day.

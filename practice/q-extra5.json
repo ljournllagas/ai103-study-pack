@@ -11,8 +11,10 @@
       "prebuilt-invoice",
       "A custom classification model"
     ],
-    "answer": [0],
-    "explanation": "The layout model, prebuilt-layout, extracts text, tables, selection marks and structure elements such as titles, section headings, and page headers and footers. prebuilt-read returns lines, words, languages and handwriting but no tables or selection marks. Invoice is a domain-specific model, and a custom classifier only labels the document type.",
+    "answer": [
+      0
+    ],
+    "explanation": "The layout model, prebuilt-layout, extracts text, tables, selection marks and structure elements such as titles, section headings, and page headers and footers. prebuilt-read extracts lines and words, their locations, detected languages and handwriting. Invoice is a domain-specific model, and a custom classifier only labels the document type.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
   },
   {
@@ -27,7 +29,9 @@
       "At least ten classes and one hundred samples per class",
       "One sample per class, with no minimum number of classes"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "Training a custom classification model requires at least two distinct classes and a minimum of five samples per class. The classifier identifies the document type before you invoke an extraction model, and it is available from the 2023-07-31 (GA) API onwards.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
   },
@@ -36,14 +40,16 @@
     "domain": "info",
     "skill": "Document Intelligence",
     "type": "single",
-    "stem": "An app must send any document to a single model ID that routes it to the right one of many trained custom extraction models. What is the up-to limit of trained custom models in one composed model in the current API?",
+    "stem": "An app must send any document to a single model ID that routes it to the right one of many trained custom extraction models. What is the maximum number of trained custom models in one composed model in the current Document Intelligence API?",
     "options": [
       "200",
       "10",
       "50",
       "1,000"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "A composed model collects trained custom models behind a single model ID, and in the current API you can assign up to 200 of them. The older v2.1 API allowed 100, so a lower figure is a sign of outdated material.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
   },
@@ -59,7 +65,9 @@
       "The field was not labeled in the training data",
       "The document failed OCR and must be resubmitted"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "Signature detection looks for the presence of a signature, not the identity of the person who signs. If the model returns unsigned, it did not find a signature in the defined field. It cannot verify who signed.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
   },
@@ -75,7 +83,9 @@
       "The invoice model with the queryFields add-on capability",
       "A custom neural model with the formulas add-on capability"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "The searchablePDF add-on capability is available only for the read model. High-resolution OCR, query fields and formula extraction are different add-ons, and the model overview lists searchable PDF output for the read model alone.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
   },
@@ -91,7 +101,9 @@
       "The layout model has a two-page limit; switch to the read model",
       "The text is below the minimum height; rescan at a higher resolution"
     ],
-    "answer": [0],
+    "answer": [
+      0
+    ],
     "explanation": "With a free-tier subscription only the first two pages of a PDF or TIFF are processed, and the file size limit is 4 MB, against 500 MB and up to 2,000 pages on the paid S0 tier. A password-locked PDF must have its lock removed before submission, rather than being partly processed.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
   }

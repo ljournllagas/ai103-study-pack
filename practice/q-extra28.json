@@ -5,7 +5,7 @@
     "skill": "Orchestration",
     "type": "single",
     "late": true,
-    "stem": "A team builds a Microsoft Agent Framework handoff orchestration for support routing. What does the documentation say the participating agents must be?",
+    "stem": "A team builds a Microsoft Agent Framework handoff orchestration for support routing. What must the participating agents be?",
     "options": [
       "Agents that support local tools execution, since handoff orchestration only supports Agent",
       "Agents that run only as hosted containers, since handoff needs a remote runtime to pass the conversation between them",
@@ -14,7 +14,9 @@
     ],
     "explanation": "Handoff orchestration only supports Agent, and the agents must support local tools execution. It is implemented with a mesh topology in which agents are connected directly, and each agent can decide to hand the conversation off based on predefined rules or the content of the messages.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-90",
@@ -22,7 +24,7 @@
     "skill": "Orchestration",
     "type": "single",
     "late": true,
-    "stem": "A design review asks how a handoff orchestration is wired internally and who manages the flow of the task. What is the documented answer?",
+    "stem": "A design review needs to know how a handoff orchestration is wired internally and who manages the flow of the task. Which description is correct?",
     "options": [
       "A mesh topology where agents are connected directly without an orchestrator, so each agent decides when to hand off",
       "A star topology with an orchestrator in the middle, which decides which agent speaks next in each round",
@@ -31,7 +33,9 @@
     ],
     "explanation": "Handoff orchestration is implemented with a mesh topology in which agents are connected directly, without an orchestrator, and each agent can decide when to hand off based on predefined rules or the content of the messages. The star topology belongs to group chat, the pipeline to sequential, and the parallel fan-out to concurrent orchestration.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-91",
@@ -39,7 +43,7 @@
     "skill": "Orchestration",
     "type": "single",
     "late": true,
-    "stem": "A writer agent and a reviewer agent should go back and forth on a slogan, each seeing the other's feedback, until the reviewer approves. Which orchestration pattern and topology does the documentation describe for this?",
+    "stem": "A writer agent and a reviewer agent should go back and forth on a slogan, each seeing the other's feedback, until the reviewer approves. Which orchestration pattern fits, and what topology does it use?",
     "options": [
       "Group chat, which assembles the agents in a star topology with an orchestrator in the middle",
       "Handoff, which assembles the agents in a mesh topology with no orchestrator in the middle",
@@ -48,7 +52,9 @@
     ],
     "explanation": "Group chat models a collaborative conversation among multiple agents coordinated by an orchestrator that determines speaker selection and conversation flow. It is ideal for iterative refinement, collaborative problem-solving and multi-perspective analysis, and internally it assembles the agents in a star topology with the orchestrator in the middle.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-92",
@@ -56,16 +62,18 @@
     "skill": "Orchestration",
     "type": "single",
     "late": true,
-    "stem": "How does a group chat orchestration differ from a handoff orchestration in who coordinates and what the agents see?",
+    "stem": "How does a group chat orchestration differ from a handoff orchestration in who decides which agent acts next?",
     "options": [
       "An orchestrator coordinates who speaks next, and all agents see the full conversation history",
       "Agents transfer control directly with no coordinator, and each agent sees only its own messages",
       "An orchestrator coordinates who speaks next, and each agent sees only the message before its turn",
       "Agents transfer control directly with no coordinator, and all agents see the full conversation history"
     ],
-    "explanation": "Unlike handoff patterns where agents directly transfer control, group chat uses an orchestrator to coordinate who speaks next (centralized coordination). Agents can review and build on each other's responses over several rounds, and all agents see the full conversation history, which enables collaborative refinement.",
+    "explanation": "Unlike handoff, where agents directly transfer control, group chat uses an orchestrator to coordinate who speaks next. The shared history is not what separates the two: all agents see the full conversation history in group chat, and the full history is also maintained across handoffs. Only the coordination differs.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-93",
@@ -82,7 +90,9 @@
     ],
     "explanation": "The orchestrator can implement various speaker-selection strategies, such as round-robin, prompt-based selection, or custom logic based on the conversation context. That flexibility is why group chat is a flexible pattern for multi-agent collaboration; a round-robin manager can be capped with a maximum number of turns.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-94",
@@ -90,7 +100,7 @@
     "skill": "Orchestration",
     "type": "single",
     "late": true,
-    "stem": "A team considers Magentic orchestration for a task whose steps are well understood and need only simple coordination among agents, with no complex planning. What does the documentation suggest?",
+    "stem": "A team considers Magentic orchestration for a task whose steps are well understood and need only simple coordination among agents, with no complex planning. What should the team do?",
     "options": [
       "Use the Group Chat pattern instead, because it has the same architecture without the powerful planning manager",
       "Use Magentic anyway, because its manager skips the planning step whenever the task turns out to be simple, so nothing is lost",
@@ -99,7 +109,9 @@
     ],
     "explanation": "Magentic orchestration has the same architecture as group chat, with a very powerful manager that uses planning to coordinate agent collaboration. If the scenario requires simpler coordination without complex planning, the documentation says to consider the Group Chat pattern instead.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-95",
@@ -116,7 +128,9 @@
     ],
     "explanation": "The Magentic builder exposes inner-loop limits: the maximum coordination rounds, the maximum consecutive stalls before replanning, and the maximum plan resets, plus a flag for human-in-the-loop plan review. A stall is a stretch without progress, and a new plan can also be produced because a human revised the plan during plan review.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-96",
@@ -133,7 +147,9 @@
     ],
     "explanation": "The Magentic builder exposes a flag for human-in-the-loop plan review. A human can revise the plan through plan review, which produces a replanned plan.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   },
   {
     "id": "GEN-97",
@@ -145,11 +161,13 @@
     "options": [
       "The previous agent's full conversation, input and response messages; it can be set to consume only the response messages",
       "Only the original user message, so later agents never see earlier answers; it can be set to consume the whole history of all earlier agents",
-      "Only the previous agent's response messages; it can be set to consume the previous agent's full conversation, including its inputs",
+      "The full conversation of every earlier agent in the pipeline; it can be set to consume only the original user message",
       "A summary written by a central orchestrator after each step; it can be set to consume the previous agent's raw output instead"
     ],
     "explanation": "By default each agent in a sequential pipeline consumes the previous agent's full conversation, meaning both the input messages given to the previous agent and its response messages. The orchestration can be configured so that agents consume only the previous agent's response messages instead.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential",
-    "answer": [0]
+    "answer": [
+      0
+    ]
   }
 ]

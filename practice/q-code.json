@@ -202,42 +202,22 @@
   {
     "id": "CODE-11",
     "domain": "vision",
-    "skill": "Inpainting",
+    "skill": "Image editing",
     "type": "single",
-    "stem": "This edit call replaces one object in a photo. In mask.png, which pixels mark the area the model should edit?",
+    "stem": "This edit request sends 20 reference images in one call. Which documented limit does it violate?",
     "lang": "python",
-    "code": "files = {\n    \"image\": (\"room.png\", open(\"room.png\", \"rb\"), \"image/png\"),\n    \"mask\": (\"mask.png\", open(\"mask.png\", \"rb\"), \"image/png\"),\n}\nbody = {\"prompt\": \"replace the sofa with a green armchair\", \"n\": 1}\nresult = requests.post(edit_url, headers=headers, data=body, files=files)",
+    "code": "import requests\n\nfiles = {\n    f\"image[{i}]\": (f\"ref{i}.png\", open(f\"ref{i}.png\", \"rb\"), \"image/png\")\n    for i in range(20)\n}\nbody = {\"prompt\": \"combine these reference shots into one scene\", \"model\": \"gpt-image-1\"}\nresult = requests.post(edit_url, headers=headers, data=body, files=files)",
     "options": [
-      "Fully transparent pixels (alpha of zero)",
-      "Fully opaque black pixels",
-      "Fully opaque white pixels",
-      "Any pixel that differs from the input image"
+      "At most 4 input images can be supplied in one edit request",
+      "At most 16 input images can be supplied in one edit request",
+      "Input images must be smaller than 5 MB each",
+      "Input images must be JPEG files only"
     ],
     "answer": [
-      0
+      1
     ],
-    "explanation": "The mask defines the area to edit using fully transparent pixels, with an alpha of zero. It must be a PNG with the same dimensions as the input image. Colour doesn't mark the area, and the mask isn't compared with the input.",
+    "explanation": "The image edit API accepts up to 16 input images, each smaller than 50 MB and in PNG or JPG format, so 20 images exceed the count limit. The size limit is 50 MB, and PNG is allowed alongside JPG.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e"
-  },
-  {
-    "id": "CODE-12",
-    "domain": "vision",
-    "skill": "Video generation",
-    "type": "single",
-    "stem": "This code tries to save a generated video straight after creating the job, and it doesn't work. What does it skip?",
-    "lang": "python",
-    "code": "job = requests.post(create_url, headers=headers, json=body).json()\n\nvideo = requests.get(download_url(job[\"id\"]), headers=headers)\nwith open(\"clip.mp4\", \"wb\") as f:\n    f.write(video.content)",
-    "options": [
-      "Polling the job status until it finishes, since video generation is asynchronous",
-      "A second model deployment that handles downloads of generated videos",
-      "Sending the prompt again in the download request to regenerate the video",
-      "Converting the job ID to base64 before passing it to the download request"
-    ],
-    "answer": [
-      0
-    ],
-    "explanation": "Video generation is asynchronous: you create a job, poll for its status, and retrieve the video once it finishes. The job runs in the background, so a download immediately after creating it comes too soon. No second deployment, repeated prompt, or encoded ID is involved.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation"
   },
   {
     "id": "CODE-13",

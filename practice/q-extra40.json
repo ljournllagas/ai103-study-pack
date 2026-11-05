@@ -1,0 +1,244 @@
+[
+  {
+    "id": "TXT-54",
+    "domain": "text",
+    "skill": "Batch transcription throughput",
+    "type": "multi",
+    "late": true,
+    "stem": "You must transcribe about 200,000 stored audio files by using the Speech batch transcription REST API. You need to minimize the number of requests you send, pace the submissions, and monitor the jobs without adding load to the service. Which three actions should you perform? (Choose three.)",
+    "explanation": "Each region processes batch requests one at a time, so a higher submission rate does not speed anything up: submit about 1,000 files per create request to send fewer requests, and spread submissions over several hours. Later jobs wait for the first, so polling every few seconds adds load without benefit; checking about every 10 minutes is sufficient.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/batch-transcription",
+    "options": [
+      "Poll the status of every job every few seconds so that completion is seen immediately",
+      "Submit about 1,000 files in each create request",
+      "Send 6,000 create requests per minute so that the backlog is processed sooner",
+      "Distribute the submissions across several hours instead of sending them within a few minutes",
+      "Check the job status about every 10 minutes"
+    ],
+    "answer": [
+      1,
+      3,
+      4
+    ]
+  },
+  {
+    "id": "TXT-55",
+    "domain": "text",
+    "skill": "Phrase list",
+    "type": "multi",
+    "late": true,
+    "stem": "You are building a live-captioning app that uses real-time transcription with the Speech SDK. Attendee surnames are often misrecognized. You must improve recognition at runtime without training a custom model, and the added phrases must have the highest possible influence relative to the default dictionary. Which two actions should you perform? (Choose two.)",
+    "explanation": "A phrase list is a runtime recognition feature, so you can add the surnames to the recognizer just before recognition starts without any training. The weight ranges from 0.0 to 2.0; 2.0 gives the phrases the highest influence, while 0.0 disables the list. Batch transcription does not support phrase lists, and uploading a training dataset would mean training a custom model.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/improve-accuracy-phrase-list",
+    "options": [
+      "Upload the surnames as a training dataset and train a custom speech model",
+      "Add the surnames to a phrase list on the recognizer before starting recognition",
+      "Set the phrase list weight to 0.0",
+      "Set the phrase list weight to 2.0",
+      "Pass the phrase list in a batch transcription request"
+    ],
+    "answer": [
+      1,
+      3
+    ]
+  },
+  {
+    "id": "TXT-56",
+    "domain": "text",
+    "skill": "Document translation",
+    "type": "multi",
+    "late": true,
+    "stem": "You are building a web app that translates one document at a time by using Azure Translator document translation. The translated file must be returned directly to the calling client without using Azure Blob Storage, the company glossary must be applied, and the Translator resource must meet the prerequisite for this approach. Which three actions should you perform? (Choose three.)",
+    "explanation": "Synchronous single file translation handles one document per request and returns the translated document directly to the client, with no storage account needed. The request carries the document plus an optional glossary, and the Translator resource needs a custom domain endpoint. Source and target containers with SAS tokens, and monitoring a job, belong to the asynchronous batch process.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/document-translation/overview",
+    "options": [
+      "Create source and target Blob containers and authorize them with SAS tokens",
+      "Use the synchronous single file translation process",
+      "Submit a batch translation request and monitor the job until it finishes",
+      "Create the Translator resource with a custom domain endpoint",
+      "Send the glossary together with the document in the same request"
+    ],
+    "answer": [
+      1,
+      3,
+      4
+    ]
+  },
+  {
+    "id": "TXT-57",
+    "domain": "text",
+    "skill": "Custom speech lifecycle",
+    "type": "rows",
+    "late": true,
+    "stem": "You manage custom speech models for a contact center. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "explanation": "Transcription with a base model remains available for two years after the quarter when Microsoft created it, but training from that base model is available for only one year after that quarter. Endpoints used by F0 Speech resources are deleted after seven days. The adaptationDateTime property is not applicable to custom models, because custom models are not used to train other custom models.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-custom-speech-model-and-endpoint-lifecycle",
+    "rows": [
+      {
+        "label": "Transcription with a base model remains available for two years after the quarter in which Microsoft created the base model.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Training from a base model remains available for two years after the quarter in which Microsoft created the base model.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "Endpoints used by F0 Speech resources are deleted after seven days.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "The adaptationDateTime property of a custom model shows the last date on which it can be used to train another custom model.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "TXT-58",
+    "domain": "text",
+    "skill": "Speech to text options",
+    "type": "rows",
+    "late": true,
+    "stem": "You are evaluating Azure Speech transcription for a meeting-notes product. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "explanation": "Fast transcription returns results synchronously and faster than real-time audio. Real-time transcription can transcribe up to two audio channels independently and tag each result with its channel. Diarization identifies up to 35 speakers and throws an error if more are recognized, rather than truncating. Azure Transcribe, not Azure LLM Speech, is the default fast transcription model when enhanced mode is not enabled.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-to-text",
+    "rows": [
+      {
+        "label": "Fast transcription returns results synchronously and faster than real-time audio.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Real-time transcription can transcribe up to two audio channels independently.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "If diarization recognizes more than 35 speakers, the service returns only the first 35.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "Azure LLM Speech is the default fast transcription model when enhanced mode is not enabled.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "TXT-59",
+    "domain": "text",
+    "skill": "Batch transcription behavior",
+    "type": "rows",
+    "late": true,
+    "stem": "You plan to use Speech batch transcription for recorded support calls. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "explanation": "Batch jobs are scheduled on a best-effort basis, and at peak hours a job can take up to 30 minutes to start and up to 24 hours to complete. You submit the audio and retrieve results asynchronously from a storage container, not in the submit response. Spreading jobs across supported regions can cut processing time if data and compliance rules allow. Existing audio can be referenced through a public URI or a SAS URI.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/batch-transcription",
+    "rows": [
+      {
+        "label": "At peak hours, a batch transcription job can take up to 24 hours to complete.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "The transcript is returned in the response to the request that submits the batch transcription.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "Distributing jobs across multiple supported Azure regions can reduce overall processing time when data and compliance requirements allow it.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Audio files must be uploaded to the Speech resource, because a public URI or SAS URI cannot be used to reference them.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "TXT-60",
+    "domain": "text",
+    "skill": "Document translation workflow",
+    "type": "order",
+    "late": true,
+    "stem": "You need to translate a set of documents by using asynchronous batch document translation. Arrange the actions in the correct order.",
+    "explanation": "The asynchronous batch workflow starts with the source documents in a source container, because the service reads them from Blob storage. You then submit the batch translation request, monitor the job and document status while it runs, and finally download the translated documents from the target container.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/document-translation/overview",
+    "options": [
+      "Upload the source documents to your source container",
+      "Submit a batch translation request to the service",
+      "Monitor the job status and the document status",
+      "Download the translated documents from your target container"
+    ]
+  },
+  {
+    "id": "TXT-61",
+    "domain": "text",
+    "skill": "Custom voice creation",
+    "type": "order",
+    "late": true,
+    "stem": "You need to create a professional custom voice for a brand by using the Foundry portal. Arrange the actions in the correct order.",
+    "explanation": "The documented overview starts by setting up a professional voice, then setting up the voice talent, because the consent statement must be submitted before fine-tuning. Fine-tuning data is prepared next and used to train the voice model, and the trained model is deployed and used in applications.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/custom-neural-voice",
+    "options": [
+      "Set up a professional voice for the brand",
+      "Submit the voice talent's recorded consent statement",
+      "Prepare fine-tuning data in the required format",
+      "Train the voice model with an eligible dataset",
+      "Deploy the voice model and use it in your applications"
+    ]
+  }
+]

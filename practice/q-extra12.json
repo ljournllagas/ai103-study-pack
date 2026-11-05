@@ -81,12 +81,12 @@
     "skill": "Guardrails",
     "type": "single",
     "late": true,
-    "stem": "A guardrail control can respond to a detected risk by annotating, or by annotating and blocking. Which statement about where each action applies is documented?",
+    "stem": "A team configures a guardrail control that can respond to a detected risk by annotating, or by annotating and blocking. Which statement correctly describes where each action applies?",
     "options": [
       "Annotate applies to models but not to agents; agents support annotate and block",
       "Both actions apply equally to models and to agents, with no differences between them",
       "Annotate and block applies to models only; agents support annotate only",
-      "Annotate applies to agents only; models support annotate and block"
+      "Annotate applies only to tool calls, while annotate and block applies only to model outputs"
     ],
     "answer": [
       0

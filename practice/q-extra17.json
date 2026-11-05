@@ -5,7 +5,7 @@
     "skill": "PII detection",
     "type": "single",
     "late": true,
-    "stem": "A team sends French support emails to Azure Language PII detection without setting a language on the documents, and entities are missed. What is the documented behaviour?",
+    "stem": "A team sends French support emails to Azure Language PII detection without setting a language on the documents, and entities are missed. What is the cause, and what should the team do?",
     "options": [
       "Without a language, extraction defaults to English, so set the language of each document",
       "The service always detects the language itself and then applies the matching model",
@@ -24,10 +24,10 @@
     "skill": "PII detection",
     "type": "single",
     "late": true,
-    "stem": "A privacy officer asks whether Azure Language PII detection keeps the submitted text when it is called synchronously. What is the documented answer?",
+    "stem": "A privacy officer asks whether Azure Language PII detection keeps the submitted text when it is called synchronously. What should the team tell them?",
     "options": [
       "No: the synchronous feature is stateless, so no data is stored in your account",
-      "Yes: results are stored for 24 hours so that they can be retrieved later by job ID",
+      "Yes: results are kept for 7 days so that they can be retrieved later by job ID",
       "Yes: the submitted text is stored in your account and stays there until you delete it",
       "It depends on the redaction policy and output options chosen for the request"
     ],

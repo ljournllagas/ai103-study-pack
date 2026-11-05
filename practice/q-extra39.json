@@ -1,0 +1,312 @@
+[
+  {
+    "id": "VIS-39",
+    "domain": "vision",
+    "skill": "Video generation",
+    "type": "multi",
+    "late": true,
+    "stem": "Your team reviews prompts and reference inputs before sending them to a Sora 2 (preview) deployment so that jobs aren't rejected by the API's content restrictions. Which two items should be blocked during review? (Choose two.)",
+    "explanation": "The Sora 2 API currently rejects input images that contain human faces and cannot generate real people, including public figures. A WEBP reference image is an accepted type, Latin-script prompts such as French are supported, and a text-only prompt is a standard input mode, so none of those need blocking.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation",
+    "options": [
+      "A reference image saved as a WEBP file",
+      "A reference image that shows a customer's face",
+      "A product-demo prompt written in French",
+      "A prompt that depicts a named public figure giving a speech",
+      "A text-only prompt that describes an invented animated scene"
+    ],
+    "answer": [
+      1,
+      3
+    ]
+  },
+  {
+    "id": "VIS-40",
+    "domain": "vision",
+    "skill": "Video generation",
+    "type": "multi",
+    "late": true,
+    "stem": "You are designing a pipeline that submits Sora 2 (preview) video jobs from a queue and keeps the results for later review. Which two design decisions follow from the documented limits? (Choose two.)",
+    "explanation": "Sora 2 allows two video creation jobs to run at the same time, and a job's output is available for up to 24 hours after creation, so finished videos must be fetched in that window. Multiple variants are disabled at 1080p, a job accepts at most two input images, and a video input can be at most five seconds long.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation",
+    "options": [
+      "Request four variants for each 1920x1080 job to compare takes",
+      "Run no more than two video creation jobs at the same time",
+      "Pass three reference images in each job to guide the interpolation",
+      "Supply a 30-second source clip as the video input for each job",
+      "Download each finished video within 24 hours of creating its job"
+    ],
+    "answer": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "VIS-41",
+    "domain": "vision",
+    "skill": "Image generation",
+    "type": "multi",
+    "late": true,
+    "stem": "You deploy gpt-image-2 and pass custom values in the size parameter. The team needs one 16:9 banner and one 2:1 panorama header. Which two sizes are valid for the model? (Choose two.)",
+    "explanation": "For gpt-image-2 both edges must be multiples of 16 pixels, the long edge can be at most 3,840 pixels, and the pixel count must fall between 655,360 and 8,294,400. 1536x864 and 2560x1280 meet every rule. 1920x1080 fails because 1080 isn't a multiple of 16, 4096x2048 exceeds the long-edge limit, and 1000x500 isn't built from multiples of 16.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e",
+    "options": [
+      "1920x1080",
+      "2560x1280",
+      "4096x2048",
+      "1536x864",
+      "1000x500"
+    ],
+    "answer": [
+      1,
+      3
+    ]
+  },
+  {
+    "id": "VIS-42",
+    "domain": "vision",
+    "skill": "Video generation",
+    "type": "rows",
+    "late": true,
+    "stem": "You have a Sora 2 (preview) deployment that animates product photos and adjusts finished clips. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "explanation": "A remix references a previously completed video and an updated prompt, and works best when limited to one clearly articulated adjustment. An input reference image must match the output resolution, and JPEG, PNG and WEBP files are all accepted MIME types.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation",
+    "rows": [
+      {
+        "label": "A remix request references the ID of a previously completed video and supplies an updated prompt.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "For the best fidelity, a remix prompt should combine several different changes in one request.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "The resolution of an input reference image and the final video must match.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "An input reference image is accepted only as a JPEG file.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "VIS-43",
+    "domain": "vision",
+    "skill": "Image generation controls",
+    "type": "rows",
+    "late": true,
+    "stem": "You have a gpt-image-1.5 deployment in Microsoft Foundry that your app calls to generate marketing images. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "explanation": "The page states that WEBP output isn't supported (PNG and JPEG are), that GPT-image-1 series models always return base64 and don't support response_format, and that output_compression takes 0 to 100 for JPEG output. Streaming with the partial_images parameter returns intermediate images before the final result.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e",
+    "rows": [
+      {
+        "label": "The output_compression parameter accepts an integer from 0 to 100 and applies to JPEG output.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "The output_format parameter can be set to WEBP to reduce the file size.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "The response_format parameter can be set to url so that the service returns a link to the image.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "Streaming with the partial_images parameter returns intermediate images before the final image.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "VIS-44",
+    "domain": "vision",
+    "skill": "Image editing",
+    "type": "rows",
+    "late": true,
+    "stem": "You are building an image editing feature on a gpt-image-1 series deployment. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "explanation": "The edit endpoint takes multipart form data and accepts up to 16 input images, each under 50 MB and either PNG or JPG. The input_fidelity parameter, which protects facial features during subtle edits, isn't supported by the gpt-image-1-mini model.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e",
+    "rows": [
+      {
+        "label": "The input_fidelity parameter can be used with the gpt-image-1-mini model.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "A single edit request can include up to 16 input images.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Each input image can be as large as 100 MB.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "The edit endpoint takes multipart form data rather than a JSON body.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "VIS-45",
+    "domain": "vision",
+    "skill": "Video generation",
+    "type": "rows",
+    "late": true,
+    "stem": "A Python app calls a Sora 2 (preview) deployment and logs HTTP errors. Select the documented solution for each error.",
+    "explanation": "The troubleshooting table pairs 401 Unauthorized (invalid or expired credentials) with refreshing the Entra ID token, 403 Forbidden (missing role assignment) with the Cognitive Services User role, 404 Not Found with checking the endpoint and deployment name, and 429 Too Many Requests with waiting, retrying or requesting more quota.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation",
+    "rows": [
+      {
+        "label": "401 Unauthorized, because the Microsoft Entra ID token is invalid or expired",
+        "options": [
+          "Verify that the endpoint includes the resource name and the deployment name matches the Sora 2 deployment",
+          "Assign the Cognitive Services User role to the caller in the Azure portal",
+          "Run az login to refresh the token",
+          "Increase the polling timeout"
+        ],
+        "answer": 2
+      },
+      {
+        "label": "403 Forbidden, because the caller has no role assignment",
+        "options": [
+          "Assign the Cognitive Services User role to the caller in the Azure portal",
+          "Run az login to refresh the token",
+          "Use a supported output resolution",
+          "Wait and retry, or request a quota increase in the Azure portal"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "404 Not Found, because the endpoint or deployment name is incorrect",
+        "options": [
+          "Assign the Cognitive Services User role to the caller in the Azure portal",
+          "Modify the prompt so that it avoids content filtering",
+          "Wait and retry, or request a quota increase in the Azure portal",
+          "Verify that the endpoint includes the resource name and the deployment name matches the Sora 2 deployment"
+        ],
+        "answer": 3
+      },
+      {
+        "label": "429 Too Many Requests, because the rate limit was exceeded",
+        "options": [
+          "Run az login to refresh the token",
+          "Wait and retry, or request a quota increase in the Azure portal",
+          "Verify that the endpoint includes the resource name and the deployment name matches the Sora 2 deployment",
+          "Use a supported output resolution"
+        ],
+        "answer": 1
+      }
+    ]
+  },
+  {
+    "id": "VIS-46",
+    "domain": "vision",
+    "skill": "Video generation",
+    "type": "order",
+    "late": true,
+    "stem": "You need to confirm the sequence of statuses that a Sora 2 (preview) job reports when it is started through the REST quickstart. Arrange the statuses in the correct order.",
+    "explanation": "The quickstart states that the job progresses through queued, preprocessing, running and processing, and finally succeeded. The final state is only reached once the earlier stages complete, after which the video can be retrieved.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation",
+    "options": [
+      "queued",
+      "preprocessing",
+      "running",
+      "processing",
+      "succeeded"
+    ]
+  },
+  {
+    "id": "VIS-47",
+    "domain": "vision",
+    "skill": "Video generation",
+    "type": "order",
+    "late": true,
+    "stem": "You need to try Sora 2 (preview) video generation in Microsoft Foundry without writing code. Arrange the actions in the correct order.",
+    "explanation": "The no-code path starts with a Foundry project, then deploys the Sora 2 model from Models + endpoints and completes the deployment. The model's page then opens the playground, where a prompt is entered and Generate is selected.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation",
+    "options": [
+      "Create or select a project in the Foundry portal",
+      "Select Deploy model on the Models + endpoints page and pick Sora 2",
+      "Complete the deployment process for the model",
+      "Open the deployed model in the playground",
+      "Enter a prompt in the Video playground and select Generate"
+    ]
+  },
+  {
+    "id": "VIS-48",
+    "domain": "vision",
+    "skill": "Multimodal input",
+    "type": "order",
+    "late": true,
+    "stem": "You need to test image understanding with a vision-capable model in the Foundry chat playground. Arrange the actions in the correct order.",
+    "explanation": "The quickstart deploys an image-capable model such as gpt-4o, opens it in the chat playground, and sets the system message in the Setup panel. The image is then attached in the chat pane, and the prompt Describe this image is sent.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision",
+    "options": [
+      "Deploy an image-capable model such as gpt-4o from Models + endpoints",
+      "Open the new deployment in the chat playground",
+      "Enter a system message in the context text box on the Setup panel",
+      "Attach the image by using the upload option in the chat pane",
+      "Add the prompt Describe this image and send it"
+    ]
+  }
+]

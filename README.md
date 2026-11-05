@@ -35,7 +35,7 @@ Everything here is offline-readable Markdown plus one zero-dependency HTML quiz.
 | `10-source-conflicts.md` | Where the community sources disagree with Microsoft — and which claim wins. Read this before memorising anything | all |
 | `11-labs.md` | Hands-on exercises with the exact thing to observe in each, plus free Microsoft lab sites | all |
 | `12-exam-day.md` | Logistics, timing, question strategy, in-exam Microsoft Learn use | all |
-| `practice/questions.json` | 397 original questions with answers, explanations and source links, including 16 code-reading questions and 25 in the exam's ordering and per-row formats, plus 5 case studies (422 items) | all |
+| `practice/questions.json` | 450 original questions with answers, explanations and source links, including 15 code-reading questions, 20 multiple-response, 20 Yes/No hot-area rows, 20 per-row selection and 20 ordering questions, plus 5 case studies (25 items) — 475 items | all |
 | `practice/quiz.html` | Offline study app: **practice** (instant feedback), **exam** (51 questions, timed, scored), **case study** (scenario + locked requirement list) and **drill** (spaced repetition of the questions you got wrong) modes, plus **recall cards** (208 flashcards generated from `08-decision-tables.md`, the naming table below, and the 24 claims checked in `10-source-conflicts.md`) a searchable **cheat sheet** of the same material, and a **study** reader for the twelve chapters | all |
 | `practice/question-bank.md` | The questions as readable Markdown, generated from the JSON | all |
 | `practice/case-studies.md` | The five case studies as readable Markdown | all |
@@ -112,7 +112,7 @@ The video's own wording is close to a public exam dump, so nothing was copied: e
 | Azure Speech | https://learn.microsoft.com/en-us/azure/ai-services/speech-service/overview |
 | Document translation | https://learn.microsoft.com/en-us/azure/ai-services/translator/document-translation/overview |
 
-Every individual question cites its own exact page in the `source` field of `practice/questions.json` — **86 unique Microsoft Learn URLs**, all resolving — and every study page links its sources inline.
+Every individual question cites its own exact page in the `source` field of `practice/questions.json` - **101 unique Microsoft Learn URLs**, all resolving - and every study page links its sources inline.
 
 ### How conflicts between sources were resolved
 

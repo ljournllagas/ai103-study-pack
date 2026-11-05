@@ -76,9 +76,9 @@
     "domain": "genai",
     "skill": "Tools",
     "type": "single",
-    "stem": "An agent must download diagnostic logs from an internal web application that exposes no API, then analyse the downloaded files for slow endpoints. Which pair of tools covers both steps?",
+    "stem": "An agent must download diagnostic logs from an internal web application that exposes no API, then compute response-time statistics from the downloaded files to find slow endpoints. Which pair of tools covers both steps?",
     "options": [
-      "Computer use for the site, and Code Interpreter for the files",
+      "Computer use (preview) for the site, and Code Interpreter for the files",
       "File search to fetch the logs, and Microsoft Fabric to analyse them",
       "Grounding with Bing Search for the logs, and Code Interpreter",
       "Computer use and File search over the downloaded logs"
@@ -86,12 +86,12 @@
     "answer": [
       0
     ],
-    "explanation": "Computer use is the tool for a user interface with no API: the model proposes actions such as clicking and typing from screenshots, and your application executes them, including the sign-in and download. Code Interpreter is the tool that runs Python over the saved files to compare timings. File search only retrieves passages from indexed documents, the Microsoft Fabric tool answers questions over Fabric data, and Bing grounding reaches only public web content.",
+    "explanation": "Computer use (preview) lets the model propose clicks and typing from screenshots so the agent can operate a web application that has no API, including the sign-in and download. Code Interpreter then runs Python over the saved files to compute timings. File search only retrieves passages from indexed documents, the Microsoft Fabric tool works over Fabric data, and Bing grounding reaches only public web content.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use"
   },
   {
     "id": "VIS-19",
-    "domain": "vision",
+    "domain": "info",
     "skill": "Content Understanding",
     "type": "single",
     "stem": "Invoices from 40 suppliers share four required fields but differ in layout. Any field whose confidence falls below 0.80 must be routed to a supervisor. Which Content Understanding configuration returns those fields with per-field scores?",
@@ -104,26 +104,28 @@
     "answer": [
       0
     ],
-    "explanation": "A custom analyzer carries its own field schema, so the same four fields come back for every template, and enabling field source and confidence adds the 0-1 score that drives routing. prebuilt-documentFieldSchema only proposes a schema for an unfamiliar document type, prebuilt-layout returns text and layout without your fields, and prebuilt-documentSearch is tuned for RAG chunking.",
-    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/tutorial/create-custom-analyzer"
+    "explanation": "A custom analyzer defines a field schema describing the structured data you want to extract, so the same four fields come back for every supplier layout. Setting estimateFieldSourceAndConfidence adds the per-field confidence score used to route values below 0.80. The prebuilt analyzers in the other choices are not set up with your four required fields.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/tutorial/create-custom-analyzer",
+    "seqDomain": "vision"
   },
   {
     "id": "INFO-23",
-    "domain": "info",
-    "skill": "Retrieval to agents",
+    "domain": "genai",
+    "skill": "RAG retrieval limits",
     "type": "single",
-    "stem": "Answers about long contracts omit clauses that are present in the index. The index and the model deployment must not change, so the fix has to live in application logic. What should change?",
+    "stem": "A RAG app gives answers about long contracts that omit clauses present in the index. The index and the model deployment must not change, so the fix has to live in application logic. What should change?",
     "options": [
-      "Retrieve more chunks and include them in the prompt",
-      "Lower the sampling temperature of the deployment",
-      "Enable prompt shields to screen the indexed documents",
-      "Switch the query to use semantic ranking only"
+      "Raise the result limits (top-k for vectors, top-n for text) so more chunks reach the prompt",
+      "Lower the sampling temperature of the deployment so the model keeps every retrieved clause",
+      "Enable prompt shields to screen the indexed documents before they reach the model",
+      "Raise the minimum score threshold so only the highest-scoring chunks reach the prompt"
     ],
     "answer": [
       0
     ],
-    "explanation": "Retrieving more chunks and including them in the prompt is the only one of these that enlarges the evidence the model sees; completeness is capped by what reaches the prompt, and the RAG pattern exposes top-k and top-n as tunable result limits. Temperature changes sampling, prompt shields address injection, and semantic ranking reorders the same candidate set instead of enlarging it.",
-    "source": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
+    "explanation": "Completeness is capped by what reaches the prompt, and the RAG pattern exposes configurable result limits (top-k for vectors, top-n for text) that the application can raise to retrieve more chunks. Temperature affects sampling and prompt shields screen for attacks, neither enlarges the evidence, and a higher minimum threshold would return fewer chunks, not more.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview",
+    "seqDomain": "info"
   },
   {
     "id": "PLAN-36",
@@ -148,17 +150,17 @@
     "domain": "plan",
     "skill": "CI/CD",
     "type": "single",
-    "stem": "A GitHub Actions workflow evaluates an agent on every pull request. A merge must be blocked when scores fall below the threshold, and no long-lived Azure credential may be stored in GitHub. Which pair of choices fits?",
+    "stem": "A GitHub Actions workflow evaluates an agent on every pull request. A merge must be blocked when scores fall below the threshold, and no long-lived Azure credential may be stored in GitHub. Which approach fits?",
     "options": [
       "Sign in with the Azure Login action over OpenID Connect, and fail the workflow below the threshold",
       "Store a personal access token in GitHub, and send an alert when the threshold is missed",
-      "Use a user-assigned managed identity on the runner, and lock the target branch",
+      "Sign in with a service principal secret stored in GitHub, and fail the workflow below the threshold",
       "Store a client secret in a repository secret, and retry the evaluation until it passes"
     ],
     "answer": [
       0
     ],
-    "explanation": "Sign in with the Azure Login action over OpenID Connect, and fail the workflow below the threshold: OpenID Connect exchanges a short-lived GitHub token for an Azure token, so nothing long-lived is stored, and a failed workflow is what a required status check can block a merge on. An alert alone blocks nothing, a GitHub-hosted runner cannot hold a managed identity and locking the branch blocks every merge, and retrying cannot raise a genuinely low score.",
+    "explanation": "The Azure Login action with OpenID Connect authenticates through a federated identity credential that trusts tokens issued by GitHub Actions, so no client secret is stored, and failing the workflow below the threshold supplies the merge gate. A personal access token or stored client secret is a long-lived credential, and an alert or a retry loop blocks nothing.",
     "source": "https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"
   },
   {
@@ -168,15 +170,15 @@
     "type": "single",
     "stem": "A web app calls a model deployment directly and grounds its answers in pages fetched from the public web. Security staff want every indirect injection attempt recorded so they can review it, with the blocking decision taken later rather than at request time. How should the guardrail be set?",
     "options": [
-      "Annotate indirect attacks, and enable spotlighting",
-      "Block on user prompt attacks only, at request time",
-      "Annotate user prompt attacks only, and review them later",
-      "Block on protected material in the generated output"
+      "Annotate indirect attacks so each detection is recorded without blocking",
+      "Annotate and block user prompt attacks so each one is stopped at request time",
+      "Annotate user prompt attacks only and review the recorded detections later",
+      "Annotate and block protected material in the generated output at request time"
     ],
     "answer": [
       0
     ],
-    "explanation": "Annotate the indirect attacks and enable spotlighting: annotate records each detection without stopping the request, which is exactly a review-then-decide process, and spotlighting marks retrieved third-party text as lower trust so the model can separate it from system instructions. Both fit here because the app calls a model directly; annotate without blocking and spotlighting aren't applicable to agents. User prompt attack detection covers text the user typed rather than content pulled from a page, and protected material detection targets copyrighted output.",
+    "explanation": "Content fetched from the web is the indirect attacks risk, and the Annotate action records a detection without blocking, which suits review-then-decide. Annotate is available for models (not agents), and this app calls a model directly. User prompt attacks cover the prompt the user sends, and protected material concerns reproduced content in output.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
   },
   {

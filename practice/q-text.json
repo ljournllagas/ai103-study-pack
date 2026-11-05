@@ -4,7 +4,7 @@
     "domain": "text",
     "skill": "Tool vs LLM",
     "type": "single",
-    "stem": "A bank must redact personal data from 50,000 support messages per day, with a consistent, auditable result. Which approach is most appropriate?",
+    "stem": "A bank must detect and redact personal data in 50,000 support messages per day, with structured output that lists entity categories and confidence scores. Which approach is most appropriate?",
     "options": [
       "A prompt asking the model to remove personal data",
       "Azure Language PII detection and redaction",
@@ -14,7 +14,7 @@
     "answer": [
       1
     ],
-    "explanation": "A dedicated service with a fixed output contract is the right choice for high-volume, auditable redaction: results are repeatable per document and easy to log. An LLM prompt varies across runs; fine-tuning is expensive and unnecessary; higher temperature works against consistency.",
+    "explanation": "Azure Language PII detection is a core capability for identifying, classifying and redacting sensitive data, and Text PII returns synchronous detection and redaction results for messages. Its structured output includes entity categories and confidence scores. A prompt, fine-tuning or a higher temperature are general model techniques, not a dedicated PII service.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/overview"
   },
   {
@@ -43,14 +43,14 @@
     "stem": "Azure Language returns sentiment for a support message. The team also needs to know whether the message is apologetic and urgent. How should the solution produce both?",
     "options": [
       "Use Azure Language for both, because its response includes a tone label for each message",
-      "Use Azure Language for sentiment and an LLM prompt with an explicit tone label set for tone",
+      "Use Azure Language for sentiment and an LLM prompt with a fixed tone label set for tone",
       "Infer apologetic or urgent tone from the sentiment confidence score thresholds",
       "Use key phrase extraction to derive the tone from the extracted phrases"
     ],
     "answer": [
       1
     ],
-    "explanation": "Azure Language returns polarity (positive, negative, neutral) plus opinion targets. Tone such as apologetic or urgent is not one of its labels, so it has to be requested explicitly, typically from an LLM with a constrained label set.",
+    "explanation": "The sentiment analysis feature assigns positive, neutral or negative labels with confidence scores, and opinion mining links sentiments to aspects of the text. Apologetic or urgent tone is not an output the page describes, so request it explicitly, typically from an LLM with a fixed label set. Note: sentiment analysis and opinion mining retire from Azure Language on March 31, 2029.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/language-service/sentiment-opinion-mining/overview"
   },
   {
@@ -76,7 +76,7 @@
     "domain": "text",
     "skill": "Translation",
     "type": "single",
-    "stem": "Which statement correctly distinguishes the two Translator document translation processes?",
+    "stem": "A team must choose between the two Translator document translation processes. Which statement correctly distinguishes them?",
     "options": [
       "Batch is asynchronous and uses Blob containers; single-file is synchronous and returns the document in the response",
       "Both processes are asynchronous: each one submits a job that reads from and writes to Blob containers",
@@ -112,17 +112,17 @@
     "domain": "text",
     "skill": "Speech to text",
     "type": "single",
-    "stem": "After adding a phrase list, transcription of accented speech in a noisy warehouse still performs poorly. What should you do next?",
+    "stem": "After adding a phrase list, transcription of audio recorded in a noisy warehouse still performs poorly. What should you do next?",
     "options": [
-      "Add more entries to the phrase list and increase the boost",
+      "Add many more entries to the phrase list and increase the boost on each phrase",
       "Train a custom speech model with acoustic and language data",
-      "Switch to a different neural voice for the output audio",
-      "Translate the audio into English first, then transcribe it"
+      "Switch to a different neural voice for the output audio playback",
+      "Translate the audio into English first, then transcribe the translated speech"
     ],
     "answer": [
       1
     ],
-    "explanation": "Custom speech models are trained on your acoustic and language data to handle accents, noise and domain vocabulary when phrase lists are insufficient. Neural voices are for text to speech.",
+    "explanation": "A custom speech model can improve recognition for the specific audio conditions of the application by providing audio data with reference transcriptions, and can improve domain-specific vocabulary by providing text data. More phrase-list entries do not supply audio data, a neural voice is for text to speech output, and translating first adds an unrelated step.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/custom-speech-overview"
   },
   {
@@ -132,15 +132,15 @@
     "type": "single",
     "stem": "A voice assistant must slow down the reading of a phone number, insert a pause, and use a different speaking style for apologies. What should you use?",
     "options": [
-      "A different neural voice with a calmer timbre",
-      "SSML with prosody, break and style elements",
-      "A custom speech model trained on phone numbers",
-      "A higher audio sample rate for the output"
+      "A different neural voice with a calmer, slower timbre",
+      "SSML with speaking rate, break and style settings",
+      "A custom speech model trained on spoken phone numbers",
+      "A higher audio sample rate and bitrate for the output"
     ],
     "answer": [
       1
     ],
-    "explanation": "SSML controls pronunciation, pauses, rate, pitch, volume and speaking style. Changing voice changes timbre, not the prosody of a phrase; custom speech is for recognition, not synthesis.",
+    "explanation": "SSML lets you define a break or pause, adjust speaking rate, pitch and volume, and choose a style. A different voice only changes which voice reads the text, custom speech is for improving recognition rather than synthesis, and a higher sample rate changes audio quality, not how a phrase is spoken.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup"
   },
   {
@@ -204,15 +204,15 @@
     "type": "single",
     "stem": "A brand wants a unique synthetic voice that sounds like its spokesperson. Which statement is correct?",
     "options": [
-      "Any standard neural voice can be renamed to sound like the spokesperson, with no extra setup",
-      "Custom neural voice requires limited-access approval and responsible AI review",
-      "Custom neural voice is available to all subscriptions without review",
-      "SSML markup can create a brand-new voice identity for the spokesperson"
+      "Any standard voice can be fine-tuned on the spokesperson's recordings with no eligibility check",
+      "Custom voice is limited access, so the team must apply for approval through an intake form",
+      "Custom voice is open to any subscription once the team uploads the spokesperson's speech samples",
+      "SSML pitch, rate and intonation settings can turn a standard voice into a unique voice identity"
     ],
     "answer": [
       1
     ],
-    "explanation": "Custom neural voice is a limited-access capability: access requires application and approval, plus responsible AI review and disclosure obligations. SSML shapes prosody but does not create a new voice identity.",
+    "explanation": "Custom voice lets you create a one-of-a-kind synthetic voice from human speech samples, but access is limited based on eligibility and usage criteria, and you request access on the intake form. SSML can adjust pitch, rate, intonation and pronunciation, but the voice's style and characteristics depend on the training recordings.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/custom-neural-voice"
   }
 ]
