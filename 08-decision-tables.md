@@ -46,6 +46,8 @@ Read the **last sentence** of the question first. It contains the constraint (ch
 | "draft then review, fixed order" | **Sequential orchestration** |
 | "roundtable, iterative refinement" | **Group chat orchestration** |
 | "open-ended goal, unknown subtasks" | **Magentic orchestration** |
+| "repeatable multi-agent process, built visually, no code, with approvals" | **Foundry workflow** (not supported for hosted agents; retires 1 Dec 2026) |
+| "keep a visual low-code designer after the Foundry workflow designer retires" | **Azure Logic Apps** (code-first: Microsoft Agent Framework) |
 | "agents built on different platforms must interoperate" | **A2A** |
 | "tools from a third-party server" | **MCP** |
 | "reverse the hallucination / fabrication" | **Groundedness** evaluator + groundedness detection; fix retrieval |

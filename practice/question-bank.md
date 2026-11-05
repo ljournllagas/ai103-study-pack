@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**261 questions.** Plan and manage: 58 · Generative AI and agents: 81 · Computer vision: 32 · Text analysis and speech: 36 · Information extraction: 54
+**270 questions.** Plan and manage: 58 · Generative AI and agents: 90 · Computer vision: 32 · Text analysis and speech: 36 · Information extraction: 54
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -2181,6 +2181,157 @@ _Put these in order._
 Video generation is an asynchronous process: the create call returns a job, not a video. The script polls the job until it succeeds, fails or is cancelled, and only a succeeded job has generations to retrieve.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
+
+### GEN-80 · Foundry workflows
+
+A team needs a repeatable process in which three existing Foundry agents run in a fixed order, a branch depends on a variable, and a person approves one step. They want to build it visually, with no orchestration code. What should they build?
+
+- **A.** A Foundry workflow, a UI-based declarative sequence of actions that orchestrates agents and business logic in a visual builder
+- **B.** A hosted agent in a container, because only hosted code can contain branching logic and human-in-the-loop steps
+- **C.** A fine-tuned model that has learned the three roles, because tuning embeds the order of the steps in its weights
+- **D.** One agent whose instructions describe all three roles, because a single agent can already branch and wait for an approver
+
+**Answer:** A
+
+Workflows are UI-based tools in Foundry for declarative, predefined sequences of actions that orchestrate agents and business logic. They suit repeatable multi-agent processes with if/else branching, variables and human-in-the-loop steps without writing code. A single agent has no fixed, repeatable order, a hosted agent is code you write and deploy, and fine-tuning changes model behaviour, not process flow.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
+
+### GEN-81 · Foundry workflows
+
+Choose the Foundry workflow template that fits each requirement.
+
+- **1. A step-by-step pipeline in which each agent receives the previous agent's result, in a defined order**
+  - **A.** Group chat
+  - **B.** Sequential
+  - **C.** Human in the loop
+- **2. An approval request that pauses the run, asks a person a question and waits for the reply before continuing**
+  - **A.** Group chat
+  - **B.** Human in the loop
+  - **C.** Sequential
+- **3. Escalation or expert hand-off, where control passes dynamically between agents based on context or rules**
+  - **A.** Sequential
+  - **B.** Human in the loop
+  - **C.** Group chat
+
+**Answer:** 1B, 2B, 3C
+
+Foundry's workflow templates are Human in the loop (asks the user a question and awaits input before proceeding), Sequential (passes the result from one agent to the next in a defined order) and Group chat (dynamically passes control between agents based on context or rules, for escalation, fallback or expert hand-off).
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
+
+### GEN-82 · Foundry workflows
+
+A team ships a hosted agent and wants it to call other agents and coordinate tasks as a workflow. A colleague suggests adding the hosted agent as a node in the Foundry workflow designer. What is the right way to do this?
+
+- **A.** Create a second Foundry project for the hosted agent, because the designer lists agents only from the project that owns the canvas
+- **B.** Use Microsoft Agent Framework workflows in the hosted agent's own code, because hosted agents are not supported in the workflow designer
+- **C.** Convert the hosted agent into a prompt agent first, because the designer accepts only agents that have no code of their own
+- **D.** Add it with an Invoke agent node and choose the existing hosted agent by name, which the designer supports for every agent type
+
+**Answer:** B
+
+The workflow designer does not support hosted agents. To coordinate tasks, call other agents or orchestrate workflows within a hosted agent, use Microsoft Agent Framework workflows, or another agent framework with workflow capabilities, from the hosted agent's code.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
+
+### GEN-83 · Foundry workflows
+
+A developer rearranges the nodes of a Foundry workflow, closes the browser tab, and finds the earlier layout when they return. What explains this?
+
+- **A.** Foundry saves a workflow only when the run succeeds, so a layout that was never run cannot be kept
+- **B.** Foundry saves each change as a new version automatically, so the earlier layout was simply selected from the Version list
+- **C.** Foundry keeps edits in a draft that expires after the session, so the developer must switch to the YAML view to keep them
+- **D.** Foundry does not save workflows automatically, so Save must be selected after every change to preserve the work
+
+**Answer:** D
+
+Foundry doesn't save workflows automatically; select Save after every change. Each save then creates a new, unchangeable version, and the Version list shows the history.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
+
+### GEN-84 · Foundry workflows
+
+Foundry is moving workflow authoring to a code-first model. Choose the migration path that fits each goal.
+
+- **1. Keep the orchestration logic on a supported code-first runtime, with YAML or code that closely matches today's workflows**
+  - **A.** Microsoft Agent Framework
+  - **B.** Agent-to-agent (A2A)
+  - **C.** Azure Logic Apps
+- **2. Keep a fully visual, low-code designer for business-process automation that mixes deterministic steps with AI reasoning**
+  - **A.** Microsoft Agent Framework
+  - **B.** Agent-to-agent (A2A)
+  - **C.** Azure Logic Apps
+- **3. Connect one agent to another with a lightweight hand-off, without a formal workflow**
+  - **A.** Agent-to-agent (A2A)
+  - **B.** Azure Logic Apps
+  - **C.** Microsoft Agent Framework
+
+**Answer:** 1A, 2C, 3A
+
+The workflow page recommends Microsoft Agent Framework for most teams, which supports the same patterns through declarative YAML or code-first authoring. Azure Logic Apps keeps a fully visual, low-code designer for business-process automation that mixes deterministic steps with AI reasoning. Agent-to-agent (A2A) suits lightweight hand-offs between two agents with no formal workflow.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
+
+### GEN-85 · Foundry workflows
+
+Foundry is retiring its visual workflow designer and in-portal workflow execution on December 1, 2026. A team exported a workflow's YAML definition. How can that definition keep running in Foundry after the retirement?
+
+- **A.** Keep the workflow in the portal and run it with Run Workflow, which stays available for YAML definitions
+- **B.** Deploy the YAML-based workflow definition as a hosted agent, which Foundry continues to run
+- **C.** Paste the YAML into a prompt agent's instructions, where the model interprets it as a set of steps to follow
+- **D.** Import the YAML into a new project's workflow list, which accepts exported definitions after the retirement date
+
+**Answer:** B
+
+After December 1, 2026 the visual designer and in-portal workflow execution are not supported, but Foundry continues to run YAML-based workflow definitions when you deploy them as a hosted agent. The YAML definition is the portable artifact to export before the designer goes away.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
+
+### GEN-86 · Foundry workflows
+
+A developer's Foundry project has agents and model deployments, but the Workflows option is not visible and they cannot create or edit workflows. What does the troubleshooting guidance tell them to confirm first?
+
+- **A.** That a private endpoint is attached to the project, because workflows are hidden on projects with public access
+- **B.** That the project's models are deployed as Global Standard, because workflows need a global deployment type
+- **C.** That they have the Contributor role or higher on the project
+- **D.** That they hold Owner on the whole subscription, because project-level roles never grant workflow access
+
+**Answer:** C
+
+If the Workflows option is not visible, or workflows cannot be created or edited, confirm the Contributor role or higher on the project. The guidance names no subscription-wide Owner requirement, deployment type or private-endpoint condition.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
+
+### GEN-87 · Foundry workflows
+
+A workflow saves a person's reply from an Ask a question node as Var01. The next node's Power Fx formula {Upper(Var01)} fails with the error "Name isn't valid". What is the fix?
+
+- **A.** Add the scope prefix for a local variable and write Local.Var01
+- **B.** Wrap the name in Text() so that the variable is converted to a string first
+- **C.** Rename the variable to Conversation.Var01 so that it belongs to the current conversation
+- **D.** Add the scope prefix for a system variable and write System.Var01
+
+**Answer:** A
+
+A variable used in a Power Fx formula must carry a prefix for its scope: System. for system variables and Local. for local variables. A variable you save from a node is local, so Local.Var01 is valid. A missing prefix gives "Name isn't valid", whereas a type conversion such as Text() addresses the different "Type mismatch" error.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
+
+### GEN-88 · Foundry workflows
+
+Later nodes of a Foundry workflow need to read named fields from an agent's reply instead of parsing free text. How is the agent node set up?
+
+- **A.** Enable the YAML visualizer view, which converts every agent reply to JSON before the next node runs
+- **B.** Set the agent's Text format to JSON Schema with the schema pasted in, then save its JSON output as a new variable
+- **C.** Add a Logic node that splits the reply text at each comma and stores every piece as a separate local variable
+- **D.** Ask for JSON in the agent's instructions and read the reply directly, since no response format setting exists
+
+**Answer:** B
+
+To return structured output, open the agent's details, select the parameter icon, set Text format to JSON Schema and paste the schema. In the action settings, save the output (json_object or json_schema) as a new variable that later nodes can read. The YAML view only changes how the workflow definition is stored and edited.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
 
 ## Computer vision (10–15%)
 

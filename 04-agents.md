@@ -155,6 +155,15 @@ Note: **function calling, Bing grounding, computer use, image generation, ShareP
 | **Group chat** | star (orchestrator in the middle) | shared conversation, a manager or function picks the next speaker, iterative refinement | "roundtable", "collaborative review", "debate" |
 | **Magentic** | manager + workers | manager builds and revises a **task ledger**, assigns subtasks dynamically | "open-ended", "unknown sub-problems", "plan as you go" |
 
+### Foundry workflows (the visual designer, preview)
+
+A **workflow** is a UI-based, declarative, predefined sequence in Foundry that orchestrates agents and business logic in a visual builder. Use one for a repeatable multi-agent process with if/else branching, variables and human-in-the-loop steps, with no orchestration code. Contributor role or higher on the project is needed to create or edit one.
+
+- **Templates:** *Human in the loop* (asks the user a question and awaits input, e.g. an approval), *Sequential* (passes each result to the next agent in order), *Group chat* (passes control dynamically between agents, e.g. escalation or expert hand-off).
+- **Nodes:** Agent (invoke an agent), Logic (`if/else`, go to, for each), Data transformation (set or parse a variable), Basic chat. **Hosted agents are not supported in the designer**; orchestrate from inside a hosted agent with Microsoft Agent Framework workflows.
+- **Authoring habits:** Foundry does **not** autosave, so select **Save** after every change (each save is a new, unchangeable version; a YAML view stores the same definition). Power Fx formulas need a scope prefix: `System.` or `Local.` (error "Name isn't valid" means a missing prefix; "Type mismatch" means convert with `Text()` or `Value()`). For structured output set the agent's Text format to **JSON Schema** and save the output as a variable.
+- **Retirement:** the visual designer and in-portal execution end on **December 1, 2026**. Export the YAML first; Foundry keeps running YAML workflow definitions deployed as a **hosted agent**. Migration paths: **Microsoft Agent Framework** (code-first, recommended), **Azure Logic Apps** (stays visual and low-code), **A2A** (a lightweight hand-off between two agents).
+
 Handoff vs agent-as-tool is the classic discrimination:
 
 | | **Handoff** | **Agent-as-tool / connected agent** |
