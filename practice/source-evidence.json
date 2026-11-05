@@ -373,5 +373,15 @@
   "PLAN-92": "The project managed identity isn't available to your hosted-agent code.",
   "PLAN-93": "The agent acts under its own authority, without a signed-in user.",
   "PLAN-94": "in that case, grant access to the project managed identity",
-  "PLAN-95": "The same identity model applies to text-based prompt agents and voice-based prompt agents."
+  "PLAN-95": "The same identity model applies to text-based prompt agents and voice-based prompt agents.",
+  "GEN-110": "Reasoning tokens never appear in the message content, but they occupy space in the context window and are billed as output tokens.",
+  "GEN-111": "Both limits cover reasoning tokens, visible output tokens, and formatting tokens.",
+  "GEN-112": "You pay for input and reasoning tokens but receive no answer.",
+  "GEN-113": "reserve at least 25,000 tokens for reasoning and output while you're getting a feel for a workload",
+  "GEN-114": "pass the reasoning items from the previous response back along with your function output",
+  "GEN-115": "Latency-critical work that doesn't benefit from reasoning or chained tool calls, such as voice, fast information retrieval, and classification.",
+  "GEN-116": "are functionally the same as system messages.",
+  "GEN-117": "so a request that thinks longer costs more even when the visible answer is short.",
+  "GEN-118": "prompt the model to produce a short preamble before it reasons more deeply",
+  "GEN-119": "They can produce visible output before and between periods of reasoning, and reason between tool calls."
 }

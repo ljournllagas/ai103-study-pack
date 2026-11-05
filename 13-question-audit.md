@@ -821,3 +821,9 @@ The bullet report listed "integrate Foundry projects with CI/CD pipelines" with 
 The bullet report listed "govern agent behavior with oversight modes, constraints, and tool-access controls" with two touching questions, and the agent identity page had one. Twelve were added (`practice/q-extra31.json`, `PLAN-84` to `PLAN-95`, one ordering and one per-row): the two needs, the starting permissions, the blueprint and identity relationship, the credential-free federated trust, the four-stage token exchange, authentication versus authorization, least-privilege scope, data-plane roles, hosted-agent token behaviour, application-only versus delegated access, project managed identity connections and voice agents. `02-foundry-platform.md` §6 now teaches them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all twelve quotes on the live page.
+
+## 31. Reasoning models (2026-11-05)
+
+The reasoning page had two questions on a single sampling-parameter fact. Ten were added (`practice/q-extra32.json`, `GEN-110` to `GEN-119`, one in the per-row format): where reasoning tokens are reported, the output caps and what they cover, incomplete responses, the 25,000-token buffer, passing reasoning items back with function output, the `reasoning_effort` values, developer messages, the cost of long thinking, the preamble tip and interleaved thinking. `03-generative-ai-apps.md` §4 now teaches them. The interleaved-thinking question names two model versions (gpt-5.4 and gpt-5.5), which the page ties to the Responses API, so it is the one most likely to date; `page-dates.mjs` will flag the page when it moves.
+
+- All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all ten quotes on the live page.

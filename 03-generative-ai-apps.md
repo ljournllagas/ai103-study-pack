@@ -82,12 +82,21 @@ client = project.get_openai_client()
 | `stop` | stop sequences | end a turn cleanly |
 | `frequency_penalty` / `presence_penalty` | reduce repetition / encourage new topics | rarely the answer |
 | `seed` | best-effort determinism | "reproducible-ish" not "guaranteed identical" |
-| `reasoning_effort` | thinking budget on reasoning models | low/medium/high; reasoning models ignore temperature |
+| `reasoning_effort` | thinking budget on reasoning models | none/low/medium/high/xhigh (varies by model); most reasoning models do not take temperature |
 | `response_format` / `text.format` with a **JSON schema** | structured output | the answer to "reliable JSON" |
 | `stream` | incremental tokens | perceived latency |
 | `detail` (image input) | `low` cheap/fast, `high` fine detail | cost vs accuracy on images |
 
 > Reasoning models (o-series / GPT-5 reasoning) do not behave like chat models: temperature/top_p are fixed, latency is higher, and you pay for reasoning tokens. "Cheapest way to do a simple classification" is *never* a reasoning model.
+
+
+#### Reasoning models in detail
+
+- **Tokens:** reasoning tokens never appear in the message content, occupy the context window and are **billed as output tokens**, so thinking longer costs more even when the answer is short. Read the count in `output_tokens_details.reasoning_tokens` (Responses) or `completion_tokens_details.reasoning_tokens` (Chat Completions).
+- **Caps:** `max_output_tokens` (Responses) or `max_completion_tokens` (Chat Completions) cover reasoning, visible and formatting tokens. A response can come back `status: incomplete` (`max_output_tokens`) **before any visible text** while you still pay; check `status` every time and reserve at least **25,000 tokens** while sizing a workload.
+- **Function calls (Responses API):** send the **reasoning items** back with the function output (simplest: `previous_response_id`) so the model continues its reasoning in fewer tokens.
+- **`reasoning_effort`:** `none` latency-critical (voice, retrieval, classification), `low` tool use and planning, `medium` balanced start, `high` hard reasoning, `xhigh` deep research and long agentic runs. For a faster first visible token, ask for a short preamble.
+- **Developer messages** (`"role": "developer"`) are functionally the same as system messages. gpt-5.4 and gpt-5.5 support **interleaved thinking** in the Responses API.
 
 ---
 
