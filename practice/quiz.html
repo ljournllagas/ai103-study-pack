@@ -2935,7 +2935,8 @@ function activityStats(now = new Date()){
     cells.push({ key, n: n(key), future: key > today });
   }
   const shown = cells.filter(c => !c.future);
-  return { streak, best, today: n(today), cells, total: shown.reduce((t, c) => t + c.n, 0), activeDays: shown.filter(c => c.n).length };
+  const sum = from => cells.slice(from, from + 7).reduce((t, c) => t + (c.future ? 0 : c.n), 0);   // Monday-first weeks: the last two rows of the grid
+  return { streak, best, today: n(today), week: sum(77), lastWeek: sum(70), cells, total: shown.reduce((t, c) => t + c.n, 0), activeDays: shown.filter(c => c.n).length };
 }
 function activityPanel(){
   const st = activityStats();
@@ -2959,6 +2960,7 @@ function activityPanel(){
         ${[0, 10, 20, 30, 50, 100].concat([saved.goal].filter(g => g && ![10, 20, 30, 50, 100].includes(g))).sort((a, b) => a - b).map(g => `<option value="${g}"${g === saved.goal ? ' selected' : ''}>${g ? g + ' a day' : 'No goal'}</option>`).join('')}
       </select>
     </label>
+    <div class="row between small mt-1.5"><span>This week (from Monday)</span><b>${st.week}${st.lastWeek ? ' · last week ' + st.lastWeek : ''}</b></div>
     <div class="row between small mt-1.5"><span>Active days, last 12 weeks</span><b>${st.activeDays}</b></div>
     <p class="sr-only">${st.total} questions and recall cards answered over the last 12 weeks, on ${st.activeDays} days.</p>
     <div class="actgrid mt-3" aria-hidden="true">${st.cells.map(c => `<span class="actcell${c.future ? ' future' : ''}" title="${c.key}: ${c.n}"${level(c) ? ` style="opacity:${level(c)};background:var(--primary)"` : ''}></span>`).join('')}</div>

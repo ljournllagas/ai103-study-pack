@@ -4909,7 +4909,7 @@ test("results list every other question under Answered correctly, once, without 
   const app = load();
   app.run("startExam()");
   app.run(`const [a, b, c] = S.exam.queue;
-    S.exam.picks = { [a.id]: a.answer, [b.id]: a.answer === b.answer ? [] : b.answer, [c.id]: [c.options.findIndex((_, i) => !c.answer.includes(i))] };
+    S.exam.picks = { [a.id]: a.answer, [b.id]: b.answer, [c.id]: [c.options.findIndex((_, i) => !c.answer.includes(i))] };
     S.exam.flags = { [b.id]: true };
     S.exam.idx = 3;`);
   const [a, b, c] = app.json("S.exam.queue.slice(0, 3).map(q => q.id)");
@@ -4925,4 +4925,24 @@ test("results list every other question under Answered correctly, once, without 
   const none = load();
   none.run("startExam(); finishExam()");
   assert.doesNotMatch(none.html(), /Answered correctly/, "an empty paper has none");
+});
+
+test("streak: this week runs Monday to today, last week is the Monday-to-Sunday before it", () => {
+  const app = load();
+  // Wed 2026-11-04: this week Mon 11-02 on; last week Mon 10-26 to Sun 11-01.
+  app.run("saved.activity = { '2026-10-25': 50, '2026-10-26': 3, '2026-11-01': 4, '2026-11-02': 5, '2026-11-04': 7, '2026-11-05': 90 }");
+  const st = app.json("activityStats(new Date(2026, 10, 4, 12))");
+  assert.equal(st.week, 12, "Monday and Wednesday only: Thursday is in the future");
+  assert.equal(st.lastWeek, 7, "Sunday 10-25 belongs to the week before last");
+  const mon = app.json("activityStats(new Date(2026, 10, 9, 12))");
+  assert.equal(mon.week, 0, "a new Monday starts at zero");
+  assert.equal(mon.lastWeek, 12 + 90, "and the week just ended is now last week");
+});
+
+test("streak: the panel shows the week totals, last week only when there was one", () => {
+  const app = load();
+  app.run("saved.activity = { [todayKey()]: 4 }; render()");
+  assert.match(app.html(), /This week \(from Monday\)<\/span><b>4<\/b>/);
+  app.run(`saved.activity = { [todayKey()]: 4, [dayStep(todayKey(), -7)]: 6 }; render()`);
+  assert.match(app.html(), /This week \(from Monday\)<\/span><b>4 · last week 6<\/b>/);
 });
