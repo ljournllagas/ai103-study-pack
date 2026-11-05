@@ -4694,12 +4694,14 @@ function render(){
 }
 /* ---------- Jump to (Ctrl+K) ---------- */
 const JUMP_MODES = [['progress', 'Home'], ['practice', 'Practice'], ['exam', 'Exam'], ['case', 'Case studies'], ['study', 'Study'], ['drill', 'Drill'], ['recall', 'Recall cards'], ['cheat', 'Cheat sheet']];
+const JUMP_SETS = [['starred', 'Starred questions'], ['mistakes', 'Mistakes'], ['trouble', 'Trouble spots']];   // typed words only, so the empty list stays at eight screens
 const JUMP_MAX = 10;
 let jumpShown = [];
 function jumpItems(term){
   const raw = String(term).trim(), t = raw.toLowerCase();
   const out = [];
   for (const [id, label] of JUMP_MODES) if (!t || label.toLowerCase().includes(t)) out.push({ kind: 'Screen', id, label });
+  if (t) for (const [id, label] of JUMP_SETS) if (label.toLowerCase().includes(t)) out.push({ kind: 'Set', id, label: 'Practise ' + label.toLowerCase() });
   if (t) for (const c of DATA.chapters) if (c.title.toLowerCase().includes(t) || c.id.includes(t)) out.push({ kind: 'Chapter', id: c.id, label: c.title });
   const room = out.slice(0, t.length >= 2 ? JUMP_MAX - 1 : JUMP_MAX);
   if (t.length >= 2) room.push({ kind: 'Practice', id: raw, label: 'Practise questions matching “' + raw + '”' });
@@ -4727,8 +4729,9 @@ function jumpGo(it){
   } else {
     if (it.kind === 'Chapter') S.study = it.id;
     else {
-      // The label promises words only, so other filters must not narrow the set.
-      S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: it.id };
+      // The label promises one thing (the words, or one set), so no other filter may narrow it.
+      const set = it.kind === 'Set' ? it.id : '';
+      S.filters = { domain: 'all', skill: 'all', mistakes: set === 'mistakes', sure: false, guesses: false, trouble: set === 'trouble', starred: set === 'starred', code: false, format: false, search: set ? '' : it.id };
       buildPracticeSet();
     }
     S.mode = it.kind === 'Chapter' ? 'study' : 'practice';

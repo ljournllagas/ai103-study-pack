@@ -4858,6 +4858,22 @@ test("jump: a practise entry sets the search and builds a fresh set on Practice"
   assert.ok(ids.every(id => pool.includes(id)), "every question in the set matches the search");
 });
 
+test("jump: typed words offer the starred, mistakes and trouble sets, and a set entry turns on only its own filter", () => {
+  const app = load();
+  assert.deepEqual(app.json("jumpItems('star')").filter(i => i.kind === "Set").map(i => [i.id, i.label]), [["starred", "Practise starred questions"]]);
+  assert.deepEqual(app.json("jumpItems('mist')").filter(i => i.kind === "Set").map(i => i.id), ["mistakes"]);
+  assert.deepEqual(app.json("jumpItems('trouble')").filter(i => i.kind === "Set").map(i => i.id), ["trouble"]);
+  assert.equal(app.json("jumpItems('')").filter(i => i.kind === "Set").length, 0, "the empty list stays at the screens");
+  app.run("saved.stars['CODE-07'] = true; S.filters.search = 'leftover'; S.filters.mistakes = true");
+  app.run("jumpGo({ kind: 'Set', id: 'starred', label: 'Practise starred questions' })");
+  assert.equal(app.run("S.mode"), "practice");
+  assert.deepEqual(app.json("S.filters"), { domain: "all", skill: "all", mistakes: false, sure: false, guesses: false, trouble: false, starred: true, code: false, format: false, search: "" });
+  assert.deepEqual(app.json("S.practice.queue.map(q => q.id)"), ["CODE-07"], "only the starred question");
+  app.run("jumpGo({ kind: 'Set', id: 'mistakes', label: 'Practise mistakes' })");
+  assert.equal(app.run("S.filters.mistakes"), true);
+  assert.equal(app.run("S.filters.starred"), false);
+});
+
 test("jump: leaving a running exam by a jump pauses its clock, like any other screen change", () => {
   const app = load();
   app.run("startExam(); S.mode = 'exam'; beginDwell()");
