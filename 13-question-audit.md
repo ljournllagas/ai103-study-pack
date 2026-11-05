@@ -646,3 +646,12 @@ Six original questions were added to the Plan and manage domain (`practice/q-ext
 - **Known limits.** The page covers agent guardrails, which are in preview, and the tool call and tool response points are preview too, so `PLAN-46`, `PLAN-47`, `PLAN-52` and `PLAN-53` can go stale when that changes. `PLAN-46`, `PLAN-47` and `PLAN-48` overlap in subject with existing `PLAN-13` and `PLAN-14` but test different facts (applicability to models against agents, what an absent control does, and the inheritance default); the reviewer judged them distinct.
 - The reviewer's duplicate check is the reason to search `questions.json` for the topic before writing, which was skipped for this batch.
 
+## 20. Agentic-retrieval round (2026-11-05)
+
+Five original questions were added to the Information extraction domain (`practice/q-extra13.json`, `INFO-39` to `INFO-43`) from the agentic retrieval overview: the cost lever for query planning, the minimum components, indexed against remote knowledge sources, which service bills the planning model, and what a retrieve response always contains. Agentic retrieval had two questions before (`INFO-10`, `INFO-21`), and the bank was searched for the topic before drafting. The bank is now 218 questions and 233 items.
+
+- All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options (the stability script's exit code gated the commit).
+- `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 233 quotes on 90 live pages.
+- A separate reviewer fetched the page and judged each question: **5 of 5 OK, none rejected, no duplicates.**
+- **Known limits.** Query planning, non-minimal reasoning effort and answer synthesis are preview on the cited page, so `INFO-39` and `INFO-42` can go stale when that changes. `INFO-39` shares a concept with `INFO-21` (the reasoning-effort setting) but tests a different fact, and is the one to drop if zero overlap is wanted. The keyed option of `INFO-42` is the longest, a small test-taking cue.
+

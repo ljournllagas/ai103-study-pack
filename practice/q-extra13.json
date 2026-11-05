@@ -1,0 +1,87 @@
+[
+  {
+    "id": "INFO-39",
+    "domain": "info",
+    "skill": "Agentic retrieval",
+    "type": "single",
+    "late": true,
+    "stem": "An agentic retrieval solution is spending more on LLM tokens than expected during query planning. Which documented change reduces that usage?",
+    "options": [
+      "Lower the retrieval reasoning effort on the knowledge base",
+      "Add more knowledge sources, so each query is spread more thinly",
+      "Turn on the semantic ranker for every subquery",
+      "Return the activity log with every response"
+    ],
+    "answer": [0],
+    "explanation": "Lowering the reasoning effort reduces LLM usage during query planning and query expansion. Reducing the number of knowledge sources, not adding them, lowers fan-out and token volume. The semantic ranker is already applied to each subquery, and the activity log helps you review what was issued rather than reducing usage.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
+  },
+  {
+    "id": "INFO-40",
+    "domain": "info",
+    "skill": "Agentic retrieval",
+    "type": "single",
+    "late": true,
+    "stem": "What are the minimum components that every agentic retrieval scenario in Azure AI Search requires?",
+    "options": [
+      "A knowledge base and at least one knowledge source",
+      "A search index, an LLM deployment and a semantic configuration",
+      "A knowledge base, an indexer and a skillset",
+      "A Foundry agent and an MCP server"
+    ],
+    "answer": [0],
+    "explanation": "For all agentic retrieval scenarios a knowledge base and at least one knowledge source are required, and the other components are optional and depend on the configuration. A search index is needed only for indexed knowledge sources, and an LLM powers optional stages such as query planning.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
+  },
+  {
+    "id": "INFO-41",
+    "domain": "info",
+    "skill": "Agentic retrieval",
+    "type": "single",
+    "late": true,
+    "stem": "A knowledge source must pull content from an external platform at query time, with no copy of that content stored in the search service. What kind of knowledge source is this?",
+    "options": [
+      "A remote knowledge source",
+      "An indexed knowledge source",
+      "A knowledge source backed by a skillset and indexer",
+      "A scoring profile"
+    ],
+    "answer": [0],
+    "explanation": "A knowledge source defines the content used in the pipeline and can be indexed, backed by a search index on your service, or remote, with the content retrieved at query time from an external platform. A search index is required for indexed knowledge sources only.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
+  },
+  {
+    "id": "INFO-42",
+    "domain": "info",
+    "skill": "Agentic retrieval",
+    "type": "single",
+    "late": true,
+    "stem": "A team reviews the bill for an agentic retrieval solution that uses LLM-based query planning. Which service bills the tokens used by the planning model?",
+    "options": [
+      "Azure OpenAI, pay-as-you-go, based on the model assigned to the knowledge base",
+      "Azure AI Search, from its monthly free token allowance only",
+      "Azure AI Search, per query at a uniform cost",
+      "Microsoft Foundry, as part of the agent's hosting charge"
+    ],
+    "answer": [0],
+    "explanation": "Agentic retrieval incurs charges from two services. Azure AI Search bills retrieval tokens consumed during subquery execution and semantic ranking, while Azure OpenAI bills the input and output tokens used in LLM-based query planning and answer synthesis, always pay-as-you-go and based on the model assigned to the knowledge base.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
+  },
+  {
+    "id": "INFO-43",
+    "domain": "info",
+    "skill": "Agentic retrieval",
+    "type": "single",
+    "late": true,
+    "stem": "A team calls a knowledge base to get grounding data for its own application, without asking for source references or an activity log. What does the response always contain?",
+    "options": [
+      "The merged content; source references and an execution activity log are optional",
+      "The merged content, the source references and the activity log, always",
+      "Only the activity log, with the content fetched in a second call",
+      "A generated answer with citations"
+    ],
+    "answer": [0],
+    "explanation": "The system combines all results into a unified response. Merged content is always returned, and source references and an execution activity log are optional. You can use just the grounding data or pass it to an LLM for a full answer.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
+  }
+]

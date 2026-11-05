@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**213 questions.** Plan and manage: 51 · Generative AI and agents: 61 · Computer vision: 27 · Text analysis and speech: 29 · Information extraction: 45
+**218 questions.** Plan and manage: 51 · Generative AI and agents: 61 · Computer vision: 27 · Text analysis and speech: 29 · Information extraction: 50
 
 Answer key convention: one letter = single answer, several = select all that apply.
 
@@ -3386,3 +3386,78 @@ A team's embedding model produces 384-dimensional vectors and they are consideri
 Binary quantization is particularly effective for embeddings with more than 1024 dimensions. For smaller dimensions the guidance is to test its quality or to try scalar quantization instead. The guidance recommends testing rather than ruling binary quantization out or requiring it.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization)
+
+### INFO-39 · Agentic retrieval
+
+An agentic retrieval solution is spending more on LLM tokens than expected during query planning. Which documented change reduces that usage?
+
+- **A.** Turn on the semantic ranker for every subquery
+- **B.** Add more knowledge sources, so each query is spread more thinly
+- **C.** Return the activity log with every response
+- **D.** Lower the retrieval reasoning effort on the knowledge base
+
+**Answer:** D
+
+Lowering the reasoning effort reduces LLM usage during query planning and query expansion. Reducing the number of knowledge sources, not adding them, lowers fan-out and token volume. The semantic ranker is already applied to each subquery, and the activity log helps you review what was issued rather than reducing usage.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
+
+### INFO-40 · Agentic retrieval
+
+What are the minimum components that every agentic retrieval scenario in Azure AI Search requires?
+
+- **A.** A search index, an LLM deployment and a semantic configuration
+- **B.** A knowledge base and at least one knowledge source
+- **C.** A knowledge base, an indexer and a skillset
+- **D.** A Foundry agent and an MCP server
+
+**Answer:** B
+
+For all agentic retrieval scenarios a knowledge base and at least one knowledge source are required, and the other components are optional and depend on the configuration. A search index is needed only for indexed knowledge sources, and an LLM powers optional stages such as query planning.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
+
+### INFO-41 · Agentic retrieval
+
+A knowledge source must pull content from an external platform at query time, with no copy of that content stored in the search service. What kind of knowledge source is this?
+
+- **A.** An indexed knowledge source
+- **B.** A knowledge source backed by a skillset and indexer
+- **C.** A scoring profile
+- **D.** A remote knowledge source
+
+**Answer:** D
+
+A knowledge source defines the content used in the pipeline and can be indexed, backed by a search index on your service, or remote, with the content retrieved at query time from an external platform. A search index is required for indexed knowledge sources only.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
+
+### INFO-42 · Agentic retrieval
+
+A team reviews the bill for an agentic retrieval solution that uses LLM-based query planning. Which service bills the tokens used by the planning model?
+
+- **A.** Azure AI Search, from its monthly free token allowance only
+- **B.** Azure OpenAI, pay-as-you-go, based on the model assigned to the knowledge base
+- **C.** Microsoft Foundry, as part of the agent's hosting charge
+- **D.** Azure AI Search, per query at a uniform cost
+
+**Answer:** B
+
+Agentic retrieval incurs charges from two services. Azure AI Search bills retrieval tokens consumed during subquery execution and semantic ranking, while Azure OpenAI bills the input and output tokens used in LLM-based query planning and answer synthesis, always pay-as-you-go and based on the model assigned to the knowledge base.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
+
+### INFO-43 · Agentic retrieval
+
+A team calls a knowledge base to get grounding data for its own application, without asking for source references or an activity log. What does the response always contain?
+
+- **A.** The merged content; source references and an execution activity log are optional
+- **B.** A generated answer with citations
+- **C.** Only the activity log, with the content fetched in a second call
+- **D.** The merged content, the source references and the activity log, always
+
+**Answer:** A
+
+The system combines all results into a unified response. Merged content is always returned, and source references and an execution activity log are optional. You can use just the grounding data or pass it to an LLM for a full answer.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)

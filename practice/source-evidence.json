@@ -226,5 +226,10 @@
   "PLAN-48": "If no custom guardrail is assigned, the agent inherits the guardrail of its underlying model deployment.",
   "PLAN-50": "For models sold by Azure, only customers who are approved for modified guardrails can turn them off for outputs.",
   "PLAN-52": "Annotate ✅ ❌ Annotate and block ✅ ✅",
-  "PLAN-53": "You configure egress controls in the same guardrail (RAI policy) and they apply only to hosted agents."
+  "PLAN-53": "You configure egress controls in the same guardrail (RAI policy) and they apply only to hosted agents.",
+  "INFO-39": "Lower the reasoning effort to reduce LLM usage during query planning and query expansion (iterative search).",
+  "INFO-40": "For all agentic retrieval scenarios, a knowledge base and at least one knowledge source are required.",
+  "INFO-41": "Can be indexed (backed by a search index on your service) or remote (content retrieved at query time from an external platform).",
+  "INFO-42": "Azure OpenAI bills for input and output tokens used in LLM-based query planning",
+  "INFO-43": "Merged content is always returned. Source references and an execution activity log are optional."
 }
