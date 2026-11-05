@@ -1,6 +1,6 @@
 # Sure & wrong practice filter
 
-**Tier:** Spec-only · **Status:** draft · **Branch:** feature/sure-and-wrong (from main)
+**Tier:** Spec-only · **Status:** reviewed (8/10, round 2/3) · **Branch:** feature/sure-and-wrong (from main)
 
 ## Purpose
 
@@ -35,8 +35,9 @@ practised first.
   `S.filters.sure`, rebuilds the Practice set, sets `S.mode = 'practice'`, focuses `#filterToggle` and
   renders, exactly like the `mistakes` handler. `filteredPool` applies the R5 test when the filter is on.
 - **R8** When on, the filter adds `sure & wrong` to the active-filter summary directly after
-  `my mistakes`, counts in `activeCount` (the Filters badge), and the empty-state sentence becomes
-  "Nothing in the bank matches the current domain, skill, mistake, sure & wrong, guess, code, and search combination."
+  `my mistakes` and counts in `activeCount` (the Filters badge). The empty-state sentence at `:3015`
+  is unchanged. In the markup the chip label is written `Sure &amp;amp; wrong`, like `Build list &amp;amp; rows`,
+  and the summary entry `sure & wrong` passes through `esc()`, so tests matching raw HTML assert `&amp;amp;`.
 - **R9** **My mistakes**, **My guesses**, `lastGuessed`, the Leitner box and due date, solid,
   readiness, Drill, Exam, Case study and Progress behave exactly as before; the existing suite stays
   green, including the upload-limit test "the largest realistic progress record fits the upload limit"
@@ -64,6 +65,8 @@ practised first.
 - `guessed` defaults to `null` ("not asked") so the exam call sites need no change. (default)
 - The field is always written as a boolean, like `lastGuessed`, rather than omitted when false. It adds
   about 16 bytes a question (~7.6 KB at 475 questions) to the synced payload. (default)
+- The empty-state sentence stays as it is: it already omits Trouble spots and Build list & rows, and
+  two existing tests (`app.test.mjs:734`, `:923`) pin its text. (default)
 
 ## Out of scope
 
