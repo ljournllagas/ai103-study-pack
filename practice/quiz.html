@@ -303,7 +303,7 @@ if ('serviceWorker' in navigator && window.isSecureContext && location.protocol 
 
 /* ---------- progress: local only, never leaves the browser ---------- */
 
-let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {} };
+let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {} };
 let progressError = '';
 try {
   const raw = localStorage.getItem(KEY_PROGRESS);
@@ -371,7 +371,15 @@ function sanitizeProgress(p){
       lastAnswered: Number(r.lastAnswered) || 0
     };
   }
-  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams), plan: sanitizePlan(p.plan), labs: sanitizeLabs(p.labs), read: sanitizeRead(p.read), activity: sanitizeActivity(p.activity) };
+  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams), plan: sanitizePlan(p.plan), labs: sanitizeLabs(p.labs), read: sanitizeRead(p.read), activity: sanitizeActivity(p.activity), trend: sanitizeTrend(p.trend) };
+}
+/* Weighted readiness at the last answer of each local day: whole 0-100 values on real dates, newest ACTIVITY_DAYS kept. */
+function sanitizeTrend(src){
+  const out = {};
+  if (!src || typeof src !== 'object') return out;
+  const keys = Object.keys(src).filter(k => isDateKey(k) && Number.isFinite(Number(src[k])) && Number(src[k]) >= 0 && Number(src[k]) <= 100).sort().slice(-ACTIVITY_DAYS);
+  for (const k of keys) out[k] = Math.round(Number(src[k]));
+  return out;
 }
 /* Answers recorded per local day: real dates with a positive count, newest ACTIVITY_DAYS kept. */
 function sanitizeActivity(src){
@@ -870,7 +878,13 @@ function recordAnswer(qid, picked, correct, guessed = null, save = true){
     r.box = 0;
     r.due = Date.now();
   }
+  noteReadiness();
   if (save) saveProgress();
+}
+function noteReadiness(){
+  saved.trend[todayKey()] = weightedReadiness().solid;
+  const keys = Object.keys(saved.trend);
+  if (keys.length > ACTIVITY_DAYS) keys.sort().slice(0, keys.length - ACTIVITY_DAYS).forEach(d => delete saved.trend[d]);
 }
 function recordCard(id, gotIt){
   takeDaySnapshot();
@@ -2231,10 +2245,13 @@ function exportNotes(){
   announce(S.status);
 }
 function mergeProgress(base, incoming){
-  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {} };
+  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {} };
   // Same day on both sides keeps the larger count: a merge of a copy of this device must not double it.
   for (const k of new Set([...Object.keys(base.activity || {}), ...Object.keys(incoming.activity || {})])) out.activity[k] = Math.max((base.activity || {})[k] || 0, (incoming.activity || {})[k] || 0);
   out.activity = sanitizeActivity(out.activity);
+  out.trend = {};
+  for (const k of new Set([...Object.keys(base.trend || {}), ...Object.keys(incoming.trend || {})])) out.trend[k] = Math.max((base.trend || {})[k] || 0, (incoming.trend || {})[k] || 0);
+  out.trend = sanitizeTrend(out.trend);
   // A lab done in both keeps the earlier date; YYYY-MM-DD strings compare in date order.
   for (const lab of DATA.labs){
     const dates = [base.labs && base.labs[lab.id], incoming.labs && incoming.labs[lab.id]].filter(Boolean).sort();
@@ -2735,6 +2752,30 @@ function notesPanel(){
     <p class="tiny muted m-0 mt-2">Notes stay on this device and travel with Export progress.</p>
   </div>`;
 }
+/* Readiness over the last 30 days, one point per day with answers. The text carries the numbers; the SVG is a summary. */
+const TREND_DAYS = 30;
+function trendPoints(now = new Date()){
+  const today = todayKey(now), first = dayStep(today, 1 - TREND_DAYS);
+  return Object.keys(saved.trend).filter(k => k >= first && k <= today).sort().map(k => ({ key: k, pct: saved.trend[k], i: Math.round((new Date(k + 'T12:00') - new Date(first + 'T12:00')) / 86400000) }));
+}
+function readinessTrend(){
+  const pts = trendPoints();
+  if (pts.length < 2) return '<p class="tiny muted m-0 mt-3">A readiness trend appears once you have answered on two different days.</p>';
+  const W = 320, H = 80, L = 8, R = 8, T = 8, B = 8;
+  const x = p => L + p.i * (W - L - R) / (TREND_DAYS - 1);
+  const y = p => T + (100 - p.pct) * (H - T - B) / 100;
+  const first = pts[0], last = pts[pts.length - 1];
+  const change = last.pct - first.pct;
+  const label = 'Readiness over the last ' + TREND_DAYS + ' days: ' + pts.map(p => p.pct + '% on ' + p.key).join(', ') + '.';
+  return `<div class="mt-3">
+    <p class="small m-0"><strong>Trend:</strong> ${first.pct}% on ${esc(first.key)} to ${last.pct}% on ${esc(last.key)} (${change > 0 ? '+' : change < 0 ? '−' : '±'}${Math.abs(change)} points).</p>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" class="w-full h-auto max-w-[480px] m-0 mt-1.5 block">
+      <polyline points="${pts.map(p => x(p).toFixed(1) + ',' + y(p).toFixed(1)).join(' ')}" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round"/>
+      ${pts.map(p => `<circle cx="${x(p).toFixed(1)}" cy="${y(p).toFixed(1)}" r="3" fill="var(--primary)"/>`).join('')}
+    </svg>
+    <p class="tiny muted m-0 mt-0.5">Weighted readiness at your last answer each day, oldest on the left. A study indicator, not a predicted score.</p>
+  </div>`;
+}
 /* Exam score per attempt against the pass line. The numbers are also in the rows below, so the SVG is a summary for sighted users. */
 function examTrend(list, pct){
   if (list.length < 2) return '';
@@ -2975,7 +3016,7 @@ function backupPanel(){
         <button class="btn sm" type="button" data-act="merge">Merge import</button>
         <button class="btn sm danger" type="button" data-act="reset-all">Reset all progress</button>
       </div>
-      <p class="tiny muted m-0 mt-2">Reset clears answers, notes, cards, exam history, labs, the read list and the study streak after confirmation. Exam snapshots and theme choices are kept separately and are never exported.</p>
+      <p class="tiny muted m-0 mt-2">Reset clears answers, notes, cards, exam history, labs, the read list, the study streak and the readiness trend after confirmation. Exam snapshots and theme choices are kept separately and are never exported.</p>
     </details>
   </div>`;
 }
@@ -3058,6 +3099,7 @@ function progressView(){
       </div>`).join('')}
     </div>
     <p class="small muted m-0 mt-3">Solid = answered correctly twice in a row. Marking an answer as a guess takes the question out of solid until you get it right unmarked. This is a study indicator, not a predicted exam score.</p>
+    ${readinessTrend()}
   </div>`;
 
   return `<div class="pagehead">
@@ -4578,7 +4620,7 @@ function toggleLab(id, done){
   announce('Lab ' + id.slice(4) + (done ? ' marked done.' : ' marked not done.'));
 }
 function resetAllProgress(){
-  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {} };
+  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {} };
   saveProgress();
   clearExamSnapshot();
   stopClock();
