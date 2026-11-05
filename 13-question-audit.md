@@ -772,3 +772,10 @@ The pack had no questions on Foundry's visual workflows (the audit in section 6 
 The coverage table showed one question on search analyzers. Seven were added (`practice/q-extra24.json`, `INFO-48` to `INFO-54`), all from the search analyzers page: replacing an analyzer on a populated field (new field plus `mergeOrUpload`), `searchAnalyzer` being the one property that can change later, language analyzers using only `analyzer`, `allowIndexDowntime`, filters and fuzzy search skipping query-side analysis, token mismatches and the Analyze API, and the lack of a global override. `07-information-extraction.md` §2 now teaches them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all seven quotes on the live page.
+
+## 23. Content Understanding for video (2026-11-05)
+
+The bullet report listed "implement video analysis workflows that interpret video segments" among the thinnest, with one question touching it. Eight were added (`practice/q-extra25.json`, `VIS-31` to `VIS-38`, one in the per-row format) from the video overview page: the two stages, whole-video versus custom segmentation (`enableSegment`, `contentCategories`), tokens consumed by segmentation, shot boundaries needing `returnDetails`, locale fallback, the RAG-ready output, and the 1 FPS / 512 px / speech-only limits. `05-computer-vision.md` §4 now teaches them.
+
+- All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all eight quotes on the live page.
+- Adding a rows question to the vision domain exposed a test that assumed none existed (the weak-spot draw test); it now sorts ordering and rows questions out of the seeded set.

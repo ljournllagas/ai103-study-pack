@@ -153,6 +153,15 @@ input (pdf/image/audio/video)
 | Chunking optimised for RAG/search | document search |
 | Industry scenarios | tax, procurement, contracts, call-centre analytics, media analysis |
 
+### Analyzing video
+
+Content Understanding processes a video in **two stages**: *content extraction* (transcript, shots, key frames) and then *field extraction*, where a generative model fills the custom fields you define in a `fieldSchema` and creates segments. The pre-built video analyzer's output is RAG-ready: Markdown with an inline **WebVTT** transcript, key-frame thumbnails and segment descriptions that drop straight into a vector store.
+
+- **Segmentation:** `enableSegment: false` treats the whole video as one segment (compliance checks anywhere in an ad, full-length summaries). `enableSegment: true` slices it by a natural-language description in `contentCategories`; video supports **one** `contentCategories` object in this version. **Segmentation uses the generative model and consumes tokens even with no fields defined.**
+- **Details are opt-in:** shot boundaries (`cameraShotTimesMs`, milliseconds) and sentence-level timestamps are returned only when `returnDetails` is `true`.
+- **Transcription:** speech only (music, effects and ambient noise are ignored). An unsupported locale falls back to the closest supported one, so set locales explicitly when you are not using a supported multilingual locale.
+- **Limits to remember:** about **1 frame per second** (a single-frame event can be missed) and frames resized to **512 x 512 px** (small text or distant objects can be lost).
+
 ### Content Understanding vs Document Intelligence
 
 | | **Content Understanding** | **Document Intelligence** |

@@ -3732,10 +3732,9 @@ test("a half-finished ordering or rows answer does not count as answered in the 
 
 test("a weak-spot draw fills each domain with unseen, then missed, then lowest-box questions", () => {
   const app = load();
-  // the harness swaps ordering/rows questions out of a draw, which would blur this count
-  assert.equal(bank.filter(q => q.domain === "vision" && (q.type === "order" || q.type === "rows")).length, 0);
   const [seen, missed, solid] = app.json(`(() => {
-    const ids = byDomain(QUESTIONS, 'vision').map(q => q.id);
+    // ordering/rows questions are swapped out of a draw by the harness, so they must never be drawn: sort them last
+    const ids = byDomain(QUESTIONS, 'vision').sort((a, b) => (a.type === 'order' || a.type === 'rows') - (b.type === 'order' || b.type === 'rows')).map(q => q.id);
     const at = (id, box, ok) => { saved.questions[id] = { box, due: 0, attempts: 1, wrongs: ok ? 0 : 1, lastPicked: [0], lastAnswered: 1, lastCorrect: ok, lastGuessed: false, note: '' }; };
     // leave only 3 vision questions unseen: 2 more than the 7 slots must come from missed, then low box
     const keep = ids.slice(0, 3);

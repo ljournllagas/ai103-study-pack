@@ -300,5 +300,13 @@
   "INFO-51": "Note that this operation will put your index offline for at least a few seconds, causing your indexing and query requests to fail.",
   "INFO-52": "Query types that are not full text search, such as filters or fuzzy search, don't go through the analysis phase on the query side.",
   "INFO-53": "the most likely scenario is token discrepancies between term inputs on the query, and tokenized terms in the index",
-  "INFO-54": "There is no global override."
+  "INFO-54": "There is no global override.",
+  "VIS-31": "The first stage, content extraction, involves capturing foundational metadata such as transcripts and shots.",
+  "VIS-32": "The service treats the entire video file as a single segment and extracts metadata across its full duration.",
+  "VIS-33": "In this version, video only supports one contentCategories object.",
+  "VIS-34": "Setting segmentation will use the generative model, consuming tokens even if no fields are defined.",
+  "VIS-35": "The analyzer inspects about one frame per second.",
+  "VIS-36": "Identifies segments of the video aligned with shot boundaries where possible",
+  "VIS-37": "Avoid transcription quality issues by ensuring that you configure locales when not using a multilingual transcription supported locale!",
+  "VIS-38": "Inline transcripts in standard WEBVTT format"
 }

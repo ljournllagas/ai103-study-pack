@@ -3502,6 +3502,182 @@
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation"
     },
     {
+      "id": "VIS-31",
+      "domain": "vision",
+      "skill": "Video analysis",
+      "type": "single",
+      "late": true,
+      "stem": "Content Understanding analyzes a video in two stages. A developer asks which stage captures the transcript and shot boundaries and which stage uses a generative model to fill custom fields and create segments. What is the correct split?",
+      "options": [
+        "Content extraction captures transcripts and shots first; field extraction then uses a generative model for custom fields and segmentation",
+        "Field extraction captures transcripts and shots first; content extraction then uses a generative model for custom fields and segmentation",
+        "Both stages run the generative model, with the first stage working on frames and the second stage working on the audio track",
+        "Segmentation runs first without a model, and transcription and field extraction then share a single generative pass"
+      ],
+      "explanation": "The service works in two stages. Content extraction captures foundational metadata such as transcripts and shots, giving later steps a backbone to reason over. Field extraction then uses a generative model to produce custom fields and perform segmentation, which is where prompts become structured data.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
+      "answer": [
+        0
+      ]
+    },
+    {
+      "id": "VIS-32",
+      "domain": "vision",
+      "skill": "Video analysis",
+      "type": "single",
+      "late": true,
+      "stem": "A team must check each advertisement for a brand-safety issue that could appear anywhere in the clip, and also produce one full-length descriptive summary per ad. How should the custom video analyzer be configured?",
+      "options": [
+        "Set enableSegment to true and describe the issue as a segment, so that segments are created only around the violation",
+        "Set enableSegment to false so that the whole video is treated as a single segment",
+        "Set enableSegment to true with one content category per second of footage, so that every moment is checked",
+        "Leave enableSegment unset and run a separate analyzer on each frame, because a video analyzer cannot summarize a whole clip"
+      ],
+      "explanation": "With enableSegment set to false, the service treats the entire video file as a single segment and extracts metadata across its full duration. The documented use cases are compliance checks that look for brand-safety issues anywhere in an ad and full-length descriptive summaries. Custom segmentation (true) is for slicing a video into pieces that you describe in natural language.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
+      "answer": [
+        1
+      ]
+    },
+    {
+      "id": "VIS-33",
+      "domain": "vision",
+      "skill": "Video analysis",
+      "type": "single",
+      "late": true,
+      "stem": "A broadcaster wants a news programme split into one segment per news story, with ads and promotions ignored, using a custom video analyzer. Which configuration is documented for this?",
+      "options": [
+        "enableSegment set to false, with one contentCategories entry per story listed in advance by its start and end time",
+        "enableSegment set to true, with one contentCategories entry per kind of segment, such as news, ads and promotions",
+        "enableSegment set to true, with a contentCategories entry whose description says in natural language how to split the stories",
+        "enableSegment left out, with a fieldSchema that has a classify field marking each frame as story or non-story"
+      ],
+      "explanation": "Custom segmentation uses enableSegment: true. You describe the logic in natural language in contentCategories, for example segmenting a broadcast by each distinct news story and ignoring ads or promotion. In this version, video supports only one contentCategories object, so a separate entry per segment type is not possible.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
+      "answer": [
+        2
+      ]
+    },
+    {
+      "id": "VIS-34",
+      "domain": "vision",
+      "skill": "Video analysis",
+      "type": "single",
+      "late": true,
+      "stem": "A cost reviewer sees token charges from a video analyzer that has enableSegment set to true but defines no custom fields. How does the documentation explain this?",
+      "options": [
+        "Tokens are charged only when fields are defined, so the analyzer must contain a hidden default field",
+        "Segmentation is free, so the tokens must come from the transcript, which is billed per generated word",
+        "Segmentation runs on the speech model, so the tokens are speech tokens that are metered separately",
+        "Setting segmentation uses the generative model and consumes tokens even when no fields are defined"
+      ],
+      "explanation": "A documented note says that setting segmentation uses the generative model, consuming tokens even if no fields are defined.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
+      "answer": [
+        3
+      ]
+    },
+    {
+      "id": "VIS-35",
+      "domain": "vision",
+      "skill": "Video analysis",
+      "type": "rows",
+      "late": true,
+      "stem": "Choose the documented Content Understanding video limitation that explains each symptom.",
+      "rows": [
+        {
+          "label": "A logo that is on screen for a fraction of a second never appears in the output",
+          "start": 0,
+          "n": 3
+        },
+        {
+          "label": "Small print on a distant sign cannot be read in the extracted fields",
+          "start": 3,
+          "n": 3
+        },
+        {
+          "label": "The transcript has no entry for a song playing under the scene or for crowd noise",
+          "start": 6,
+          "n": 3
+        }
+      ],
+      "explanation": "The analyzer inspects about one frame per second, so rapid motions or single-frame events might be missed. Sampled frames are resized to 512 pixels square, so small text or distant objects can be lost. Only spoken words are transcribed; music, sound effects and ambient noise are ignored.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
+      "answer": [
+        1,
+        4,
+        6
+      ],
+      "options": [
+        "Only spoken words are transcribed",
+        "Frames are sampled at about one per second",
+        "Sampled frames are resized to 512 pixels square",
+        "Frames are sampled at about one per second",
+        "Sampled frames are resized to 512 pixels square",
+        "Only spoken words are transcribed",
+        "Only spoken words are transcribed",
+        "Sampled frames are resized to 512 pixels square",
+        "Frames are sampled at about one per second"
+      ]
+    },
+    {
+      "id": "VIS-36",
+      "domain": "vision",
+      "skill": "Video analysis",
+      "type": "single",
+      "late": true,
+      "stem": "A video editor wants precise shot boundaries from Content Understanding so a clip can be repackaged at its existing cuts. Where does the service return them, and what must be set?",
+      "options": [
+        "As segment start and end times, returned only when enableSegment is set to true with a content category",
+        "As a list of millisecond timestamps in cameraShotTimesMs, returned only when returnDetails is set to true",
+        "As a list of key-frame thumbnails in the Markdown output, returned by default for every analyzed video",
+        "As WebVTT cues in the transcript, returned only when diarization is also enabled for the analyzer"
+      ],
+      "explanation": "Shot detection identifies segments aligned with shot boundaries, allowing precise editing and repackaging. The output is a list of timestamps in milliseconds in cameraShotTimesMs, and it is only returned when returnDetails is set to true. Segmentation with enableSegment is a different, model-driven way of slicing the video.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
+      "answer": [
+        1
+      ]
+    },
+    {
+      "id": "VIS-37",
+      "domain": "vision",
+      "skill": "Video analysis",
+      "type": "single",
+      "late": true,
+      "stem": "A team analyzes training videos recorded in a language that is not one of the supported multilingual transcription locales. The transcripts are poor. What does the documentation advise?",
+      "options": [
+        "Enable diarization, because speaker separation repairs the transcript when the detected language is wrong",
+        "Remove the audio and rely on the visual analysis, because transcription is only reliable for the supported locales",
+        "Configure the locale explicitly, because unsupported locales otherwise produce a result based on the closest supported locale",
+        "Leave the locale on auto, because the service always detects an unsupported language and switches to a matching model"
+      ],
+      "explanation": "When multilingual transcription is used, files with unsupported locales produce a result based on the closest supported locale, which is likely incorrect. To avoid transcription quality issues, configure locales when you are not using a locale supported for multilingual transcription.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
+      "answer": [
+        2
+      ]
+    },
+    {
+      "id": "VIS-38",
+      "domain": "vision",
+      "skill": "Video analysis",
+      "type": "single",
+      "late": true,
+      "stem": "A team wants an agent to answer questions about a library of videos using retrieval-augmented generation, and wants to avoid writing glue code that reshapes the analyzer output. Which output does the pre-built video analyzer give them?",
+      "options": [
+        "A plain text transcript only, with the visual content described by a separate image analyzer in a second pass",
+        "A single JSON blob of raw frame embeddings, which must be chunked and captioned before it can be indexed",
+        "A set of video clips cut at each shot, which the agent must transcribe with a speech model before indexing",
+        "Markdown with an inline WebVTT transcript, key-frame thumbnails and segment descriptions, ready to drop into a vector store"
+      ],
+      "explanation": "The pre-built video analyzer outputs RAG-ready content. In Markdown it gives an inline transcript in standard WEBVTT format and ordered key-frame thumbnails, and the JSON adds natural-language segment descriptions and scene segmentation. The format can drop straight into a vector store for an agent or RAG workflow with no post-processing.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
+      "answer": [
+        3
+      ]
+    },
+    {
       "id": "CODE-14",
       "domain": "text",
       "skill": "Speech to text",

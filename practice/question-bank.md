@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**277 questions.** Plan and manage: 58 · Generative AI and agents: 90 · Computer vision: 32 · Text analysis and speech: 36 · Information extraction: 61
+**285 questions.** Plan and manage: 58 · Generative AI and agents: 90 · Computer vision: 40 · Text analysis and speech: 36 · Information extraction: 61
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -2831,6 +2831,134 @@ A Sora 2 polling loop gives up after two minutes and reports a timeout, but the 
 Generation typically takes 1 to 5 minutes depending on resolution and duration, so a short polling timeout cuts off healthy jobs. The documented fix for a timeout during polling is a longer timeout or a manual status check; content filtering and rate limits appear as different symptoms.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
+
+### VIS-31 · Video analysis
+
+Content Understanding analyzes a video in two stages. A developer asks which stage captures the transcript and shot boundaries and which stage uses a generative model to fill custom fields and create segments. What is the correct split?
+
+- **A.** Content extraction captures transcripts and shots first; field extraction then uses a generative model for custom fields and segmentation
+- **B.** Field extraction captures transcripts and shots first; content extraction then uses a generative model for custom fields and segmentation
+- **C.** Both stages run the generative model, with the first stage working on frames and the second stage working on the audio track
+- **D.** Segmentation runs first without a model, and transcription and field extraction then share a single generative pass
+
+**Answer:** A
+
+The service works in two stages. Content extraction captures foundational metadata such as transcripts and shots, giving later steps a backbone to reason over. Field extraction then uses a generative model to produce custom fields and perform segmentation, which is where prompts become structured data.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview)
+
+### VIS-32 · Video analysis
+
+A team must check each advertisement for a brand-safety issue that could appear anywhere in the clip, and also produce one full-length descriptive summary per ad. How should the custom video analyzer be configured?
+
+- **A.** Set enableSegment to true and describe the issue as a segment, so that segments are created only around the violation
+- **B.** Set enableSegment to false so that the whole video is treated as a single segment
+- **C.** Set enableSegment to true with one content category per second of footage, so that every moment is checked
+- **D.** Leave enableSegment unset and run a separate analyzer on each frame, because a video analyzer cannot summarize a whole clip
+
+**Answer:** B
+
+With enableSegment set to false, the service treats the entire video file as a single segment and extracts metadata across its full duration. The documented use cases are compliance checks that look for brand-safety issues anywhere in an ad and full-length descriptive summaries. Custom segmentation (true) is for slicing a video into pieces that you describe in natural language.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview)
+
+### VIS-33 · Video analysis
+
+A broadcaster wants a news programme split into one segment per news story, with ads and promotions ignored, using a custom video analyzer. Which configuration is documented for this?
+
+- **A.** enableSegment set to false, with one contentCategories entry per story listed in advance by its start and end time
+- **B.** enableSegment set to true, with one contentCategories entry per kind of segment, such as news, ads and promotions
+- **C.** enableSegment set to true, with a contentCategories entry whose description says in natural language how to split the stories
+- **D.** enableSegment left out, with a fieldSchema that has a classify field marking each frame as story or non-story
+
+**Answer:** C
+
+Custom segmentation uses enableSegment: true. You describe the logic in natural language in contentCategories, for example segmenting a broadcast by each distinct news story and ignoring ads or promotion. In this version, video supports only one contentCategories object, so a separate entry per segment type is not possible.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview)
+
+### VIS-34 · Video analysis
+
+A cost reviewer sees token charges from a video analyzer that has enableSegment set to true but defines no custom fields. How does the documentation explain this?
+
+- **A.** Tokens are charged only when fields are defined, so the analyzer must contain a hidden default field
+- **B.** Segmentation is free, so the tokens must come from the transcript, which is billed per generated word
+- **C.** Segmentation runs on the speech model, so the tokens are speech tokens that are metered separately
+- **D.** Setting segmentation uses the generative model and consumes tokens even when no fields are defined
+
+**Answer:** D
+
+A documented note says that setting segmentation uses the generative model, consuming tokens even if no fields are defined.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview)
+
+### VIS-35 · Video analysis
+
+Choose the documented Content Understanding video limitation that explains each symptom.
+
+- **1. A logo that is on screen for a fraction of a second never appears in the output**
+  - **A.** Only spoken words are transcribed
+  - **B.** Frames are sampled at about one per second
+  - **C.** Sampled frames are resized to 512 pixels square
+- **2. Small print on a distant sign cannot be read in the extracted fields**
+  - **A.** Frames are sampled at about one per second
+  - **B.** Sampled frames are resized to 512 pixels square
+  - **C.** Only spoken words are transcribed
+- **3. The transcript has no entry for a song playing under the scene or for crowd noise**
+  - **A.** Only spoken words are transcribed
+  - **B.** Sampled frames are resized to 512 pixels square
+  - **C.** Frames are sampled at about one per second
+
+**Answer:** 1B, 2B, 3A
+
+The analyzer inspects about one frame per second, so rapid motions or single-frame events might be missed. Sampled frames are resized to 512 pixels square, so small text or distant objects can be lost. Only spoken words are transcribed; music, sound effects and ambient noise are ignored.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview)
+
+### VIS-36 · Video analysis
+
+A video editor wants precise shot boundaries from Content Understanding so a clip can be repackaged at its existing cuts. Where does the service return them, and what must be set?
+
+- **A.** As segment start and end times, returned only when enableSegment is set to true with a content category
+- **B.** As a list of millisecond timestamps in cameraShotTimesMs, returned only when returnDetails is set to true
+- **C.** As a list of key-frame thumbnails in the Markdown output, returned by default for every analyzed video
+- **D.** As WebVTT cues in the transcript, returned only when diarization is also enabled for the analyzer
+
+**Answer:** B
+
+Shot detection identifies segments aligned with shot boundaries, allowing precise editing and repackaging. The output is a list of timestamps in milliseconds in cameraShotTimesMs, and it is only returned when returnDetails is set to true. Segmentation with enableSegment is a different, model-driven way of slicing the video.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview)
+
+### VIS-37 · Video analysis
+
+A team analyzes training videos recorded in a language that is not one of the supported multilingual transcription locales. The transcripts are poor. What does the documentation advise?
+
+- **A.** Enable diarization, because speaker separation repairs the transcript when the detected language is wrong
+- **B.** Remove the audio and rely on the visual analysis, because transcription is only reliable for the supported locales
+- **C.** Configure the locale explicitly, because unsupported locales otherwise produce a result based on the closest supported locale
+- **D.** Leave the locale on auto, because the service always detects an unsupported language and switches to a matching model
+
+**Answer:** C
+
+When multilingual transcription is used, files with unsupported locales produce a result based on the closest supported locale, which is likely incorrect. To avoid transcription quality issues, configure locales when you are not using a locale supported for multilingual transcription.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview)
+
+### VIS-38 · Video analysis
+
+A team wants an agent to answer questions about a library of videos using retrieval-augmented generation, and wants to avoid writing glue code that reshapes the analyzer output. Which output does the pre-built video analyzer give them?
+
+- **A.** A plain text transcript only, with the visual content described by a separate image analyzer in a second pass
+- **B.** A single JSON blob of raw frame embeddings, which must be chunked and captioned before it can be indexed
+- **C.** A set of video clips cut at each shot, which the agent must transcribe with a speech model before indexing
+- **D.** Markdown with an inline WebVTT transcript, key-frame thumbnails and segment descriptions, ready to drop into a vector store
+
+**Answer:** D
+
+The pre-built video analyzer outputs RAG-ready content. In Markdown it gives an inline transcript in standard WEBVTT format and ordered key-frame thumbnails, and the JSON adds natural-language segment descriptions and scene segmentation. The format can drop straight into a vector store for an agent or RAG workflow with no post-processing.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview)
 
 ## Text analysis and speech (10–15%)
 
