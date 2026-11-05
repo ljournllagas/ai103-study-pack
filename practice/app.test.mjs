@@ -4112,3 +4112,261 @@ test("the build stamps sourceChanged from page-changes.json, on bank and case qu
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+/* ---------- open-book exam ---------- */
+
+const LEARN = "https://learn.microsoft.com/en-us/search/?terms=";
+/* An open-book exam on a clock we control; window.open is recorded instead of opening a tab. */
+function openBookExam(app, answers = {}) {
+  app.run("globalThis.__now = 1e12; Date.now = () => globalThis.__now; globalThis.opened = []; window.open = (...a) => { globalThis.opened.push(a); }");
+  app.run("S.openBook = true");
+  startExamWith(app, answers);
+}
+function lookupAt(app, i, terms) {
+  app.run(`S.exam.idx = ${i}; render(); document.querySelector('#lookupTerms').value = ${JSON.stringify(terms)};
+    for (const fn of document.querySelector('#app').listeners.submit) fn({ target: { matches: s => s === '[data-lookup-form]' }, preventDefault(){} });`);
+}
+const qid = (app, i) => app.run(`S.exam.queue[${i}].id`);
+
+test("open book R1: the toggle starts an open-book exam, also from the results page; off, the exam is closed-book", async () => {
+  const app = load();
+  app.run("S.mode = 'exam'; render()");
+  assert.match(app.html(), /data-act="open-book" aria-pressed="false"/);
+  await app.click({ act: "open-book" });
+  assert.equal(app.run("S.openBook"), true);
+  assert.match(app.html(), /data-act="open-book" aria-pressed="true"/);
+  assert.match(app.html(), /Start new exam \(open book\)/);
+  assert.match(app.html(), /Start weak-spot exam \(open book\)/);
+  await app.click({ act: "start-exam" });
+  assert.equal(app.run("S.exam.openBook"), true);
+  app.run("finishExam()");
+  assert.match(app.html(), /New exam \(open book\)/);
+  assert.match(app.html(), /data-act="open-book" aria-pressed="true"/, "the results page has the toggle too");
+  await app.click({ act: "open-book" });
+  assert.doesNotMatch(app.html(), /New exam \(open book\)/);
+  app.run("startExam()");
+  assert.equal(app.run("S.exam.openBook"), undefined);
+  assert.equal(app.run("'lookups' in S.exam || 'away' in S.exam || 'awayFrom' in S.exam"), false);
+});
+
+test("open book R2: the lookup form shows only in open book, searches the typed words and never shows the source", () => {
+  const closed = load();
+  startExamWith(closed);
+  assert.doesNotMatch(closed.html(), /data-lookup-form|lookupTerms/);
+  assert.ok(!closed.html().includes(closed.run("S.exam.queue[0].source")));
+
+  const app = load();
+  openBookExam(app);
+  assert.match(app.html(), /<form[^>]*data-lookup-form/);
+  assert.match(app.html(), /id="lookupTerms"[^>]*maxlength="200"/);
+  assert.match(app.html(), /Search Microsoft Learn/);
+  assert.match(app.html(), /badge[^"]*">Open book</);
+  assert.ok(!app.html().includes(app.run("S.exam.queue[0].source")), "the question's own source never shows");
+
+  lookupAt(app, 0, "  content filter & severity  ");
+  const opened = app.json("opened");
+  assert.equal(opened.length, 1);
+  assert.equal(opened[0][0], LEARN + encodeURIComponent("content filter & severity"));
+  assert.equal(opened[0][1], "_blank");
+  assert.match(opened[0][2], /noopener/);
+
+  lookupAt(app, 0, "   ");
+  assert.equal(app.json("opened").length, 1, "empty terms open nothing");
+  assert.equal(app.run("S.status"), "Type what to search for");
+
+  // typing a digit in the search box never picks an option
+  const pick = `S.exam.picks[${JSON.stringify(qid(app, 0))}] || []`;
+  const before = app.json(pick);
+  app.key("1", { tagName: "INPUT" });
+  assert.deepEqual(app.json(pick), before);
+});
+
+test("open book R3: each lookup appends its terms; before is the pick at the first lookup", () => {
+  const app = load();
+  openBookExam(app, { 1: "wrong" });
+  const a = qid(app, 0), b = qid(app, 1);
+  lookupAt(app, 0, "first");
+  app.run(`S.exam.picks[${JSON.stringify(a)}] = S.exam.queue[0].answer.slice()`);
+  lookupAt(app, 0, "first");
+  lookupAt(app, 1, "other");
+  const l = app.json("S.exam.lookups");
+  assert.deepEqual(l[a], { terms: ["first", "first"], before: [] });
+  assert.deepEqual(l[b].before, app.json(`S.exam.picks[${JSON.stringify(b)}]`));
+  assert.deepEqual(l[b].terms, ["other"]);
+});
+
+test("open book R4: time away counts per question from blur or hidden to focus or visible, cut at the deadline", () => {
+  const app = load();
+  openBookExam(app);
+  const away = `S.exam.away[${JSON.stringify(qid(app, 0))}]`;
+  app.winFire("blur");
+  app.run("globalThis.__now += 30000");
+  app.winFire("blur");                       // already away: ignored
+  app.run("globalThis.__now += 10000");
+  app.winFire("focus");
+  assert.equal(app.run(away), 40);
+  assert.equal(app.run("S.exam.awayFrom"), 0);
+
+  app.run("document.hidden = true"); app.fire("visibilitychange");
+  app.run("globalThis.__now += 5000");
+  app.run("document.hidden = false"); app.fire("visibilitychange");
+  assert.equal(app.run(away), 45);
+
+  app.run("S.exam.endsAt = globalThis.__now + 2000");
+  app.winFire("blur");
+  app.run("globalThis.__now += 60000; finishExam({ expired: true })");
+  assert.equal(app.run(away), 47, "cut at endsAt");
+
+  const closed = load();
+  startExamWith(closed);
+  closed.winFire("blur"); closed.winFire("focus");
+  assert.equal(closed.run("'away' in S.exam || 'awayFrom' in S.exam"), false);
+});
+
+test("open book R5: the snapshot keeps open-book fields, drops damaged ones, and old snapshots restore closed-book", () => {
+  const app = load();
+  openBookExam(app, { 0: "wrong" });
+  const a = qid(app, 0), b = qid(app, 1);
+  lookupAt(app, 0, "x");
+  app.winFire("blur"); app.run("globalThis.__now += 3000"); app.winFire("focus");
+  const back = app.json("loadExamSnapshot()");
+  assert.equal(back.openBook, true);
+  assert.deepEqual(back.lookups, app.json("S.exam.lookups"));
+  assert.deepEqual(back.away, { [a]: 3 });
+
+  const p = JSON.parse(app.store.get("ai103.exam.v1"));
+  p.lookups = { nope: { terms: ["x"], before: [] }, [a]: { terms: [1, "y".repeat(300), "ok"], before: [99] }, [b]: { terms: [5] } };
+  p.away = { [a]: -5, [b]: "abc", nope: 4 };
+  p.awayFrom = "soon"; p.awayQ = "nope";
+  const bad = app.json(`loadExamSnapshot(${JSON.stringify(JSON.stringify(p))})`);
+  assert.deepEqual(bad.lookups, { [a]: { terms: ["y".repeat(200), "ok"], before: [] } });
+  assert.deepEqual(bad.away, { [a]: 0 });
+  assert.equal(bad.awayFrom, 0);
+  assert.equal(bad.awayQ, null);
+
+  delete p.openBook;
+  const old = app.json(`loadExamSnapshot(${JSON.stringify(JSON.stringify(p))})`);
+  assert.equal(old.openBook, undefined);
+  assert.equal(old.lookups, undefined);
+});
+
+test("open book R5: boot ends a restored away period, so closed-app time counts as away", () => {
+  const app = load();
+  openBookExam(app);
+  app.winFire("blur");
+  const p = JSON.parse(app.store.get("ai103.exam.v1"));
+  const now = Date.now();
+  p.endsAt = now + 3600000; p.awayFrom = now - 60000;
+  const again = load({ "ai103.exam.v1": JSON.stringify(p) });
+  assert.equal(again.run("S.exam.awayFrom"), 0);
+  const secs = again.run(`S.exam.away[${JSON.stringify(p.awayQ)}]`);
+  assert.ok(secs >= 59 && secs < 70, String(secs));
+});
+
+test("open book R5: a visible tab that adopts another tab's away period ends it", () => {
+  const app = load();
+  openBookExam(app);
+  const other = load();
+  openBookExam(other);
+  // the other tab went away on its question; this tab, visible, adopts that snapshot
+  other.winFire("blur");
+  const raw = other.store.get("ai103.exam.v1");
+  app.run(`globalThis.__now += 4000`);
+  app.winFire("storage", { key: "ai103.exam.v1", newValue: raw });
+  assert.equal(app.run("S.exam.awayFrom"), 0);
+  assert.equal(app.run(`S.exam.away[${JSON.stringify(JSON.parse(raw).awayQ)}]`), 4);
+});
+
+test("open book R6: answers are recorded only on finish, looked-up ones as guesses; abandon records nothing", async () => {
+  const app = load();
+  openBookExam(app, { 0: "right", 1: "right", 2: "wrong", 3: "right" });
+  app.run("advanceExam(); advanceExam()");
+  assert.deepEqual(app.json("saved.questions"), {}, "nothing recorded while the exam runs");
+  lookupAt(app, 1, "learn");
+  app.run(`S.exam.away[${JSON.stringify(qid(app, 3))}] = 12`);
+  const ids = [0, 1, 2, 3, 4].map(i => qid(app, i));
+  app.run("finishExam()");
+  const r = app.json("saved.questions");
+  assert.equal(r[ids[0]].attempts, 1);
+  assert.equal(r[ids[0]].lastGuessed, false);
+  assert.equal(r[ids[1]].lastGuessed, true, "a lookup makes a right answer a guess");
+  assert.ok(r[ids[1]].box <= 1);
+  assert.equal(r[ids[2]].lastCorrect, false);
+  assert.equal(r[ids[3]].lastGuessed, true, "10 s or more away makes it a guess");
+  assert.equal(r[ids[4]], undefined, "unanswered is not recorded");
+
+  const quit = load();
+  openBookExam(quit, { 0: "right" });
+  quit.run("advanceExam(); ask = async () => true");
+  await quit.run("abandonExam()");
+  assert.deepEqual(quit.json("saved.questions"), {});
+});
+
+test("open book R7: the Lookups panel puts every looked-up question in one outcome and lists it", () => {
+  const app = load();
+  openBookExam(app);
+  const set = (i, kind) => app.run(`(() => { const q = S.exam.queue[${i}], k = ${JSON.stringify(kind)};
+    S.exam.picks[q.id] = k === 'right' ? q.answer.slice() : k === 'wrong' ? [(q.answer[0] + 1) % q.options.length]
+      : k === 'wrong2' ? [(q.answer[0] + 2) % q.options.length] : []; })()`);
+  lookupAt(app, 0, "a"); set(0, "right");                    // unanswered -> right
+  set(1, "wrong"); lookupAt(app, 1, "b"); lookupAt(app, 1, "c"); set(1, "right");   // wrong -> right
+  set(2, "right"); lookupAt(app, 2, "d"); set(2, "wrong");   // right -> wrong
+  set(3, "wrong"); lookupAt(app, 3, "e");                    // unchanged
+  set(4, "wrong"); lookupAt(app, 4, "f"); set(4, "wrong2");  // wrong -> other wrong
+  set(6, "wrong"); lookupAt(app, 6, "g"); set(6, "none");    // cleared
+  lookupAt(app, 7, "h");                                     // unanswered both times: unchanged
+  app.run(`S.exam.away[${JSON.stringify(qid(app, 5))}] = 74.6`);
+  app.run("finishExam()");
+  const h = app.html();
+  assert.match(h, /<h2[^>]*>Lookups<\/h2>/);
+  assert.match(h, /8 searches on 7 questions · 1 min 15 s away/);
+  assert.match(h, /Answered after searching: 1 \(1 right\)/);
+  assert.match(h, /Changed after a lookup: 4 \(wrong → right 1 · right → wrong 1 · wrong → other wrong 1 · cleared 1\)/);
+  assert.match(h, /Unchanged: 2/);
+  assert.match(h, /b · c/);
+  assert.match(h, /No search/);
+  assert.match(h, /Not answered → [A-Z] ✓/);
+  assert.match(h, /Answer unchanged/);
+
+  const tidy = load();
+  openBookExam(tidy);
+  lookupAt(tidy, 0, "a");
+  tidy.run("finishExam()");
+  assert.doesNotMatch(tidy.html(), /cleared/, "a zero cleared count is not shown");
+
+  const closed = load();
+  startExamWith(closed);
+  closed.run("finishExam()");
+  assert.doesNotMatch(closed.html(), />Lookups</);
+});
+
+test("open book R8: history keeps openBook, compares like with like, and leaves it out of Best, trend and weakest domains", () => {
+  const app = load();
+  const kept = app.json("sanitizeExams([{ at: 1, total: 2, correct: 1, openBook: true }, { at: 2, total: 2, correct: 1, openBook: 'yes' }])");
+  assert.equal(kept[0].openBook, true);
+  assert.equal("openBook" in kept[1], false);
+
+  const dom = app.run("DOMAINS[0].id"), dom2 = app.run("DOMAINS[1].id");
+  app.run(`saved.exams = [
+    { at: 1000, total: 51, correct: 40, answered: 51, domains: { ${dom}: [1, 2] }, missed: [], expiredAway: false },
+    { at: 2000, total: 51, correct: 50, answered: 51, domains: { ${dom2}: [1, 2] }, missed: [], expiredAway: false, openBook: true }
+  ]`);
+  assert.match(app.run("weakestDomains(1).basis"), new RegExp(app.run("todayKey(new Date(1000))")));
+  app.run("S.mode = 'exam'; render()");
+  assert.match(app.html(), /2 attempts · Best 78% · Latest 78%/);
+  assert.match(app.html(), /badge[^"]*">Open book</);
+
+  app.run("saved.exams = [saved.exams[1], { ...saved.exams[1], at: 3000 }]; render()");
+  assert.doesNotMatch(app.html(), / · Best |Infinity|<svg viewBox="0 0 320/);
+
+  openBookExam(app, { 0: "right" });
+  app.run("finishExam()");
+  assert.equal(app.run("previousAttempt(S.exam).at"), 3000, "open book compares with open book");
+
+  const closed = load();
+  closed.run(`saved.exams = [{ at: 1000, total: 51, correct: 40, answered: 51, domains: { ${dom}: [1, 2] }, missed: [], expiredAway: false },
+    { at: 2000, total: 51, correct: 50, answered: 51, domains: { ${dom}: [1, 2] }, missed: [], expiredAway: false, openBook: true }]`);
+  startExamWith(closed, { 0: "right" });
+  closed.run("finishExam()");
+  assert.equal(closed.run("previousAttempt(S.exam).at"), 1000);
+});

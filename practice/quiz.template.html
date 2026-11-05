@@ -397,7 +397,8 @@ function sanitizeExams(list){
       domains,
       missed: Array.isArray(e.missed) ? e.missed.filter(id => QUESTION_BY_ID.has(id)) : [],
       expiredAway: !!e.expiredAway,
-      ...(e.focus === true ? { focus: true } : {})
+      ...(e.focus === true ? { focus: true } : {}),
+      ...(e.openBook === true ? { openBook: true } : {})
     });
   }
   return out.sort((a, b) => a.at - b.at).slice(-EXAM_HISTORY_CAP);
@@ -856,7 +857,8 @@ function recordExam(){
     domains,
     missed: ex.queue.filter(q => !isRight(q, ex.picks[q.id] || [])).map(q => q.id),
     expiredAway: r.expiredAway,
-    ...(ex.focus ? { focus: true } : {})
+    ...(ex.focus ? { focus: true } : {}),
+    ...(ex.openBook ? { openBook: true } : {})
   });
   if (saved.exams.length > EXAM_HISTORY_CAP) saved.exams.shift();
   saveProgress();
@@ -1111,6 +1113,7 @@ if (window.addEventListener){
       const next = loadExamSnapshot(e.newValue);
       if (!next || next.endsAt !== S.exam.endsAt) return;
       S.exam = next;
+      if (!document.hidden && (!document.hasFocus || document.hasFocus())) endAway();   // the learner is back, in this tab
       beginDwell();
       const active = document.activeElement;
       if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return;
@@ -1144,9 +1147,11 @@ const S = {
   setSize: 20,        // Practice set length; 'all' is an explicit choice
   practice: null,     // { queue, idx, picked, guessed, submitted, answers, finished }
   exam: null,         // { queue, picks, flags, recorded, dwell, idx, endsAt, enteredAt, finished, view, expiredAway, milestones }
+                      // open book adds { openBook: true, lookups: { qid: { terms, before } }, away: { qid: secs }, awayFrom, awayQ }
   drill: null,        // { queue, idx, picked, guessed, submitted, answers, requeued, firstTry, firstPick, firstGuessed, finished }
   drillAtHome: false, // Drill tab lands on its home so Resume/End are explicit
   pace: false,        // Pace (90 s) in Practice: a session flag, never saved
+  openBook: false,    // Open book for the next exam: a session flag, never saved
   recall: null,       // { queue, idx, revealed, section, requeued, firstTry, finished }
   recallAtHome: false,
   recallSection: 'all',
@@ -1184,7 +1189,8 @@ function saveExam(){
     idx: ex.idx,
     recorded: ex.recorded,
     dwell: ex.dwell,
-    endsAt: ex.endsAt
+    endsAt: ex.endsAt,
+    ...(ex.openBook ? { openBook: true, lookups: ex.lookups, away: ex.away, awayFrom: ex.awayFrom, awayQ: ex.awayQ } : {})
   };
   try { localStorage.setItem(KEY_EXAM, JSON.stringify(payload)); storageOk = true; }
   catch (_) { storageOk = false; }
@@ -1206,17 +1212,32 @@ function loadExamSnapshot(raw = null){
   if (queue.length !== p.ids.length){ clearExamSnapshot(); return null; }
 
   const picks = {}, flags = {}, recorded = {};
+  const cleanPick = (q, pick) => {
+    if (!Array.isArray(pick) || !pick.length ||
+        !pick.every(i => Number.isInteger(i) && i >= 0 && i < q.options.length)) return null;
+    const kept = q.type === 'order' ? pick.slice() : pick.slice().sort((a, b) => a - b);
+    // a repeated step, or two picks in one row, can only come from a damaged snapshot
+    const owners = q.type === 'rows' ? kept.map(i => rowOf(q, i)) : kept;
+    return new Set(owners).size === kept.length ? kept : null;
+  };
   for (const q of queue){
-    const pick = p.picks ? p.picks[q.id] : null;
-    if (Array.isArray(pick) && pick.length &&
-        pick.every(i => Number.isInteger(i) && i >= 0 && i < q.options.length)){
-      const kept = q.type === 'order' ? pick.slice() : pick.slice().sort((a, b) => a - b);
-      // a repeated step, or two picks in one row, can only come from a damaged snapshot
-      const owners = q.type === 'rows' ? kept.map(i => rowOf(q, i)) : kept;
-      if (new Set(owners).size === kept.length) picks[q.id] = kept;
-    }
+    const kept = cleanPick(q, p.picks ? p.picks[q.id] : null);
+    if (kept) picks[q.id] = kept;
     if (p.flags && p.flags[q.id]) flags[q.id] = true;
     if (p.recorded && p.recorded[q.id]) recorded[q.id] = 1;
+  }
+  let book = {};
+  if (p.openBook === true){
+    const lookups = {}, away = {};
+    for (const q of queue){
+      const l = p.lookups && p.lookups[q.id];
+      const terms = l && Array.isArray(l.terms) ? l.terms.filter(t => typeof t === 'string' && t).map(t => t.slice(0, 200)) : [];
+      if (terms.length) lookups[q.id] = { terms, before: cleanPick(q, l.before) || [] };
+      const a = p.away ? Number(p.away[q.id]) : NaN;
+      if (p.away && typeof p.away[q.id] === 'number' && Number.isFinite(a)) away[q.id] = Math.max(0, a);
+    }
+    const awayOk = Number.isFinite(p.awayFrom) && p.awayFrom > 0 && queue.some(q => q.id === p.awayQ);
+    book = { openBook: true, lookups, away, awayFrom: awayOk ? p.awayFrom : 0, awayQ: awayOk ? p.awayQ : null };
   }
   const dwell = {};
   for (const [id, v] of Object.entries(p.dwell || {})){
@@ -1236,7 +1257,8 @@ function loadExamSnapshot(raw = null){
     finished: false,
     view: 'question',
     expiredAway: false,
-    milestones: {}
+    milestones: {},
+    ...book
   };
 }
 function startClock(){
@@ -1348,7 +1370,8 @@ const DOMAIN_PAGES = {
 /* Weakest first: the newest exam attempt if there is one, else lifetime accuracy. Ties keep DOMAINS order. */
 function weakestDomains(n){
   // The newest attempt with answers; an expired, unanswered paper says nothing about weakness.
-  const latest = saved.exams.slice().reverse().find(e => e.answered > 0 && Object.keys(e.domains).length);
+  // Open-book scores overstate readiness, so they never steer this advice.
+  const latest = saved.exams.slice().reverse().find(e => !e.openBook && e.answered > 0 && Object.keys(e.domains).length);
   let rows, basis;
   if (latest){
     rows = DOMAINS.filter(d => latest.domains[d.id]).map(d => ({ id: d.id, pct: latest.domains[d.id][0] / latest.domains[d.id][1] }));
@@ -1472,7 +1495,7 @@ function amendAnswer(qid, picked, correct){
 }
 function syncExamProgress(){
   const ex = S.exam;
-  if (!ex || ex.finished) return;
+  if (!ex || ex.finished || ex.openBook) return;   // open book records on finish (recordOpenBook)
   const q = ex.queue[ex.idx];
   const picked = q ? (ex.picks[q.id] || []) : [];
   if (!q || !picked.length) return;
@@ -1500,9 +1523,59 @@ function examResult(){
     expiredAway: !!ex.expiredAway
   };
 }
+/* Open book: time off the exam page, per question, cut at the deadline. */
+function beginAway(){
+  const ex = S.exam;
+  if (!ex || ex.finished || !ex.openBook || ex.awayFrom || S.mode !== 'exam' || ex.view !== 'question') return;
+  ex.awayFrom = Date.now();
+  ex.awayQ = ex.queue[ex.idx].id;
+  saveExam();
+}
+function endAway(){
+  const ex = S.exam;
+  if (!ex || ex.finished || !ex.openBook || !ex.awayFrom) return;
+  const secs = Math.max(0, (Math.min(Date.now(), ex.endsAt) - ex.awayFrom) / 1000);
+  ex.away[ex.awayQ] = (ex.away[ex.awayQ] || 0) + secs;
+  ex.awayFrom = 0;
+  ex.awayQ = null;
+  saveExam();
+}
+const LEARN_SEARCH = 'https://learn.microsoft.com/en-us/search/?terms=';
+/* Searches Learn for the typed words only: the question's own source would give the answer away. */
+function lookup(raw){
+  const ex = S.exam;
+  if (!ex || ex.finished || !ex.openBook || ex.view !== 'question') return;
+  const terms = String(raw || '').trim().slice(0, 200);
+  if (!terms){
+    S.status = 'Type what to search for';
+    S.statusKind = 'warn';
+    pendingFocus = '#lookupTerms';
+    render();
+    return;
+  }
+  window.open(LEARN_SEARCH + encodeURIComponent(terms), '_blank', 'noopener');
+  const q = ex.queue[ex.idx];
+  const l = ex.lookups[q.id] || (ex.lookups[q.id] = { terms: [], before: (ex.picks[q.id] || []).slice() });
+  l.terms.push(terms);
+  S.status = '';
+  S.statusKind = '';
+  saveExam();
+  pendingFocus = '#lookupTerms';
+  render();
+}
+/* Open-book answers reach practice progress once, on finish; a looked-up answer is a guess. */
+function recordOpenBook(ex){
+  for (const q of ex.queue){
+    const picked = ex.picks[q.id] || [];
+    if (!picked.length) continue;
+    const looked = !!ex.lookups[q.id] || (ex.away[q.id] || 0) >= 10;
+    recordAnswer(q.id, picked.slice(), isRight(q, picked), looked ? true : null);
+  }
+}
 function startExam(focus = false){
   S.exam = {
     focus,
+    ...(S.openBook ? { openBook: true, lookups: {}, away: {}, awayFrom: 0, awayQ: null } : {}),
     queue: drawExam(focus),
     picks: {},
     flags: {},
@@ -1529,12 +1602,14 @@ function finishExam({ expiredAway = false, expired = false } = {}){
   const ex = S.exam;
   if (!ex || ex.finished) return;
   syncExamProgress();   // the question on screen may be the last one answered
+  endAway();            // before finished (saveExam stops then) and before recording
   pauseDwell();
   ex.finished = true;
   ex.expiredAway = expiredAway || expired;
   ex.view = 'results';
   stopClock();
   clearExamSnapshot();
+  if (ex.openBook) recordOpenBook(ex);
   recordExam();
   S.mode = 'exam';
   S.status = expiredAway ? 'time expired while you were away' : expired ? 'time expired' : '';
@@ -2618,12 +2693,13 @@ function examHistoryPanel(){
     </div>`;
   }
   const live = S.exam && !S.exam.finished;
+  const closed = list.filter(e => !e.openBook);   // Best, Latest and the trend are closed-book only
   return `<div class="panel">
     <div class="row between">
       <h2 class="m-0">Past attempts</h2>
-      <span class="small muted">${list.length} attempt${list.length === 1 ? '' : 's'}${list.length >= EXAM_HISTORY_CAP ? ' (newest ' + EXAM_HISTORY_CAP + ' kept)' : ''} · Best ${Math.max(...list.map(pct))}% · Latest ${pct(list[list.length - 1])}%</span>
+      <span class="small muted">${list.length} attempt${list.length === 1 ? '' : 's'}${list.length >= EXAM_HISTORY_CAP ? ' (newest ' + EXAM_HISTORY_CAP + ' kept)' : ''}${closed.length ? ' · Best ' + Math.max(...closed.map(pct)) + '% · Latest ' + pct(closed[closed.length - 1]) + '%' : ''}</span>
     </div>
-    ${examTrend(list, pct)}
+    ${examTrend(closed, pct)}
     <ul class="rows mt-2">
       ${list.slice(-5).reverse().map(e => {
         const ids = e.missed.filter(id => QUESTION_BY_ID.has(id));
@@ -2635,6 +2711,7 @@ function examHistoryPanel(){
               <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'Pass' : 'Below pass'}</span>
               ${e.expiredAway ? '<span class="badge warn">time expired</span>' : ''}
               ${e.focus ? '<span class="badge accent">Weak-spot paper</span>' : ''}
+              ${e.openBook ? '<span class="badge warn">Open book</span>' : ''}
             </div>
             <div class="rowcard-meta mt-1">${DOMAINS.filter(d => e.domains[d.id]).map(d => esc(d.label) + ' ' + Math.round(e.domains[d.id][0] / e.domains[d.id][1] * 100) + '%').join(' · ')}</div>
             ${ids.length && !live ? `<button class="btn sm mt-2" type="button" data-act="practise-missed" data-ids="${ids.join(',')}" aria-label="Practise ${ids.length} missed from the attempt on ${new Date(e.at).toLocaleDateString('en-CA')}">Practise ${ids.length} missed</button>` : ''}
@@ -3157,6 +3234,10 @@ function examView(){
   if (ex.view === 'grid') return examGrid(ex);
   return examQuestion(ex);
 }
+const obLabel = () => S.openBook ? ' (open book)' : '';
+function openBookToggle(){
+  return `<button class="btn" type="button" data-act="open-book" aria-pressed="${S.openBook}">${S.openBook ? '✓ Open book' : 'Open book'}</button>`;
+}
 function examHome(){
   return pageHead('Exam simulation', 'Sit a clean 51-question simulation.',
       '51 questions · 120 minutes · 70% to pass. The draw follows the real domain weights.') +
@@ -3177,9 +3258,13 @@ function examHome(){
             <div class="examfact"><b>141 s</b><span>per question</span></div>
           </div>
           <div class="row mt-4.5">
-            <button class="btn primary" type="button" data-act="start-exam">Start new exam</button>
-            <button class="btn" type="button" data-act="start-focus-exam">Start weak-spot exam</button>
+            ${openBookToggle()}
           </div>
+          <div class="row mt-2.5">
+            <button class="btn primary" type="button" data-act="start-exam">Start new exam${obLabel()}</button>
+            <button class="btn" type="button" data-act="start-focus-exam">Start weak-spot exam${obLabel()}</button>
+          </div>
+          <p class="small muted mt-3">An <b>open-book exam</b> lets you search Microsoft Learn from each question, as the real exam does. The clock keeps running while you read, and the results show which lookups changed an answer and what they cost. Its answers count as guesses in practice, and its score is kept out of Best, the trend and weak-spot advice.</p>
           <p class="small muted mt-3">A <b>weak-spot exam</b> has the same size, clock and domain weights, but fills each domain with the questions you have not answered yet, then the ones you last missed, then your lowest-scoring. It is harder than a random paper, so its result is compared only with other weak-spot papers.</p>
           <div class="callout mt-4">Only answer, flag, and jump actions save the snapshot. Finishing or abandoning clears it.</div>
         </div>
@@ -3228,6 +3313,7 @@ function examQuestion(ex){
               <span class="badge accent">${esc(domainLabelOf(q.domain))}</span>
               <span class="badge">${esc(q.id)}</span>
               <span class="small muted">Question ${ex.idx + 1} / ${ex.queue.length}</span>
+              ${ex.openBook ? '<span class="badge warn">Open book</span>' : ''}
             </div>
             <span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Autosave on' : 'Storage blocked'}</span>
           </div>
@@ -3237,6 +3323,16 @@ function examQuestion(ex){
           <div class="options" role="group" aria-labelledby="qHeading">
             ${optionRows(q, picked)}
           </div>
+          ${ex.openBook ? `<form data-lookup-form novalidate class="mt-3.5" role="search">
+            <label class="block">
+              <span class="fieldlabel">Search Microsoft Learn</span>
+              <span class="row mt-1">
+                <input class="field flex-1" id="lookupTerms" type="search" maxlength="200" autocomplete="off" />
+                <button class="btn" type="submit">Search Learn ↗</button>
+              </span>
+            </label>
+            <p class="tiny muted m-0 mt-1">Opens a Learn search in a new tab. The clock keeps running while you are away.</p>
+          </form>` : ''}
           <div class="actionbar exambar">
             <button class="btn" type="button" data-act="prev"${ex.idx === 0 ? ' disabled' : ''}>← Previous</button>
             <div class="actions">
@@ -3327,7 +3423,7 @@ function previousAttempt(ex){
   // Chosen once, so an earlier attempt arriving late from another tab cannot change the open screen.
   if (ex.prevAt != null) return saved.exams.find(e => e.at === ex.prevAt) || null;
   const found = saved.exams
-    .filter(e => e.at < at && e.answered > 0 && Object.keys(e.domains).length && !!e.focus === !!ex.focus)
+    .filter(e => e.at < at && e.answered > 0 && Object.keys(e.domains).length && !!e.focus === !!ex.focus && !!e.openBook === !!ex.openBook)
     .reduce((best, e) => (!best || e.at > best.at ? e : best), null);
   ex.prevAt = found ? found.at : 0;
   return found;
@@ -3395,6 +3491,58 @@ function examSkillPanel(ex){
     ${body}
   </div>`;
 }
+function fmtAway(secs){
+  const s = Math.round(secs);
+  return s >= 60 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' s' : s + ' s';
+}
+/* Open book: which lookups changed an answer, and what they cost in time. */
+function lookupsPanel(ex){
+  if (!ex.openBook) return '';
+  const state = (q, pick) => !pickComplete(q, pick) ? 'none' : isRight(q, pick) ? 'right' : 'wrong';
+  const show = (q, pick) => state(q, pick) === 'none' ? 'Not answered' : esc(ansStr(q, pick)) + (isRight(q, pick) ? ' ✓' : ' ✕');
+  const n = { unchanged: 0, answered: 0, answeredRight: 0, changed: 0, wr: 0, rw: 0, ww: 0, cleared: 0 };
+  let searches = 0, searched = 0, awayTotal = 0;
+  const rows = [];
+  for (const q of ex.queue){
+    const l = ex.lookups[q.id], away = ex.away[q.id] || 0;
+    awayTotal += away;
+    if (!l && Math.round(away) < 1) continue;
+    let pickCol = '';
+    if (l){
+      searches += l.terms.length;
+      searched++;
+      const after = ex.picks[q.id] || [];
+      const b = state(q, l.before), a = state(q, after);
+      // Every looked-up question lands in exactly one outcome.
+      if (samePick(q, l.before, after) || (b === 'none' && a === 'none')){ n.unchanged++; pickCol = 'Answer unchanged'; }
+      else {
+        pickCol = show(q, l.before) + ' → ' + show(q, after);
+        if (b === 'none'){ n.answered++; if (a === 'right') n.answeredRight++; }
+        else {
+          n.changed++;
+          if (a === 'none') n.cleared++;
+          else if (a === 'right') n.wr++;
+          else if (b === 'right') n.rw++;
+          else n.ww++;
+        }
+      }
+    }
+    rows.push(`<li class="rowcard">
+      <div class="rowcard-main">
+        <div class="row gap-2"><span class="badge">${esc(q.id)}</span><span class="small">${l ? esc(l.terms.join(' · ')) : 'No search'}</span></div>
+        ${pickCol ? `<div class="rowcard-meta mt-1">${pickCol}</div>` : ''}
+      </div>
+      <div class="rowcard-value">${fmtAway(away)}</div>
+    </li>`);
+  }
+  const plural = (k, w) => k + ' ' + w + (k === 1 ? '' : (w === 'search' ? 'es' : 's'));
+  return `<div class="panel">
+    <h2>Lookups</h2>
+    ${rows.length ? `<p class="small m-0">${plural(searches, 'search')} on ${plural(searched, 'question')} · ${fmtAway(awayTotal)} away</p>
+    ${searched ? `<p class="small muted m-0 mt-1">Answered after searching: ${n.answered} (${n.answeredRight} right) · Changed after a lookup: ${n.changed} (wrong → right ${n.wr} · right → wrong ${n.rw} · wrong → other wrong ${n.ww}${n.cleared ? ' · cleared ' + n.cleared : ''}) · Unchanged: ${n.unchanged}</p>` : ''}
+    <ul class="rows mt-2">${rows.join('')}</ul>` : '<p class="muted">No searches and no time away in this attempt.</p>'}
+  </div>`;
+}
 function examResults(ex){
   const r = examResult();
   const pass = r.pct >= PASS_MARK;
@@ -3452,7 +3600,7 @@ function examResults(ex){
 
   return `<div class="pagehead">
       <div>
-        <p class="eyebrow">Exam results · completed</p>
+        <p class="eyebrow">Exam results · ${ex.openBook ? 'open book' : 'completed'}</p>
         <h1 id="resultHeading" tabindex="-1">${pass ? 'Good work. Here is what the attempt tells you.' : 'Here is what this attempt tells you.'}</h1>
         <p class="lead">An honest breakdown of this attempt and the next best study action.</p>
       </div>
@@ -3470,8 +3618,9 @@ function examResults(ex){
       <div class="row mt-4">
         ${missed.length
           ? `<button class="btn primary" type="button" data-act="practise-missed" data-ids="${missed.map(m => m.q.id).join(',')}">Practise ${missed.length} missed</button>
-             <button class="btn" type="button" data-act="new-exam">New exam</button>`
-          : `<button class="btn primary" type="button" data-act="new-exam">New exam</button>`}
+             <button class="btn" type="button" data-act="new-exam">New exam${obLabel()}</button>`
+          : `<button class="btn primary" type="button" data-act="new-exam">New exam${obLabel()}</button>`}
+        ${openBookToggle()}
         <button class="btn ghost" type="button" data-act="go" data-mode="practice">Switch to practice</button>
       </div>
     </div>
@@ -3482,6 +3631,7 @@ function examResults(ex){
           ${domainRows}
           ${pacing}
         </div>
+        ${lookupsPanel(ex)}
         ${examSkillPanel(ex)}
         <div class="panel">
           <h2>Questions to review</h2>
@@ -3494,7 +3644,7 @@ function examResults(ex){
         <div class="panel">
           <p class="eyebrow">More options</p>
           <p class="small muted m-0 mt-2">Keep the detailed review for a second pass, or start a fresh paper when you feel ready.</p>
-          <button class="btn w-full mt-3" type="button" data-act="new-exam">New exam</button>
+          <button class="btn w-full mt-3" type="button" data-act="new-exam">New exam${obLabel()}</button>
           <button class="btn ghost w-full mt-2" type="button" data-act="go" data-mode="practice">Switch to practice</button>
         </div>
       </aside>
@@ -4433,6 +4583,12 @@ app.addEventListener('click', async e => {
     finishExam({ expiredAway: false });
     return;
   }
+  if (act === 'open-book'){
+    S.openBook = !S.openBook;
+    pendingFocus = '[data-act="open-book"]';
+    render();
+    return;
+  }
   if (act === 'start-exam'){ startExam(); return; }
   if (act === 'start-focus-exam'){ startExam(true); return; }
   if (act === 'new-exam'){
@@ -4875,6 +5031,11 @@ app.addEventListener('click', async e => {
 
 /* Enter in the date field submits its form; the click on Save date is the same path. */
 app.addEventListener('submit', e => {
+  if (e.target.matches && e.target.matches('[data-lookup-form]')){
+    e.preventDefault();
+    lookup(($('#lookupTerms') || {}).value);
+    return;
+  }
   if (!e.target.matches || !e.target.matches('[data-plan-form]')) return;
   e.preventDefault();
   savePlanDate(($('#planDate') || {}).value);
@@ -5029,12 +5190,20 @@ document.addEventListener('visibilitychange', () => {
   if (!S.exam || S.exam.finished) return;
   if (document.hidden){
     pauseDwell();
+    beginAway();
     saveExam();
-  } else if (S.mode === 'exam'){
+    return;
+  }
+  endAway();
+  if (S.mode === 'exam'){
     beginDwell();
     paintClock();
   }
 });
+
+/* Open book: a lookup in another window blurs this one without hiding it. */
+window.addEventListener('blur', beginAway);
+window.addEventListener('focus', endAway);
 
 /* ---------- boot ---------- */
 
@@ -5048,6 +5217,7 @@ document.addEventListener('visibilitychange', () => {
       finishExam({ expiredAway: true });
     } else {
       S.mode = 'exam';
+      endAway();   // time the app was closed counts as away
       beginDwell();
       startClock();
       render();
