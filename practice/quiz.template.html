@@ -4226,6 +4226,21 @@ function cheatCards(){
     (S.cheatSection === 'all' || c.section === S.cheatSection) &&
     (!term || (c.front + ' ' + c.back).toLowerCase().includes(term)));
 }
+/* Anki text import: headers tell it the separator and which column holds tags. Fields are plain text (the ** and ` marks are dropped). */
+function cardsCsv(list){
+  const field = t => '"' + String(t).replace(/\*\*|`/g, '').replace(/"/g, '""') + '"';
+  const label = id => (CARD_SECTIONS.find(x => x.id === id) || { label: id }).label;
+  return ['#separator:comma', '#html:false', '#tags column:3', 'Front,Back,Tags']
+    .concat(list.map(c => [c.front, c.back, label(c.section).replace(/\s+/g, '_')].map(field).join(','))).join('\r\n') + '\r\n';
+}
+function exportCards(){
+  const list = cheatCards();
+  if (!list.length) return;
+  download('ai103-cards-' + new Date().toISOString().slice(0, 10) + '.csv', '\ufeff' + cardsCsv(list), 'text/csv');
+  S.status = list.length + ' card' + (list.length === 1 ? '' : 's') + ' exported for Anki.';
+  render();
+  announce(S.status);
+}
 function cheatView(){
   const list = cheatCards();
   const groups = CARD_SECTIONS
@@ -4247,6 +4262,7 @@ function cheatView(){
       </div>
       <p class="small muted m-0 mt-3">Showing ${list.length} of ${CARDS.length} rows${S.cheatSearch.trim() ? ' for “' + esc(S.cheatSearch.trim()) + '”' : ''}.
         ${filtered ? '<button class="linkbtn" type="button" data-act="cheat-clear">Clear</button>' : ''}</p>
+      ${list.length ? `<button class="btn sm mt-2.5" type="button" data-act="export-cards">Export ${filtered ? 'these ' + list.length + ' rows' : 'all rows'} (.csv for Anki)</button>` : ''}
     </div>
     ${groups.length ? groups.map(({ s, rows }) => `<details class="panel cheatgroup mt-4"${S.cheatSearch.trim() || S.cheatSection !== 'all' ? ' open' : ''}>
       <summary><h2>${esc(s.label)}</h2><span class="small muted">${rows.length}</span></summary>
@@ -4921,6 +4937,7 @@ app.addEventListener('click', async e => {
     render();
     return;
   }
+  if (act === 'export-cards'){ exportCards(); return; }
   if (act === 'cheat-clear'){
     S.cheatSearch = '';
     S.cheatSection = 'all';

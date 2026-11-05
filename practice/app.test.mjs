@@ -4581,3 +4581,38 @@ test("coach prompt: the label returns to the original after two quick clicks, an
   const text = app.run("buildCoachPrompt()");
   assert.match(text, /active on 0 of the last (7[8-9]|8[0-4]) days/);
 });
+
+/* ---------- Anki export of the cheat sheet ---------- */
+
+test("cards csv: Anki headers, one quoted row per card, marks stripped, tags without spaces", () => {
+  const app = load();
+  const csv = app.run("cardsCsv([{ front: 'say \"hi\", **now**', back: '`code` & more', section: CARD_SECTIONS[0].id }])");
+  const lines = csv.split("\r\n");
+  assert.deepEqual(lines.slice(0, 4), ["#separator:comma", "#html:false", "#tags column:3", "Front,Back,Tags"]);
+  const tag = app.json("CARD_SECTIONS[0].label").replace(/\s+/g, "_");
+  assert.equal(lines[4], `"say ""hi"", now","code & more","${tag}"`);
+  assert.equal(lines[5], "", "ends with a line break");
+  const all = app.run("cardsCsv(cheatCards())").split("\r\n");
+  assert.equal(all.length, 4 + CARD_COUNT + 1);
+});
+
+test("cards csv: the export button sends exactly the rows the filters show", async () => {
+  const app = load();
+  app.run("globalThis.dl = null; download = (n, t, ty) => { globalThis.dl = { n, t, ty }; }; S.mode = 'cheat'; S.cheatSection = CARD_SECTIONS[1].id; render()");
+  assert.match(app.html(), /Export these \d+ rows \(\.csv for Anki\)/);
+  await app.click({ act: "export-cards" });
+  const dl = app.json("globalThis.dl");
+  assert.match(dl.n, /^ai103-cards-\d{4}-\d{2}-\d{2}\.csv$/);
+  assert.equal(dl.ty, "text/csv");
+  assert.ok(dl.t.startsWith("\ufeff#separator:comma"));
+  assert.equal(dl.t.split("\r\n").length, 4 + app.json("CARD_SECTIONS[1].count") + 1);
+  assert.match(app.run("S.status"), /cards? exported for Anki/);
+});
+
+test("cards csv: no matching rows means no export button and no download", async () => {
+  const app = load();
+  app.run("globalThis.dl = null; download = () => { globalThis.dl = 1; }; S.mode = 'cheat'; S.cheatSearch = 'zzzz-no-such-row'; render()");
+  assert.doesNotMatch(app.html(), /export-cards/);
+  await app.click({ act: "export-cards" });
+  assert.equal(app.run("globalThis.dl"), null);
+});
