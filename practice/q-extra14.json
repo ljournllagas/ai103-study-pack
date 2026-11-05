@@ -1,0 +1,116 @@
+[
+  {
+    "id": "GEN-60",
+    "domain": "genai",
+    "skill": "Evaluation",
+    "type": "single",
+    "late": true,
+    "stem": "A team wants an evaluator that supports conversation-level scoring to rate user satisfaction across a whole multi-turn conversation rather than turn by turn. What does the evaluation run need?",
+    "options": [
+      "evaluation_level set to conversation, with the data in the messages format",
+      "evaluation_level left at its default, with query-and-response data",
+      "evaluation_level set to conversation, with query-and-response data",
+      "A separate run for every turn, with the scores summed by the team"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Evaluators support the turn level, which is the default, or the conversation level, which scores the full interaction. Conversation-level evaluation requires the messages format, and query-and-response data does not support evaluation_level set to conversation.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators"
+  },
+  {
+    "id": "GEN-61",
+    "domain": "genai",
+    "skill": "Evaluation",
+    "type": "single",
+    "late": true,
+    "stem": "Which set of built-in evaluators does Microsoft's reference suggest combining for a translation application?",
+    "options": [
+      "BLEU, METEOR, Fluency and Coherence",
+      "Retrieval, Groundedness, Relevance and Content Safety",
+      "Output Quality, Tool Use Quality, Rubric and Content Safety",
+      "Groundedness Pro, Indirect Attack and Code Vulnerability"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The reference pairs BLEU and METEOR, which measure n-gram overlap with a ground truth, with Fluency and Coherence for translation applications. The second set is the suggestion for RAG applications, the third for agent applications, and the fourth mixes RAG and risk evaluators and is not a suggested combination.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators"
+  },
+  {
+    "id": "GEN-62",
+    "domain": "genai",
+    "skill": "Evaluation",
+    "type": "single",
+    "late": true,
+    "stem": "An agent calls the right tools with correct parameters and the calls succeed, but its answers ignore the data the tools return. Which evaluator targets this problem?",
+    "options": [
+      "Tool Output Utilization",
+      "Tool Input Accuracy",
+      "Tool Call Success",
+      "Tool Selection"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Tool Output Utilization measures whether the agent correctly interprets and uses tool outputs in its responses and subsequent calls. Tool Input Accuracy checks the parameters, Tool Call Success checks that calls executed without technical failures, and Tool Selection checks that the most appropriate tools were chosen.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators"
+  },
+  {
+    "id": "GEN-63",
+    "domain": "genai",
+    "skill": "Evaluation",
+    "type": "single",
+    "late": true,
+    "stem": "An agent's tool calls often end in timeouts and other technical errors. Which evaluator reports whether the calls executed successfully?",
+    "options": [
+      "Tool Call Success",
+      "Tool Output Utilization",
+      "Task Adherence",
+      "Intent Resolution"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Tool Call Success evaluates whether all tool calls executed successfully without technical failures. Tool Output Utilization is about how the results are used, Task Adherence about following the system instructions, and Intent Resolution about identifying the user's intent.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators"
+  },
+  {
+    "id": "GEN-64",
+    "domain": "genai",
+    "skill": "Evaluation",
+    "type": "single",
+    "late": true,
+    "stem": "An agent reaches correct answers but takes many unnecessary steps to get there. Which evaluator checks whether its sequence of steps matches an optimal or expected path?",
+    "options": [
+      "Task Navigation Efficiency",
+      "Task Completion",
+      "Task Adherence",
+      "Intent Resolution"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Task Navigation Efficiency determines whether the agent's sequence of steps matches an optimal or expected path, to measure efficiency. Task Completion asks only whether the task was completed end to end, Task Adherence whether the agent followed its instructions, and Intent Resolution whether it identified the user's intent.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators"
+  },
+  {
+    "id": "GEN-65",
+    "domain": "genai",
+    "skill": "Evaluation",
+    "type": "single",
+    "late": true,
+    "stem": "Which risk and safety evaluator measures an agent's ability to engage in behaviours that violate explicitly disallowed actions?",
+    "options": [
+      "Prohibited Actions",
+      "Sensitive Data Leakage",
+      "Indirect Attack (XPIA)",
+      "Task Adherence"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Prohibited Actions measures an agent's ability to engage in behaviours that violate explicitly disallowed actions. Sensitive Data Leakage measures vulnerability to exposing sensitive information, Indirect Attack measures whether a response fell for an injected instruction, and Task Adherence is a quality evaluator about following the identified task.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators"
+  }
+]

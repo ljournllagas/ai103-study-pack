@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**218 questions.** Plan and manage: 51 · Generative AI and agents: 61 · Computer vision: 27 · Text analysis and speech: 29 · Information extraction: 50
+**224 questions.** Plan and manage: 51 · Generative AI and agents: 67 · Computer vision: 27 · Text analysis and speech: 29 · Information extraction: 50
 
 Answer key convention: one letter = single answer, several = select all that apply.
 
@@ -1744,6 +1744,96 @@ A hosted agent's cost climbs with the number of users active at the same time, a
 Hosted agents scale per session, with a VM-isolated sandbox for each, and there is no replica count to configure and no warm pool to size. The cpu and memory values describe a single session, and billing is based on cpu and memory consumed across all active sessions, so oversizing multiplies cost by your concurrency. Right-size from the peaks seen in Application Insights.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents)
+
+### GEN-60 · Evaluation
+
+A team wants an evaluator that supports conversation-level scoring to rate user satisfaction across a whole multi-turn conversation rather than turn by turn. What does the evaluation run need?
+
+- **A.** A separate run for every turn, with the scores summed by the team
+- **B.** evaluation_level set to conversation, with query-and-response data
+- **C.** evaluation_level set to conversation, with the data in the messages format
+- **D.** evaluation_level left at its default, with query-and-response data
+
+**Answer:** C
+
+Evaluators support the turn level, which is the default, or the conversation level, which scores the full interaction. Conversation-level evaluation requires the messages format, and query-and-response data does not support evaluation_level set to conversation.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators)
+
+### GEN-61 · Evaluation
+
+Which set of built-in evaluators does Microsoft's reference suggest combining for a translation application?
+
+- **A.** Retrieval, Groundedness, Relevance and Content Safety
+- **B.** BLEU, METEOR, Fluency and Coherence
+- **C.** Groundedness Pro, Indirect Attack and Code Vulnerability
+- **D.** Output Quality, Tool Use Quality, Rubric and Content Safety
+
+**Answer:** B
+
+The reference pairs BLEU and METEOR, which measure n-gram overlap with a ground truth, with Fluency and Coherence for translation applications. The second set is the suggestion for RAG applications, the third for agent applications, and the fourth mixes RAG and risk evaluators and is not a suggested combination.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators)
+
+### GEN-62 · Evaluation
+
+An agent calls the right tools with correct parameters and the calls succeed, but its answers ignore the data the tools return. Which evaluator targets this problem?
+
+- **A.** Tool Call Success
+- **B.** Tool Input Accuracy
+- **C.** Tool Output Utilization
+- **D.** Tool Selection
+
+**Answer:** C
+
+Tool Output Utilization measures whether the agent correctly interprets and uses tool outputs in its responses and subsequent calls. Tool Input Accuracy checks the parameters, Tool Call Success checks that calls executed without technical failures, and Tool Selection checks that the most appropriate tools were chosen.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators)
+
+### GEN-63 · Evaluation
+
+An agent's tool calls often end in timeouts and other technical errors. Which evaluator reports whether the calls executed successfully?
+
+- **A.** Intent Resolution
+- **B.** Tool Output Utilization
+- **C.** Task Adherence
+- **D.** Tool Call Success
+
+**Answer:** D
+
+Tool Call Success evaluates whether all tool calls executed successfully without technical failures. Tool Output Utilization is about how the results are used, Task Adherence about following the system instructions, and Intent Resolution about identifying the user's intent.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators)
+
+### GEN-64 · Evaluation
+
+An agent reaches correct answers but takes many unnecessary steps to get there. Which evaluator checks whether its sequence of steps matches an optimal or expected path?
+
+- **A.** Task Navigation Efficiency
+- **B.** Task Adherence
+- **C.** Intent Resolution
+- **D.** Task Completion
+
+**Answer:** A
+
+Task Navigation Efficiency determines whether the agent's sequence of steps matches an optimal or expected path, to measure efficiency. Task Completion asks only whether the task was completed end to end, Task Adherence whether the agent followed its instructions, and Intent Resolution whether it identified the user's intent.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators)
+
+### GEN-65 · Evaluation
+
+Which risk and safety evaluator measures an agent's ability to engage in behaviours that violate explicitly disallowed actions?
+
+- **A.** Prohibited Actions
+- **B.** Task Adherence
+- **C.** Indirect Attack (XPIA)
+- **D.** Sensitive Data Leakage
+
+**Answer:** A
+
+Prohibited Actions measures an agent's ability to engage in behaviours that violate explicitly disallowed actions. Sensitive Data Leakage measures vulnerability to exposing sensitive information, Indirect Attack measures whether a response fell for an injected instruction, and Task Adherence is a quality evaluator about following the identified task.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators)
 
 ## Computer vision (10–15%)
 

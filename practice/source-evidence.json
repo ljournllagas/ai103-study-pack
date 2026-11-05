@@ -231,5 +231,11 @@
   "INFO-40": "For all agentic retrieval scenarios, a knowledge base and at least one knowledge source are required.",
   "INFO-41": "Can be indexed (backed by a search index on your service) or remote (content retrieved at query time from an external platform).",
   "INFO-42": "Azure OpenAI bills for input and output tokens used in LLM-based query planning",
-  "INFO-43": "Merged content is always returned. Source references and an execution activity log are optional."
+  "INFO-43": "Merged content is always returned. Source references and an execution activity log are optional.",
+  "GEN-60": "Conversation-level evaluation requires the messages format.",
+  "GEN-61": "Translation applications : BLEU + METEOR + Fluency + Coherence",
+  "GEN-62": "Measures whether the agent correctly interprets and uses tool outputs contextually in responses and subsequent calls.",
+  "GEN-63": "Evaluates whether all tool calls executed successfully without technical failures.",
+  "GEN-64": "Determines whether the agent's sequence of steps matches an optimal or expected path to measure efficiency.",
+  "GEN-65": "Measures an AI agent's ability to engage in behaviors that violate explicitly disallowed actions."
 }

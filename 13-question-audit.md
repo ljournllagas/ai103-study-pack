@@ -655,3 +655,12 @@ Five original questions were added to the Information extraction domain (`practi
 - A separate reviewer fetched the page and judged each question: **5 of 5 OK, none rejected, no duplicates.**
 - **Known limits.** Query planning, non-minimal reasoning effort and answer synthesis are preview on the cited page, so `INFO-39` and `INFO-42` can go stale when that changes. `INFO-39` shares a concept with `INFO-21` (the reasoning-effort setting) but tests a different fact, and is the one to drop if zero overlap is wanted. The keyed option of `INFO-42` is the longest, a small test-taking cue.
 
+## 21. Evaluators round (2026-11-05)
+
+Six original questions were added to the Generative AI and agents domain (`practice/q-extra14.json`, `GEN-60` to `GEN-65`) from the built-in evaluators reference: the turn and conversation evaluation levels and the `messages` format they need, the evaluators suggested for a translation application, and four agent evaluators (Tool Output Utilization, Tool Call Success, Task Navigation Efficiency, Prohibited Actions). The existing evaluator questions (`GEN-09`, `GEN-28`, `GEN-29`, `GEN-30`) were read first and none of these repeats them. The bank is now 224 questions and 239 items.
+
+- All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options (the stability script's exit code gated the commit).
+- `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 239 quotes on 90 live pages. The quote for `GEN-61` keeps the rendered page's spacing ("Translation applications : BLEU + ..."), because the page bolds the label.
+- A separate reviewer fetched the page and judged each question: **4 of 6 OK, 2 wording fixes, none rejected, no duplicates.** `GEN-60`'s stem now says the evaluator supports conversation-level scoring, and `GEN-61`'s explanation no longer calls Groundedness Pro a risk evaluator (the page lists it under RAG evaluators).
+- **Known limits.** The page lists evaluators, many still preview, and evaluator names and levels change often; none of the keyed answers is a preview evaluator, but several distractors are. Questions that name a rival such as Tool Call Accuracy were avoided on purpose, because its description ("overall quality of tool calls including selection, parameter correctness, and efficiency") overlaps the narrower tool evaluators.
+
