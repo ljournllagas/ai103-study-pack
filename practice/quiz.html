@@ -1432,7 +1432,10 @@ function loadExamSnapshot(raw = null){
     const pick = p.picks ? p.picks[q.id] : null;
     if (Array.isArray(pick) && pick.length &&
         pick.every(i => Number.isInteger(i) && i >= 0 && i < q.options.length)){
-      picks[q.id] = q.type === 'order' ? pick.slice() : pick.slice().sort((a, b) => a - b);
+      const kept = q.type === 'order' ? pick.slice() : pick.slice().sort((a, b) => a - b);
+      // a repeated step, or two picks in one row, can only come from a damaged snapshot
+      const owners = q.type === 'rows' ? kept.map(i => rowOf(q, i)) : kept;
+      if (new Set(owners).size === kept.length) picks[q.id] = kept;
     }
     if (p.flags && p.flags[q.id]) flags[q.id] = true;
     if (p.recorded && p.recorded[q.id]) recorded[q.id] = 1;

@@ -3692,3 +3692,15 @@ test("a saved pick outside a question's options is dropped on load, so the mista
   assert.deepEqual(app.json(`saved.questions["${row.id}"].lastPicked`), [0]);
   assert.doesNotThrow(() => app.run(`ansStr(QUESTION_BY_ID.get("${row.id}"), saved.questions["${row.id}"].lastPicked)`));
 });
+
+test("a damaged exam snapshot with two picks in one row, or a repeated step, loses that answer on restore", () => {
+  const app = load();
+  const row = bank.find(q => q.type === "rows"), ord = bank.find(q => q.type === "order");
+  app.run("startExam()");
+  app.run(`S.exam.queue[0] = QUESTION_BY_ID.get("${row.id}"); S.exam.queue[1] = QUESTION_BY_ID.get("${ord.id}"); saveExam()`);
+  const snap = JSON.parse(app.store.get("ai103.exam.v1"));
+  snap.picks[row.id] = [row.rows[0].start, row.rows[0].start + 1];       // both picks in row 1
+  snap.picks[ord.id] = [ord.answer[0], ord.answer[0]];                    // one step twice
+  app.store.set("ai103.exam.v1", JSON.stringify(snap));
+  assert.deepEqual(app.json(`Object.keys(loadExamSnapshot().picks).filter(id => id === "${row.id}" || id === "${ord.id}")`), []);
+});
