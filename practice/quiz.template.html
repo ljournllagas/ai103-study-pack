@@ -20,477 +20,7 @@ try {
   document.documentElement.dataset.text = p.text === 'large' ? 'large' : 'normal';
 } catch (_) { /* defaults: dark, normal */ }
 </script>
-<style>
-  :root{
-    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px;
-    --space-6:24px; --space-8:32px; --space-10:40px; --space-12:48px;
-    --radius-sm:8px; --radius-md:12px; --radius-lg:16px; --radius-pill:999px;
-    --content:1200px; --reading:70ch; --ease:cubic-bezier(.2,.7,.2,1); --fast:140ms; --normal:220ms;
-    --ts:1; --text-question:19px;
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    font-synthesis:none; text-rendering:optimizeLegibility;
-  }
-  html[data-theme="dark"]{
-    --bg:#10151d; --surface:#171f2a; --surface-2:#202b39; --surface-3:#273445; --border:#354457;
-    --border-strong:#657d9c;
-    --text:#f1f5f9; --muted:#b1bdca; --subtle:#93a3b7; --accent:#8db9ff; --accent-ink:#0b1c34;
-    --success:#79d5a6; --success-bg:#142c25; --danger:#ff9a9a; --danger-bg:#351e23;
-    --warning:#f2c879; --warning-bg:#332a1b; --focus:#bcd7ff; --shadow:0 12px 36px #0005;
-  }
-  html[data-theme="light"]{
-    --bg:#f4f6f9; --surface:#ffffff; --surface-2:#edf1f6; --surface-3:#e4eaf2; --border:#c7d0dc;
-    --border-strong:#708299;
-    --text:#172232; --muted:#455468; --subtle:#5b6b80; --accent:#175db5; --accent-ink:#ffffff;
-    --success:#176b43; --success-bg:#e3f4eb; --danger:#a32b37; --danger-bg:#fbeaec;
-    --warning:#805400; --warning-bg:#fff4d8; --focus:#0b4a9c; --shadow:0 12px 36px #15243a18;
-  }
-  /* Native controls (checkboxes, date input) follow the chosen theme, not the OS. */
-  html[data-theme="dark"]{color-scheme:dark} html[data-theme="light"]{color-scheme:light}
-  input[type="checkbox"]{accent-color:var(--accent)}
-  html[data-text="large"]{ --ts:1.12; }
-  *{box-sizing:border-box}
-  [hidden]{display:none!important}
-  body{margin:0;background:var(--bg);color:var(--text);font-size:15px;line-height:1.55;min-height:100vh}
-  html{scroll-padding-top:96px}
-  button,input,select,textarea{font:inherit;color:inherit}
-  button{cursor:pointer;appearance:none;border-radius:var(--radius-sm)}
-  a{color:var(--accent)}
-  h1{font-size:clamp(26px,2.6vw,32px);line-height:1.2;letter-spacing:-.03em;margin:5px 0 8px}
-  h2{font-size:20px;line-height:1.3;letter-spacing:-.02em;margin:0 0 14px}
-  h3{font-size:16px;line-height:1.3;margin:0 0 8px}
-  p{margin:0 0 10px}
-  :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
-  /* Headings receive focus for screen-reader context, not as controls. */
-  h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus,h3[tabindex="-1"]:focus,#main:focus{outline:none}
-  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-  .skip{position:absolute;left:-999px;top:8px;background:var(--surface);padding:10px;z-index:30;border:1px solid var(--border);border-radius:var(--radius-sm)}
-  .skip:focus{left:8px}
-  .topbar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
-  .topbar-inner{max-width:1440px;margin:auto;padding:12px 24px;display:flex;align-items:center;gap:18px}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.02em;white-space:nowrap}
-  .brandmark{width:30px;height:30px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:900}
-  .topnav{display:flex;gap:5px;margin-left:18px;flex:1;overflow:auto;scrollbar-width:thin}
-  .navbtn,.themebtn{border:1px solid transparent;background:transparent;color:var(--muted);padding:8px 12px;border-radius:9px;white-space:nowrap;min-height:40px}
-  .navbtn[aria-current="page"]{background:var(--surface-2);color:var(--text);border-color:var(--border);font-weight:650}
-  .navbtn .badge{margin-left:6px}
-  .prefs{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .themebtn{border-color:var(--border);color:var(--text);font-size:13px}
-  .container{max-width:var(--content);margin:0 auto;padding:28px 24px 60px}
-  .eyebrow{font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--subtle);margin:0}
-  .lead{color:var(--muted);max-width:var(--reading);margin:0 0 24px}
-  .muted{color:var(--muted)}
-  .subtle{color:var(--subtle)}
-  .small{font-size:13px;line-height:1.5}
-  .tiny{font-size:11px;line-height:1.4}
-  .mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
-  .layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:22px;align-items:start}
-  .maincol{min-width:0}
-  .sidecol{display:grid;gap:14px;min-width:0}
-  .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:22px;min-width:0}
-  .panel.soft{background:var(--surface-2)}
-  .maincol>.panel+.panel,.sidecol>.panel+.panel{margin-top:16px}
-  .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-  .between{justify-content:space-between}
-  .end{justify-content:flex-end}
-  .pill,.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);padding:4px 9px;border-radius:var(--radius-pill);font-size:12px;font-weight:650;color:var(--muted);white-space:nowrap}
-  .badge.accent{background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
-  .badge.good{background:var(--success-bg);color:var(--success);border-color:color-mix(in srgb,var(--success) 35%,var(--border))}
-  .badge.warn{background:var(--warning-bg);color:var(--warning);border-color:color-mix(in srgb,var(--warning) 35%,var(--border))}
-  .badge.bad{background:var(--danger-bg);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,var(--border))}
-  .btn{border:1px solid var(--border);background:var(--surface-2);color:var(--text);padding:10px 15px;border-radius:10px;font-weight:650;min-height:42px;text-align:center}
-  .btn:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--border))}
-  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-  .btn.ghost{background:transparent}
-  .btn.danger{background:var(--danger-bg);color:var(--danger);border-color:var(--danger)}
-  .btn:disabled{opacity:.45;cursor:not-allowed}
-  .btn.sm{padding:6px 10px;min-height:32px;font-size:13px}
-  .linkbtn{border:0;background:none;color:var(--accent);padding:4px;font-weight:650;font-size:inherit}
-  .linkbtn:hover{text-decoration:underline}
-  .progress{height:8px;border-radius:var(--radius-pill);background:var(--surface-3);overflow:hidden}
-  .progress>span{height:100%;display:block;background:var(--accent);border-radius:inherit;transition:width var(--normal) var(--ease)}
-  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .stat{padding:15px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;min-width:0}
-  .stat strong{font-size:25px;line-height:1.2;display:block;font-variant-numeric:tabular-nums}
-  .stat span{font-size:12px;color:var(--muted);display:block;overflow-wrap:anywhere}
-  .filters{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
-  .chip{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:7px 11px;border-radius:var(--radius-pill);font-size:13px;min-height:34px}
-  .chip.active{background:color-mix(in srgb,var(--accent) 15%,var(--surface));color:var(--accent);border-color:var(--accent);font-weight:650}
-  .chip:disabled{opacity:.5;cursor:not-allowed}
-  .field{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:11px 12px;min-height:42px}
-  .fieldlabel{font-size:12px;font-weight:700;color:var(--muted);display:block;margin:0 0 6px}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .question-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 16px}
-  .question-text{font-size:calc(18px * var(--ts));line-height:1.65;max-width:var(--reading);margin:0 0 18px;overflow-wrap:anywhere}
-  .options{display:grid;gap:9px;margin:0 0 4px}
-  .option{display:flex;flex-wrap:wrap;min-width:0;gap:12px;align-items:flex-start;text-align:left;width:100%;padding:13px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);line-height:1.5;font-size:calc(15px * var(--ts))}
-  .option .opt-text{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
-  .option .letter{width:27px;height:27px;flex:0 0 27px;border:1px solid var(--border);border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:750;color:var(--muted)}
-  .option:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--border))}
-  .option.selected{border:2px solid var(--accent);padding:12px 13px;background:color-mix(in srgb,var(--accent) 9%,var(--surface-2))}
-  .option.selected .letter{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-  .option.correct{border-color:var(--success);background:var(--success-bg)}
-  .option.incorrect{border-color:var(--danger);background:var(--danger-bg)}
-  .option.correct .letter{color:var(--success);border-color:var(--success)}
-  .option.incorrect .letter{color:var(--danger);border-color:var(--danger)}
-  .option:disabled{opacity:1;cursor:default}
-  .rowq{border:0;padding:0;margin:0 0 16px;min-width:0}
-  .rowq legend{padding:0;margin:0 0 8px;font-weight:700;line-height:1.45;font-size:calc(15px * var(--ts))}
-  .opt-tag{margin-left:auto;flex:0 0 auto;font-size:11.5px;font-weight:750;padding:2px 8px;border-radius:var(--radius-pill);border:1px solid currentColor;background:var(--surface)}
-  .opt-tag.good{color:var(--success)}
-  .opt-tag.bad{color:var(--danger)}
-  .feedback{border-left:4px solid var(--success);background:var(--success-bg);padding:16px;border-radius:0 12px 12px 0;margin-top:18px;max-width:var(--reading)}
-  .feedback.error{border-color:var(--danger);background:var(--danger-bg)}
-  .feedback .fb-title{margin:0 0 8px;font-size:15px;letter-spacing:.02em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .feedback p{font-size:calc(15px * var(--ts));line-height:1.6}
-  .feedback .source{font-size:13px;display:inline-flex;align-items:center;min-height:28px;padding:2px 0}
-  .answer{border-left:4px solid var(--accent);background:var(--surface-2);padding:16px;border-radius:0 12px 12px 0;margin-top:18px;max-width:var(--reading)}
-  .answer p{font-size:calc(16px * var(--ts));line-height:1.6;margin:0;overflow-wrap:anywhere}
-  code{font-family:Consolas,ui-monospace,monospace;font-size:.92em}
-  .code{margin:0 0 18px;max-width:var(--reading);overflow-x:auto;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-family:Consolas,ui-monospace,monospace;font-size:calc(13.5px * var(--ts));line-height:1.55;white-space:pre;tab-size:4}
-  .code code{font-size:inherit}
-  .prose{font-size:calc(16px * var(--ts));line-height:1.65;overflow-wrap:anywhere}
-  .prose>*:not(.tablewrap):not(pre){max-width:var(--reading)}
-  .prose h2{font-size:1.35em;margin:1.8em 0 .5em}.prose h3{font-size:1.15em;margin:1.5em 0 .4em}.prose h4{font-size:1em;margin:1.3em 0 .3em}
-  .prose p,.prose ul,.prose ol,.prose blockquote,.prose pre{margin:.7em 0}
-  .prose pre{overflow-x:auto;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:.85em;line-height:1.55;tab-size:4}
-  .prose blockquote{border-left:4px solid var(--accent);background:var(--surface-2);padding:10px 14px;border-radius:0 10px 10px 0}
-  .prose .tablewrap{overflow-x:auto;margin:.9em 0}
-  .prose table{border-collapse:collapse;font-size:.92em}
-  .prose th,.prose td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top;overflow-wrap:normal}
-  .prose th{background:var(--surface-2)}
-  .prose hr{border:0;border-top:1px solid var(--border);margin:1.6em 0}
-  details .code{margin:10px 0 4px;font-size:calc(12.5px * var(--ts))}
-  .notewrap{display:block;margin-top:14px}
-  .notewrap textarea{min-height:84px;resize:vertical;width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:calc(14px * var(--ts));line-height:1.5}
-  .notecount{display:block;margin-top:4px;font-size:11.5px;color:var(--muted);text-align:right}
-  .actionbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
-  .actionbar .actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
-  .timerblock{border:1px solid var(--border);background:var(--surface-2);border-radius:12px;padding:12px 18px;min-width:172px}
-  .timer{font-size:18px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:1.3}
-  .timer.warning{color:var(--warning)}
-  .timer.critical{color:var(--danger)}
-  .timerblock .tiny{margin-top:2px;display:block}
-  .paceblock{display:inline-block;min-width:0;margin:0 0 14px}
-  .grid51{display:grid;grid-template-columns:repeat(9,minmax(34px,1fr));gap:7px}
-  .jump{aspect-ratio:1;min-height:42px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);border-radius:8px;font-size:12.5px;font-weight:700;position:relative;display:grid;place-items:center}
-  .jump.done{background:var(--success-bg);color:var(--success);border-color:var(--success)}
-  .jump.current{outline:2px solid var(--accent);outline-offset:2px;color:var(--accent);background:var(--surface-3)}
-  .jump .jump-mark{position:absolute;left:4px;top:2px;font-size:9px;line-height:1}
-  .jump .jump-flag{position:absolute;right:4px;top:1px;font-size:10px;line-height:1;color:var(--warning)}
-  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;font-size:12.5px;color:var(--muted)}
-  .legend b{font-weight:700;color:var(--text)}
-  .domainbar{display:grid;grid-template-columns:190px 1fr 52px;gap:12px;align-items:center;margin:13px 0}
-  .domainbar .domain-label{font-size:13.5px;overflow-wrap:anywhere}
-  .domainbar .progress{height:9px}
-  .domainbar b{text-align:right;font-variant-numeric:tabular-nums}
-  .rows{list-style:none;margin:0;padding:0}
-  .rowcard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--border)}
-  .rowcard:last-child{border-bottom:0}
-  .rowcard .rowcard-main{min-width:0}
-  .rowcard .rowcard-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-  .rowcard .rowcard-value{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
-  .rowcard .progress{grid-column:1/-1;margin-top:6px}
-  .callout{padding:12px 14px;border:1px solid var(--border);border-radius:11px;background:var(--surface-2);color:var(--muted);font-size:13px;max-width:var(--reading)}
-  .callout.warn{background:var(--warning-bg);color:var(--warning);border-color:color-mix(in srgb,var(--warning) 40%,var(--border))}
-  .callout.bad{background:var(--danger-bg);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,var(--border))}
-  .status{margin:0 0 18px;padding:11px 14px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border);font-size:13.5px}
-  .status.warn{background:var(--warning-bg);border-color:color-mix(in srgb,var(--warning) 40%,var(--border));color:var(--warning)}
-  .status.bad{background:var(--danger-bg);border-color:color-mix(in srgb,var(--danger) 40%,var(--border));color:var(--danger)}
-  .empty{padding:8px 0 0}
-  .empty .row{margin-top:12px}
-  .case-req{display:grid;grid-template-columns:38px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:14.5px}
-  .case-req:last-child{border-bottom:0}
-  .case-req b{color:var(--accent)}
-  .scoreline{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:8px 0 4px}
-  .scoreline strong{font-size:44px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-  .review{margin-top:18px}
-  details{border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--surface-2);max-width:var(--reading)}
-  summary{cursor:pointer;font-size:14px;line-height:1.45}
-  summary strong{font-variant-numeric:tabular-nums}
-  details p{font-size:13.5px;margin:10px 0 4px}
-  details .ans{font-size:13px;color:var(--muted)}
-  .footer{max-width:var(--content);margin:38px auto 0;padding:18px 24px 24px;border-top:1px solid var(--border);color:var(--subtle);font-size:12px;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}
-  .footer .linkbtn{font-size:12px}
-  dialog{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);color:var(--text);padding:0;max-width:540px;width:calc(100% - 32px);box-shadow:var(--shadow)}
-  dialog::backdrop{background:#0009}
-  .dlg{padding:24px}
-  .dlg h2{margin:12px 0 8px}
-  .dlg .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
-  .dlg textarea{width:100%;min-height:240px;font-family:Consolas,ui-monospace,monospace;font-size:12.5px;line-height:1.5;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
-  .iconbtn{border:1px solid var(--border);background:transparent;color:var(--muted);width:44px;height:44px;border-radius:9px;font-size:15px}
-  .pagehead{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-bottom:18px}
-  @media (max-width:1024px){ .layout{grid-template-columns:1fr} .sidecol{grid-template-columns:repeat(2,minmax(0,1fr))} }
-  @media (max-width:800px){
-    .topbar-inner{padding:10px 14px;flex-wrap:wrap;gap:8px}
-    .brand{flex:1}
-    .topnav{order:3;flex:0 0 100%;width:100%;margin:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:2px;scrollbar-width:none;-ms-overflow-style:none}
-    .topnav::-webkit-scrollbar{display:none}
-    .container{padding:20px 16px 70px}
-    .sidecol{grid-template-columns:1fr}
-    .question-text{font-size:calc(17px * var(--ts))}
-    .grid51{grid-template-columns:repeat(7,minmax(30px,1fr))}
-    .domainbar{grid-template-columns:1fr 52px}
-    .domainbar .domain-label{grid-column:1/-1;margin-bottom:-8px}
-    .domainbar .progress{grid-column:1}
-  }
-  @media (max-width:560px){ #textBtn{display:none} }
-  @media (max-width:480px){
-    .container{padding:16px 12px 60px}
-    .panel{padding:16px}
-    .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-    .stat{padding:11px}
-    .stat strong{font-size:21px}
-    .question-text{font-size:calc(16px * var(--ts));line-height:1.62}
-    .grid51{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-    .jump{min-height:38px}
-    .two{grid-template-columns:1fr}
-    .navbtn{padding:7px 7px;font-size:12px}
-    .topnav{gap:3px}
-    .actionbar{align-items:stretch;flex-direction:column}
-    .actionbar .actions{width:100%;margin-left:0;flex-direction:column}
-    .actionbar .btn{width:100%}
-    .pagehead{flex-direction:column}
-    .timerblock{width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-  }
-  @media (prefers-reduced-motion:reduce){
-    *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
-  }
-  @media (forced-colors:active){
-    .option,.chip,.btn,.panel,.badge,.field,.jump,.stat,.progress{border:1px solid ButtonBorder}
-    .option.selected,.jump.current,.chip.active{outline:3px solid Highlight;outline-offset:2px}
-    .opt-tag{border-style:dashed}
-  }
-  @media print{
-    html[data-theme]{color-scheme:light}
-    html[data-theme]{
-      --bg:#fff;--surface:#fff;--surface-2:#f6f7f9;--surface-3:#e6e8eb;--border:#999;--text:#111;--muted:#333;
-      --subtle:#555;--accent:#111;--accent-ink:#fff;--success:#111;--success-bg:#eef;--danger:#111;--danger-bg:#eee;
-      --warning:#111;--warning-bg:#eee;--focus:#111;--shadow:none;
-    }
-    body{background:#fff;color:#111;font-size:11pt}
-    .topbar,.prefs,.skip,.filters,.actionbar,.btn,.linkbtn,.iconbtn,.sidecol,.status .linkbtn{display:none!important}
-    .container{max-width:none;padding:0}
-    .layout{display:block}
-    .panel{break-inside:avoid;box-shadow:none;border:1px solid var(--border);padding:14px;margin-bottom:12px}
-    .option{background:#fff!important;color:#111!important;border:1px solid #666}
-    .option.correct{border:2px solid #111}
-    .option.incorrect{border:2px dashed #111}
-    .feedback{border-left:4px solid #111;background:#f4f4f4}
-    .code{white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;border:1px solid #666;break-inside:avoid}
-    .footer{display:block}
-    a[href]::after{content:" (" attr(href) ")";font-size:9pt;word-break:break-all}
-  }
-
-  /* ---------- Redesign layer: study desk hierarchy, compact filters, case wayfinding ---------- */
-
-  /* Interactive boundaries need 3:1 against their surface, not just a decorative hairline. */
-  .btn,.chip,.field,.option,.jump,.iconbtn,.themebtn,.navbtn[aria-current="page"]{border-color:var(--border-strong)}
-  .btn:hover,.chip:hover,.option:hover{border-color:var(--accent)}
-  .jump{min-height:44px}
-  summary{min-height:28px}
-  .btn:disabled,button:disabled{cursor:not-allowed}
-  .btn:disabled{opacity:1;background:var(--surface-2);color:var(--subtle);border-style:dashed}
-  .btn.primary:disabled{background:var(--surface-2);color:var(--subtle)}
-  .chip:disabled{opacity:1;color:var(--subtle);border-style:dashed;background:var(--surface)}
-  .btn,.chip,.field,.option,.iconbtn{min-height:44px}
-  .btn.sm{min-height:36px}
-  .chip{min-height:38px;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
-  .badge{max-width:100%;white-space:normal;overflow-wrap:anywhere}
-  .navbtn{min-height:44px}
-  .navbtn[aria-current="page"]{box-shadow:inset 0 -2px 0 var(--accent)}
-  .question-text{font-size:calc(var(--text-question) * var(--ts));line-height:1.6}
-  .option{font-size:calc(15.5px * var(--ts))}
-  .lead{font-size:15.5px}
-  .settingsbtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-strong);background:transparent;color:var(--text);padding:8px 12px;border-radius:9px;min-height:44px;font-size:13px;font-weight:600}
-  .settingsbtn:hover{border-color:var(--accent)}
-  .settingsbtn svg{width:17px;height:17px;flex:0 0 auto}
-  .brand-sub{font-weight:500}
-  .nav-short{display:none}
-  .pagehead{margin-bottom:20px}
-  .pagehead h1{max-width:24ch}
-  .pagehead .lead{max-width:62ch}
-
-  .nextup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;
-    border:1px solid var(--border-strong);border-left:4px solid var(--accent);border-radius:14px;
-    background:var(--surface);padding:20px 22px;margin:0 0 16px}
-  .nextup .eyebrow{margin-bottom:2px}
-  .nextup h2{font-size:clamp(20px,2.4vw,25px);margin:2px 0 6px;letter-spacing:-.025em}
-  .nextup p{margin:0;max-width:66ch}
-  .nextup .btn{min-width:210px;min-height:46px}
-  @media (max-width:700px){
-    .nextup{grid-template-columns:1fr;gap:14px;padding:18px}
-    .nextup .btn{width:100%;min-width:0}
-  }
-
-  .quickgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .quickcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:16px;min-width:0}
-  .quickcard h3{margin:0;font-size:16px}
-  .quickcard p{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
-  .quickcard .btn{margin-top:auto;min-height:38px}
-  .quickcard .qcount{font-size:22px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.15}
-  @media (max-width:860px){.quickgrid{grid-template-columns:1fr}}
-
-  .filterbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}
-  .filterbar .filterbtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text);padding:9px 13px;border-radius:10px;min-height:44px;font-weight:650}
-  .filterbar .filterbtn[aria-expanded="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-  .filterbar .filterbtn .fcount{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:800}
-  .filterbar .summary{flex:1 1 240px;min-width:0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-  .filterbar .summary b{color:var(--text)}
-  .filterpanel{margin:0 0 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);padding:14px 16px}
-  .filtergroup{border:0;padding:0;margin:0 0 12px;min-width:0}
-  .filtergroup:last-child{margin-bottom:0}
-  .filtergroup legend{padding:0;margin:0 0 8px;font-size:11px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:var(--subtle)}
-  .filtergroup .filters{margin:0}
-  .filterpanel .two{margin-top:12px}
-  .chip.active{box-shadow:inset 0 0 0 1px var(--accent)}
-  .filterclear{margin-left:auto}
-
-  .metaline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
-  .metaline .sep{color:var(--border-strong)}
-
-  .casenav{position:sticky;top:70px;z-index:7;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;
-    margin:0 0 16px;padding:9px;background:color-mix(in srgb,var(--bg) 94%,transparent);border:1px solid var(--border);
-    border-radius:12px;backdrop-filter:blur(8px)}
-  .cn-tools{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-  .cn-scenario{border:0;background:transparent;color:var(--muted);font-size:11.5px;font-weight:650;text-align:left;padding:2px 3px;min-height:30px;flex:1 1 auto}
-  .cn-scenario:hover{color:var(--accent)}
-  .cn-score{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:6px 12px;min-height:44px;font-size:12.5px;font-weight:750;white-space:nowrap}
-  .cn-score:disabled{background:var(--surface-2);color:var(--subtle);border-color:var(--border-strong);border-style:dashed;cursor:not-allowed}
-  .casebar{padding:16px 20px;margin-bottom:14px}
-  .casebar .eyebrow{margin:0}
-  .casecard{scroll-margin-top:150px;margin-top:14px}
-  #caseScenario{scroll-margin-top:160px}
-  @media (max-width:800px){
-    .casenav{position:sticky;top:108px}
-    .casecard{scroll-margin-top:230px}
-    #caseScenario{scroll-margin-top:240px}
-  }
-  .casenavbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:54px;
-    border:1px solid var(--border-strong);background:var(--surface);color:var(--muted);border-radius:9px;padding:7px 9px;text-align:center}
-  .casenavbtn .cn-num{font-size:13px;font-weight:750;color:var(--text);font-variant-numeric:tabular-nums}
-  .casenavbtn .cn-state{font-size:11px;line-height:1.25;color:var(--muted);overflow-wrap:anywhere}
-  .casenavbtn[data-answered="true"]{border-color:var(--success);background:var(--success-bg)}
-  .casenavbtn[data-answered="true"] .cn-state{color:var(--success)}
-  .casenavbtn[aria-current="true"]{outline:2px solid var(--accent);outline-offset:1px;color:var(--text)}
-  .casenavbtn:disabled{opacity:.6;cursor:not-allowed}
-  @media (max-width:640px){
-    .casenav{top:108px;gap:5px;padding:7px}
-    .casenavbtn{min-height:50px;padding:6px}
-    .casenavbtn .cn-state{font-size:10px}
-  }
-
-  .stickybar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:20px}
-  .stickybar .actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
-  @media (max-width:800px){
-    .exambar>.btn{flex:1 1 100%}
-    .exambar .actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}
-    .exambar .actions .btn{width:auto}
-    .exambar .actions .btn.primary{grid-column:1/-1}
-  }
-  @media (max-width:800px){
-    .stickybar{position:sticky;bottom:0;z-index:8;margin:18px -16px -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
-      background:color-mix(in srgb,var(--bg) 96%,transparent);border-top:1px solid var(--border-strong);backdrop-filter:blur(8px)}
-    .stickybar .hint{display:none}
-    .stickybar .actions{width:100%;margin:0;flex-direction:column}
-    .stickybar .btn{width:100%}
-  }
-
-  .labs-details>summary,.reading-details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  details.panel.reading-details,details.panel.labs-details,details.panel.datapanel{max-width:none}
-  .labs-details>summary::-webkit-details-marker,.reading-details>summary::-webkit-details-marker{display:none}
-  .labs-details>summary::before,.reading-details>summary::before{content:"+";font-size:14px;font-weight:700;line-height:1;color:var(--muted);width:12px;text-align:center}
-  .labs-details[open]>summary::before,.reading-details[open]>summary::before{content:"−"}
-  .labs-details>summary h2,.reading-details>summary h2{margin:0}
-  .panel>summary.panel-summary{padding:0}
-
-  .lablabel{display:flex;align-items:flex-start;gap:10px;min-height:44px;cursor:pointer;padding:2px 0}
-  .lablabel input{width:24px;height:24px;margin:0;flex:0 0 auto}
-  .lablabel strong{display:block;line-height:1.45}
-
-  .datapanel h3{margin:0}
-  details.datapanel>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  details.datapanel>summary::-webkit-details-marker{display:none}
-  details.datapanel>summary::after{content:"+";font-size:14px;font-weight:700;color:var(--muted);margin-left:auto}
-  details.datapanel[open]>summary::after{content:"−"}
-  details.datapanel>summary h3{font-size:16px}
-  details.cheatgroup>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  details.cheatgroup>summary::-webkit-details-marker{display:none}
-  details.cheatgroup>summary::after{content:"+";font-size:14px;font-weight:700;color:var(--muted);margin-left:auto}
-  details.cheatgroup[open]>summary::after{content:"−"}
-  details.cheatgroup>summary h2{margin:0}  .datapanel .datacopy{font-size:13px;color:var(--muted);margin:10px 0}
-  .datapanel .row{gap:8px}
-  .datapanel details{border:0;background:transparent;padding:0;margin:12px 0 0;max-width:none}
-  .datapanel details summary{font-size:13px;font-weight:650;color:var(--text)}
-  .datapanel details .row{margin-top:10px}
-
-  .settingsdlg{max-width:440px}
-  .settingsdlg .dlg h2{margin:10px 0 6px}
-  .settingsdlg label{display:block;margin-top:14px}
-  .settingsdlg .dlg .actions{justify-content:flex-start}
-  .settingsdlg .hint{font-size:12px;color:var(--muted);margin:10px 0 0}
-
-  .examfacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 0}
-  .examfact{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-width:0}
-  .examfact b{display:block;font-size:19px;line-height:1.2;font-variant-numeric:tabular-nums}
-  .examfact span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
-  @media (max-width:640px){.examfacts{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
-  .studyhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;margin-bottom:8px}
-  @media (max-width:700px){.studyhead{grid-template-columns:1fr}}
-
-  .inlinestatus{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
-  .dot{width:8px;height:8px;border-radius:99px;background:var(--success);flex:0 0 auto}
-  .dot.bad{background:var(--danger)}
-  .dot.warn{background:var(--warning)}
-
-  @media (max-width:800px){
-    .topbar-inner{padding:9px 12px}
-    .brand-sub{display:none}
-    .settingsbtn{padding:8px 10px;font-size:12.5px}
-    .container{padding:18px 14px 64px}
-    .panel{padding:17px}
-    .pagehead h1{max-width:none}
-    html[data-view="practice"] .pagehead .lead,
-    html[data-view="exam"] .pagehead .lead,
-    html[data-view="drill"] .pagehead .lead{display:none}
-    html[data-view="practice"] .pagehead h1{font-size:24px}
-    .question-text{font-size:calc(17.5px * var(--ts))}
-    .casenav{top:108px}
-    .stat strong{font-size:22px}
-  }
-  @media (max-width:420px){
-    .filterbar .summary{flex-basis:100%}
-    .stats{grid-template-columns:1fr 1fr}
-    .stat:last-child{grid-column:1/-1}
-  }
-  @media (max-width:480px){
-    .timerblock{padding:9px 13px}
-    .timer{font-size:17px}
-    .nav-full{display:none}
-    .nav-short{display:inline}
-  }
-  @media (prefers-reduced-motion:reduce){
-    .labs-details>summary::before,.reading-details>summary::before{transition:none}
-  }
-  @media (forced-colors:active){
-    .nextup,.casenavbtn,.filterpanel,.quickcard,.examfact{border:1px solid ButtonText}
-    .casenavbtn[data-answered="true"]{outline:2px solid Highlight;outline-offset:-2px}
-    .casenavbtn[aria-current="true"]{outline:3px solid Highlight}
-    .filterbar .filterbtn[aria-expanded="true"]{outline:3px solid Highlight}
-    .clickthrough{forced-color-adjust:auto}
-    .dot{border:1px solid ButtonText}
-  }
-  @media print{
-    .nextup,.filterbar,.filterpanel,.casenav,.stickybar,.quickgrid,.quickcard,.settingsbtn,.examfacts{display:none!important}
-    .notewrap,.notecount{display:none!important}
-    .labs-details>summary::before,.reading-details>summary::before{content:none}
-    .panel>summary.panel-summary{display:none!important}
-    .labs-details>*:not(summary),.reading-details>*:not(summary){display:block!important}
-    details>*:not(summary){display:block!important}
-    details>summary{list-style:none}
-    details.datapanel>summary::after,details.cheatgroup>summary::after{content:none}
-  }
-</style>
+<style>/*__CSS__*/</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -512,7 +42,7 @@ try {
     </div>
   </div>
 </header>
-<main id="main" class="container" tabindex="-1">
+<main id="main" class="page" tabindex="-1">
   <p id="srStatus" class="sr-only" aria-live="polite"></p>
   <p id="srAlert" class="sr-only" aria-live="assertive"></p>
   <div id="app"></div>
@@ -537,10 +67,10 @@ try {
 <dialog id="copyDlg" aria-labelledby="copyTitle">
   <div class="dlg">
     <div class="row between">
-      <h2 id="copyTitle" style="margin:0">Copy the re-learn prompt</h2>
+      <h2 id="copyTitle" class="m-0">Copy the re-learn prompt</h2>
       <button class="iconbtn" type="button" data-close-copy aria-label="Close dialog"><span aria-hidden="true">✕</span></button>
     </div>
-    <p class="small muted" style="margin-top:10px">Clipboard access is unavailable here. The text is already selected — press Ctrl+C (Cmd+C on Mac), or right-click and copy.</p>
+    <p class="small muted mt-2.5">Clipboard access is unavailable here. The text is already selected — press Ctrl+C (Cmd+C on Mac), or right-click and copy.</p>
     <textarea id="copyText" readonly spellcheck="false" aria-label="Re-learn prompt text"></textarea>
     <div class="actions">
       <button class="btn primary" type="button" data-close-copy>Done</button>
@@ -551,10 +81,10 @@ try {
 <dialog id="settingsDlg" class="settingsdlg" aria-labelledby="settingsTitle">
   <div class="dlg">
     <div class="row between">
-      <h2 id="settingsTitle" style="margin:0">Preferences</h2>
+      <h2 id="settingsTitle" class="m-0">Preferences</h2>
       <button class="iconbtn" type="button" data-close-settings aria-label="Close preferences"><span aria-hidden="true">✕</span></button>
     </div>
-    <p class="small muted" style="margin:6px 0 0">Reading comfort for this device. These choices are never part of a progress export.</p>
+    <p class="small muted m-0 mt-1.5">Reading comfort for this device. These choices are never part of a progress export.</p>
     <label>
       <span class="fieldlabel">Theme</span>
       <select class="field" id="prefTheme">
@@ -1761,10 +1291,10 @@ function examPace(ex, now = Date.now()){
 function examPaceBlock(ex){
   const p = examPace(ex);
   if (!p) return '';
-  return `<div class="row between small" style="margin-top:12px">
+  return `<div class="row between small mt-3">
       <span>Pace</span><span class="badge ${p.cls}" id="paceBadge">${esc(p.label)}</span>
     </div>
-    <p class="tiny muted" id="paceDetail" style="margin:6px 0 0">${esc(p.detail)}</p>`;
+    <p class="tiny muted m-0 mt-1.5" id="paceDetail">${esc(p.detail)}</p>`;
 }
 function paintPace(ex){
   const p = examPace(ex);
@@ -2806,7 +2336,7 @@ function pageHead(eyebrow, title, lead, extra = ''){
   </div>`;
 }
 function progressLine(text, pct, label = 'Question progress'){
-  return `<div class="row between small muted" style="margin-bottom:9px">
+  return `<div class="row between small muted mb-[9px]">
       <span>${text}</span><span>${Math.round(pct)}%</span>
     </div>
     <div class="progress" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}">
@@ -2879,7 +2409,7 @@ function reviewDetails(items){
     <p>${esc(q.explanation)}</p>
     ${q.source ? `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
     ${chapterLink(q)}
-    ${copy ? `<div class="row" style="margin-top:10px">
+    ${copy ? `<div class="row mt-2.5">
       <button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-picked="${(picked || []).join(',')}">Copy re-learn prompt</button>
     </div>` : ''}
   </details>`).join('');
@@ -2891,16 +2421,15 @@ function weakSkillsPanel(){
       <h2>Skills to revisit</h2>
       <div class="empty">
         <p class="muted">Answer a question twice in a skill before it appears here. Two attempts is the minimum honest signal.</p>
-        <div class="row"><button class="btn" type="button" data-act="start-20">Start 20 questions</button></div>
       </div>
     </div>`;
   }
   return `<div class="panel">
     <div class="row between">
-      <h2 style="margin:0">Skills to revisit</h2>
+      <h2 class="m-0">Skills to revisit</h2>
       <span class="small muted">All-time · practice + exams</span>
     </div>
-    <ul class="rows" style="margin-top:8px">
+    <ul class="rows mt-2">
       ${rows.map(s => `<li class="rowcard">
         <div class="rowcard-main">
           <button class="linkbtn" type="button" data-act="skill" data-domain="${s.domain}" data-skill="${esc(s.skill)}">${esc(s.skill)}</button>
@@ -2910,7 +2439,7 @@ function weakSkillsPanel(){
         <div class="progress" role="progressbar" aria-label="${esc(s.skill)} accuracy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.acc}"><span style="width:${s.acc}%"></span></div>
       </li>`).join('')}
     </ul>
-    <p class="small muted" style="margin:10px 0 0">Choose a skill to start a filtered practice set.</p>
+    <p class="small muted m-0 mt-2.5">Choose a skill to start a filtered practice set.</p>
   </div>`;
 }
 function troublePanel(){
@@ -2919,11 +2448,11 @@ function troublePanel(){
   const shown = rows.slice(0, 5);
   return `<div class="panel">
     <div class="row between">
-      <h2 style="margin:0">Trouble spots</h2>
+      <h2 class="m-0">Trouble spots</h2>
       <span class="badge bad">${rows.length}</span>
     </div>
-    <p class="small muted" style="margin:8px 0 0">Missed at least twice and not yet solid. Two correct answers in a row retire a question.</p>
-    <ul class="rows" style="margin-top:8px">
+    <p class="small muted m-0 mt-2">Missed at least twice and not yet solid. Two correct answers in a row retire a question.</p>
+    <ul class="rows mt-2">
       ${shown.map(({ q, r }) => `<li class="rowcard">
         <div class="rowcard-main">
           <button class="linkbtn" type="button" data-act="practise-missed" data-ids="${esc(q.id)}">${esc(q.id)}</button>
@@ -2932,8 +2461,8 @@ function troublePanel(){
         <div class="rowcard-value">${r.wrongs}×</div>
       </li>`).join('')}
     </ul>
-    ${rows.length > shown.length ? `<p class="small muted" style="margin:8px 0 0">Showing the 5 most-missed of ${rows.length}.</p>` : ''}
-    <button class="btn" type="button" style="width:100%;margin-top:12px" data-act="trouble-set">Practise ${rows.length} trouble spot${rows.length === 1 ? '' : 's'}</button>
+    ${rows.length > shown.length ? `<p class="small muted m-0 mt-2">Showing the 5 most-missed of ${rows.length}.</p>` : ''}
+    <button class="btn w-full mt-3" type="button" data-act="trouble-set">Practise ${rows.length} trouble spot${rows.length === 1 ? '' : 's'}</button>
   </div>`;
 }
 function recurringMisses(){
@@ -2961,10 +2490,10 @@ function recurringMissesPanel(){
   const shown = rows.slice(0, 8);
   return `<div class="panel">
     <div class="row between">
-      <h2 style="margin:0">Skills you keep missing</h2>
+      <h2 class="m-0">Skills you keep missing</h2>
       <span class="small muted">${rows.length} skill${rows.length === 1 ? '' : 's'}</span>
     </div>
-    <ul class="rows" style="margin-top:8px">
+    <ul class="rows mt-2">
       ${shown.map(r => `<li class="rowcard">
         <div class="rowcard-main">
           <button class="linkbtn" type="button" data-act="skill" data-domain="${r.domain}" data-skill="${esc(r.skill)}">${esc(r.skill)}</button>
@@ -2973,8 +2502,8 @@ function recurringMissesPanel(){
         <div class="rowcard-value">${r.misses}</div>
       </li>`).join('')}
     </ul>
-    ${rows.length > shown.length ? `<p class="small muted" style="margin:8px 0 0">Showing the 8 most-missed of ${rows.length} skills.</p>` : ''}
-    <p class="small muted" style="margin:10px 0 0">Counted from your last 20 finished exams. Choose a skill to practise it.</p>
+    ${rows.length > shown.length ? `<p class="small muted m-0 mt-2">Showing the 8 most-missed of ${rows.length} skills.</p>` : ''}
+    <p class="small muted m-0 mt-2.5">Counted from your last 20 finished exams. Choose a skill to practise it.</p>
   </div>`;
 }
 function coveragePanel(){
@@ -2988,7 +2517,7 @@ function coveragePanel(){
     const done = list.filter(s => s.seen > 0).length;
     const seen = list.reduce((n, s) => n + s.seen, 0);
     const total = list.reduce((n, s) => n + s.total, 0);
-    return `<div class="row between small" style="margin-top:6px">
+    return `<div class="row between small mt-1.5">
       <span>${esc(d.label)}</span>
       <span class="muted">${done}/${list.length} skills · ${seen}/${total} questions</span>
     </div>`;
@@ -2996,23 +2525,23 @@ function coveragePanel(){
   const groups = DOMAINS.map(d => {
     const list = unseenSkills.filter(s => s.domain === d.id);
     if (!list.length) return '';
-    return `<div style="margin-top:10px">
+    return `<div class="mt-2.5">
       <p class="fieldlabel">${esc(d.label)}</p>
       <div class="filters">${list.map(s => `<button class="chip" type="button" data-act="skill" data-domain="${s.domain}" data-skill="${esc(s.skill)}">${esc(s.skill)} (${s.total})</button>`).join('')}</div>
     </div>`;
   }).join('');
   return `<div class="panel">
     <div class="row between">
-      <h2 style="margin:0">Blueprint coverage</h2>
+      <h2 class="m-0">Blueprint coverage</h2>
       <span class="badge">${tried}/${rows.length} skills</span>
     </div>
-    <div style="margin-top:12px">${progressLine(tried + ' of ' + rows.length + ' skills practised', tried / rows.length * 100, 'Skills practised')}</div>
+    <div class="mt-3">${progressLine(tried + ' of ' + rows.length + ' skills practised', tried / rows.length * 100, 'Skills practised')}</div>
     ${perDomain}
     ${unseenSkills.length
-      ? `<details style="margin-top:12px"><summary class="small"><strong>Never tried (${unseenSkills.length} skills)</strong></summary>${groups}</details>`
-      : '<p class="small" style="margin:12px 0 0">Every skill in the bank has at least one answer.</p>'}
-    ${unseenQ ? `<button class="btn" type="button" style="width:100%;margin-top:14px" data-act="gap-set">Practise ${cap} gap question${cap === 1 ? '' : 's'}</button>` : ''}
-    <p class="tiny muted" style="margin:10px 0 0">A coverage gap is not a score. It is a list of what the bank has not asked you yet.</p>
+      ? `<details class="mt-3"><summary class="small"><strong>Never tried (${unseenSkills.length} skills)</strong></summary>${groups}</details>`
+      : '<p class="small m-0 mt-3">Every skill in the bank has at least one answer.</p>'}
+    ${unseenQ ? `<button class="btn w-full mt-3.5" type="button" data-act="gap-set">Practise ${cap} gap question${cap === 1 ? '' : 's'}</button>` : ''}
+    <p class="tiny muted m-0 mt-2.5">A coverage gap is not a score. It is a list of what the bank has not asked you yet.</p>
   </div>`;
 }
 function notesPanel(){
@@ -3021,10 +2550,10 @@ function notesPanel(){
   const shown = notes.slice(0, 10);
   return `<div class="panel">
     <div class="row between">
-      <h2 style="margin:0">Your notes</h2>
+      <h2 class="m-0">Your notes</h2>
       <span class="small muted">${notes.length} note${notes.length === 1 ? '' : 's'}</span>
     </div>
-    <ul class="rows" style="margin-top:8px">
+    <ul class="rows mt-2">
       ${shown.map(({ q, rec }) => `<li class="rowcard">
         <div class="rowcard-main">
           <div class="small muted">${esc(domainLabelOf(q.domain))} · ${esc(q.id)}</div>
@@ -3033,12 +2562,12 @@ function notesPanel(){
         </div>
       </li>`).join('')}
     </ul>
-    ${notes.length > shown.length ? `<p class="small muted" style="margin:8px 0 0">Showing the 10 most recent of ${notes.length}.</p>` : ''}
-    <div class="row" style="margin-top:12px">
+    ${notes.length > shown.length ? `<p class="small muted m-0 mt-2">Showing the 10 most recent of ${notes.length}.</p>` : ''}
+    <div class="row mt-3">
       <button class="btn" type="button" data-act="notes-set">Practise noted questions (${notes.length})</button>
       <button class="btn ghost" type="button" data-act="export-notes">Export notes (.md)</button>
     </div>
-    <p class="tiny muted" style="margin:8px 0 0">Notes stay on this device and travel with Export progress.</p>
+    <p class="tiny muted m-0 mt-2">Notes stay on this device and travel with Export progress.</p>
   </div>`;
 }
 /* Exam score per attempt against the pass line. The numbers are also in the rows below, so the SVG is a summary for sighted users. */
@@ -3049,12 +2578,12 @@ function examTrend(list, pct){
   const y = p => T + (100 - p) * (H - T - B) / 100;
   const pts = list.map((e, i) => [x(i), y(pct(e))]);
   const label = 'Exam scores across ' + list.length + ' attempts: ' + list.map(e => pct(e) + '%').join(', ') + '. Pass line ' + PASS_MARK + '%.';
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" style="width:100%;height:auto;max-width:480px;margin:10px 0 0;display:block">
-    <line x1="${L}" x2="${W - R}" y1="${y(PASS_MARK)}" y2="${y(PASS_MARK)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 3"/>
-    <polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
-    ${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="var(--accent)"/>`).join('')}
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" class="w-full h-auto max-w-[480px] m-0 mt-2.5 block">
+    <line x1="${L}" x2="${W - R}" y1="${y(PASS_MARK)}" y2="${y(PASS_MARK)}" stroke="var(--muted-foreground)" stroke-width="1" stroke-dasharray="4 3"/>
+    <polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round"/>
+    ${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="var(--primary)"/>`).join('')}
   </svg>
-  <p class="tiny muted" style="margin:2px 0 0">Dashed line: ${PASS_MARK}% pass mark. Oldest attempt on the left.</p>`;
+  <p class="tiny muted m-0 mt-0.5">Dashed line: ${PASS_MARK}% pass mark. Oldest attempt on the left.</p>`;
 }
 function examHistoryPanel(){
   const list = saved.exams;
@@ -3068,37 +2597,37 @@ function examHistoryPanel(){
   const live = S.exam && !S.exam.finished;
   return `<div class="panel">
     <div class="row between">
-      <h2 style="margin:0">Past attempts</h2>
+      <h2 class="m-0">Past attempts</h2>
       <span class="small muted">${list.length} attempt${list.length === 1 ? '' : 's'}${list.length >= EXAM_HISTORY_CAP ? ' (newest ' + EXAM_HISTORY_CAP + ' kept)' : ''} · Best ${Math.max(...list.map(pct))}% · Latest ${pct(list[list.length - 1])}%</span>
     </div>
     ${examTrend(list, pct)}
-    <ul class="rows" style="margin-top:8px">
+    <ul class="rows mt-2">
       ${list.slice(-5).reverse().map(e => {
         const ids = e.missed.filter(id => QUESTION_BY_ID.has(id));
         const pass = pct(e) >= PASS_MARK;
         return `<li class="rowcard">
           <div class="rowcard-main">
-            <div class="row" style="gap:8px">
+            <div class="row gap-2">
               <span>${new Date(e.at).toLocaleDateString('en-CA')}</span>
               <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'Pass' : 'Below pass'}</span>
               ${e.expiredAway ? '<span class="badge warn">time expired</span>' : ''}
               ${e.focus ? '<span class="badge accent">Weak-spot paper</span>' : ''}
             </div>
-            <div class="rowcard-meta" style="margin-top:4px">${DOMAINS.filter(d => e.domains[d.id]).map(d => esc(d.label) + ' ' + Math.round(e.domains[d.id][0] / e.domains[d.id][1] * 100) + '%').join(' · ')}</div>
-            ${ids.length && !live ? `<button class="btn sm" type="button" style="margin-top:8px" data-act="practise-missed" data-ids="${ids.join(',')}" aria-label="Practise ${ids.length} missed from the attempt on ${new Date(e.at).toLocaleDateString('en-CA')}">Practise ${ids.length} missed</button>` : ''}
+            <div class="rowcard-meta mt-1">${DOMAINS.filter(d => e.domains[d.id]).map(d => esc(d.label) + ' ' + Math.round(e.domains[d.id][0] / e.domains[d.id][1] * 100) + '%').join(' · ')}</div>
+            ${ids.length && !live ? `<button class="btn sm mt-2" type="button" data-act="practise-missed" data-ids="${ids.join(',')}" aria-label="Practise ${ids.length} missed from the attempt on ${new Date(e.at).toLocaleDateString('en-CA')}">Practise ${ids.length} missed</button>` : ''}
           </div>
           <div class="rowcard-value">${pct(e)}%</div>
         </li>`;
       }).join('')}
     </ul>
-    <p class="small muted" style="margin:10px 0 0">Each attempt describes that attempt only. It is not a prediction of your official exam score.</p>
+    <p class="small muted m-0 mt-2.5">Each attempt describes that attempt only. It is not a prediction of your official exam score.</p>
   </div>`;
 }
 function planPanel(){
   const st = planState();
   const date = saved.plan.examDate;
   const when = n => n + ' day' + (n === 1 ? '' : 's') + ' to your exam (' + esc(date) + ')';
-  const row = (label, value) => `<div class="row between small" style="margin-top:6px"><span>${label}</span><b>${value}</b></div>`;
+  const row = (label, value) => `<div class="row between small mt-1.5"><span>${label}</span><b>${value}</b></div>`;
   let body = '';
   if (st.mode === 'none'){
     body = '<p class="small muted">Set your exam date to get a daily plan.</p>';
@@ -3107,33 +2636,33 @@ function planPanel(){
   } else if (st.mode === 'final'){
     const hint = weakHint(st.days);
     const label = st.days === 0 ? 'Day 0' : 'Day −' + st.days;
-    body = `<p style="margin:0 0 8px"><strong>${st.days === 0 ? 'Your exam is today.' : when(st.days)}</strong></p>
-      ${st.row ? `<div class="callout" style="margin:0 0 6px"><strong>${label}</strong> · ${mdLinks(inlineMd(st.row.text))}</div>
-      <p class="tiny muted" style="margin:0 0 6px">From the final week plan in ${mdLinks('12-exam-day.md')}.</p>` : ''}
-      ${hint ? `<p class="small" style="margin:0 0 6px">${mdLinks(esc(hint))}</p>` : ''}
+    body = `<p class="m-0 mb-2"><strong>${st.days === 0 ? 'Your exam is today.' : when(st.days)}</strong></p>
+      ${st.row ? `<div class="callout m-0 mb-1.5"><strong>${label}</strong> · ${mdLinks(inlineMd(st.row.text))}</div>
+      <p class="tiny muted m-0 mb-1.5">From the final week plan in ${mdLinks('12-exam-day.md')}.</p>` : ''}
+      ${hint ? `<p class="small m-0 mb-1.5">${mdLinks(esc(hint))}</p>` : ''}
       ${row('Due reviews', st.due)}
-      ${st.unseen ? `<p class="small muted" style="margin:8px 0 0">${st.unseen} question${st.unseen === 1 ? '' : 's'} not seen yet. This close to the exam, favour your weakest domains over new material.</p>` : ''}`;
+      ${st.unseen ? `<p class="small muted m-0 mt-2">${st.unseen} question${st.unseen === 1 ? '' : 's'} not seen yet. This close to the exam, favour your weakest domains over new material.</p>` : ''}`;
   } else {
     const line = (label, l, all) => l.left === 0
-      ? `<p class="small" style="margin:6px 0 0">${all}</p>`
+      ? `<p class="small m-0 mt-1.5">${all}</p>`
       : row(label, l.done + ' of ' + l.target + (l.done >= l.target ? ' ✓' : ''));
     const more = Math.min(st.q.target - st.q.done, st.q.left);
-    body = `<p style="margin:0 0 8px"><strong>${when(st.days)}</strong></p>
+    body = `<p class="m-0 mb-2"><strong>${when(st.days)}</strong></p>
       ${line('New questions', st.q, 'Every question seen. Keep Drill due-free.')}
       ${line('New recall cards', st.c, 'Every recall card seen.')}
       ${row('Due reviews', st.due)}
-      ${more > 0 && !(S.exam && !S.exam.finished) ? `<button class="btn" type="button" style="width:100%;margin-top:12px"  data-act="plan-new">Practise new questions</button>` : ''}`;
+      ${more > 0 && !(S.exam && !S.exam.finished) ? `<button class="btn w-full mt-3" type="button"  data-act="plan-new">Practise new questions</button>` : ''}`;
   }
   return `<div class="panel">
     <p class="eyebrow">Today's plan</p>
-    <div style="margin-top:8px">${body}</div>
-    <form data-plan-form novalidate style="margin-top:14px">
-    <label style="display:block">
+    <div class="mt-2">${body}</div>
+    <form data-plan-form novalidate class="mt-3.5">
+    <label class="block">
       <span class="fieldlabel">Exam date</span>
       <input class="field" id="planDate" type="date" min="${todayKey()}" value="${esc(S.planDraft != null ? S.planDraft : date || '')}"${S.planError ? ' aria-describedby="planError" aria-invalid="true"' : ''} />
     </label>
-    ${S.planError ? `<p id="planError" class="small" style="color:var(--danger);margin:6px 0 0">${esc(S.planError)}</p>` : ''}
-    <div class="row" style="margin-top:10px">
+    ${S.planError ? `<p id="planError" class="small" style="color:var(--destructive);margin:6px 0 0">${esc(S.planError)}</p>` : ''}
+    <div class="row mt-2.5">
       <button class="btn sm" type="submit" data-act="plan-save">Save date</button>
       ${date ? '<button class="btn sm ghost" type="button" data-act="plan-clear">Clear date</button>' : ''}
     </div>
@@ -3144,7 +2673,7 @@ function labsPanel(){
   const done = DATA.labs.filter(l => saved.labs[l.id]).length;
   return `<details class="panel labs-details">
     <summary><h2>Hands-on labs</h2><span class="small muted">${done} of ${DATA.labs.length} done</span></summary>
-    <ul class="rows" style="margin-top:8px">
+    <ul class="rows mt-2">
       ${DATA.labs.map(l => {
         const when = saved.labs[l.id];
         return `<li class="rowcard">
@@ -3152,14 +2681,14 @@ function labsPanel(){
             <input type="checkbox" data-lab="${l.id}" id="${l.id}"${when ? ' checked' : ''} aria-describedby="${l.id}-meta${when ? ' ' + l.id + '-done' : ''}" />
             <span>
               <strong>Lab ${l.n} — ${esc(l.title)}</strong>
-              <span class="rowcard-meta" id="${l.id}-meta" style="display:block;margin-top:4px">${esc(l.domains)} · Exam link: ${inlineMd(l.examLink)}</span>
+              <span class="rowcard-meta block mt-1" id="${l.id}-meta">${esc(l.domains)} · Exam link: ${inlineMd(l.examLink)}</span>
             </span>
           </label>
           <div class="rowcard-value small"${when ? ` id="${l.id}-done"` : ''}>${when ? 'Done ' + esc(when) : ''}</div>
         </li>`;
       }).join('')}
     </ul>
-    <p class="small muted" style="margin:10px 0 0">The steps and what to observe are in ${mdLinks('11-labs.md')}.</p>
+    <p class="small muted m-0 mt-2.5">The steps and what to observe are in ${mdLinks('11-labs.md')}.</p>
   </details>`;
 }
 function backupPanel(){
@@ -3180,7 +2709,7 @@ function backupPanel(){
         <button class="btn sm" type="button" data-act="merge">Merge import</button>
         <button class="btn sm danger" type="button" data-act="reset-all">Reset all progress</button>
       </div>
-      <p class="tiny muted" style="margin:8px 0 0">Reset clears answers, notes, cards, exam history, labs, and the read list after confirmation. Exam snapshots and theme choices are kept separately and are never exported.</p>
+      <p class="tiny muted m-0 mt-2">Reset clears answers, notes, cards, exam history, labs, and the read list after confirmation. Exam snapshots and theme choices are kept separately and are never exported.</p>
     </details>
   </div>`;
 }
@@ -3191,19 +2720,19 @@ function cloudPanel(){
       <span class="badge ${cloud.code ? (cloud.state === 'error' || cloud.state === 'conflict' ? 'bad' : 'good') : ''}" id="cloudStatus">${esc(cloudLabel())}</span>
     </summary>
     <p class="datacopy">Optional. Save this device's progress to the app's Cloudflare D1 database, then pull it on another device. The code is the only key: anyone who has it can read or replace this progress.</p>
-    ${cloud.code ? `<div class="row between small" style="margin:8px 0"><span>Sync code</span><code>${esc(cloud.code)}</code></div>
-      ${cloud.state === 'conflict' ? `<p class="status bad" style="margin:8px 0">Syncing is paused: another device changed the cloud copy. Keep this device to replace the cloud copy, or Pull &amp; replace to drop this device's changes.</p>
-      <div class="row" style="margin-bottom:8px"><button class="btn sm" type="button" data-act="cloud-keep">Keep this device</button></div>` : ''}
+    ${cloud.code ? `<div class="row between small my-2 mx-0"><span>Sync code</span><code>${esc(cloud.code)}</code></div>
+      ${cloud.state === 'conflict' ? `<p class="status bad my-2 mx-0">Syncing is paused: another device changed the cloud copy. Keep this device to replace the cloud copy, or Pull &amp; replace to drop this device's changes.</p>
+      <div class="row mb-2"><button class="btn sm" type="button" data-act="cloud-keep">Keep this device</button></div>` : ''}
       <div class="row">
         <button class="btn sm" type="button" data-act="cloud-copy">Copy code</button>
         <button class="btn sm" type="button" data-act="cloud-upload">Upload this device</button>
         <button class="btn sm" type="button" data-act="cloud-download">Pull &amp; replace</button>
         <button class="btn sm ghost" type="button" data-act="cloud-forget">Forget code</button>
       </div>
-      <div class="row" style="margin-top:8px">
+      <div class="row mt-2">
         <button class="btn sm ghost" type="button" data-act="cloud-history">${cloud.historyState === 'loading' ? 'Loading backups…' : 'Cloud backups'}</button>
       </div>
-      ${cloud.versions.length ? `<ul class="rows" style="margin-top:8px">
+      ${cloud.versions.length ? `<ul class="rows mt-2">
         ${cloud.versions.map(v => `<li class="rowcard">
           <div class="rowcard-main">
             <div class="small">${esc(new Date(v.updatedAt).toLocaleString())}</div>
@@ -3213,16 +2742,16 @@ function cloudPanel(){
           <button class="btn sm ghost" type="button" data-act="cloud-delete" data-id="${v.id}">Delete</button>
         </li>`).join('')}
       </ul>` : ''}
-      ${cloud.historyState === 'ready' && !cloud.versions.length ? '<p class="small muted" style="margin:8px 0 0">No backups yet. Upload this device to start the history.</p>' : ''}
-      ${cloud.historyState === 'error' ? '<p class="small" style="margin:8px 0 0;color:var(--danger)">Could not load backups.</p>' : ''}` : `<div class="row"><button class="btn sm" type="button" data-act="cloud-new">Create sync code</button></div>`}
-    <label style="display:block;margin-top:12px">
+      ${cloud.historyState === 'ready' && !cloud.versions.length ? '<p class="small muted m-0 mt-2">No backups yet. Upload this device to start the history.</p>' : ''}
+      ${cloud.historyState === 'error' ? '<p class="small" style="margin:8px 0 0;color:var(--destructive)">Could not load backups.</p>' : ''}` : `<div class="row"><button class="btn sm" type="button" data-act="cloud-new">Create sync code</button></div>`}
+    <label class="block mt-3">
       <span class="fieldlabel">Use a code from another device</span>
-      <div class="row" style="gap:8px">
+      <div class="row gap-2">
         <input class="field" id="cloudCode" type="text" placeholder="AI103-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" style="flex:1" />
         <button class="btn sm" type="button" data-act="cloud-use">Use code</button>
       </div>
     </label>
-    <p class="tiny muted" style="margin:8px 0 0">Every feature still works without a code; local storage remains the source of truth. Exam snapshots and preferences are never uploaded. A cloud copy not synced for 90 days may be deleted.</p>
+    <p class="tiny muted m-0 mt-2">Every feature still works without a code; local storage remains the source of truth. Exam snapshots and preferences are never uploaded. A cloud copy not synced for 90 days may be deleted.</p>
   </details>`;
 }
 function storageBanner(){
@@ -3252,17 +2781,17 @@ function progressView(){
 
   const domainPanel = `<div class="panel">
     <div class="row between">
-      <h2 style="margin:0">Domain readiness</h2>
+      <h2 class="m-0">Domain readiness</h2>
       <span class="badge accent">Weighted by exam range</span>
     </div>
-    <div style="margin-top:12px">
+    <div class="mt-3">
       ${rows.map(d => `<div class="domainbar">
         <span class="domain-label">${esc(d.label)}</span>
         <div class="progress" role="progressbar" aria-label="${esc(d.label)} solid" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(d.solid / d.total * 100)}"><span style="width:${Math.round(d.solid / d.total * 100)}%"></span></div>
         <b>${Math.round(d.solid / d.total * 100)}%</b>
       </div>`).join('')}
     </div>
-    <p class="small muted" style="margin:12px 0 0">Solid = answered correctly twice in a row. Marking an answer as a guess takes the question out of solid until you get it right unmarked. This is a study indicator, not a predicted exam score.</p>
+    <p class="small muted m-0 mt-3">Solid = answered correctly twice in a row. Marking an answer as a guess takes the question out of solid until you get it right unmarked. This is a study indicator, not a predicted exam score.</p>
   </div>`;
 
   return `<div class="pagehead">
@@ -3285,7 +2814,7 @@ function progressView(){
       <div class="stat"><strong>${rows.reduce((n, d) => n + d.seen, 0)}/${QUESTIONS.length}</strong><span>Questions seen</span></div>
       <div class="stat"><strong>${due}</strong><span>Due to review today</span></div>
     </div>
-    <div class="layout" style="margin-top:18px">
+    <div class="layout mt-4.5">
       <div class="maincol">
         ${domainPanel}
         ${weakSkillsPanel()}
@@ -3481,7 +3010,7 @@ function practiceView(){
     return pageHead('Practice', 'Learn one concept at a time.',
         'Your filters and position are kept when you switch modes.') +
       filterPanel +
-      `<div class="panel" style="margin-top:16px">
+      `<div class="panel mt-4">
         <h2>No questions match this filter</h2>
         <p class="muted">Nothing in the bank matches the current domain, skill, mistake, guess, code, and search combination.</p>
         <div class="row"><button class="btn" type="button" data-act="clear-filters">Clear all filters</button></div>
@@ -3497,7 +3026,7 @@ function practiceView(){
       'Learn one concept at a time.',
       'Your filters and position are kept when you switch modes.') +
     filterPanel +
-    `<div class="panel" style="margin-top:16px">
+    `<div class="panel mt-4">
       ${S.pace && !sess.submitted ? paceBlock() : ''}
       ${progressLine('Practice mode · question ' + (sess.idx + 1) + ' of ' + sess.queue.length, pct)}
       <div class="question-meta">
@@ -3542,7 +3071,7 @@ function practiceFeedback(q, sess, rec){
     ${q.source ? `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
     ${chapterLink(q)}
     ${noteBlock(q, rec, correct)}
-    <div class="row" style="margin-top:14px">
+    <div class="row mt-3.5">
       ${!correct ? `<button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-picked="${((res && res.picked) || []).join(',')}">Copy re-learn prompt</button>` : ''}
       <button class="btn sm ghost" type="button" data-act="reset-history" data-q="${q.id}">Reset history</button>
     </div>
@@ -3580,13 +3109,13 @@ function practiceSummary(sess){
       ${guesses ? `<p class="small muted">${guesses} correct answer(s) were guesses.</p>` : ''}
       ${paceSummary(sess)}
       <p class="small muted">This describes this set only. It is not a predicted exam score.</p>
-      <div class="row" style="margin-top:16px">
+      <div class="row mt-4">
         <button class="btn primary" type="button" data-act="new-set">New set</button>
         ${missed.length ? `<button class="btn" type="button" data-act="practise-missed">Practise ${missed.length} missed</button>` : ''}
         <button class="btn ghost" type="button" data-act="go" data-mode="progress">Back to Home</button>
       </div>
     </div>
-    <div class="panel" style="margin-top:16px">
+    <div class="panel mt-4">
       <h2>${missed.length ? 'Questions to review' : 'Nothing missed'}</h2>
       ${missed.length ? reviewDetails(missed) : '<p class="muted">Every question in this set was answered correctly.</p>'}
     </div>`;
@@ -3607,10 +3136,10 @@ function examHome(){
     `<div class="layout">
       <div class="maincol">
         <div class="panel">
-          <div class="row between" style="align-items:flex-start">
+          <div class="row between items-start">
             <div>
-              <h2 style="margin-bottom:6px">New exam</h2>
-              <p class="muted" style="max-width:56ch">A fresh paper drawn at 14 / 17 / 7 / 7 / 6 by domain. Your practice progress and notes are not affected; exam answers are saved as you go.</p>
+              <h2 class="mb-1.5">New exam</h2>
+              <p class="muted max-w-[56ch]">A fresh paper drawn at 14 / 17 / 7 / 7 / 6 by domain. Your practice progress and notes are not affected; exam answers are saved as you go.</p>
             </div>
             <span class="badge accent">Timed</span>
           </div>
@@ -3620,19 +3149,19 @@ function examHome(){
             <div class="examfact"><b>70%</b><span>to pass</span></div>
             <div class="examfact"><b>141 s</b><span>per question</span></div>
           </div>
-          <div class="row" style="margin-top:18px">
+          <div class="row mt-4.5">
             <button class="btn primary" type="button" data-act="start-exam">Start new exam</button>
             <button class="btn" type="button" data-act="start-focus-exam">Start weak-spot exam</button>
           </div>
-          <p class="small muted" style="margin-top:12px">A <b>weak-spot exam</b> has the same size, clock and domain weights, but fills each domain with the questions you have not answered yet, then the ones you last missed, then your lowest-scoring. It is harder than a random paper, so its result is compared only with other weak-spot papers.</p>
-          <div class="callout" style="margin-top:16px">Only answer, flag, and jump actions save the snapshot. Finishing or abandoning clears it.</div>
+          <p class="small muted mt-3">A <b>weak-spot exam</b> has the same size, clock and domain weights, but fills each domain with the questions you have not answered yet, then the ones you last missed, then your lowest-scoring. It is harder than a random paper, so its result is compared only with other weak-spot papers.</p>
+          <div class="callout mt-4">Only answer, flag, and jump actions save the snapshot. Finishing or abandoning clears it.</div>
         </div>
         ${examHistoryPanel()}
       </div>
       <aside class="sidecol">
         <div class="panel">
           <h3>Before you start</h3>
-          <ul class="rows" style="margin-top:8px">
+          <ul class="rows mt-2">
             <li class="rowcard"><div class="rowcard-main small">The clock is absolute and keeps running while the app is closed.</div></li>
             <li class="rowcard"><div class="rowcard-main small">Answers and flags are saved after every action, so a reload resumes the attempt.</div></li>
             <li class="rowcard"><div class="rowcard-main small">Unanswered questions count wrong when the deadline passes.</div></li>
@@ -3641,7 +3170,7 @@ function examHome(){
         </div>
         <div class="panel">
           <h3>Scoring</h3>
-          <p class="small muted" style="margin:10px 0 0">Each question is worth one point. The pass mark is ${PASS_MARK}%. Results show the domain breakdown, pacing, and every missed question. It is a practice indicator, not a predicted exam score.</p>
+          <p class="small muted m-0 mt-2.5">Each question is worth one point. The pass mark is ${PASS_MARK}%. Results show the domain breakdown, pacing, and every missed question. It is a practice indicator, not a predicted exam score.</p>
         </div>
       </aside>
     </div>`;
@@ -3668,14 +3197,14 @@ function examQuestion(ex){
       <div class="maincol">
         <div class="panel">
           <div class="row between">
-            <div class="question-meta" style="margin:0">
+            <div class="question-meta m-0">
               <span class="badge accent">${esc(domainLabelOf(q.domain))}</span>
               <span class="badge">${esc(q.id)}</span>
               <span class="small muted">Question ${ex.idx + 1} / ${ex.queue.length}</span>
             </div>
             <span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Autosave on' : 'Storage blocked'}</span>
           </div>
-          <h2 id="qHeading" class="question-text" style="margin-top:18px" tabindex="-1">${esc(q.stem)}</h2>
+          <h2 id="qHeading" class="question-text mt-4.5" tabindex="-1">${esc(q.stem)}</h2>
           ${codeBlock(q)}
           <p class="small muted">${pickHint(q)} · F to flag</p>
           <div class="options" role="group" aria-labelledby="qHeading">
@@ -3690,22 +3219,22 @@ function examQuestion(ex){
             </div>
           </div>
         </div>
-        <div class="callout" style="margin-top:14px">Exam answers are saved after every answer, flag, and jump. Leaving the page does not pause the deadline.</div>
+        <div class="callout mt-3.5">Exam answers are saved after every answer, flag, and jump. Leaving the page does not pause the deadline.</div>
       </div>
       <aside class="sidecol">
         <div class="panel">
-          <div class="row between"><h3 style="margin:0">Exam status</h3><span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Autosave on' : 'Storage blocked'}</span></div>
+          <div class="row between"><h3 class="m-0">Exam status</h3><span class="badge ${storageOk ? 'good' : 'bad'}">${storageOk ? 'Autosave on' : 'Storage blocked'}</span></div>
           <div class="stats" style="grid-template-columns:1fr 1fr;margin-top:12px">
             <div class="stat"><strong>${answered}/${ex.queue.length}</strong><span>Answered</span></div>
             <div class="stat"><strong>${flagged}</strong><span>Flagged</span></div>
           </div>
           ${examPaceBlock(ex)}
-          <p class="small muted" style="margin:12px 0 0">The deadline is absolute. If it passes while the app is closed, the attempt is finalised on return and unanswered questions count wrong.</p>
+          <p class="small muted m-0 mt-3">The deadline is absolute. If it passes while the app is closed, the attempt is finalised on return and unanswered questions count wrong.</p>
         </div>
         <div class="panel">
           <h3>Session controls</h3>
-          <button class="btn danger" type="button" style="width:100%" data-act="abandon-exam">Abandon exam</button>
-          <p class="tiny muted" style="margin:8px 0 0">Abandoning clears the saved exam snapshot after confirmation.</p>
+          <button class="btn danger w-full" type="button" data-act="abandon-exam">Abandon exam</button>
+          <p class="tiny muted m-0 mt-2">Abandoning clears the saved exam snapshot after confirmation.</p>
         </div>
       </aside>
     </div>`;
@@ -3721,10 +3250,10 @@ function examGrid(ex){
       <div class="maincol">
         <div class="panel">
           <div class="row between">
-            <h2 id="gridHeading" style="margin:0" tabindex="-1">All questions</h2>
+            <h2 id="gridHeading" class="m-0" tabindex="-1">All questions</h2>
             <span class="small muted">${answered} answered · ${flagged} flagged</span>
           </div>
-          <div class="grid51" style="margin-top:16px">
+          <div class="grid51 mt-4">
             ${ex.queue.map((q, i) => {
               const done = pickComplete(q, ex.picks[q.id] || []);
               const flag = !!ex.flags[q.id];
@@ -3736,7 +3265,7 @@ function examGrid(ex){
               </button>`;
             }).join('')}
           </div>
-          <div class="row between" style="margin-top:18px">
+          <div class="row between mt-4.5">
             <span class="small muted">${unanswered} unanswered · ${flagged} flagged${unanswered ? ' · unanswered questions count wrong' : ''}</span>
             <button class="btn primary" type="button" data-act="finish-exam">Finish exam</button>
           </div>
@@ -3756,9 +3285,9 @@ function examGrid(ex){
             <div class="stat"><strong>${flagged}</strong><span>Flagged</span></div>
           </div>
           ${examPaceBlock(ex)}
-          <div class="callout" style="margin-top:12px">Flagged questions keep a corner mark and stay distinguishable in grayscale.</div>
-          <button class="btn" type="button" style="width:100%;margin-top:14px" data-act="grid">Return to current question</button>
-          <button class="btn danger" type="button" style="width:100%;margin-top:8px" data-act="abandon-exam">Abandon exam</button>
+          <div class="callout mt-3">Flagged questions keep a corner mark and stay distinguishable in grayscale.</div>
+          <button class="btn w-full mt-3.5" type="button" data-act="grid">Return to current question</button>
+          <button class="btn danger w-full mt-2" type="button" data-act="abandon-exam">Abandon exam</button>
         </div>
       </aside>
     </div>`;
@@ -3815,7 +3344,7 @@ function examSkillPanel(ex){
     body = '<p class="muted">Every skill in this attempt was fully correct.</p>';
   } else {
     const shown = missed.slice(0, 8);
-    body = `<ul class="rows" style="margin-top:8px">
+    body = `<ul class="rows mt-2">
         ${shown.map(r => {
           const pct = Math.round(r.correct / r.total * 100);
           return `<li class="rowcard">
@@ -3828,12 +3357,12 @@ function examSkillPanel(ex){
           </li>`;
         }).join('')}
       </ul>
-      ${missed.length > shown.length ? `<p class="small muted" style="margin:8px 0 0">Showing the 8 weakest of ${missed.length} skills with a miss.</p>` : ''}
-      <p class="small muted" style="margin:10px 0 0">Choose a skill to practise every question the bank has for it.</p>`;
+      ${missed.length > shown.length ? `<p class="small muted m-0 mt-2">Showing the 8 weakest of ${missed.length} skills with a miss.</p>` : ''}
+      <p class="small muted m-0 mt-2.5">Choose a skill to practise every question the bank has for it.</p>`;
   }
   return `<div class="panel">
     <div class="row between">
-      <h2 style="margin:0">Skills behind the misses</h2>
+      <h2 class="m-0">Skills behind the misses</h2>
       ${answered && missed.length ? `<span class="small muted">${missed.length} skill${missed.length === 1 ? '' : 's'}</span>` : ''}
     </div>
     ${body}
@@ -3869,7 +3398,7 @@ function examResults(ex){
   const dwellSecs = dwellRows.reduce((n, x) => n + x.s, 0);
   const dwellN = dwellRows.reduce((n, x) => n + x.n, 0);
   const slow = dwellRows.slice().sort((a, b) => (b.s / b.n) - (a.s / a.n))[0];
-  const pacing = dwellN
+  const pacing = dwellN && dwellSecs >= 1
     ? `<p class="small muted">Pacing: ${Math.round(dwellSecs / dwellN)}s per question${slow ? ' · slowest domain: ' + esc(slow.label) + ' (' + Math.round(slow.s / slow.n) + 's)' : ''} · exam budget is 141s per question.</p>`
     : '';
 
@@ -3886,12 +3415,12 @@ function examResults(ex){
     .map(q => ({ q, picked: ex.picks[q.id] || [], tag: 'Flagged · correct', copy: false }));
   const flaggedPanel = flagged.length ? `<div class="panel">
     <div class="row between">
-      <h2 style="margin:0">Flagged for review</h2>
+      <h2 class="m-0">Flagged for review</h2>
       <span class="small muted">${flagged.length} question${flagged.length === 1 ? '' : 's'}</span>
     </div>
-    <p class="small muted" style="margin:8px 0 0">You flagged these during the exam and answered them correctly. They are still worth a second look.</p>
+    <p class="small muted m-0 mt-2">You flagged these during the exam and answered them correctly. They are still worth a second look.</p>
     ${reviewDetails(flagged)}
-    <button class="btn" type="button" style="margin-top:12px" data-act="practise-missed" data-ids="${flagged.map(f => f.q.id).join(',')}">Practise flagged (${flagged.length})</button>
+    <button class="btn mt-3" type="button" data-act="practise-missed" data-ids="${flagged.map(f => f.q.id).join(',')}">Practise flagged (${flagged.length})</button>
   </div>` : '';
 
   return `<div class="pagehead">
@@ -3902,16 +3431,16 @@ function examResults(ex){
       </div>
     </div>
     <div class="panel">
-      <div class="row between" style="align-items:flex-start">
+      <div class="row between items-start">
         <div>
           <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'PASS' : 'Below the pass mark'}</span>
           <div class="scoreline"><strong>${r.pct}%</strong><span class="muted">${r.correct} correct of ${r.total} · pass mark ${PASS_MARK}%</span></div>
           <p class="small muted">${r.unanswered ? r.unanswered + ' unanswered question(s) counted wrong. ' : ''}${r.flagged} question(s) flagged for review.</p>
           ${prev ? `<p class="small">${pointsDelta(r.pct, prevPct) ? deltaHtml(r.pct, prevPct) + ' points since your attempt on ' + prevWhen + '.' : 'Same score as your attempt on ' + prevWhen + '.'}</p>` : ''}
         </div>
-        <div class="callout" style="max-width:300px">This result is not a prediction of your official exam score.</div>
+        <div class="callout max-w-[300px]">This result is not a prediction of your official exam score.</div>
       </div>
-      <div class="row" style="margin-top:16px">
+      <div class="row mt-4">
         ${missed.length
           ? `<button class="btn primary" type="button" data-act="practise-missed" data-ids="${missed.map(m => m.q.id).join(',')}">Practise ${missed.length} missed</button>
              <button class="btn" type="button" data-act="new-exam">New exam</button>`
@@ -3919,7 +3448,7 @@ function examResults(ex){
         <button class="btn ghost" type="button" data-act="go" data-mode="practice">Switch to practice</button>
       </div>
     </div>
-    <div class="layout" style="margin-top:18px">
+    <div class="layout mt-4.5">
       <div class="maincol">
         <div class="panel">
           <h2>Performance by domain</h2>
@@ -3937,9 +3466,9 @@ function examResults(ex){
       <aside class="sidecol">
         <div class="panel">
           <p class="eyebrow">More options</p>
-          <p class="small muted" style="margin:8px 0 0">Keep the detailed review for a second pass, or start a fresh paper when you feel ready.</p>
-          <button class="btn" type="button" style="width:100%;margin-top:12px" data-act="new-exam">New exam</button>
-          <button class="btn ghost" type="button" style="width:100%;margin-top:8px" data-act="go" data-mode="practice">Switch to practice</button>
+          <p class="small muted m-0 mt-2">Keep the detailed review for a second pass, or start a fresh paper when you feel ready.</p>
+          <button class="btn w-full mt-3" type="button" data-act="new-exam">New exam</button>
+          <button class="btn ghost w-full mt-2" type="button" data-act="go" data-mode="practice">Switch to practice</button>
         </div>
       </aside>
     </div>`;
@@ -3965,7 +3494,7 @@ function caseView(){
   const score = scored ? caseScore(c.id) : null;
   const current = Math.max(0, Math.min(c.questions.length - 1, S.caseCurrent || 0));
 
-  const switcher = `<div class="filters" style="margin:0">
+  const switcher = `<div class="filters m-0">
     ${CASES.map((cc, i) => {
       const b = saved.cases[cc.id];
       const tag = b ? ' · ' + b.best + '/' + cc.questions.length : '';
@@ -3994,18 +3523,18 @@ function caseView(){
   const cards = c.questions.map((q, qi) => {
     const picked = picks[q.id] || [];
     const ok = sameSet(picked, q.answer);
-    const feedback = scored ? `<div class="feedback${ok ? '' : ' error'}">
-      <h3 class="fb-title"><span class="badge ${ok ? 'good' : 'bad'}">${ok ? '✓ Correct' : '✕ Incorrect'}</span><span>Answer: ${q.answer.map(letter).join(', ')}</span></h3>
+    const feedback = scored ? `<div class="feedback${ok ? '' : picked.length ? ' error' : ' neutral'}">
+      <h3 class="fb-title"><span class="badge ${ok ? 'good' : picked.length ? 'bad' : ''}">${ok ? '✓ Correct' : picked.length ? '✕ Incorrect' : '○ Not answered'}</span><span>Answer: ${q.answer.map(letter).join(', ')}</span></h3>
       <p>${esc(q.explanation)}</p>
       ${q.source ? `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>` : ''}
-      ${!ok ? `<div class="row" style="margin-top:12px">
+      ${!ok ? `<div class="row mt-3">
         <button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-context="${esc(c.title)}"
           data-background="${esc(c.background + '\n\nRequirements:\n' + c.requirements.join('\n'))}"
           data-picked="${picked.join(',')}">Copy re-learn prompt</button>
       </div>` : ''}
     </div>` : '';
     return `<div class="panel casecard" id="case-q-${qi}">
-      <div class="question-meta" style="margin-top:0">
+      <div class="question-meta mt-0">
         <span class="badge accent">Question ${qi + 1}</span>
         <span class="badge">${esc(q.id)}</span>
         <span class="badge ${picked.length ? 'good' : ''}">${picked.length ? '✓ Answered' : '○ Unanswered'}</span>
@@ -4028,28 +3557,28 @@ function caseView(){
         <h2>${score.correct}/${score.total} correct</h2>
         <p class="small muted">${score.correct === score.total ? 'Every linked question was right. Retry to keep it fresh, or move to the next case.' : 'Review the feedback below, then retry this case or move to the next one.'}</p>
       </div>
-      <div class="row" style="justify-content:flex-end">
+      <div class="row justify-end">
         <button class="btn primary" type="button" data-act="retry-case">Retry this case study</button>
         <button class="btn" type="button" data-act="next-case">Next case study</button>
       </div>
     </div>` : '') +
     `<div class="panel casebar">
       <p class="eyebrow">Case studies</p>
-      <div style="margin-top:8px">${switcher}</div>
+      <div class="mt-2">${switcher}</div>
     </div>
     <details class="panel reading-details" id="caseScenario" open>
       <summary tabindex="-1"><h2>Scenario and requirements</h2><span class="small muted">R1–R${c.requirements.length}</span></summary>
-      <p class="prose" style="max-width:var(--reading);color:var(--muted);margin-top:12px">${esc(c.background)}</p>
-      <h3 style="margin-top:16px">Requirements</h3>
+      <p class="prose" style="max-width:var(--reading);color:var(--muted-foreground);margin-top:12px">${esc(c.background)}</p>
+      <h3 class="mt-4">Requirements</h3>
       ${c.requirements.map((r, i) => {
         const text = String(r).replace(/^R\d+\s*[—–-]\s*/, '');
         return `<div class="case-req"><b>R${i + 1}</b><span>${esc(text)}</span></div>`;
       }).join('')}
     </details>
     ${navigator}
-    ${scored ? '' : `<p class="small muted" style="margin:-4px 0 14px">Answer at least one question, then use Score in the question map. The real exam locks a case study once you leave it.</p>`}
-    <div class="row between" style="margin-top:18px">
-      <h2 style="margin:0">${scored ? 'Result' : 'Linked questions'}</h2>
+    ${scored ? '' : `<p class="small muted -mt-1 mb-3.5">Answer at least one question, then use Score in the question map. The real exam locks a case study once you leave it.</p>`}
+    <div class="row between mt-4.5">
+      <h2 class="m-0">${scored ? 'Result' : 'Linked questions'}</h2>
       <div class="row">
         ${score ? `<span class="badge ${score.correct === score.total ? 'good' : 'bad'}">${score.correct}/${score.total} correct</span>` : ''}
       </div>
@@ -4083,7 +3612,7 @@ function drillHome(){
         <h2>${active ? 'Continue your drill' : due.length ? 'Review ' + due.length + ' due question' + (due.length === 1 ? '' : 's') : tracked ? 'Every tracked question is scheduled for later' : 'No answers tracked yet'}</h2>
         <p class="small muted">${active ? left + ' left in this set. A missed question returns once later in the same set.' : due.length ? 'A set is capped at 25 questions and drawn from the domains below.' : tracked ? 'Next due ' + (next ? 'in ' + nextDays + ' day' + (nextDays === 1 ? '' : 's') : 'on its own schedule') + '. Practise new material in the meantime.' : 'The drill is built only from questions you have already answered. Start with a short practice set.'}</p>
       </div>
-      <div class="row" style="justify-content:flex-end">
+      <div class="row justify-end">
         ${active
           ? `<button class="btn primary" type="button" data-act="resume-drill">Resume drill (${left} left)</button>
              <button class="btn ghost" type="button" data-act="end-drill">End drill</button>`
@@ -4092,36 +3621,36 @@ function drillHome(){
             : `<button class="btn primary" type="button" data-act="start-20">${tracked ? 'Practise new questions' : 'Start 20 questions'}</button>`}
       </div>
     </div>
-    <div class="stats" style="margin-top:16px">
+    <div class="stats mt-4">
       <div class="stat"><strong>${due.length}</strong><span>Due today</span></div>
       <div class="stat"><strong>${tracked}</strong><span>Tracked questions</span></div>
       <div class="stat"><strong>${solid}</strong><span>Solid questions</span></div>
     </div>
-    <div class="layout" style="margin-top:18px">
+    <div class="layout mt-4.5">
       <div class="maincol">
         <div class="panel">
           <div class="row between">
-            <h2 style="margin:0">Due by domain</h2>
+            <h2 class="m-0">Due by domain</h2>
             <span class="badge">Max 25 per set</span>
           </div>
-          <div style="margin-top:12px">
+          <div class="mt-3">
             ${spread.map(x => `<div class="domainbar">
               <span class="domain-label">${esc(x.label)}</span>
               <div class="progress" role="progressbar" aria-label="${esc(x.label)} due" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${x.n}"><span style="width:${Math.round(x.n / max * 100)}%"></span></div>
               <b>${x.n || '—'}</b>
             </div>`).join('')}
           </div>
-          <p class="small muted" style="margin:14px 0 0">Readiness, coverage, and weak skills live on <button class="linkbtn" type="button" data-act="go" data-mode="progress">Home</button>.</p>
+          <p class="small muted m-0 mt-3.5">Readiness, coverage, and weak skills live on <button class="linkbtn" type="button" data-act="go" data-mode="progress">Home</button>.</p>
         </div>
         ${recallPanel()}
       </div>
       <aside class="sidecol">
         <div class="panel">
           <h3>Drill schedule</h3>
-          <p class="small muted">Correct answers move through 1 / 3 / 7 / 21-day intervals. A correct answer marked as a guess comes back the next day. A missed question returns once later in the same set.</p>
+          <p class="small muted">Correct answers move through <span class="whitespace-nowrap">1 / 3 / 7 / 21-day</span> intervals. A correct answer marked as a guess comes back the next day. A missed question returns once later in the same set.</p>
           <div class="row between small"><span>Next interval</span><b>1 day</b></div>
-          <div class="row between small" style="margin-top:6px"><span>Next due</span><b>${next ? todayKey(new Date(next)) + ' (' + (nextDays === 0 ? 'today' : 'in ' + nextDays + ' day' + (nextDays === 1 ? '' : 's')) + ')' : '—'}</b></div>
-          <div class="row between small" style="margin-top:6px"><span>Set cap</span><b>25 questions</b></div>
+          <div class="row between small mt-1.5"><span>Next due</span><b>${next ? todayKey(new Date(next)) + ' (' + (nextDays === 0 ? 'today' : 'in ' + nextDays + ' day' + (nextDays === 1 ? '' : 's')) + ')' : '—'}</b></div>
+          <div class="row between small mt-1.5"><span>Set cap</span><b>25 questions</b></div>
         </div>
         ${backupPanel()}
         ${cloudPanel()}
@@ -4192,12 +3721,12 @@ function drillSummary(){
     <div class="panel">
       <div class="scoreline"><strong>${pct}%</strong><span class="muted">${correct} of ${ids.length} right on the first try · ${stillDue} question(s) still due.</span></div>
       ${guesses ? `<p class="small muted">${guesses} first-try answer(s) were guesses.</p>` : ''}
-      <div class="row" style="margin-top:16px">
+      <div class="row mt-4">
         <button class="btn primary" type="button" data-act="new-drill"${stillDue ? '' : ' disabled'}>New set</button>
         <button class="btn ghost" type="button" data-act="drill-home">Drill home</button>
       </div>
     </div>
-    <div class="panel" style="margin-top:16px">
+    <div class="panel mt-4">
       <h2>${missed.length ? 'Missed on the first try' : 'Nothing missed on the first try'}</h2>
       ${missed.length ? reviewDetails(missed) : '<p class="muted">Every question in this set was right the first time.</p>'}
     </div>`;
@@ -4216,10 +3745,10 @@ function recallPanel(){
   const active = S.recall && !S.recall.finished;
   return `<div class="panel">
     <div class="row between">
-      <h2 style="margin:0">Recall cards</h2>
+      <h2 class="m-0">Recall cards</h2>
       <span class="small muted">${stats.due} due · ${stats.fresh} new</span>
     </div>
-    <p class="small muted" style="margin:10px 0 14px">The decision tables and the source traps as flashcards. Produce the answer from memory, with no options to recognise it from.</p>
+    <p class="small muted mt-2.5 mb-3.5">The decision tables and the source traps as flashcards. Produce the answer from memory, with no options to recognise it from.</p>
     <div class="row">
       ${active ? `<button class="btn" type="button" data-act="resume-recall">Resume recall (${recallLeft()} left)</button>` : ''}
       <button class="btn" type="button" data-act="open-recall">Open recall cards</button>
@@ -4245,27 +3774,27 @@ function recallHome(){
         <h2>${active ? 'Continue your recall session' : n ? 'Start with ' + n + ' card' + (n === 1 ? '' : 's') : 'Every card in this section is scheduled for later'}</h2>
         <p class="small muted">${active ? 'Your queue is exactly where you left it.' : n ? 'Due cards come first, then new ones, up to ' + RECALL_CAP + ' per session.' : stats.nextDue !== Infinity ? 'Next card is due in ' + daysUntil(stats.nextDue) + ' day(s).' : 'Choose another section or come back when a card is due.'}</p>
       </div>
-      <div class="row" style="justify-content:flex-end">
+      <div class="row justify-end">
         ${active
           ? `<button class="btn primary" type="button" data-act="resume-recall">Resume recall (${recallLeft()} left)</button>
              <button class="btn ghost" type="button" data-act="end-recall">End recall</button>`
           : `<button class="btn primary" type="button" data-act="start-recall"${n ? '' : ' disabled'}>${n ? 'Start recall (' + n + ')' : 'Nothing due today'}</button>`}
       </div>
     </div>
-    <div class="stats" style="margin-top:16px">
+    <div class="stats mt-4">
       <div class="stat"><strong>${stats.due}</strong><span>Due today</span></div>
       <div class="stat"><strong>${stats.fresh}</strong><span>New</span></div>
       <div class="stat"><strong>${stats.solid}</strong><span>Solid cards</span></div>
     </div>
-    <div class="layout" style="margin-top:18px">
+    <div class="layout mt-4.5">
       <div class="maincol">
         <div class="panel">
-          <h2 style="margin:0">Choose a section</h2>
+          <h2 class="m-0">Choose a section</h2>
           <div class="filters">
             ${chip('all', 'All sections', CARDS.length)}
             ${CARD_SECTIONS.map(s => chip(s.id, s.label, s.count)).join('')}
           </div>
-          <div class="row" style="margin-top:14px">
+          <div class="row mt-3.5">
             <button class="btn ghost" type="button" data-act="recall-back">Back to Drill</button>
             <button class="btn ghost" type="button" data-act="open-cheat">Open cheat sheet</button>
           </div>
@@ -4274,8 +3803,8 @@ function recallHome(){
       <aside class="sidecol">
         <div class="panel">
           <h3>Card schedule</h3>
-          <p class="small muted">Got it moves a card through 1 / 3 / 7 / 21-day intervals. Missed it comes back once later in the same session. Due cards come first, then new ones, up to ${RECALL_CAP}.</p>
-          <p class="small muted" style="margin:0">Cards do not change exam readiness, which only counts questions.</p>
+          <p class="small muted">Got it moves a card through <span class="whitespace-nowrap">1 / 3 / 7 / 21-day</span> intervals. Missed it comes back once later in the same session. Due cards come first, then new ones, up to ${RECALL_CAP}.</p>
+          <p class="small muted m-0">Cards do not change exam readiness, which only counts questions.</p>
         </div>
       </aside>
     </div>`;
@@ -4328,13 +3857,13 @@ function recallSummary(){
     </div>
     <div class="panel">
       <div class="scoreline"><strong>${pct}%</strong><span class="muted">${correct} of ${ids.length} recalled on the first try · ${stillDue} card(s) still due.</span></div>
-      <div class="row" style="margin-top:16px">
+      <div class="row mt-4">
         <button class="btn primary" type="button" data-act="new-recall"${canRenew ? '' : ' disabled'}>New set</button>
         <button class="btn ghost" type="button" data-act="open-recall">Recall home</button>
       </div>
-      ${canRenew ? '' : '<p class="small muted" style="margin:12px 0 0">New set unlocks when a card in this section is due.</p>'}
+      ${canRenew ? '' : '<p class="small muted m-0 mt-3">New set unlocks when a card in this section is due.</p>'}
     </div>
-    <div class="panel" style="margin-top:16px">
+    <div class="panel mt-4">
       <h2>${missed.length ? 'Missed on the first try' : 'Nothing missed on the first try'}</h2>
       ${missed.length ? `<ul class="rows">${missed.map(c => `<li class="rowcard">
         <div class="rowcard-main">
@@ -4370,24 +3899,24 @@ function cheatView(){
         <span class="fieldlabel">Search the sheet</span>
         <input class="field" id="cheatSearch" type="search" value="${esc(S.cheatSearch)}" placeholder="Concept, service name, limit, or error code" />
       </label>
-      <div class="filters" style="margin-top:10px">
+      <div class="filters mt-2.5">
         ${chip('all', 'All sections', CARDS.length)}
         ${CARD_SECTIONS.map(s => chip(s.id, s.label, s.count)).join('')}
       </div>
-      <p class="small muted" style="margin:12px 0 0">Showing ${list.length} of ${CARDS.length} rows${S.cheatSearch.trim() ? ' for “' + esc(S.cheatSearch.trim()) + '”' : ''}.
+      <p class="small muted m-0 mt-3">Showing ${list.length} of ${CARDS.length} rows${S.cheatSearch.trim() ? ' for “' + esc(S.cheatSearch.trim()) + '”' : ''}.
         ${filtered ? '<button class="linkbtn" type="button" data-act="cheat-clear">Clear</button>' : ''}</p>
     </div>
-    ${groups.length ? groups.map(({ s, rows }) => `<details class="panel cheatgroup"${S.cheatSearch.trim() || S.cheatSection !== 'all' ? ' open' : ''} style="margin-top:16px">
+    ${groups.length ? groups.map(({ s, rows }) => `<details class="panel cheatgroup mt-4"${S.cheatSearch.trim() || S.cheatSection !== 'all' ? ' open' : ''}>
       <summary><h2>${esc(s.label)}</h2><span class="small muted">${rows.length}</span></summary>
-      <ul class="rows" style="margin-top:8px">
+      <ul class="rows mt-2">
         ${rows.map(c => `<li class="rowcard cheatrow">
           <div class="rowcard-main">
-            <div style="font-weight:600">${inlineMd(c.front)}</div>
-            <div class="small muted" style="margin-top:3px">${inlineMd(c.back)}</div>
+            <div class="font-semibold">${inlineMd(c.front)}</div>
+            <div class="small muted mt-[3px]">${inlineMd(c.back)}</div>
           </div>
         </li>`).join('')}
       </ul>
-    </details>`).join('') : `<div class="panel" style="margin-top:16px"><h2>No rows match</h2><p class="muted">Try a shorter term or another section.</p><button class="btn" type="button" data-act="cheat-clear">Clear search</button></div>`}`;
+    </details>`).join('') : `<div class="panel mt-4"><h2>No rows match</h2><p class="muted">Try a shorter term or another section.</p><button class="btn" type="button" data-act="cheat-clear">Clear search</button></div>`}`;
 }
 
 /* ---------- Study: the pack's chapters, rendered at build time, with a read tick per chapter ---------- */
@@ -4427,8 +3956,8 @@ function chapterMinutes(c){
 function chapterOutline(c){
   const heads = [...c.html.matchAll(/<h2 id="(h-\d+)">(.*?)<\/h2>/g)];
   if (heads.length < 2) return '';
-  return `<details style="margin:14px 0 0"><summary>On this page (${heads.length})</summary>
-    <ul class="rows" style="margin-top:6px">${heads.map(([, id, title]) => `<li class="rowcard" style="padding:2px 0"><div class="rowcard-main"><button class="linkbtn" type="button" data-act="study-open" data-id="${c.id}" data-head="${id}" style="text-align:left">${esc(plain(title))}</button></div></li>`).join('')}</ul>
+  return `<details class="m-0 mt-3.5"><summary>On this page (${heads.length})</summary>
+    <ul class="rows mt-1.5">${heads.map(([, id, title]) => `<li class="rowcard py-0.5 px-0"><div class="rowcard-main"><button class="linkbtn text-left" type="button" data-act="study-open" data-id="${c.id}" data-head="${id}">${esc(plain(title))}</button></div></li>`).join('')}</ul>
   </details>`;
 }
 function studyView(){
@@ -4462,26 +3991,26 @@ function studyView(){
           <button class="btn" type="button" data-act="go" data-mode="cheat">Open cheat sheet</button>
         </div>
       </div>
-      <div class="panel" style="margin-top:16px">
+      <div class="panel mt-4">
         <label>
           <span class="fieldlabel">Search the chapters</span>
           <input class="field" id="studySearch" type="search" value="${esc(S.studySearch)}" placeholder="A term, service name, parameter, or code identifier" />
         </label>
-        ${S.studySearch.trim() ? `<p class="small muted" style="margin:12px 0 0">${hits.length ? `${hits.length} section${hits.length === 1 ? '' : 's'} match${hits.length === 1 ? 'es' : ''}${hits.length > shown.length ? `; showing the first ${shown.length}` : ''}.` : 'No section matches.'}
+        ${S.studySearch.trim() ? `<p class="small muted m-0 mt-3">${hits.length ? `${hits.length} section${hits.length === 1 ? '' : 's'} match${hits.length === 1 ? 'es' : ''}${hits.length > shown.length ? `; showing the first ${shown.length}` : ''}.` : 'No section matches.'}
           <button class="linkbtn" type="button" data-act="study-search-clear">Clear</button></p>
-        <ul class="rows" style="margin-top:8px">
+        <ul class="rows mt-2">
           ${shown.map(h => `<li class="rowcard"><div class="rowcard-main">
-            <button class="linkbtn" type="button" data-act="study-open" data-id="${h.sec.chapter.id}" data-head="${h.sec.head}" style="font-weight:600;text-align:left">${esc(h.sec.chapter.title)} › ${esc(h.sec.title)}</button>
-            <div class="small muted" style="margin-top:3px">${esc(h.snippet)}</div>
+            <button class="linkbtn font-semibold text-left" type="button" data-act="study-open" data-id="${h.sec.chapter.id}" data-head="${h.sec.head}">${esc(h.sec.chapter.title)} › ${esc(h.sec.title)}</button>
+            <div class="small muted mt-[3px]">${esc(h.snippet)}</div>
           </div></li>`).join('')}
         </ul>` : ''}
       </div>
-      <div class="panel" style="margin-top:16px">
-        <div class="row between"><h2 style="margin:0">Chapters</h2><span class="small muted">${done} of ${DATA.chapters.length} read</span></div>
-        <ul class="rows" style="margin-top:8px">
+      <div class="panel mt-4">
+        <div class="row between"><h2 class="m-0">Chapters</h2><span class="small muted">${done} of ${DATA.chapters.length} read</span></div>
+        <ul class="rows mt-2">
           ${DATA.chapters.map(c => `<li class="rowcard">
-            <div class="rowcard-main"><button class="linkbtn" type="button" data-act="study-open" data-id="${c.id}" style="font-weight:600;text-align:left">${esc(c.title)}</button>
-              <div class="rowcard-meta" style="margin:2px 0 0 4px">About ${chapterMinutes(c)} min${chapterMastery(c.id)}</div></div>
+            <div class="rowcard-main"><button class="linkbtn font-semibold text-left" type="button" data-act="study-open" data-id="${c.id}">${esc(c.title)}</button>
+              <div class="rowcard-meta mt-0.5 mr-0 mb-0 ml-1">About ${chapterMinutes(c)} min${chapterMastery(c.id)}</div></div>
             <div class="rowcard-value small">${saved.read[c.id] ? 'Read ' + esc(saved.read[c.id]) : ''}</div>
           </li>`).join('')}
         </ul>
@@ -4493,12 +4022,12 @@ function studyView(){
     `<div class="panel">
       <div class="row between">
         <button class="btn ghost" type="button" data-act="study-open" data-id="">All chapters</button>
-        <label class="row" style="gap:8px;flex-wrap:nowrap"><input type="checkbox" data-read="${c.id}" id="read-${c.id}"${saved.read[c.id] ? ' checked' : ''} style="width:24px;height:24px;margin:0" /> <span>Mark as read${saved.read[c.id] ? ' · ' + esc(saved.read[c.id]) : ''}</span></label>
+        <label class="row" style="gap:8px;flex-wrap:nowrap"><input type="checkbox" data-read="${c.id}" id="read-${c.id}"${saved.read[c.id] ? ' checked' : ''} class="w-6 h-6 m-0" /> <span>Mark as read${saved.read[c.id] ? ' · ' + esc(saved.read[c.id]) : ''}</span></label>
       </div>
       ${chapterOutline(c)}
       <div class="prose">${c.html}</div>
-      ${chapterQuestions(c.id).length ? `<div class="row" style="margin-top:20px"><button class="btn primary" type="button" data-act="study-practise" data-id="${c.id}">Practise ${Math.min(CHAPTER_SET_SIZE, chapterQuestions(c.id).length)} questions from this chapter</button></div>` : ''}
-      <div class="row between" style="margin-top:20px">
+      ${chapterQuestions(c.id).length ? `<div class="row mt-5"><button class="btn primary" type="button" data-act="study-practise" data-id="${c.id}">Practise ${Math.min(CHAPTER_SET_SIZE, chapterQuestions(c.id).length)} questions from this chapter</button></div>` : ''}
+      <div class="row between mt-5">
         ${prev ? `<button class="btn ghost" type="button" data-act="study-open" data-id="${prev.id}">← ${esc(prev.title)}</button>` : '<span></span>'}
         ${next ? `<button class="btn" type="button" data-act="study-open" data-id="${next.id}">${esc(next.title)} →</button>` : ''}
       </div>
@@ -4524,10 +4053,10 @@ function readingPanel(){
   return `<details class="panel reading-details" open>
     <summary><h2>Reading</h2><span class="small muted">${done} of ${DATA.chapters.length} chapters read</span></summary>
     ${next
-      ? `<p class="small muted" style="margin:12px 0 8px">${next.domain && trackedCount() ? 'Your weakest domain is ' + esc(next.domain.label) + '. ' : ''}Read next: <strong>${esc(next.chapter.title)}</strong></p>
-         <p class="small muted" style="margin:0 0 10px">About ${chapterMinutes(next.chapter)} min for this chapter, ${DATA.chapters.filter(c => !saved.read[c.id]).reduce((n, c) => n + chapterMinutes(c), 0)} min for everything unread.</p>
+      ? `<p class="small muted mt-3 mb-2">${next.domain && trackedCount() ? 'Your weakest domain is ' + esc(next.domain.label) + '. ' : ''}Read next: <strong>${esc(next.chapter.title)}</strong></p>
+         <p class="small muted m-0 mb-2.5">About ${chapterMinutes(next.chapter)} min for this chapter, ${DATA.chapters.filter(c => !saved.read[c.id]).reduce((n, c) => n + chapterMinutes(c), 0)} min for everything unread.</p>
          <button class="btn" type="button" data-act="study-open" data-id="${next.chapter.id}">Open chapter</button>`
-      : '<p class="small muted" style="margin:12px 0 0">Every chapter is read. Keep the quiz and recall cards fresh.</p>'}
+      : '<p class="small muted m-0 mt-3">Every chapter is read. Keep the quiz and recall cards fresh.</p>'}
   </details>`;
 }
 function chapterFor(q){

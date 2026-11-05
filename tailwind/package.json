@@ -1,0 +1,7 @@
+{
+  "name": "ai103-tailwind",
+  "private": true,
+  "type": "module",
+  "scripts": { "css": "node build.mjs" },
+  "devDependencies": { "@tailwindcss/cli": "4.1.14", "tailwindcss": "4.1.14" }
+}

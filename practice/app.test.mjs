@@ -1308,7 +1308,7 @@ test("a wrapped exam link is read whole, and the done date is described with its
 test('print always uses the light colour scheme, and import counts labs', async () => {
   const html = readFileSync(path.join(dir, 'quiz.html'), 'utf8');
   const print = html.slice(html.indexOf('@media print'));
-  assert.ok(print.slice(0, 600).includes("html[data-theme]{color-scheme:light}"));
+  assert.ok(print.slice(0, 200).replace(/\s/g, '').startsWith("@mediaprint{html[data-theme]{color-scheme:light"));
   const app = load();
   app.run('saved.labs = { "lab-1": "2026-10-01" }');
   assert.ok(app.run('importSummary()').endsWith("1 lab(s) done"));
@@ -1826,7 +1826,7 @@ test("Progress shows blueprint coverage, per-domain counts and the gap button", 
   assert.match(html, new RegExp("0 of " + SKILLS + " skills practised"));
   assert.match(html, new RegExp("Never tried \\(" + SKILLS + " skills\\)"));
   assert.match(html, /Practise 20 gap questions/);
-  assert.match(html, /<button class="btn" type="button" style="width:100%;margin-top:14px" data-act="gap-set">Practise 20 gap questions<\/button>/);
+  assert.match(html, /<button class="btn w-full mt-3.5" type="button" data-act="gap-set">Practise 20 gap questions<\/button>/);
   assert.match(html, /data-act="skill"/);
   assert.match(html, /<button class="chip" type="button" data-act="skill" data-domain="plan" data-skill="Architecture">Architecture \(2\)<\/button>/);
   assert.match(html, /aria-label="Skills practised" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"/);

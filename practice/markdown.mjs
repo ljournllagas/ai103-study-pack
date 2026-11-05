@@ -77,7 +77,7 @@ export function renderMarkdown(md, chapters = new Set()) {
       i += 2;
       const rows = [];
       while (i < lines.length && /^\|/.test(lines[i])) rows.push(cells(lines[i++]));
-      out.push(`<div class="tablewrap"><table><thead><tr>${head.map(c => `<th scope="col">${inl(c)}</th>`).join("")}</tr></thead><tbody>${
+      out.push(`<div class="tablewrap" role="region" aria-label="Table, scrolls sideways" tabindex="0"><table><thead><tr>${head.map(c => `<th scope="col">${inl(c)}</th>`).join("")}</tr></thead><tbody>${
         rows.map(r => `<tr>${head.map((_, k) => `<td>${inl(r[k] ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
       continue;
     }

@@ -1,6 +1,8 @@
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { parseCards, parseFinalWeek, parseTraps, parseLabs } from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
 import { renderMarkdown, chapterTitle } from "./markdown.mjs";
@@ -389,7 +391,12 @@ if (chapters.length !== 12 || chapters.some(c => !c.title || !c.html)) {
  - expected 12 non-empty chapters, got ${chapters.length}`);
   process.exit(1);
 }
-const html = template.replace("/*__DATA__*/", () => JSON.stringify({ ...payload, chapters }).replace(/</g, "\\u003c"));
+// Tailwind v4 stylesheet: rebuilt when tailwind/node_modules exists, otherwise the committed tailwind/out.css is used.
+const twDir = path.join(dir, "..", "tailwind");
+if (existsSync(path.join(twDir, "node_modules"))) execFileSync(process.execPath, [path.join(twDir, "build.mjs")], { stdio: "inherit" });
+const css = await readFile(path.join(twDir, "out.css"), "utf8");
+if (!template.includes("/*__CSS__*/")) { console.error("Template placeholder /*__CSS__*/ not found."); process.exit(1); }
+const html = template.replace("/*__CSS__*/", () => css.replace(/<\/style/gi, "<\\/style")).replace("/*__DATA__*/", () => JSON.stringify({ ...payload, chapters }).replace(/</g, "\\u003c"));
 await writeFile(path.join(dir, "quiz.html"), html, "utf8");
 
 /* ---------- report ---------- */
