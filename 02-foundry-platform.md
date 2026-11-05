@@ -244,6 +244,14 @@ GitHub Actions / Azure DevOps
 - **Evaluations as a pipeline gate** is the canonical "how do you prevent regressions?" answer.
 - Use **versioned agents** and a **stable published endpoint**; clients call the endpoint, not the draft.
 
+#### The Foundry agent evaluation task (GitHub Action / Azure DevOps extension, preview)
+
+- It runs **offline** evaluation in the pipeline: you give a **dataset of test queries and a list of evaluators**; it calls the agents, runs the evaluators and writes a **summary report** (scores per metric, **confidence intervals**, and a **pairwise statistical comparison** when several agents are given). Live traffic is the separate job of continuous evaluation.
+- Inputs: project endpoint, a model deployment for the judge, the data file, and `agent-ids` as `agent-name:version` (comma-separated; the first is the baseline unless `baseline-agent-id` is set). A tiny dataset gives no meaningful confidence interval or significance test.
+- Data file: `name`, `evaluators`, `data` (a `query`, optional `ground_truth`/`context`); `data_mapping` overrides the column mapping. Categories: agent, RAG, risk and safety, general purpose, OpenAI graders, and custom evaluators (Python or LLM-as-a-judge).
+- Authenticate with **Microsoft Entra ID**: Azure Login with OpenID Connect in GitHub, an Azure Resource Manager service connection plus `AzureCLI@2` in Azure DevOps. **Do not evaluate on every commit** (cost).
+- **Bicep:** a configured Foundry resource can be **exported to Bicep** (it captures network rules, identity configuration and project associations); deploying needs a role that can create role assignments, such as **Owner**.
+
 ---
 
 ## 7. Responsible AI — guardrails

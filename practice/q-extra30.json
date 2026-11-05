@@ -1,0 +1,188 @@
+[
+  {
+    "id": "PLAN-74",
+    "domain": "plan",
+    "skill": "CI/CD",
+    "type": "single",
+    "late": true,
+    "stem": "A team wants every release candidate of a Foundry agent checked against a fixed set of test queries and a list of evaluators inside its pipeline, before anything reaches production. What does the Foundry GitHub Action for agent evaluation do?",
+    "options": [
+      "It runs offline evaluation: it invokes the agents with the dataset's queries, runs the evaluators, and generates a summary report",
+      "It runs continuous evaluation: it samples live production traffic and raises an alert when a score drops below its threshold",
+      "It runs red teaming: it generates adversarial prompts on its own and reports which of them bypassed the agent's guardrails",
+      "It runs deployment: it publishes the agent to the project and swaps the live version once the commit is merged"
+    ],
+    "explanation": "The action enables offline evaluation of Foundry agents within CI/CD pipelines so problems can be found before an update is released. You provide a dataset with test queries and a list of evaluators; the action invokes your agents with the queries, runs the evaluations, and generates a summary report. Evaluating live traffic is the separate job of continuous evaluation.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
+    "answer": [0]
+  },
+  {
+    "id": "PLAN-75",
+    "domain": "plan",
+    "skill": "CI/CD",
+    "type": "single",
+    "late": true,
+    "stem": "A team runs the Foundry agent evaluation task in Azure DevOps. Which authentication method does the documentation recommend?",
+    "options": [
+      "Microsoft Entra ID through an Azure Resource Manager service connection, referenced by an AzureCLI@2 task that runs before the evaluation task",
+      "A project API key stored in a secret pipeline variable, passed to the evaluation task as its only credential at run time",
+      "A personal access token for the Foundry portal, created by one developer and stored in the repository secrets for the pipeline",
+      "Anonymous access to the project endpoint, restricted to the build agent's public IP range with a firewall rule on the project"
+    ],
+    "explanation": "The recommended authentication for the Azure DevOps evaluation extension is Microsoft Entra ID via an Azure Resource Manager service connection. Create the service connection in the Azure DevOps project, then reference it with the AzureCLI@2 task before AIAgentEvaluation@2. The extension must also be installed in the Azure DevOps organization.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-azure-devops",
+    "answer": [0]
+  },
+  {
+    "id": "PLAN-76",
+    "domain": "plan",
+    "skill": "CI/CD",
+    "type": "single",
+    "late": true,
+    "stem": "An agent evaluation workflow calls a model and several evaluators for every query, and its bill is growing. What does the documentation advise for the trigger?",
+    "options": [
+      "Do not run the evaluation on every commit; trigger it on a narrower event such as a manual dispatch or a push to the main branch",
+      "Run the evaluation on every commit but on a single query, because the cost depends on the number of queries only",
+      "Run the evaluation only after release, because pre-release evaluation is billed at a higher rate than production evaluation",
+      "Run it on every commit with a smaller model as the judge, because evaluators are never billed in a pipeline"
+    ],
+    "explanation": "The documentation tip is that, to minimize costs, evaluation should not run on every commit. The sample workflow triggers on a manual dispatch and on a push to the main branch, with trigger criteria and file paths that you choose.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
+    "answer": [0]
+  },
+  {
+    "id": "PLAN-77",
+    "domain": "plan",
+    "skill": "CI/CD",
+    "type": "single",
+    "late": true,
+    "stem": "A team passes agent-ids as \"my-agent:1,my-agent:2\" to the evaluation action and gives no baseline-agent-id. Which agent is the baseline, and how are the two compared?",
+    "options": [
+      "The first agent, my-agent:1, is the baseline, and the agents are compared with statistical test results",
+      "The agent with the highest average score is the baseline, and the agents are compared by their raw averages only",
+      "The latest version, my-agent:2, is the baseline, and the agents are compared by response latency",
+      "No baseline is used, because comparing more than one agent in a single run is not supported by the action"
+    ],
+    "explanation": "agent-ids takes one or more agents in the format agent-name:version, comma-separated, and multiple agents are compared with statistical test results. baseline-agent-id is optional; if it is not provided, the first agent is used as the baseline.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
+    "answer": [0]
+  },
+  {
+    "id": "PLAN-78",
+    "domain": "plan",
+    "skill": "CI/CD",
+    "type": "single",
+    "late": true,
+    "stem": "An evaluation run with a two-query dataset reports scores but no meaningful confidence intervals or significance tests. What does the documentation's sample dataset list suggest?",
+    "options": [
+      "Use a dataset with enough queries for the confidence interval calculation and the statistical test, such as the larger sample dataset",
+      "Add more evaluators to the two queries, because each evaluator adds its own sample for the confidence interval",
+      "Run the same two queries twice, because repeated runs of identical queries make the confidence interval narrower",
+      "Switch the judge model to a larger one, because significance depends on the judge's size and not on the dataset"
+    ],
+    "explanation": "The evaluation results include confidence intervals and tests for statistical significance, to decide whether a change is meaningful or random variation. The sample list distinguishes a tiny dataset with few queries from dataset.json, which has all supported evaluator types and enough queries for the confidence interval calculation and statistical test.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
+    "answer": [0]
+  },
+  {
+    "id": "PLAN-79",
+    "domain": "plan",
+    "skill": "CI/CD",
+    "type": "single",
+    "late": true,
+    "stem": "A team's evaluation data file uses its own column names instead of query, ground_truth and context. Which data file property lets the evaluators map those columns?",
+    "options": [
+      "data_mapping, which holds custom data field mappings and is autogenerated from the data if it is not provided",
+      "evaluator_parameters, which holds evaluator initialization settings such as thresholds and custom settings",
+      "openai_graders, which holds the configuration of the label, score and string check graders",
+      "name, which labels the dataset and is matched to the evaluator catalog entry with the same name"
+    ],
+    "explanation": "The data file has a name, a list of evaluators and an array of data objects with a query and optional fields such as ground_truth and context, which are automapped to evaluators. Use data_mapping to override the automatic mapping with your own column names. evaluator_parameters configures evaluators, and openai_graders configures the OpenAI-based graders.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
+    "answer": [0]
+  },
+  {
+    "id": "PLAN-80",
+    "domain": "plan",
+    "skill": "CI/CD",
+    "type": "rows",
+    "late": true,
+    "stem": "Choose the evaluator category that fits each need in an agent evaluation pipeline.",
+    "rows": [
+      {
+        "label": "Judge process and system-level behaviour of an agent workflow",
+        "options": ["Agent evaluators", "RAG evaluators", "Risk and safety evaluators", "General purpose evaluators"],
+        "answer": 0
+      },
+      {
+        "label": "Judge the end-to-end answer and the retrieval step of a retrieval-augmented system",
+        "options": ["Agent evaluators", "RAG evaluators", "Risk and safety evaluators", "General purpose evaluators"],
+        "answer": 1
+      },
+      {
+        "label": "Assess risks and safety concerns in the responses",
+        "options": ["Agent evaluators", "RAG evaluators", "Risk and safety evaluators", "General purpose evaluators"],
+        "answer": 2
+      },
+      {
+        "label": "Judge general quality such as the coherence and fluency of the text",
+        "options": ["Agent evaluators", "RAG evaluators", "Risk and safety evaluators", "General purpose evaluators"],
+        "answer": 3
+      }
+    ],
+    "explanation": "The action uses evaluators from the Foundry catalog in these categories: agent evaluators (process and system-level evaluators for agent workflows), RAG evaluators (end-to-end and retrieval processes), risk and safety evaluators, and general purpose evaluators such as coherence and fluency. OpenAI-based graders and custom evaluators, defined with Python code or LLM-as-a-judge patterns, are also supported.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
+    "answer": [0, 1, 2, 3]
+  },
+  {
+    "id": "PLAN-81",
+    "domain": "plan",
+    "skill": "CI/CD",
+    "type": "single",
+    "late": true,
+    "stem": "After the GitHub evaluation action compares two agents, where does the team find the report, and what does it contain?",
+    "options": [
+      "In the summary section of each run under Actions in GitHub, with scores per metric, confidence intervals and a pairwise statistical comparison",
+      "In the Foundry portal's trace view only, with a single average score for each agent and the duration of every call",
+      "In a pull request comment that the action posts automatically, with a pass or fail flag and no per-metric breakdown at all",
+      "In an Application Insights workbook that the action creates, with a chart of the live production traffic over the last day"
+    ],
+    "explanation": "Evaluation results are written to the summary section of each AI Evaluation GitHub Action run under Actions in GitHub. The report shows evaluation scores for each metric and confidence intervals, and, when multiple agents are evaluated, a pairwise statistical comparison that indicates whether differences are meaningful or within random variation.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
+    "answer": [0]
+  },
+  {
+    "id": "PLAN-82",
+    "domain": "plan",
+    "skill": "CI/CD",
+    "type": "single",
+    "late": true,
+    "stem": "A team configured a Foundry resource in the Azure portal and now needs repeatable deployments of the same setup across environments. How does the documentation suggest getting a Bicep template, and what does it capture?",
+    "options": [
+      "Export the resource to a Bicep file, which captures the current settings including network rules, identity configuration and project associations",
+      "Re-create the resource by hand in each environment, because an exported Bicep file cannot carry network rules or identity settings",
+      "Copy the project endpoint URL into each pipeline, because an endpoint carries the complete configuration of the resource",
+      "Export only the model deployments, because a Bicep file cannot describe the Foundry resource itself or any of its projects"
+    ],
+    "explanation": "If a Foundry resource is already configured in the Azure portal, its configuration can be exported as a Bicep file instead of writing a template from scratch. The exported file captures current resource settings, including network rules, identity configuration and project associations, and is a starting point for repeatable deployments across environments. Production-ready samples are also in the infrastructure-setup-bicep folder of the Foundry samples repository.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/create-resource-template",
+    "answer": [0]
+  },
+  {
+    "id": "PLAN-83",
+    "domain": "plan",
+    "skill": "CI/CD",
+    "type": "single",
+    "late": true,
+    "stem": "A deployment pipeline runs a Bicep template that creates a Foundry resource and a project, but fails when it tries to complete role assignments. What does the Bicep guide list as a prerequisite?",
+    "options": [
+      "Access to a role that allows role assignments to be completed, such as Owner",
+      "Access to the Reader role on the subscription, because assignments are read from the template",
+      "Access to a Foundry User role on the new project, because it is created together with the project",
+      "Access to the Bicep registry in the same region, because assignments are resolved from published modules"
+    ],
+    "explanation": "The prerequisites for deploying Foundry with Bicep include an active subscription, the Bicep CLI, and access to a role that allows you to complete role assignments, such as Owner.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/create-resource-template",
+    "answer": [0]
+  }
+]
