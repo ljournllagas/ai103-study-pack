@@ -7446,6 +7446,179 @@
       "answer": [
         2
       ]
+    },
+    {
+      "id": "INFO-55",
+      "domain": "info",
+      "skill": "Hybrid search tuning",
+      "type": "single",
+      "late": true,
+      "stem": "In a hybrid query, vector similarity search generally outperforms the text side. Which preview setting does the documentation suggest lowering, and what does that setting control?",
+      "options": [
+        "k, which sets how many of the BM25-ranked results are passed on to the hybrid ranking model",
+        "maxTextRecallSize, which sets how many BM25-ranked results are passed to the hybrid ranking model",
+        "top, which sets how many of the vector matches are passed on to the semantic ranker",
+        "skip, which sets how many text matches are dropped before the vector query is even run"
+      ],
+      "explanation": "Setting maxTextRecallSize (preview) specifies how many BM25-ranked results are passed to the hybrid ranking model, which uses Reciprocal Rank Fusion. The guidance is to decrease it if vector similarity search is generally outperforming the text side of the hybrid query, and to increase it for a large index when the default doesn't capture enough results.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
+      "answer": [
+        1
+      ]
+    },
+    {
+      "id": "INFO-56",
+      "domain": "info",
+      "skill": "Hybrid search tuning",
+      "type": "single",
+      "late": true,
+      "stem": "A team raises maxTextRecallSize hoping to give the vector side of its hybrid query more influence on the merged results. What does the documentation say?",
+      "options": [
+        "It increases the BM25-ranked documents available for ranking but doesn't increase the vector contribution beyond k",
+        "It increases both the keyword and the vector candidates equally, so the vector side gains the same share as before",
+        "It reduces the keyword candidates and hands the freed slots to the vector query, so the vector side grows",
+        "It has no effect on ranking, because it only changes how many results are counted in the response"
+      ],
+      "explanation": "Increasing maxTextRecallSize increases the number of BM25-ranked documents available for ranking, but it doesn't increase the vector contribution beyond k. Vector weighting is the separate option that increases the importance of the vector queries.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
+      "answer": [
+        0
+      ]
+    },
+    {
+      "id": "INFO-57",
+      "domain": "info",
+      "skill": "Hybrid search tuning",
+      "type": "single",
+      "late": true,
+      "stem": "A hybrid query with semantic ranking uses API version 2024-05-01-preview or later. What is the documented best practice for k and maxTextRecallSize?",
+      "options": [
+        "Set both to the size of the index, because the semantic ranker needs every document as input",
+        "Set k to 0, because semantic ranking replaces the vector side of the query",
+        "Set them to sum to at least 50 total, because the semantic ranker can take up to 50 results",
+        "Set each of them to 5, because the semantic ranker reranks only the top ten of the merged list"
+      ],
+      "explanation": "The semantic ranker can take up to 50 results. With semantic ranker in 2024-05-01-preview or later, the best practice is to set k and maxTextRecallSize to sum to at least 50 in total, and then restrict the results returned to the user with the top parameter.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
+      "answer": [
+        2
+      ]
+    },
+    {
+      "id": "INFO-58",
+      "domain": "info",
+      "skill": "Hybrid search tuning",
+      "type": "rows",
+      "late": true,
+      "stem": "Choose the parameter that sets the maximum number of results in the overall response for each kind of query.",
+      "rows": [
+        {
+          "label": "A keyword-only query, with no vector",
+          "start": 0,
+          "n": 2
+        },
+        {
+          "label": "A vector-only query",
+          "start": 2,
+          "n": 2
+        },
+        {
+          "label": "A hybrid query that includes a search parameter, with or without semantic ranking",
+          "start": 4,
+          "n": 2
+        }
+      ],
+      "explanation": "To keep the response bounded, specify \"top\": n for keyword-only queries and for hybrid queries (with or without semantic) that include a search parameter, and \"k\": n for vector-only queries. Both are optional; when unspecified, the default number of results in a response is 50, and top and skip can page through more.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
+      "answer": [
+        1,
+        3,
+        4
+      ],
+      "options": [
+        "k",
+        "top",
+        "top",
+        "k",
+        "top",
+        "k"
+      ]
+    },
+    {
+      "id": "INFO-59",
+      "domain": "info",
+      "skill": "Hybrid search tuning",
+      "type": "single",
+      "late": true,
+      "stem": "A hybrid query sets maxTextRecallSize to 100. The team wants the count and facet numbers to describe only the documents that were retrieved for hybrid ranking, not every text match. What does the documentation say to use?",
+      "options": [
+        "k set to 100, because the vector setting also decides which text matches the counts include",
+        "countAndFacetMode set to countRetrievableResults, since the default also counts text matches outside the recall window",
+        "skip set to 100, because the counts always exclude the first page of the ranked results of the query",
+        "countAndFacetMode set to countAllResults, because it is the only mode that follows the maxTextRecallSize window exactly"
+      ],
+      "explanation": "The default, countAllResults, uses the full hybrid result set, including all documents that match the text query even if they fall outside the maxTextRecallSize window and are not retrieved for RRF ranking. Use countRetrievableResults if you want count and facet calculations scoped to the documents retrieved for hybrid ranking. When you use maxTextRecallSize you might also want to set countAndFacetMode.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
+      "answer": [
+        1
+      ]
+    },
+    {
+      "id": "INFO-60",
+      "domain": "info",
+      "skill": "Hybrid search tuning",
+      "type": "single",
+      "late": true,
+      "stem": "A hybrid query adds facets so users can narrow results. Which fields can the facets use?",
+      "options": [
+        "Nonvector fields that are marked as facetable in the index, because vector fields aren't facetable",
+        "Any vector field, because facet counts are computed from the similarity score of each document",
+        "Only the key field, because facets of a hybrid query group results by document ID",
+        "Any searchable field, because facetable is only needed for keyword-only queries"
+      ],
+      "explanation": "If a hybrid request includes facets, use nonvector fields that are marked as facetable in the index. Vector fields aren't facetable, and the facet counts depend on the query's result set, which is why countAndFacetMode matters when maxTextRecallSize limits the text side.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
+      "answer": [
+        0
+      ]
+    },
+    {
+      "id": "INFO-61",
+      "domain": "info",
+      "skill": "Hybrid search tuning",
+      "type": "single",
+      "late": true,
+      "stem": "A team new to hybrid search plans to start with the maximum vector recall, a large text recall and semantic reranking in one request. What does the documentation advise?",
+      "options": [
+        "Start with the maximum vector recall only, because text recall has no effect on the results once vectors are used",
+        "Start with semantic reranking only, because it replaces both the keyword query and the vector query in a request",
+        "Start with all three together, because the semantic ranker removes any extra cost of large candidate sets from the query",
+        "Do not start with all three; pick one pattern and tune in small steps, raising maxTextRecallSize gradually with moderate vector settings"
+      ],
+      "explanation": "If you're new to hybrid search, pick one pattern and tune in small steps. The guidance is not to start with maximum vector recall, large text recall and semantic reranking in the same request, to increase maxTextRecallSize gradually and to keep vector settings moderate.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
+      "answer": [
+        3
+      ]
+    },
+    {
+      "id": "INFO-62",
+      "domain": "info",
+      "skill": "Hybrid search tuning",
+      "type": "single",
+      "late": true,
+      "stem": "Besides maxTextRecallSize, which other approach does the hybrid query documentation mention for tuning the balance of a hybrid query toward the vector side?",
+      "options": [
+        "Raising top, which increases the importance of the vector queries in the request",
+        "Vector weighting, which increases the importance of the vector queries in the request",
+        "Switching to keyword-only mode, which keeps the vector queries but runs them first",
+        "Lowering k to 1, which makes the single vector match count as much as the whole text side"
+      ],
+      "explanation": "Another approach for hybrid query tuning is vector weighting, which is used to increase the importance of vector queries in the request. Increasing the lexical contribution instead, for example by weighting hybrid scoring toward BM25, increases the number of text candidates to merge with the vector candidates.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
+      "answer": [
+        1
+      ]
     }
   ],
   "cases": [

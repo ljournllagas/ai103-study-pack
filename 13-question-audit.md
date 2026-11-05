@@ -833,3 +833,9 @@ The reasoning page had two questions on a single sampling-parameter fact. Ten we
 The SSML reference had one question; the pack had none on `mstts:backgroundaudio`, `mstts:express-as` failure behaviour, visemes or the `audio` element's hosting rules. Nine were added (`practice/q-extra33.json`, `TXT-45` to `TXT-53`, one in the per-row format): the required voice element, background audio placement, an invalid style being ignored, the two viseme types and their locales, HTTPS audio hosting, the duration limits, resetting settings with a new voice element, unsupported prosody values and what a viseme is. `06-language-speech.md` §4 now teaches them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all nine quotes on the live page.
+
+## 33. Hybrid query tuning (2026-11-05)
+
+Hybrid search had several questions on the pattern itself but none on the preview tuning parameters of the how-to page. Eight were added (`practice/q-extra34.json`, `INFO-55` to `INFO-62`, one in the per-row format): `maxTextRecallSize` and what it does and does not raise, the 50-result semantic ranker budget and the `k` plus `maxTextRecallSize` rule, `top` versus `k` and the default of 50, `countAndFacetMode`, facetable fields, starting in small steps, and vector weighting. `07-information-extraction.md` §3 now teaches them. The parameters are marked preview on the page, so `page-dates.mjs` is the signal to recheck them.
+
+- All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all eight quotes on the live page.

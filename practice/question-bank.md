@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**369 questions.** Plan and manage: 93 · Generative AI and agents: 121 · Computer vision: 40 · Text analysis and speech: 54 · Information extraction: 61
+**377 questions.** Plan and manage: 93 · Generative AI and agents: 121 · Computer vision: 40 · Text analysis and speech: 54 · Information extraction: 69
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -5930,3 +5930,128 @@ A developer wants every searchable string field in an index to use the pattern a
 The analyzer element overrides the default standard Lucene analyzer on a field-by-field basis, and there is no global override. A searchable string field that names no analyzer keeps the default. The same field-level rule applies to custom analyzers, which are defined in the index and then referenced by name.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-analyzers)
+
+### INFO-55 · Hybrid search tuning
+
+In a hybrid query, vector similarity search generally outperforms the text side. Which preview setting does the documentation suggest lowering, and what does that setting control?
+
+- **A.** k, which sets how many of the BM25-ranked results are passed on to the hybrid ranking model
+- **B.** maxTextRecallSize, which sets how many BM25-ranked results are passed to the hybrid ranking model
+- **C.** top, which sets how many of the vector matches are passed on to the semantic ranker
+- **D.** skip, which sets how many text matches are dropped before the vector query is even run
+
+**Answer:** B
+
+Setting maxTextRecallSize (preview) specifies how many BM25-ranked results are passed to the hybrid ranking model, which uses Reciprocal Rank Fusion. The guidance is to decrease it if vector similarity search is generally outperforming the text side of the hybrid query, and to increase it for a large index when the default doesn't capture enough results.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query)
+
+### INFO-56 · Hybrid search tuning
+
+A team raises maxTextRecallSize hoping to give the vector side of its hybrid query more influence on the merged results. What does the documentation say?
+
+- **A.** It increases the BM25-ranked documents available for ranking but doesn't increase the vector contribution beyond k
+- **B.** It increases both the keyword and the vector candidates equally, so the vector side gains the same share as before
+- **C.** It reduces the keyword candidates and hands the freed slots to the vector query, so the vector side grows
+- **D.** It has no effect on ranking, because it only changes how many results are counted in the response
+
+**Answer:** A
+
+Increasing maxTextRecallSize increases the number of BM25-ranked documents available for ranking, but it doesn't increase the vector contribution beyond k. Vector weighting is the separate option that increases the importance of the vector queries.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query)
+
+### INFO-57 · Hybrid search tuning
+
+A hybrid query with semantic ranking uses API version 2024-05-01-preview or later. What is the documented best practice for k and maxTextRecallSize?
+
+- **A.** Set both to the size of the index, because the semantic ranker needs every document as input
+- **B.** Set k to 0, because semantic ranking replaces the vector side of the query
+- **C.** Set them to sum to at least 50 total, because the semantic ranker can take up to 50 results
+- **D.** Set each of them to 5, because the semantic ranker reranks only the top ten of the merged list
+
+**Answer:** C
+
+The semantic ranker can take up to 50 results. With semantic ranker in 2024-05-01-preview or later, the best practice is to set k and maxTextRecallSize to sum to at least 50 in total, and then restrict the results returned to the user with the top parameter.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query)
+
+### INFO-58 · Hybrid search tuning
+
+Choose the parameter that sets the maximum number of results in the overall response for each kind of query.
+
+- **1. A keyword-only query, with no vector**
+  - **A.** k
+  - **B.** top
+- **2. A vector-only query**
+  - **A.** top
+  - **B.** k
+- **3. A hybrid query that includes a search parameter, with or without semantic ranking**
+  - **A.** top
+  - **B.** k
+
+**Answer:** 1B, 2B, 3A
+
+To keep the response bounded, specify "top": n for keyword-only queries and for hybrid queries (with or without semantic) that include a search parameter, and "k": n for vector-only queries. Both are optional; when unspecified, the default number of results in a response is 50, and top and skip can page through more.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query)
+
+### INFO-59 · Hybrid search tuning
+
+A hybrid query sets maxTextRecallSize to 100. The team wants the count and facet numbers to describe only the documents that were retrieved for hybrid ranking, not every text match. What does the documentation say to use?
+
+- **A.** k set to 100, because the vector setting also decides which text matches the counts include
+- **B.** countAndFacetMode set to countRetrievableResults, since the default also counts text matches outside the recall window
+- **C.** skip set to 100, because the counts always exclude the first page of the ranked results of the query
+- **D.** countAndFacetMode set to countAllResults, because it is the only mode that follows the maxTextRecallSize window exactly
+
+**Answer:** B
+
+The default, countAllResults, uses the full hybrid result set, including all documents that match the text query even if they fall outside the maxTextRecallSize window and are not retrieved for RRF ranking. Use countRetrievableResults if you want count and facet calculations scoped to the documents retrieved for hybrid ranking. When you use maxTextRecallSize you might also want to set countAndFacetMode.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query)
+
+### INFO-60 · Hybrid search tuning
+
+A hybrid query adds facets so users can narrow results. Which fields can the facets use?
+
+- **A.** Nonvector fields that are marked as facetable in the index, because vector fields aren't facetable
+- **B.** Any vector field, because facet counts are computed from the similarity score of each document
+- **C.** Only the key field, because facets of a hybrid query group results by document ID
+- **D.** Any searchable field, because facetable is only needed for keyword-only queries
+
+**Answer:** A
+
+If a hybrid request includes facets, use nonvector fields that are marked as facetable in the index. Vector fields aren't facetable, and the facet counts depend on the query's result set, which is why countAndFacetMode matters when maxTextRecallSize limits the text side.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query)
+
+### INFO-61 · Hybrid search tuning
+
+A team new to hybrid search plans to start with the maximum vector recall, a large text recall and semantic reranking in one request. What does the documentation advise?
+
+- **A.** Start with the maximum vector recall only, because text recall has no effect on the results once vectors are used
+- **B.** Start with semantic reranking only, because it replaces both the keyword query and the vector query in a request
+- **C.** Start with all three together, because the semantic ranker removes any extra cost of large candidate sets from the query
+- **D.** Do not start with all three; pick one pattern and tune in small steps, raising maxTextRecallSize gradually with moderate vector settings
+
+**Answer:** D
+
+If you're new to hybrid search, pick one pattern and tune in small steps. The guidance is not to start with maximum vector recall, large text recall and semantic reranking in the same request, to increase maxTextRecallSize gradually and to keep vector settings moderate.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query)
+
+### INFO-62 · Hybrid search tuning
+
+Besides maxTextRecallSize, which other approach does the hybrid query documentation mention for tuning the balance of a hybrid query toward the vector side?
+
+- **A.** Raising top, which increases the importance of the vector queries in the request
+- **B.** Vector weighting, which increases the importance of the vector queries in the request
+- **C.** Switching to keyword-only mode, which keeps the vector queries but runs them first
+- **D.** Lowering k to 1, which makes the single vector match count as much as the whole text side
+
+**Answer:** B
+
+Another approach for hybrid query tuning is vector weighting, which is used to increase the importance of vector queries in the request. Increasing the lexical contribution instead, for example by weighting hybrid scoring toward BM25, increases the number of text candidates to merge with the vector candidates.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query)

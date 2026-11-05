@@ -101,6 +101,14 @@ query
 
 **Tuning levers:** chunk size and overlap · `top`/`k` · `strictness` for semantic ranker · scoring profiles (field weights, freshness, magnitude) · filters (including security trimming) · query rewriting or synonym maps.
 
+### Tuning a hybrid query (preview parameters)
+
+- **`maxTextRecallSize`** sets how many BM25-ranked results go to the RRF ranker. **Lower it** when vector search outperforms the text side; **raise it** for a large index whose default recall is too small. It raises the BM25 candidates but **does not raise the vector contribution beyond `k`**; **vector weighting** is the separate way to raise the importance of the vector queries.
+- **Semantic ranker** takes up to **50** results, so with API 2024-05-01-preview or later set **`k` + `maxTextRecallSize` to at least 50** and trim with `top`.
+- **Result size:** `top` for keyword-only and hybrid (with `search`) queries, `k` for vector-only; the default response is **50** results.
+- **Counts and facets:** the default `countAllResults` includes text matches outside the recall window; **`countRetrievableResults`** scopes them to what was retrieved for ranking. Facets need **nonvector facetable** fields (**vector fields aren't facetable**).
+- **Tune in small steps:** do not start with maximum vector recall, large text recall and semantic reranking in one request.
+
 ---
 
 ## 4. Enrichment skills

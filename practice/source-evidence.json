@@ -392,5 +392,13 @@
   "TXT-50": "This value should be within 0.5 to 2 times the original audio without any other rate settings.",
   "TXT-51": "To reset or change the audio duration setting again, you must use a new voice element with either the same voice or a different voice.",
   "TXT-52": "Text to speech limits or substitutes values that aren't supported.",
-  "TXT-53": "A viseme is the visual description of a phoneme in spoken language."
+  "TXT-53": "A viseme is the visual description of a phoneme in spoken language.",
+  "INFO-55": "Decrease maxTextRecallSize if vector similarity search is generally outperforming the text-side of the hybrid query.",
+  "INFO-56": "but doesn't increase the vector contribution beyond k",
+  "INFO-57": "it's a best practice to set k and maxTextRecallSize to sum to at least 50 total.",
+  "INFO-58": "Both k and top are optional.",
+  "INFO-59": "Use countRetrievableResults if you want count and facet calculations scoped to the documents retrieved for hybrid ranking.",
+  "INFO-60": "Vector fields aren't facetable.",
+  "INFO-61": "Don't start with maximum vector recall, large text recall, and semantic reranking in the same request.",
+  "INFO-62": "used to increase the importance of vector queries in the request"
 }
