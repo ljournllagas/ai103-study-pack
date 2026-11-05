@@ -4779,3 +4779,74 @@ test("goal: choosing No goal clears it and says so", async () => {
   assert.equal(app.run("saved.goal"), 0);
   assert.ok(app.json("said").includes("Daily goal cleared."));
 });
+
+/* ---------- jump to (Ctrl+K) ---------- */
+
+test("jump: Ctrl+K and Cmd+K open it, a plain K, Shift, Alt or an open modal do not", () => {
+  const opts = {};
+  const app = load({}, opts);
+  let opened = 0;
+  app.run("$('#jumpDlg')").showModal = () => { opened++; };
+  assert.equal(app.key("k", null, { ctrlKey: true }), true);
+  assert.equal(app.key("K", null, { metaKey: true }), true);
+  assert.equal(opened, 2);
+  app.key("k");
+  app.key("k", null, { ctrlKey: true, shiftKey: true });
+  app.key("k", null, { ctrlKey: true, altKey: true });
+  app.key("k", null, { ctrlKey: true, repeat: true });
+  opts.dialogOpen = true;
+  assert.equal(app.key("k", null, { ctrlKey: true }), false);
+  assert.equal(opened, 2);
+});
+
+test("jump: no words lists the screens, words match screens and chapters, long words add a practise entry", () => {
+  const app = load();
+  const none = app.json("jumpItems('')");
+  assert.deepEqual(none.map(i => i.id), ["progress", "practice", "exam", "case", "study", "drill", "recall", "cheat"]);
+  assert.ok(none.every(i => i.kind === "Screen"), "no practise entry without words");
+  const cheat = app.json("jumpItems('Cheat')");
+  assert.deepEqual(cheat.map(i => i.kind), ["Screen", "Practice"]);
+  assert.equal(cheat[1].id, "Cheat", "the practise entry keeps the typed words");
+  const title = app.json("DATA.chapters[0].title");
+  const hit = app.json(`jumpItems(${JSON.stringify(title.slice(0, 8))})`);
+  assert.ok(hit.some(i => i.kind === "Chapter" && i.label === title));
+  assert.ok(app.json("jumpItems('e')").length <= 10, "capped");
+  assert.equal(app.json("jumpItems('qqqq')").length, 1, "only the practise entry when nothing else matches");
+});
+
+test("jump: Enter takes the first match; a chapter opens Study on it, a screen opens that screen", () => {
+  const app = load();
+  const input = app.run("$('#jumpInput')");
+  input.value = "exam";
+  input.listeners.input[0]();
+  let prevented = false;
+  input.listeners.keydown[0]({ key: "Enter", preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(app.run("S.mode"), "exam");
+  const ch = app.json("DATA.chapters[1]");
+  app.run(`jumpGo({ kind: 'Chapter', id: ${JSON.stringify(ch.id)}, label: 'x' })`);
+  assert.equal(app.run("S.mode"), "study");
+  assert.equal(app.run("S.study"), ch.id);
+});
+
+test("jump: a practise entry sets the search and builds a fresh set on Practice", () => {
+  const app = load();
+  app.run("jumpGo({ kind: 'Practice', id: 'guardrail', label: 'x' })");
+  assert.equal(app.run("S.mode"), "practice");
+  assert.equal(app.run("S.filters.search"), "guardrail");
+  const ids = app.json("S.practice.queue.map(q => q.id)");
+  assert.ok(ids.length > 0);
+  const pool = app.json("filteredPool().map(q => q.id)");
+  assert.ok(ids.every(id => pool.includes(id)), "every question in the set matches the search");
+});
+
+test("jump: leaving a running exam by a jump pauses its clock, like any other screen change", () => {
+  const app = load();
+  app.run("startExam(); S.mode = 'exam'; beginDwell()");
+  let paused = 0;
+  app.run("globalThis.__p = pauseDwell; pauseDwell = function(){ globalThis.__n = (globalThis.__n || 0) + 1; return globalThis.__p(); }");
+  app.run("jumpGo({ kind: 'Screen', id: 'progress', label: 'Home' })");
+  paused = app.run("globalThis.__n || 0");
+  assert.equal(paused, 1);
+  assert.equal(app.run("S.mode"), "progress");
+});

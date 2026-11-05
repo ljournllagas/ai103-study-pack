@@ -49,7 +49,7 @@ try {
 </main>
 <footer class="footer">
   <span>Original questions aligned to the April 2026 AI-103 skills outline. Not exam content.</span>
-  <span>Offline-first · Progress stays on this device<span class="fsep"> · </span><button class="linkbtn" type="button" id="keysBtn" aria-haspopup="dialog">Keyboard shortcuts (?)</button><span class="fsep"> · </span><button class="linkbtn" type="button" id="printBtn">Print this screen</button></span>
+  <span>Offline-first · Progress stays on this device<span class="fsep"> · </span><button class="linkbtn" type="button" id="jumpBtn" aria-haspopup="dialog">Jump to… (Ctrl+K)</button><span class="fsep"> · </span><button class="linkbtn" type="button" id="keysBtn" aria-haspopup="dialog">Keyboard shortcuts (?)</button><span class="fsep"> · </span><button class="linkbtn" type="button" id="printBtn">Print this screen</button></span>
 </footer>
 
 <dialog id="askDlg" aria-labelledby="askTitle" aria-describedby="askText">
@@ -107,6 +107,21 @@ try {
   </div>
 </dialog>
 
+<dialog id="jumpDlg" class="settingsdlg" aria-labelledby="jumpTitle">
+  <div class="dlg">
+    <div class="row between">
+      <h2 id="jumpTitle" class="m-0">Jump to</h2>
+      <button class="iconbtn" type="button" data-close-jump aria-label="Close jump to"><span aria-hidden="true">✕</span></button>
+    </div>
+    <label class="block mt-3">
+      <span class="fieldlabel">Where to?</span>
+      <input class="field" id="jumpInput" type="search" autocomplete="off" placeholder="A screen, a chapter, or words to practise" />
+    </label>
+    <ul class="jumplist mt-2" id="jumpList" aria-label="Matches"></ul>
+    <p class="tiny muted m-0 mt-2">Up and down arrows move, Enter goes, Esc closes. Ctrl+K (Cmd+K on Mac) opens this from anywhere.</p>
+  </div>
+</dialog>
+
 <dialog id="keysDlg" class="settingsdlg" aria-labelledby="keysTitle">
   <div class="dlg">
     <div class="row between">
@@ -129,6 +144,7 @@ try {
         <tr><th scope="row" class="text-left font-semibold">Study</th><td><kbd>[</kbd> / <kbd>]</kbd></td><td>previous / next chapter</td></tr>
         <tr><th scope="row" class="text-left font-semibold">Study chapter list</th><td><kbd>/</kbd></td><td>jump to the search box</td></tr>
         <tr><th scope="row" class="text-left font-semibold">Anywhere</th><td><kbd>?</kbd></td><td>this list</td></tr>
+        <tr><th scope="row" class="text-left font-semibold">Anywhere</th><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>jump to a screen, a chapter, or practise by words</td></tr>
         <tr><th scope="row" class="text-left font-semibold">Dialogs</th><td><kbd>Esc</kbd></td><td>close</td></tr>
       </tbody>
     </table>
@@ -4632,6 +4648,55 @@ function render(){
     if (el){ el.focus(); reveal(el); }
   }
 }
+/* ---------- Jump to (Ctrl+K) ---------- */
+const JUMP_MODES = [['progress', 'Home'], ['practice', 'Practice'], ['exam', 'Exam'], ['case', 'Case studies'], ['study', 'Study'], ['drill', 'Drill'], ['recall', 'Recall cards'], ['cheat', 'Cheat sheet']];
+const JUMP_MAX = 10;
+let jumpShown = [];
+function jumpItems(term){
+  const raw = String(term).trim(), t = raw.toLowerCase();
+  const out = [];
+  for (const [id, label] of JUMP_MODES) if (!t || label.toLowerCase().includes(t)) out.push({ kind: 'Screen', id, label });
+  if (t) for (const c of DATA.chapters) if (c.title.toLowerCase().includes(t) || c.id.includes(t)) out.push({ kind: 'Chapter', id: c.id, label: c.title });
+  const room = out.slice(0, t.length >= 2 ? JUMP_MAX - 1 : JUMP_MAX);
+  if (t.length >= 2) room.push({ kind: 'Practice', id: raw, label: 'Practise questions matching “' + raw + '”' });
+  return room;
+}
+function paintJump(){
+  jumpShown = jumpItems($('#jumpInput').value);
+  $('#jumpList').innerHTML = jumpShown.map((it, i) => `<li class="rowcard"><button class="linkbtn jumpitem" type="button" data-jump="${i}">${esc(it.label)}</button><span class="small muted">${it.kind}</span></li>`).join('');
+}
+function openJump(){
+  if (document.querySelector('dialog[open]')) return;
+  $('#jumpInput').value = '';
+  paintJump();
+  $('#jumpDlg').showModal();
+  $('#jumpInput').focus();
+}
+function jumpGo(it){
+  if (!it) return;
+  $('#jumpDlg').close();
+  if (it.kind === 'Screen'){
+    if (it.id === 'recall') openRecallHome();
+    else { if (it.id === 'drill') S.drillAtHome = true; setMode(it.id); }
+  } else if (it.kind === 'Chapter'){
+    if (S.mode === 'exam') pauseDwell();
+    if (S.mode === 'practice') pacePause();
+    S.study = it.id;
+    S.mode = 'study';
+    pendingFocus = '#pageHeading';
+    render();
+    window.scrollTo(0, 0);
+  } else {
+    if (S.mode === 'exam') pauseDwell();
+    S.filters.search = it.id;
+    buildPracticeSet();
+    S.mode = 'practice';
+    pendingFocus = '#pageHeading';
+    render();
+    window.scrollTo(0, 0);
+  }
+  announce('Jumped to ' + it.label + '.');
+}
 function setMode(mode){
   if (S.mode === 'exam' && mode !== 'exam') pauseDwell();
   if (S.mode === 'practice' && mode !== 'practice') pacePause();
@@ -5424,6 +5489,36 @@ $('#prefText').addEventListener('change', e => {
 });
 $('#printBtn').addEventListener('click', () => window.print());
 $('#keysBtn').addEventListener('click', () => $('#keysDlg').showModal());
+$('#jumpBtn').addEventListener('click', openJump);
+document.querySelectorAll('[data-close-jump]').forEach(b => {
+  b.addEventListener('click', () => $('#jumpDlg').close());
+});
+$('#jumpDlg').addEventListener('click', e => {
+  if (e.target === $('#jumpDlg')) $('#jumpDlg').close();
+});
+$('#jumpInput').addEventListener('input', paintJump);
+$('#jumpInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter'){ e.preventDefault(); jumpGo(jumpShown[0]); }
+  else if (e.key === 'ArrowDown'){ const b = $('#jumpList').querySelector('[data-jump]'); if (b){ e.preventDefault(); b.focus(); } }
+});
+$('#jumpList').addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-jump]');
+  if (b) jumpGo(jumpShown[Number(b.dataset.jump)]);
+});
+$('#jumpList').addEventListener('keydown', e => {
+  const b = e.target.closest && e.target.closest('[data-jump]');
+  if (!b || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+  e.preventDefault();
+  const all = [...$('#jumpList').querySelectorAll('[data-jump]')], i = all.indexOf(b) + (e.key === 'ArrowDown' ? 1 : -1);
+  if (i < 0) $('#jumpInput').focus();
+  else if (all[i]) all[i].focus();
+});
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !e.repeat && String(e.key).toLowerCase() === 'k' && !document.querySelector('dialog[open]')){
+    e.preventDefault();
+    openJump();
+  }
+});
 document.querySelectorAll('[data-close-keys]').forEach(b => {
   b.addEventListener('click', () => $('#keysDlg').close());
 });
