@@ -130,6 +130,8 @@ try {
   .option.correct .letter{color:var(--success);border-color:var(--success)}
   .option.incorrect .letter{color:var(--danger);border-color:var(--danger)}
   .option:disabled{opacity:1;cursor:default}
+  .rowq{border:0;padding:0;margin:0 0 16px;min-width:0}
+  .rowq legend{padding:0;margin:0 0 8px;font-weight:700;line-height:1.45;font-size:calc(15px * var(--ts))}
   .opt-tag{margin-left:auto;flex:0 0 auto;font-size:11.5px;font-weight:750;padding:2px 8px;border-radius:var(--radius-pill);border:1px solid currentColor;background:var(--surface)}
   .opt-tag.good{color:var(--success)}
   .opt-tag.bad{color:var(--danger)}
@@ -378,6 +380,47 @@ function sameSet(a, b){
   if (a.length !== b.length) return false;
   const x = a.slice().sort((p, q) => p - q), y = b.slice().sort((p, q) => p - q);
   return x.every((v, i) => v === y[i]);
+}
+/* Question formats beyond single/multi. "order": click the items in sequence; picked = indices in click order.
+   "rows": one choice per row (hot area, Yes/No series, complete-the-code); q.options is every row's options
+   end to end, q.rows = [{label, start, n}], picked/answer = one flat index per row. */
+function rowOf(q, i){ return q.rows.findIndex(r => i >= r.start && i < r.start + r.n); }
+function samePick(q, a, b){
+  if (q.type === 'order') return a.length === b.length && a.every((v, i) => v === b[i]);
+  return sameSet(a, b);
+}
+function isRight(q, picked){ return samePick(q, picked, q.answer); }
+function pickComplete(q, picked){
+  return q.type === 'order' ? picked.length === q.answer.length : q.type === 'rows' ? picked.length === q.rows.length : picked.length > 0;
+}
+function nextPick(q, cur, i){
+  if (q.type === 'multi') return cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i].sort((a, b) => a - b);
+  if (q.type === 'order') return cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i];
+  if (q.type === 'rows') return [...cur.filter(x => rowOf(q, x) !== rowOf(q, i)), i].sort((a, b) => a - b);
+  return [i];
+}
+function optLetter(q, i){ return letter(q.type === 'rows' ? i - q.rows[rowOf(q, i)].start : i); }
+function ansStr(q, idx){
+  if (q.type === 'rows') return idx.map(i => (rowOf(q, i) + 1) + optLetter(q, i)).join(', ');
+  return idx.map(letter).join(q.type === 'order' ? ' → ' : ', ');
+}
+function pickHint(q){
+  if (q.type === 'multi') return 'Select all that apply · keys 1–' + Math.min(9, q.options.length);
+  if (q.type === 'order') return 'Click the items in order, first step first; click an item again to remove it · keys 1–' + Math.min(9, q.options.length);
+  if (q.type === 'rows') return 'Choose one answer in every row';
+  return 'Select one · keys 1–' + Math.min(9, q.options.length);
+}
+/* Plain-text lines for a set of picked indices; the order and rows formats name the step or row. */
+function pickLines(q, idx){
+  if (q.type === 'order') return idx.map((i, k) => (k + 1) + '. ' + q.options[i]);
+  if (q.type === 'rows') return idx.map(i => (rowOf(q, i) + 1) + '. ' + q.rows[rowOf(q, i)].label + ' → ' + q.options[i]);
+  return idx.map(i => letter(i) + '. ' + q.options[i]);
+}
+/* Markdown lines that show every option, for exports and the re-learn prompt. */
+function optionList(q){
+  if (q.type === 'rows') return q.rows.flatMap((row, r) => ['- **' + (r + 1) + '. ' + row.label + '**',
+    ...q.options.slice(row.start, row.start + row.n).map((o, k) => '  - **' + letter(k) + '.** ' + o)]);
+  return q.options.map((o, i) => '- **' + letter(i) + '.** ' + o);
 }
 function fmtClock(ms){
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -1034,7 +1077,7 @@ function recordExam(){
   const domains = {};
   for (const d of DOMAINS){
     const qs = ex.queue.filter(q => q.domain === d.id);
-    if (qs.length) domains[d.id] = [qs.filter(q => sameSet(ex.picks[q.id] || [], q.answer)).length, qs.length];
+    if (qs.length) domains[d.id] = [qs.filter(q => isRight(q, ex.picks[q.id] || [])).length, qs.length];
   }
   ex.recordedAt = Date.now();
   saved.exams.push({
@@ -1043,7 +1086,7 @@ function recordExam(){
     total: r.total,
     answered: r.answered,
     domains,
-    missed: ex.queue.filter(q => !sameSet(ex.picks[q.id] || [], q.answer)).map(q => q.id),
+    missed: ex.queue.filter(q => !isRight(q, ex.picks[q.id] || [])).map(q => q.id),
     expiredAway: r.expiredAway
   });
   if (saved.exams.length > EXAM_HISTORY_CAP) saved.exams.shift();
@@ -1387,7 +1430,7 @@ function loadExamSnapshot(raw = null){
     const pick = p.picks ? p.picks[q.id] : null;
     if (Array.isArray(pick) && pick.length &&
         pick.every(i => Number.isInteger(i) && i >= 0 && i < q.options.length)){
-      picks[q.id] = pick.slice().sort((a, b) => a - b);
+      picks[q.id] = q.type === 'order' ? pick.slice() : pick.slice().sort((a, b) => a - b);
     }
     if (p.flags && p.flags[q.id]) flags[q.id] = true;
     if (p.recorded && p.recorded[q.id]) recorded[q.id] = 1;
@@ -1596,7 +1639,7 @@ function pauseDwell(){
 function amendAnswer(qid, picked, correct){
   const r = saved.questions[qid];
   if (!r){ recordAnswer(qid, picked, correct); return; }
-  if (sameSet(picked, r.lastPicked)) return;
+  if (samePick(QUESTION_BY_ID.get(qid), picked, r.lastPicked)) return;
   const wasCorrect = r.lastCorrect === true;
   if (correct && !wasCorrect) r.wrongs = Math.max(0, r.wrongs - 1);
   if (!correct && wasCorrect) r.wrongs++;
@@ -1619,7 +1662,7 @@ function syncExamProgress(){
   const q = ex.queue[ex.idx];
   const picked = q ? (ex.picks[q.id] || []) : [];
   if (!q || !picked.length) return;
-  const correct = sameSet(picked, q.answer);
+  const correct = isRight(q, picked);
   if (ex.recorded[q.id]){ amendAnswer(q.id, picked.slice(), correct); return; }
   ex.recorded[q.id] = 1;   // recorded set: a resumed attempt cannot double-count
   recordAnswer(q.id, picked.slice(), correct);
@@ -1630,7 +1673,7 @@ function examResult(){
   for (const q of ex.queue){
     const picked = ex.picks[q.id] || [];
     if (picked.length) answered++;
-    if (picked.length && sameSet(picked, q.answer)) correct++;
+    if (picked.length && isRight(q, picked)) correct++;
   }
   const total = ex.queue.length;
   return {
@@ -1716,7 +1759,7 @@ function examKey(e){
   const q = ex.queue[ex.idx];
   if (/^[1-9]$/.test(e.key)){
     const i = Number(e.key) - 1;
-    if (i < q.options.length) togglePick(i, true);
+    if (q.type !== 'rows' && i < q.options.length) togglePick(i, true);
     return;
   }
   if (e.key === 'f' || e.key === 'F'){
@@ -1778,7 +1821,7 @@ function filteredPool(){
   const term = S.filters.search.trim().toLowerCase();
   if (term){
     pool = pool.filter(q =>
-      (q.stem + ' ' + q.id + ' ' + q.skill + ' ' + q.options.join(' ') + ' ' + (q.code || '') + ' ' + ((saved.questions[q.id] && saved.questions[q.id].note) || '')).toLowerCase().includes(term));
+      (q.stem + ' ' + q.id + ' ' + q.skill + ' ' + q.options.join(' ') + ' ' + (q.rows ? q.rows.map(r => r.label).join(' ') + ' ' : '') + (q.code || '') + ' ' + ((saved.questions[q.id] && saved.questions[q.id].note) || '')).toLowerCase().includes(term));
   }
   return pool;
 }
@@ -2027,13 +2070,9 @@ function togglePick(i, refocus = true){
     const q = currentQuestion();
     if (!ex || !q) return;
     const cur = ex.picks[q.id] || [];
-    if (q.type === 'multi'){
-      const next = cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i].sort((a, b) => a - b);
-      if (next.length) ex.picks[q.id] = next;
-      else delete ex.picks[q.id];
-    } else {
-      ex.picks[q.id] = [i];
-    }
+    const next = nextPick(q, cur, i);
+    if (next.length) ex.picks[q.id] = next;
+    else delete ex.picks[q.id];
     saveExam();
     if (refocus) pendingFocus = '[data-act="pick"][data-i="' + i + '"]';
     render();
@@ -2042,20 +2081,16 @@ function togglePick(i, refocus = true){
   const sess = S.mode === 'drill' ? S.drill : S.practice;
   const q = currentQuestion();
   if (!sess || !q || sess.submitted) return;
-  if (q.type === 'multi'){
-    sess.picked = sess.picked.includes(i) ? sess.picked.filter(x => x !== i) : [...sess.picked, i];
-  } else {
-    sess.picked = [i];
-  }
+  sess.picked = nextPick(q, sess.picked, i);
   if (refocus) pendingFocus = '[data-act="pick"][data-i="' + i + '"]';
   render();
 }
 function submitAnswer(){
   const sess = S.mode === 'drill' ? S.drill : S.practice;
   const q = currentQuestion();
-  if (!sess || !q || sess.submitted || !sess.picked.length) return;
+  if (!sess || !q || sess.submitted || !pickComplete(q, sess.picked)) return;
   sess.submitted = true;
-  const correct = sameSet(sess.picked, q.answer);
+  const correct = isRight(q, sess.picked);
   const guessed = !!sess.guessed && correct;
   sess.answers[q.id] = { picked: sess.picked.slice(), correct, guessed };
   if (S.mode === 'practice' && S.pace){
@@ -2077,7 +2112,7 @@ function submitAnswer(){
   }
   const partial = q.type === 'multi' && !correct && sess.picked.some(i => q.answer.includes(i));
   announce((guessed ? 'Correct, marked as a guess. ' : correct ? 'Correct. ' : partial ? 'Partially correct. ' : 'Incorrect. ') +
-    'Correct answer ' + q.answer.map(letter).join(', ') + '.');
+    'Correct answer ' + ansStr(q, q.answer) + '.');
   pendingFocus = '#fbHeading';
   render();
   reveal($('#fbHeading'));
@@ -2196,10 +2231,10 @@ function exportMistakes(){
       const r = saved.questions[q.id];
       lines.push('### ' + q.id + ' · ' + q.skill, '', q.stem, '');
       if (q.code) lines.push('```' + q.lang, q.code, '```', '');
-      q.options.forEach((o, i) => lines.push('- **' + letter(i) + '.** ' + o));
+      lines.push(...optionList(q));
       lines.push('',
-        '**Correct:** ' + q.answer.map(letter).join(', ') +
-        '  ·  **You picked:** ' + (r.lastPicked.length ? r.lastPicked.map(letter).join(', ') : '—'),
+        '**Correct:** ' + ansStr(q, q.answer) +
+        '  ·  **You picked:** ' + (r.lastPicked.length ? ansStr(q, r.lastPicked) : '—'),
         '', q.explanation, '');
       if (r.note) lines.push('**My note:** ' + r.note, '');
       lines.push('[Microsoft source](' + q.source + ')', '');
@@ -2235,7 +2270,7 @@ function exportNotes(){
       const note = String(rec.note).split(/\r\n?|\n/).map(line => '> ' + line).join('\n');
       lines.push('### ' + q.id + ' · ' + q.skill, '', '**My note:**', '', note, '', q.stem, '');
       if (q.code) lines.push('```' + q.lang, q.code, '```', '');
-      lines.push('**Correct:** ' + q.answer.map(letter).join(', '), '', q.explanation, '');
+      lines.push('**Correct:** ' + ansStr(q, q.answer), '', q.explanation, '');
       lines.push('[Microsoft source](' + q.source + ')', '');
     }
   }
@@ -2352,11 +2387,10 @@ function pickFile(mode){
 /* ---------- copy a re-learn prompt ---------- */
 
 function buildLearnPrompt(q, picked, context, background){
-  const opts = q.options.map((o, i) => letter(i) + '. ' + o).join('\n');
-  const mine = picked && picked.length
-    ? picked.map(i => letter(i) + '. ' + q.options[i]).join('\n')
-    : 'no answer selected';
-  const right = q.answer.map(i => letter(i) + '. ' + q.options[i]).join('\n');
+  const opts = (q.type === 'rows' ? optionList(q).map(l => l.replace(/[*]{2}/g, '')) : q.options.map((o, i) => letter(i) + '. ' + o)).join('\n') +
+    (q.type === 'order' ? '\n(Put these in the correct order.)' : '');
+  const mine = picked && picked.length ? pickLines(q, picked).join('\n') : 'no answer selected';
+  const right = pickLines(q, q.answer).join('\n');
   const where = context || domainLabelOf(q.domain) || 'case study';
   const lines = [
     'You are helping me study for Microsoft Exam AI-103 (Developing AI Apps and Agents on Azure).',
@@ -2503,12 +2537,21 @@ function progressLine(text, pct, label = 'Question progress'){
 }
 function optionRows(q, picked, { feedback = false, disabled = false, act = 'pick' } = {}){
   const correctSet = new Set(q.answer);
-  return q.options.map((text, i) => {
+  const opt = (text, i) => {
     const isPicked = picked.includes(i);
-    const isCorrect = correctSet.has(i);
+    let isCorrect = correctSet.has(i);
     let cls = 'option';
     let tag = '';
-    if (feedback){
+    let box = q.type === 'multi' ? (isPicked ? '☒' : '☐') : optLetter(q, i);
+    if (q.type === 'order'){
+      // Correct means this item sits at the step the answer gives it, not merely that it was clicked.
+      const at = picked.indexOf(i), want = q.answer.indexOf(i);
+      isCorrect = at === want;
+      if (at > -1) box = String(at + 1);
+      if (feedback) tag = '<span class="opt-tag ' + (isCorrect ? 'good">✓ Step ' + (want + 1) : 'bad">✕ Belongs at step ' + (want + 1)) + '</span>';
+      if (feedback) cls += isCorrect ? ' correct' : ' incorrect';
+      else if (isPicked) cls += ' selected';
+    } else if (feedback){
       if (isCorrect){
         cls += ' correct';
         tag = '<span class="opt-tag good">✓ Correct answer</span>';
@@ -2519,14 +2562,20 @@ function optionRows(q, picked, { feedback = false, disabled = false, act = 'pick
     } else if (isPicked){
       cls += ' selected';
     }
-    const box = q.type === 'multi' ? (isPicked ? '☒' : '☐') : letter(i);
     return `<button class="${cls}" type="button" data-act="${act}" data-i="${i}"${act === 'case-pick' ? ` data-q="${q.id}"` : ''}
       aria-pressed="${isPicked}"${disabled ? ' disabled' : ''}>
       <span class="letter" aria-hidden="true">${box}</span>
-      <span class="opt-text">${esc(text)}</span>
+      <span class="opt-text">${q.type === 'order' && picked.includes(i) ? `<span class="sr-only">Step ${picked.indexOf(i) + 1}: </span>` : ''}${esc(text)}</span>
       ${tag}
     </button>`;
-  }).join('');
+  };
+  if (q.type === 'rows'){
+    return q.rows.map((row, r) => `<fieldset class="rowq">
+      <legend>${r + 1}. ${esc(row.label)}</legend>
+      <div class="options">${q.options.slice(row.start, row.start + row.n).map((text, k) => opt(text, row.start + k)).join('')}</div>
+    </fieldset>`).join('');
+  }
+  return q.options.map(opt).join('');
 }
 function noteBlock(q, rec){
   return `<label class="notewrap">
@@ -2536,7 +2585,7 @@ function noteBlock(q, rec){
   </label>`;
 }
 function optionLines(q, indices){
-  return indices.map(i => letter(i) + '. ' + esc(q.options[i])).join('<br>');
+  return pickLines(q, indices).map(esc).join('<br>');
 }
 function codeBlock(q){
   if (!q.code) return '';
@@ -3153,7 +3202,6 @@ function practiceView(){
   const answered = Object.keys(sess.answers).length;
   const pct = (sess.idx / sess.queue.length) * 100;
   const rec = saved.questions[q.id];
-  const multi = q.type === 'multi';
 
   return pageHead('Practice · question ' + (sess.idx + 1) + ' of ' + sess.queue.length,
       'Learn one concept at a time.',
@@ -3169,7 +3217,7 @@ function practiceView(){
       </div>
       <h2 id="qHeading" class="question-text" tabindex="-1">${esc(q.stem)}</h2>
           ${codeBlock(q)}
-      <p class="small muted">${multi ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · Enter to ${sess.submitted ? 'continue' : 'submit · G to mark a guess'}</p>
+      <p class="small muted">${pickHint(q)} · Enter to ${sess.submitted ? 'continue' : 'submit · G to mark a guess'}</p>
       <div class="options" role="group" aria-labelledby="qHeading">
         ${optionRows(q, sess.picked, { feedback: sess.submitted, disabled: sess.submitted })}
       </div>
@@ -3181,7 +3229,7 @@ function practiceView(){
           ${sess.submitted
             ? `<button class="btn primary" type="button" data-act="next">${sess.idx === sess.queue.length - 1 ? 'See summary' : 'Next'}</button>`
             : `${guessToggle(sess)}
-             <button class="btn primary" type="button" data-act="submit"${sess.picked.length ? '' : ' disabled'}>Submit answer</button>`}
+             <button class="btn primary" type="button" data-act="submit"${pickComplete(q, sess.picked) ? '' : ' disabled'}>Submit answer</button>`}
         </div>
       </div>
     </div>`;
@@ -3196,7 +3244,7 @@ function practiceFeedback(q, sess, rec){
   return `<div class="feedback${correct ? '' : ' error'}" role="group" aria-labelledby="fbHeading">
     <h3 class="fb-title" id="fbHeading" tabindex="-1">
       <span class="badge ${badge}">${correct ? '✓' : '✕'} ${label}</span>
-      <span>Answer: ${q.answer.map(letter).join(', ')}</span>
+      <span>Answer: ${ansStr(q, q.answer)}</span>
     </h3>
     ${guessed && rec && rec.lastGuessed ? '<p><strong>You marked this as a guess. It comes back tomorrow and does not count as solid.</strong></p>' : ''}
     <p>${esc(q.explanation)}</p>
@@ -3311,7 +3359,7 @@ function examQuestion(ex){
           </div>
           <h2 id="qHeading" class="question-text" style="margin-top:18px" tabindex="-1">${esc(q.stem)}</h2>
           ${codeBlock(q)}
-          <p class="small muted">${q.type === 'multi' ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · F to flag</p>
+          <p class="small muted">${pickHint(q)} · F to flag</p>
           <div class="options" role="group" aria-labelledby="qHeading">
             ${optionRows(q, picked)}
           </div>
@@ -3427,7 +3475,7 @@ function examSkillRows(ex){
     const row = map.get(key) || { domain: q.domain, skill: q.skill, total: 0, correct: 0, missed: 0 };
     row.total++;
     const picked = ex.picks[q.id] || [];
-    if (picked.length && sameSet(picked, q.answer)) row.correct++;
+    if (picked.length && isRight(q, picked)) row.correct++;
     else row.missed++;
     map.set(key, row);
   }
@@ -3484,7 +3532,7 @@ function examResults(ex){
     if (!qs.length) return '';
     const c = qs.filter(q => {
       const picked = ex.picks[q.id] || [];
-      return picked.length && sameSet(picked, q.answer);
+      return picked.length && isRight(q, picked);
     }).length;
     const p = Math.round(c / qs.length * 100);
     const all = lifetimeAccuracy(d.id);
@@ -3510,7 +3558,7 @@ function examResults(ex){
   const missed = ex.queue
     .filter(q => {
       const picked = ex.picks[q.id] || [];
-      return !picked.length || !sameSet(picked, q.answer);
+      return !picked.length || !isRight(q, picked);
     })
     .map(q => ({ q, picked: ex.picks[q.id] || [] }));
   // A flagged miss is already in the missed list; only the "unsure but right" ones are new here.
@@ -3742,7 +3790,7 @@ function drillQuestion(){
       </div>
       <h2 id="qHeading" class="question-text" tabindex="-1">${esc(q.stem)}</h2>
           ${codeBlock(q)}
-      <p class="small muted">${q.type === 'multi' ? 'Select all that apply' : 'Select one'} · keys 1–${Math.min(9, q.options.length)} · Enter to ${sess.submitted ? 'continue' : 'submit · G to mark a guess'}</p>
+      <p class="small muted">${pickHint(q)} · Enter to ${sess.submitted ? 'continue' : 'submit · G to mark a guess'}</p>
       <div class="options" role="group" aria-labelledby="qHeading">
         ${optionRows(q, sess.picked, { feedback: sess.submitted, disabled: sess.submitted })}
       </div>
@@ -3754,7 +3802,7 @@ function drillQuestion(){
           ${sess.submitted
             ? `<button class="btn primary" type="button" data-act="next">${sess.idx === sess.queue.length - 1 ? 'See summary' : 'Next'}</button>`
             : `${guessToggle(sess)}
-             <button class="btn primary" type="button" data-act="submit"${sess.picked.length ? '' : ' disabled'}>Submit answer</button>`}
+             <button class="btn primary" type="button" data-act="submit"${pickComplete(q, sess.picked) ? '' : ' disabled'}>Submit answer</button>`}
         </div>
       </div>
     </div>`;
@@ -4903,14 +4951,14 @@ document.addEventListener('keydown', e => {
   if (/^[1-9]$/.test(e.key)){
     if ((S.mode === 'practice' && !S.practice.submitted) || (S.mode === 'drill' && !S.drill.submitted)){
       const i = Number(e.key) - 1;
-      if (i < q.options.length) togglePick(i, true);
+      if (q.type !== 'rows' && i < q.options.length) togglePick(i, true);
     }
     return;
   }
   if (e.key === 'Enter'){
     // The focused control owns Enter, so a filter or link can never record an answer. Options still submit.
     if (t && (t.tagName === 'A' || (t.tagName === 'BUTTON' && t.dataset.act !== 'pick'))) return;
-    if (sess && !sess.submitted && sess.picked.length){ e.preventDefault(); submitAnswer(); return; }
+    if (sess && !sess.submitted && pickComplete(q, sess.picked)){ e.preventDefault(); submitAnswer(); return; }
     if (sess && sess.submitted){ e.preventDefault(); advance(); }
   }
 });

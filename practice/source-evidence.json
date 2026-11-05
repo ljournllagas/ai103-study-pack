@@ -252,5 +252,10 @@
   "TXT-30": "Using the PII detection feature synchronously is stateless. No data is stored in your account, and results are returned immediately in the response.",
   "TXT-31": "the API results are available for 24 hours from the time the request was ingested",
   "TXT-32": "This parameter can also let you detect entities that aren't enabled by default for your input text language.",
-  "TXT-33": "prefer certain terms not to be detected and redacted even if those terms fall into a PII category they're interested in detected"
+  "TXT-33": "prefer certain terms not to be detected and redacted even if those terms fall into a PII category they're interested in detected",
+  "INFO-44": "Field mapping occurs after document cracking, but before transformations, when the indexer is reading from the source documents.",
+  "GEN-76": "Your application executes the functions and returns the results to the model, so you remain in control of the actions taken.",
+  "GEN-77": "Your application executes the functions and returns the results to the model, so you remain in control of the actions taken.",
+  "PLAN-54": "This deployment type combines data zone compliance with high and predictable throughput.",
+  "INFO-45": "an output field mapping is required for any transformed content that should be in the index."
 }

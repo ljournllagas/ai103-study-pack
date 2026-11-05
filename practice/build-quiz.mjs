@@ -21,6 +21,35 @@ const ids = new Set();
 const lateOrder = new Map();   // id -> [number in the file name, position in the file]: the order late questions were added
 let questions = [];
 
+/* A "rows" question (hot area, Yes/No series, complete-the-code) is written as rows of {label, options, answer}.
+   It is stored flat: one options list, q.rows = [{label, start, n}], and one answer index per row. */
+function flattenRows(q) {
+  const bad = [];
+  if (!Array.isArray(q.rows) || q.rows.length < 2) return [`${q.id}: rows needs >= 2 rows`];
+  const options = [], rows = [], answer = [];
+  q.rows.forEach((row, r) => {
+    if (typeof row.label !== "string" || !row.label.trim()) bad.push(`${q.id}: row ${r + 1} needs a label`);
+    if (!Array.isArray(row.options) || row.options.length < 2 || !row.options.every(o => typeof o === "string" && o.trim()))
+      return bad.push(`${q.id}: row ${r + 1} needs >= 2 non-empty options`);
+    if (!Number.isInteger(row.answer) || row.answer < 0 || row.answer >= row.options.length)
+      return bad.push(`${q.id}: row ${r + 1} answer out of range`);
+    let opts = row.options.slice(), want = row.answer;
+    if (!row.fixed) {   // fixed rows (Yes/No) keep their order; the others are shuffled so the key is not always first
+      const rand = rng(seedFrom(`${q.id}:${r}`));
+      const idx = opts.map((_, i) => i);
+      for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+      opts = idx.map(i => row.options[i]);
+      want = idx.indexOf(row.answer);
+    }
+    rows.push({ label: row.label, start: options.length, n: opts.length });
+    answer.push(options.length + want);
+    options.push(...opts);
+  });
+  if (bad.length) return bad;
+  Object.assign(q, { options, rows, answer });
+  return [];
+}
+
 // Every q-*.json is loaded; a file may contain any mix of domains.
 const qFiles = (await readdir(dir)).filter(f => /^q-.*\.json$/.test(f)).sort();
 
@@ -42,7 +71,9 @@ for (const file of qFiles) {
     if (!DOMAIN_IDS.has(q.domain)) errors.push(`${q.id}: unknown domain "${q.domain}"`);
     if (typeof q.stem !== "string" || !q.stem.trim()) errors.push(`${q.id}: missing stem`);
     if (typeof q.skill !== "string" || !q.skill.trim()) errors.push(`${q.id}: missing skill`);
-    if (!["single", "multi"].includes(q.type)) errors.push(`${q.id}: bad type ${q.type}`);
+    if (!["single", "multi", "order", "rows"].includes(q.type)) errors.push(`${q.id}: bad type ${q.type}`);
+    if (q.type === "order" && Array.isArray(q.options)) q.answer ??= q.options.map((_, i) => i);   // options are written in the correct order and shuffled below
+    if (q.type === "rows") errors.push(...flattenRows(q));
     if (q.late !== undefined && q.late !== true) errors.push(`${q.id}: late, when present, must be true`);
     if (!Array.isArray(q.options) || q.options.length < 2) errors.push(`${q.id}: needs >= 2 options`);
     else if (!q.options.every(o => typeof o === "string" && o.trim())) errors.push(`${q.id}: every option must be non-empty text`);
@@ -50,6 +81,7 @@ for (const file of qFiles) {
     else if (new Set(q.answer).size !== q.answer.length) errors.push(`${q.id}: duplicate answer index`);
     if (q.type === "single" && q.answer.length !== 1) errors.push(`${q.id}: single answer expected`);
     if (q.type === "multi" && q.answer.length < 2) errors.push(`${q.id}: multi needs >= 2 answers`);
+    if (q.type === "order" && (q.options.length < 3 || q.answer.length !== q.options.length)) errors.push(`${q.id}: order needs >= 3 items, all in the answer`);
     for (const a of q.answer ?? []) {
       if (!Number.isInteger(a) || a < 0 || a >= (q.options?.length ?? 0))
         errors.push(`${q.id}: answer index ${a} out of range`);
@@ -99,16 +131,20 @@ function rng(seed) {
   };
 }
 for (const q of questions) {
+  if (q.type === "rows") continue;
   const rand = rng(seedFrom(q.id));
   const idx = q.options.map((_, i) => i);
   for (let i = idx.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
     [idx[i], idx[j]] = [idx[j], idx[i]];
   }
+  // An ordering question must not be shown already in order.
+  if (q.type === "order" && idx.every((v, i) => v === i)) idx.push(idx.shift());
   // idx[newPosition] = oldIndex
   q.options = idx.map(i => q.options[i]);
   const oldToNew = new Map(idx.map((oldI, newI) => [oldI, newI]));
-  q.answer = q.answer.map(a => oldToNew.get(a)).sort((x, y) => x - y);
+  q.answer = q.answer.map(a => oldToNew.get(a));
+  if (q.type !== "order") q.answer.sort((x, y) => x - y);   // an order answer is a sequence
 }
 
 /* Balance the correct-answer letter across single-answer questions so that
@@ -282,7 +318,7 @@ const lines = [
   "",
   `**${questions.length} questions.** ${DOMAINS.map(d => `${d.label}: ${questions.filter(q => q.domain === d.id).length}`).join(" · ")}`,
   "",
-  "Answer key convention: one letter = single answer, several = select all that apply.",
+  "Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.",
   "",
 ];
 
@@ -293,8 +329,18 @@ for (const d of DOMAINS) {
   for (const q of set) {
     lines.push(`### ${q.id} · ${q.skill}`, "", q.stem, "");
     if (q.code) lines.push("```" + q.lang, q.code, "```", "");
-    q.options.forEach((o, i) => lines.push(`- **${letter(i)}.** ${o}`));
-    lines.push("", `**Answer:** ${q.answer.map(letter).join(", ")}`, "", q.explanation, "", `[Microsoft source](${q.source})`, "");
+    if (q.type === "rows") {
+      q.rows.forEach((row, r) => {
+        lines.push(`- **${r + 1}. ${row.label}**`);
+        q.options.slice(row.start, row.start + row.n).forEach((o, i) => lines.push(`  - **${letter(i)}.** ${o}`));
+      });
+      lines.push("", `**Answer:** ${q.answer.map((a, r) => `${r + 1}${letter(a - q.rows[r].start)}`).join(", ")}`);
+    } else {
+      if (q.type === "order") lines.push("_Put these in order._", "");
+      q.options.forEach((o, i) => lines.push(`- **${letter(i)}.** ${o}`));
+      lines.push("", `**Answer:** ${q.answer.map(letter).join(q.type === "order" ? " → " : ", ")}`);
+    }
+    lines.push("", q.explanation, "", `[Microsoft source](${q.source})`, "");
   }
 }
 await writeFile(path.join(dir, "question-bank.md"), lines.join("\n"), "utf8");

@@ -3528,5 +3528,99 @@ test("late questions keep their answer positions when more are added (a pinned s
   }
   const late = bank.filter(q => q.late && q.type === "single");
   assert.ok(late.length >= Object.keys(pinned).length);
-  assert.ok(bank.filter(q => q.late).every(q => q.options.length === 4 && q.answer.length === 1));
+  assert.ok(bank.filter(q => q.late && q.type === "single").every(q => q.options.length === 4 && q.answer.length === 1));
+});
+
+/* ---------- ordering and per-row question formats ---------- */
+
+test("order and rows questions exist, and the build stores them in the shape the app expects", () => {
+  const order = bank.filter(q => q.type === "order"), rows = bank.filter(q => q.type === "rows");
+  assert.ok(order.length >= 2 && rows.length >= 3);
+  for (const q of order) {
+    assert.deepEqual([...q.answer].sort((a, b) => a - b), q.options.map((_, i) => i), q.id + " answer is a permutation");
+    assert.notDeepEqual(q.answer, q.options.map((_, i) => i), q.id + " is not shown already in order");
+  }
+  for (const q of rows) {
+    assert.equal(q.answer.length, q.rows.length, q.id);
+    assert.equal(q.rows.reduce((n, r) => n + r.n, 0), q.options.length, q.id);
+    q.answer.forEach((a, r) => assert.ok(a >= q.rows[r].start && a < q.rows[r].start + q.rows[r].n, q.id + " row " + r));
+  }
+});
+
+test("an ordering answer must be in sequence, so the right items in the wrong order is wrong", () => {
+  const app = load();
+  const id = bank.find(q => q.type === "order").id;
+  app.run(`globalThis.q = QUESTION_BY_ID.get("${id}")`);
+  assert.equal(app.run("isRight(q, q.answer.slice())"), true);
+  assert.equal(app.run("isRight(q, q.answer.slice().reverse())"), false);
+  assert.equal(app.run("pickComplete(q, q.answer.slice(0, -1))"), false);
+  assert.equal(app.run("pickComplete(q, q.answer.slice())"), true);
+  // clicking appends, clicking a picked item removes it and the later ones close up
+  assert.deepEqual(app.json("nextPick(q, [2, 0], 1)"), [2, 0, 1]);
+  assert.deepEqual(app.json("nextPick(q, [2, 0, 1], 0)"), [2, 1]);
+  // an edited order is a different answer, so a second exam attempt is not treated as unchanged
+  assert.equal(app.run("samePick(q, [0, 1, 2], [2, 1, 0])"), false);
+  assert.match(app.run("ansStr(q, q.answer)"), / → /);
+});
+
+test("a rows answer needs one choice in every row, and choosing again in a row replaces it", () => {
+  const app = load();
+  const id = bank.find(q => q.type === "rows").id;
+  app.run(`globalThis.q = QUESTION_BY_ID.get("${id}")`);
+  assert.equal(app.run("isRight(q, q.answer.slice())"), true);
+  assert.equal(app.run("pickComplete(q, q.answer.slice(0, -1))"), false);
+  const other = app.run("q.rows[0].start + ((q.answer[0] - q.rows[0].start + 1) % q.rows[0].n)");
+  assert.deepEqual(app.json(`nextPick(q, q.answer.slice(), ${other})`).length, app.json("q.rows.length"), "one pick per row");
+  assert.equal(app.run(`isRight(q, nextPick(q, q.answer.slice(), ${other}))`), false);
+  assert.match(app.run("ansStr(q, q.answer)"), /^1[A-Z], 2[A-Z]/);
+});
+
+test("practice will not submit an unfinished ordering, then scores a finished one and records the sequence", () => {
+  const app = load();
+  const id = bank.find(q => q.type === "order").id;
+  app.run(`S.practice = { queue: [QUESTION_BY_ID.get("${id}")], idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false }; S.mode = "practice"`);
+  app.run("S.practice.picked = QUESTION_BY_ID.get('" + id + "').answer.slice(0, 2); submitAnswer()");
+  assert.equal(app.run("S.practice.submitted"), false, "incomplete");
+  assert.match(app.run("practiceView()"), /data-act="submit" disabled/);
+  app.run("S.practice.picked = QUESTION_BY_ID.get('" + id + "').answer.slice().reverse(); submitAnswer()");
+  assert.equal(app.run("S.practice.answers['" + id + "'].correct"), false);
+  assert.deepEqual(app.json("saved.questions['" + id + "'].lastPicked"), app.json("QUESTION_BY_ID.get('" + id + "').answer.slice().reverse()"));
+  assert.match(app.run("practiceView()"), /Belongs at step/);
+});
+
+test("rows render as a labelled group per row and an ordering shows each pick's step number", () => {
+  const app = load();
+  const row = bank.find(q => q.type === "rows"), ord = bank.find(q => q.type === "order");
+  app.run(`globalThis.r = QUESTION_BY_ID.get("${row.id}"); globalThis.o = QUESTION_BY_ID.get("${ord.id}")`);
+  const rowHtml = app.run("optionRows(r, [])");
+  assert.equal((rowHtml.match(/<fieldset class="rowq">/g) || []).length, row.rows.length);
+  assert.match(rowHtml, /<legend>1\. /);
+  const ordHtml = app.run("optionRows(o, [o.answer[0], o.answer[1]])");
+  assert.match(ordHtml, /<span class="letter" aria-hidden="true">1<\/span>/);
+  assert.match(ordHtml, /<span class="letter" aria-hidden="true">2<\/span>/);
+  assert.match(app.run("pickHint(o)"), /in order/);
+  assert.match(app.run("pickHint(r)"), /every row/);
+});
+
+test("an exam in progress keeps the order a person clicked after a reload", () => {
+  const app = load();
+  const ord = bank.find(q => q.type === "order");
+  app.run("startExam()");
+  app.run(`S.exam.queue[0] = QUESTION_BY_ID.get("${ord.id}"); S.exam.idx = 0; S.mode = "exam"`);
+  for (const i of [...ord.answer].reverse()) app.run(`togglePick(${i}, false)`);
+  const snap = JSON.parse(app.store.get("ai103.exam.v1"));
+  assert.deepEqual(snap.picks[ord.id], [...ord.answer].reverse(), "saved in click order");
+  assert.deepEqual(app.json(`loadExamSnapshot().picks["${ord.id}"]`), [...ord.answer].reverse(), "restored in click order");
+});
+
+test("an ordering pick tells a screen reader its step, and Practice search finds a row's wording", () => {
+  const app = load();
+  const ord = bank.find(q => q.type === "order"), row = bank.find(q => q.type === "rows");
+  app.run(`globalThis.o = QUESTION_BY_ID.get("${ord.id}")`);
+  const html = app.run("optionRows(o, [o.answer[1], o.answer[0]])");
+  assert.match(html, /<span class="sr-only">Step 1: <\/span>/);
+  assert.match(html, /<span class="sr-only">Step 2: <\/span>/);
+  assert.doesNotMatch(app.run("optionRows(o, [])"), /Step \d/);
+  app.run(`S.filters = { domain: "all", skill: "all", mistakes: false, guesses: false, trouble: false, code: false, search: ${JSON.stringify(row.rows[0].label.slice(0, 25))} }`);
+  assert.ok(app.json("filteredPool().map(q => q.id)").includes(row.id));
 });

@@ -32,7 +32,7 @@ const all = [
 
 let suspicious = 0;
 const rows = [];
-for (const q of all) {
+for (const q of all.filter(q => q.type === "single" || q.type === "multi")) {   // order and rows answers are not one option per statement
   const scores = q.options.map(o => overlap(o, q.explanation));
   const marked = Math.max(...q.answer.map(i => scores[i]));
   const best = Math.max(...scores);

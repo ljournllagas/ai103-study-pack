@@ -2,9 +2,9 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**239 questions.** Plan and manage: 51 · Generative AI and agents: 77 · Computer vision: 27 · Text analysis and speech: 34 · Information extraction: 50
+**244 questions.** Plan and manage: 52 · Generative AI and agents: 79 · Computer vision: 27 · Text analysis and speech: 34 · Information extraction: 52
 
-Answer key convention: one letter = single answer, several = select all that apply.
+Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
 ## Plan and manage (25–30%)
 
@@ -780,6 +780,33 @@ A team wants a hosted agent to make outbound connections only to destinations it
 Besides content safety controls, hosted agents support network egress controls in preview, which govern the outbound connections an agent makes so it reaches only the destinations you allow. They are configured in the same guardrail (RAI policy) and apply only to hosted agents.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview)
+
+### PLAN-54 · Deployment types
+
+Choose the Foundry deployment type that fits each requirement.
+
+- **1. Variable traffic, no residency limit, newest models at the lowest price**
+  - **A.** Global Provisioned
+  - **B.** Data Zone Standard
+  - **C.** Global Standard
+- **2. Predictable high throughput, with processing kept inside the EU data zone**
+  - **A.** Global Provisioned
+  - **B.** Data Zone Provisioned
+  - **C.** Data Zone Batch
+- **3. A large asynchronous job that can take up to 24 hours, kept inside the US data zone**
+  - **A.** Standard
+  - **B.** Data Zone Standard
+  - **C.** Data Zone Batch
+- **4. A temporary test of a fine-tuned model with no SLA**
+  - **A.** Standard
+  - **B.** Developer
+  - **C.** Global Batch
+
+**Answer:** 1C, 2B, 3C, 4B
+
+Global Standard is the default for general workloads. Data Zone Provisioned combines data zone compliance with predictable throughput. Data Zone Batch gives the 50% saving and 24-hour turnaround while staying in the zone. Developer is for fine-tuned model evaluation only, with a 24-hour lifetime and no SLA.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types)
 
 ## Generative AI and agents (30–35%)
 
@@ -1984,6 +2011,45 @@ A team uses Code Interpreter through the Responses API and asks how long an idle
 A Code Interpreter container expires if it is not used for 20 minutes, and a session stays active as long as the container is accessed within that idle timeout.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### GEN-76 · Function calling
+
+An app uses function calling with the Chat Completions API. Click the steps in the order they happen in one round trip.
+
+_Put these in order._
+
+- **A.** Call the chat completions API again, including the function's result, to get the final response
+- **B.** Call the chat completions API with your functions and the user's input
+- **C.** Use the model's response to call your API or function
+
+**Answer:** B → C → A
+
+The model never runs the function. The first call returns a tool call with arguments, your application executes the function, and a second call that includes the result produces the final answer.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling)
+
+### GEN-77 · Function calling
+
+Decide whether each statement about function calling with Foundry Models is true.
+
+- **1. The model runs the function and returns its output to your application.**
+  - **A.** Yes
+  - **B.** No
+- **2. Your application runs the function and returns the result to the model.**
+  - **A.** Yes
+  - **B.** No
+- **3. Function definitions consume tokens in your prompt.**
+  - **A.** Yes
+  - **B.** No
+- **4. When the model makes three parallel calls, you return one combined tool message.**
+  - **A.** Yes
+  - **B.** No
+
+**Answer:** 1B, 2A, 3A, 4B
+
+The model only generates function calls and arguments; your application executes the functions and returns the results. Definitions are injected into the system message, so they use prompt tokens. For parallel calls you add one tool message per call, each with the tool_call_id of its call.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling)
 
 ## Computer vision (10–15%)
 
@@ -3776,3 +3842,47 @@ A team calls a knowledge base to get grounding data for its own application, wit
 The system combines all results into a unified response. Merged content is always returned, and source references and an execution activity log are optional. You can use just the grounding data or pass it to an LLM for a full answer.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
+
+### INFO-44 · Indexer stages
+
+An Azure AI Search indexer with a skillset processes each document in four stages. Click the stages in the order the indexer runs them.
+
+_Put these in order._
+
+- **A.** Output field mappings: map the enriched document's skill outputs to index fields
+- **B.** Document cracking: open the file and extract its content
+- **C.** Skillset execution: OCR, translation, key phrase extraction and other enrichment
+- **D.** Field mappings: send source fields to destination fields as-is
+
+**Answer:** B → D → C → A
+
+The stages are document cracking, field mappings, skillset execution, then output field mappings. Field mappings come after cracking but before transformations, which is why they copy the source value as-is; skill outputs live in an internal enriched document, so they need output field mappings to reach the index.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-overview)
+
+### INFO-45 · Indexer stages
+
+For each requirement, choose the indexer feature that meets it.
+
+- **1. Open PDF files and extract their text and images**
+  - **A.** Field mappings
+  - **B.** Output field mappings
+  - **C.** Document cracking
+- **2. Store a source field under a different field name in the index, with no change to its value**
+  - **A.** Field mappings
+  - **B.** Skillset execution
+  - **C.** Output field mappings
+- **3. Get key phrases from a skill into an index field**
+  - **A.** Document cracking
+  - **B.** Output field mappings
+  - **C.** Field mappings
+- **4. Run OCR over embedded images**
+  - **A.** Document cracking
+  - **B.** Skillset execution
+  - **C.** Field mappings
+
+**Answer:** 1C, 2A, 3B, 4B
+
+Document cracking opens files and extracts content. Field mappings rename or retype source fields and send the value as-is. Skillset execution runs the AI enrichment, such as OCR. Skill outputs sit in an enriched document, and an output field mapping is required for any transformed content that should be in the index.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-overview)

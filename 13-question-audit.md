@@ -692,3 +692,10 @@ Five original questions were added to the Text analysis and speech domain (`prac
 - A separate reviewer fetched the page and judged each question: **5 of 5 OK, none rejected, no duplicates.** The reviewer replaced nothing; one distractor in `TXT-31` ("30 days, like stored responses") imported a fact from another service and was changed to a neutral wrong value.
 - **Known limits.** The page mixes a GA version with a 2025-11-15-preview section, and its version labels are inconsistent. None of the five uses the preview-only parameters (redaction policies, confidence thresholds, synthetic replacement). `valueExclusionPolicy` and `piiCategories` sit outside that section, but the page does not state their GA status explicitly. `TXT-30` and `TXT-31` hint at each other (stateless against 24 hours); that is a cross-cue, not a duplicate.
 
+## 13. Ordering and per-row formats (2026-11-05)
+
+The app gained two question formats from the exam's own repertoire (`type: "order"` and `type: "rows"`), and five original questions use them (`practice/q-extra18.json`): `INFO-44` (indexer stages in order), `GEN-76` (function-calling round trip in order), `GEN-77` (Yes/No series on function calling), `PLAN-54` (deployment type for each requirement) and `INFO-45` (indexer feature for each requirement). They come from two pages the bank had not cited before (`search-indexer-overview`) or had cited for other facts (`function-calling`, `deployment-types`). The bank is now 244 questions and 259 items.
+
+- All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options or answers (0 moved against the previous commit).
+- `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 259 quotes on 92 live pages. One quote backs the whole item, so the other statements in `GEN-77` and `PLAN-54` rest on neighbouring sentences of the same page, listed in their explanations.
+- `audit.mjs` skips these two types: its check compares each option with the explanation, which does not apply to a sequence or a row.

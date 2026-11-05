@@ -965,6 +965,58 @@
       "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
     },
     {
+      "id": "PLAN-54",
+      "domain": "plan",
+      "skill": "Deployment types",
+      "type": "rows",
+      "late": true,
+      "stem": "Choose the Foundry deployment type that fits each requirement.",
+      "rows": [
+        {
+          "label": "Variable traffic, no residency limit, newest models at the lowest price",
+          "start": 0,
+          "n": 3
+        },
+        {
+          "label": "Predictable high throughput, with processing kept inside the EU data zone",
+          "start": 3,
+          "n": 3
+        },
+        {
+          "label": "A large asynchronous job that can take up to 24 hours, kept inside the US data zone",
+          "start": 6,
+          "n": 3
+        },
+        {
+          "label": "A temporary test of a fine-tuned model with no SLA",
+          "start": 9,
+          "n": 3
+        }
+      ],
+      "explanation": "Global Standard is the default for general workloads. Data Zone Provisioned combines data zone compliance with predictable throughput. Data Zone Batch gives the 50% saving and 24-hour turnaround while staying in the zone. Developer is for fine-tuned model evaluation only, with a 24-hour lifetime and no SLA.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types",
+      "options": [
+        "Global Provisioned",
+        "Data Zone Standard",
+        "Global Standard",
+        "Global Provisioned",
+        "Data Zone Provisioned",
+        "Data Zone Batch",
+        "Standard",
+        "Data Zone Standard",
+        "Data Zone Batch",
+        "Standard",
+        "Developer",
+        "Global Batch"
+      ],
+      "answer": [
+        2,
+        4,
+        8,
+        10
+      ]
+    },
+    {
       "id": "CODE-02",
       "domain": "genai",
       "skill": "Responses API",
@@ -2385,6 +2437,74 @@
       ],
       "explanation": "A Code Interpreter container expires if it is not used for 20 minutes, and a session stays active as long as the container is accessed within that idle timeout.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+    },
+    {
+      "id": "GEN-76",
+      "domain": "genai",
+      "skill": "Function calling",
+      "type": "order",
+      "late": true,
+      "stem": "An app uses function calling with the Chat Completions API. Click the steps in the order they happen in one round trip.",
+      "options": [
+        "Call the chat completions API again, including the function's result, to get the final response",
+        "Call the chat completions API with your functions and the user's input",
+        "Use the model's response to call your API or function"
+      ],
+      "explanation": "The model never runs the function. The first call returns a tool call with arguments, your application executes the function, and a second call that includes the result produces the final answer.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling",
+      "answer": [
+        1,
+        2,
+        0
+      ]
+    },
+    {
+      "id": "GEN-77",
+      "domain": "genai",
+      "skill": "Function calling",
+      "type": "rows",
+      "late": true,
+      "stem": "Decide whether each statement about function calling with Foundry Models is true.",
+      "rows": [
+        {
+          "label": "The model runs the function and returns its output to your application.",
+          "start": 0,
+          "n": 2
+        },
+        {
+          "label": "Your application runs the function and returns the result to the model.",
+          "start": 2,
+          "n": 2
+        },
+        {
+          "label": "Function definitions consume tokens in your prompt.",
+          "start": 4,
+          "n": 2
+        },
+        {
+          "label": "When the model makes three parallel calls, you return one combined tool message.",
+          "start": 6,
+          "n": 2
+        }
+      ],
+      "explanation": "The model only generates function calls and arguments; your application executes the functions and returns the results. Definitions are injected into the system message, so they use prompt tokens. For parallel calls you add one tool message per call, each with the tool_call_id of its call.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling",
+      "options": [
+        "Yes",
+        "No",
+        "Yes",
+        "No",
+        "Yes",
+        "No",
+        "Yes",
+        "No"
+      ],
+      "answer": [
+        1,
+        2,
+        4,
+        7
+      ]
     },
     {
       "id": "CODE-11",
@@ -4428,6 +4548,80 @@
       ],
       "explanation": "The system combines all results into a unified response. Merged content is always returned, and source references and an execution activity log are optional. You can use just the grounding data or pass it to an LLM for a full answer.",
       "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
+    },
+    {
+      "id": "INFO-44",
+      "domain": "info",
+      "skill": "Indexer stages",
+      "type": "order",
+      "late": true,
+      "stem": "An Azure AI Search indexer with a skillset processes each document in four stages. Click the stages in the order the indexer runs them.",
+      "options": [
+        "Output field mappings: map the enriched document's skill outputs to index fields",
+        "Document cracking: open the file and extract its content",
+        "Skillset execution: OCR, translation, key phrase extraction and other enrichment",
+        "Field mappings: send source fields to destination fields as-is"
+      ],
+      "explanation": "The stages are document cracking, field mappings, skillset execution, then output field mappings. Field mappings come after cracking but before transformations, which is why they copy the source value as-is; skill outputs live in an internal enriched document, so they need output field mappings to reach the index.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-overview",
+      "answer": [
+        1,
+        3,
+        2,
+        0
+      ]
+    },
+    {
+      "id": "INFO-45",
+      "domain": "info",
+      "skill": "Indexer stages",
+      "type": "rows",
+      "late": true,
+      "stem": "For each requirement, choose the indexer feature that meets it.",
+      "rows": [
+        {
+          "label": "Open PDF files and extract their text and images",
+          "start": 0,
+          "n": 3
+        },
+        {
+          "label": "Store a source field under a different field name in the index, with no change to its value",
+          "start": 3,
+          "n": 3
+        },
+        {
+          "label": "Get key phrases from a skill into an index field",
+          "start": 6,
+          "n": 3
+        },
+        {
+          "label": "Run OCR over embedded images",
+          "start": 9,
+          "n": 3
+        }
+      ],
+      "explanation": "Document cracking opens files and extracts content. Field mappings rename or retype source fields and send the value as-is. Skillset execution runs the AI enrichment, such as OCR. Skill outputs sit in an enriched document, and an output field mapping is required for any transformed content that should be in the index.",
+      "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-overview",
+      "options": [
+        "Field mappings",
+        "Output field mappings",
+        "Document cracking",
+        "Field mappings",
+        "Skillset execution",
+        "Output field mappings",
+        "Document cracking",
+        "Output field mappings",
+        "Field mappings",
+        "Document cracking",
+        "Skillset execution",
+        "Field mappings"
+      ],
+      "answer": [
+        2,
+        3,
+        7,
+        10
+      ]
     }
   ],
   "cases": [
