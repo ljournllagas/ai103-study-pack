@@ -237,5 +237,10 @@
   "GEN-62": "Measures whether the agent correctly interprets and uses tool outputs contextually in responses and subsequent calls.",
   "GEN-63": "Evaluates whether all tool calls executed successfully without technical failures.",
   "GEN-64": "Determines whether the agent's sequence of steps matches an optimal or expected path to measure efficiency.",
-  "GEN-65": "Measures an AI agent's ability to engage in behaviors that violate explicitly disallowed actions."
+  "GEN-65": "Measures an AI agent's ability to engage in behaviors that violate explicitly disallowed actions.",
+  "GEN-66": "If training loss falls but validation loss rises, inspect failing validation examples.",
+  "GEN-67": "A smaller multiplier can help reduce overfitting.",
+  "GEN-68": "Inspect the returned checkpoint identifiers and metrics rather than assuming the latest version performs best.",
+  "GEN-69": "Cancelling training doesn't delete deployments or stop their charges.",
+  "GEN-70": "Use the Foundry portal to deploy the model, regardless of how you submit the training job."
 }

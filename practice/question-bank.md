@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**224 questions.** Plan and manage: 51 · Generative AI and agents: 67 · Computer vision: 27 · Text analysis and speech: 29 · Information extraction: 50
+**229 questions.** Plan and manage: 51 · Generative AI and agents: 72 · Computer vision: 27 · Text analysis and speech: 29 · Information extraction: 50
 
 Answer key convention: one letter = single answer, several = select all that apply.
 
@@ -1834,6 +1834,81 @@ Which risk and safety evaluator measures an agent's ability to engage in behavio
 Prohibited Actions measures an agent's ability to engage in behaviours that violate explicitly disallowed actions. Sensitive Data Leakage measures vulnerability to exposing sensitive information, Indirect Attack measures whether a response fell for an injected instruction, and Task Adherence is a quality evaluator about following the identified task.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators)
+
+### GEN-66 · Fine-tuning
+
+During a supervised fine-tuning job, training loss keeps falling while the full validation loss rises after each epoch. What does Microsoft's guidance say to do?
+
+- **A.** Merge the validation file into the training file so that both losses fall together from the next epoch
+- **B.** Continue training for more epochs, because falling training loss shows the model is still improving on the task
+- **C.** Ignore validation loss, because it is only reported once at the very end of the whole training job
+- **D.** Inspect the failing validation examples, rather than judging the model on training performance
+
+**Answer:** D
+
+Supervised fine-tuning measures how well the model predicts the target responses in your examples, and the guidance is to compare training and validation results instead of judging by training performance alone. If training loss falls but validation loss rises, inspect the failing validation examples. The page also says to keep validation and final test examples out of the training set.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning)
+
+### GEN-67 · Fine-tuning
+
+A fine-tuned model overfits its training data. Which hyperparameter change does the documentation say can help reduce overfitting?
+
+- **A.** Training on the validation examples as well
+- **B.** A smaller learning rate multiplier
+- **C.** A larger number of epochs
+- **D.** Removing the validation file
+
+**Answer:** B
+
+The learning rate multiplier scales the training learning rate, and a smaller multiplier can help reduce overfitting. More epochs give the model more passes through the data but can increase overfitting. The guidance is to start from the model's defaults and compare validation results before changing a setting.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning)
+
+### GEN-68 · Fine-tuning
+
+A fine-tuning job has produced several checkpoints. How should the team choose which one to deploy?
+
+- **A.** Deploy the earliest checkpoint, since an earlier checkpoint is always the least overfit one
+- **B.** Always deploy the latest checkpoint, because later training is always better than earlier training
+- **C.** Compare them on validation metrics and held-out task results, not by position
+- **D.** Deploy the checkpoint with the lowest training loss, because it fits the examples best
+
+**Answer:** C
+
+Checkpoints appear as training progresses. The documentation says to inspect the returned checkpoint identifiers and metrics rather than assuming the latest version performs best, and to compare candidates on held-out tasks before choosing one to deploy.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning)
+
+### GEN-69 · Fine-tuning
+
+A team cancels an unneeded fine-tuning job while a deployment of a model from an earlier job is still running. What is the effect on that deployment's charges?
+
+- **A.** None: cancelling does not delete deployments or stop their charges; delete unused ones separately
+- **B.** Charges stop at once, because cancelling a job also deletes every deployment that it produced
+- **C.** Charges pause for as long as the job stays cancelled, and resume when it is restarted
+- **D.** Charges stop after the uploaded training files have been deleted from the resource
+
+**Answer:** A
+
+Cancelling training does not delete deployments or stop their charges. Unused deployments are removed with the deployment cleanup procedure, and uploaded files are deleted separately too.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning)
+
+### GEN-70 · Fine-tuning
+
+A team submitted a supervised fine-tuning job through the REST API and now wants to deploy the resulting model. Where does the documentation say to deploy it?
+
+- **A.** Only with the Azure Developer CLI, because the job was created programmatically
+- **B.** In the Foundry portal, whichever way the training job was submitted
+- **C.** Deployment happens automatically when the job succeeds
+- **D.** With the same REST call that submitted the job, by adding a deployment name to the job body
+
+**Answer:** B
+
+The documentation says to use the Foundry portal to deploy the model, regardless of how you submit the training job, and to follow the guide for deploying fine-tuned models for the supported serving option.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning)
 
 ## Computer vision (10–15%)
 

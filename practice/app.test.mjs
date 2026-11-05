@@ -1836,14 +1836,19 @@ test("a partially seen skill keeps only its unseen question, and a full gap outr
 test("gap ordering compares the seen ratio, not the raw seen count", () => {
   const app = load();
   const rbac = app.json("QUESTIONS.filter(q => q.skill === 'RBAC').map(q => q.id)");
-  const fine = app.json("QUESTIONS.filter(q => q.skill === 'Fine-tuning').map(q => q.id)");
+  // Any skill with exactly two questions will do; the bank grows, so none is hard-coded.
+  const bySkill = {};
+  for (const q of bank) bySkill[q.skill] = (bySkill[q.skill] || 0) + 1;
+  const pairSkill = Object.keys(bySkill).find(s => bySkill[s] === 2);
+  assert.ok(pairSkill, "the bank has a two-question skill");
+  const fine = app.json(`QUESTIONS.filter(q => q.skill === ${JSON.stringify(pairSkill)}).map(q => q.id)`);
   assert.equal(rbac.length, 5);
   assert.equal(fine.length, 2);
-  const seen = [...rbac.slice(0, 2), ...fine.slice(0, 1)];   // RBAC 2/5 = .4, Fine-tuning 1/2 = .5
+  const seen = [...rbac.slice(0, 2), ...fine.slice(0, 1)];   // RBAC 2/5 = .4, the pair skill 1/2 = .5
   app.run(`saved.questions = {}; for (const id of ${JSON.stringify(seen)}) saved.questions[id] = { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 };`);
 
   const queue = app.json(`gapQueue(${BANK})`);
-  assert.ok(queue.findIndex(q => q.skill === "RBAC") < queue.findIndex(q => q.skill === "Fine-tuning"),
+  assert.ok(queue.findIndex(q => q.skill === "RBAC") < queue.findIndex(q => q.skill === pairSkill),
     "the lower ratio wins even though it has more raw answers");
 });
 

@@ -664,3 +664,13 @@ Six original questions were added to the Generative AI and agents domain (`pract
 - A separate reviewer fetched the page and judged each question: **4 of 6 OK, 2 wording fixes, none rejected, no duplicates.** `GEN-60`'s stem now says the evaluator supports conversation-level scoring, and `GEN-61`'s explanation no longer calls Groundedness Pro a risk evaluator (the page lists it under RAG evaluators).
 - **Known limits.** The page lists evaluators, many still preview, and evaluator names and levels change often; none of the keyed answers is a preview evaluator, but several distractors are. Questions that name a rival such as Tool Call Accuracy were avoided on purpose, because its description ("overall quality of tool calls including selection, parameter correctness, and efficiency") overlaps the narrower tool evaluators.
 
+## 22. Fine-tuning round (2026-11-05)
+
+Five original questions were added to the Generative AI and agents domain (`practice/q-extra15.json`, `GEN-66` to `GEN-70`) from the supervised fine-tuning how-to: reading a rising validation loss, the learning rate multiplier against overfitting, choosing among checkpoints, that cancelling a job does not stop deployment charges, and where to deploy. Fine-tuning already had `GEN-12`, `GEN-13`, `GEN-14`, `GEN-31`, `GEN-42` and the plan-domain `PLAN-04`, `PLAN-06` and `PLAN-34`; they were read first and none of these repeats them. The bank is now 229 questions and 244 items.
+
+- All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options (the stability script's exit code gated the commit).
+- `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 244 quotes on 90 live pages.
+- A separate reviewer fetched the page and judged each question: **5 of 5 OK, none rejected, no duplicates.** It noted that the keyed option was the longest in `GEN-66`, `GEN-68` and `GEN-69`; those options were rebalanced afterwards.
+- **Known limits.** The page documents supervised fine-tuning, so the stems do not speak for DPO or reinforcement fine-tuning. `GEN-67`'s epochs distractor can only be checked against the portal, Python and REST variants of the page, not the Azure Developer CLI one. `GEN-69`'s rule reads slightly differently for the Developer deployment type, which deletes itself after 24 hours.
+- A test that hard-coded "Fine-tuning has two questions" now picks any two-question skill from the data.
+

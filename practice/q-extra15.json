@@ -1,0 +1,97 @@
+[
+  {
+    "id": "GEN-66",
+    "domain": "genai",
+    "skill": "Fine-tuning",
+    "type": "single",
+    "late": true,
+    "stem": "During a supervised fine-tuning job, training loss keeps falling while the full validation loss rises after each epoch. What does Microsoft's guidance say to do?",
+    "options": [
+      "Inspect the failing validation examples, rather than judging the model on training performance",
+      "Continue training for more epochs, because falling training loss shows the model is still improving on the task",
+      "Merge the validation file into the training file so that both losses fall together from the next epoch",
+      "Ignore validation loss, because it is only reported once at the very end of the whole training job"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Supervised fine-tuning measures how well the model predicts the target responses in your examples, and the guidance is to compare training and validation results instead of judging by training performance alone. If training loss falls but validation loss rises, inspect the failing validation examples. The page also says to keep validation and final test examples out of the training set.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning"
+  },
+  {
+    "id": "GEN-67",
+    "domain": "genai",
+    "skill": "Fine-tuning",
+    "type": "single",
+    "late": true,
+    "stem": "A fine-tuned model overfits its training data. Which hyperparameter change does the documentation say can help reduce overfitting?",
+    "options": [
+      "A smaller learning rate multiplier",
+      "A larger number of epochs",
+      "Removing the validation file",
+      "Training on the validation examples as well"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The learning rate multiplier scales the training learning rate, and a smaller multiplier can help reduce overfitting. More epochs give the model more passes through the data but can increase overfitting. The guidance is to start from the model's defaults and compare validation results before changing a setting.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning"
+  },
+  {
+    "id": "GEN-68",
+    "domain": "genai",
+    "skill": "Fine-tuning",
+    "type": "single",
+    "late": true,
+    "stem": "A fine-tuning job has produced several checkpoints. How should the team choose which one to deploy?",
+    "options": [
+      "Compare them on validation metrics and held-out task results, not by position",
+      "Always deploy the latest checkpoint, because later training is always better than earlier training",
+      "Deploy the checkpoint with the lowest training loss, because it fits the examples best",
+      "Deploy the earliest checkpoint, since an earlier checkpoint is always the least overfit one"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Checkpoints appear as training progresses. The documentation says to inspect the returned checkpoint identifiers and metrics rather than assuming the latest version performs best, and to compare candidates on held-out tasks before choosing one to deploy.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning"
+  },
+  {
+    "id": "GEN-69",
+    "domain": "genai",
+    "skill": "Fine-tuning",
+    "type": "single",
+    "late": true,
+    "stem": "A team cancels an unneeded fine-tuning job while a deployment of a model from an earlier job is still running. What is the effect on that deployment's charges?",
+    "options": [
+      "None: cancelling does not delete deployments or stop their charges; delete unused ones separately",
+      "Charges stop at once, because cancelling a job also deletes every deployment that it produced",
+      "Charges stop after the uploaded training files have been deleted from the resource",
+      "Charges pause for as long as the job stays cancelled, and resume when it is restarted"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Cancelling training does not delete deployments or stop their charges. Unused deployments are removed with the deployment cleanup procedure, and uploaded files are deleted separately too.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning"
+  },
+  {
+    "id": "GEN-70",
+    "domain": "genai",
+    "skill": "Fine-tuning",
+    "type": "single",
+    "late": true,
+    "stem": "A team submitted a supervised fine-tuning job through the REST API and now wants to deploy the resulting model. Where does the documentation say to deploy it?",
+    "options": [
+      "In the Foundry portal, whichever way the training job was submitted",
+      "With the same REST call that submitted the job, by adding a deployment name to the job body",
+      "Only with the Azure Developer CLI, because the job was created programmatically",
+      "Deployment happens automatically when the job succeeds"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The documentation says to use the Foundry portal to deploy the model, regardless of how you submit the training job, and to follow the guide for deploying fine-tuned models for the supported serving option.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning"
+  }
+]
