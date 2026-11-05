@@ -223,6 +223,7 @@ let cases = [];
         if (!Number.isInteger(a) || a < 0 || a >= (q.options?.length ?? 0)) errors.push(`${q.id}: answer index ${a} out of range`);
       }
       if (!q.explanation || q.explanation.length < 40) errors.push(`${q.id}: explanation too short`);
+      if (q.diagram !== undefined) errors.push(`${q.id}: diagram is not supported on case-study questions`);
       if (!q.source?.startsWith("https://learn.microsoft.com/")) errors.push(`${q.id}: bad source`);
       errors.push(...validateCode(q, { caseStudy: true }));
       noteWhy(q);
@@ -432,7 +433,7 @@ if (existsSync(path.join(twDir, "node_modules"))) execFileSync(process.execPath,
 const css = await readFile(path.join(twDir, "out.css"), "utf8");
 if (!template.includes("/*__CSS__*/")) { console.error("Template placeholder /*__CSS__*/ not found."); process.exit(1); }
 // Drawn once here, after questions.json is written: the page ships the SVG, never the Mermaid source or a renderer.
-for (const q of [...questions, ...cases.flatMap(c => c.questions)]) if (q.diagram) q.diagramHtml = renderDiagram(q.diagram, "Diagram");
+for (const q of [...questions, ...cases.flatMap(c => c.questions)]) if (q.diagram) { q.diagramHtml = renderDiagram(q.diagram, "Diagram"); delete q.diagram; }
 const html = template.replace("/*__CSS__*/", () => css.replace(/<\/style/gi, "<\\/style")).replace("/*__DATA__*/", () => JSON.stringify({ ...payload, chapters }).replace(/</g, "\\u003c"));
 await writeFile(path.join(dir, "quiz.html"), html, "utf8");
 

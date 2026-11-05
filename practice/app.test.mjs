@@ -4966,24 +4966,40 @@ test("diagram: a typo fails loudly instead of drawing a wrong picture", () => {
 });
 
 test("diagram: the SVG draws every node and edge, says the same in words, and escapes labels", () => {
-  const svg = renderDiagram("flowchart TD\n  A[Fetch <b>docs</b>] -->|\"quoted\"| B[Answer]\n  B --> A", "How it works");
+  const svg = renderDiagram("flowchart TD\n  A[Fetch & parse] -->|\"yes\"| B[Don't stop]\n  B --> C[Answer]", "How it works");
   assert.match(svg, /^<figure class="diagram"><svg role="img"/);
-  assert.ok((svg.match(/<rect /g) || []).length >= 2);
-  assert.equal((svg.match(/<line /g) || []).length, 2, "both edges, even the loop back");
-  assert.match(svg, /aria-label="How it works: Fetch &lt;b&gt;docs&lt;\/b&gt; leads to Answer \(&quot;quoted&quot;\); Answer leads to Fetch/);
-  assert.doesNotMatch(svg, /<b>docs/, "label text is escaped, never markup");
+  assert.ok((svg.match(/<rect /g) || []).length >= 3);
+  assert.equal((svg.match(/<line /g) || []).length, 2, "both edges");
+  assert.match(svg, /aria-label="How it works: Fetch &amp; parse leads to Don&#39;t stop \(&quot;yes&quot;\); Don&#39;t stop leads to Answer"/);
+  assert.doesNotMatch(svg, /Fetch & parse/, "label text is escaped");
   const ids = [...svg.matchAll(/id="(dg[0-9a-z]+)"/g)].map(m => m[1]);
   assert.equal(ids.length, 1);
   assert.notEqual(ids[0], /id="(dg[0-9a-z]+)"/.exec(renderDiagram("flowchart LR\nA --> B"))[1], "another diagram gets another marker id");
   assert.ok(svg.includes(`marker-end="url(#${ids[0]})"`));
 });
 
-test("diagram: a cycle terminates and a ranked layout flows one way", () => {
-  assert.match(renderDiagram("flowchart LR\nA --> B --> C --> A"), /<svg /);
+test("diagram: arrows that would cross boxes, and syntax the subset cannot draw, fail the build", () => {
+  assert.throws(() => renderDiagram("flowchart LR\nA --> B --> C --> A"), /skips a rank or points backwards/, "a cycle");
+  assert.throws(() => renderDiagram("flowchart LR\nA --> B --> C\nA --> C"), /skips a rank/, "an edge over the middle node");
+  assert.throws(() => parseDiagram("flowchart LR\nA --> A"), /loop onto itself/);
+  assert.throws(() => parseDiagram("flowchart LR\nA -->|ten chars!| B"), /longer than 9/);
+  assert.equal(parseDiagram("flowchart LR\nA -->|nine char| B").edges[0].label, "nine char");
+  assert.throws(() => parseDiagram("flowchart LR\nA[(db)] --> B"), /does not draw/, "cylinder shape");
+  assert.throws(() => parseDiagram("flowchart LR\nA[Fetch <b>docs</b>] --> B"), /does not draw/, "markup in a label");
+  assert.equal(parseDiagram("flowchart LR\nA[\"quoted\"] --> B").nodes[0].label, "quoted", "surrounding quotes are dropped");
+});
+
+test("diagram: a ranked layout flows one way", () => {
   const lr = renderDiagram("flowchart LR\nA --> B"), td = renderDiagram("flowchart TD\nA --> B");
   const size = h => /viewBox="0 0 (\d+) (\d+)"/.exec(h).slice(1).map(Number);
   assert.ok(size(lr)[0] > size(lr)[1], "left to right is wider than tall");
   assert.ok(size(td)[1] > size(td)[0], "top down is taller than wide");
+});
+
+test("diagram: the page ships the drawn figure, not the diagram source", () => {
+  const app = load();
+  assert.ok(app.run("QUESTION_BY_ID.get('GEN-10').diagramHtml"));
+  assert.equal(app.run("QUESTION_BY_ID.get('GEN-10').diagram"), undefined);
 });
 
 test("diagram: a mermaid fence in a chapter becomes the figure, other fences stay code", () => {

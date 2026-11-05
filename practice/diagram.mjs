@@ -10,6 +10,7 @@
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+const MAX_EDGE_LABEL = 9;   // a label chip must fit the gap between two ranks
 const CHAR = 7.2, LINE = 16, PADX = 14, PADY = 10, GAP_RANK = 64, GAP_NODE = 22, WRAP = 20, MAX_NODES = 24;
 
 function wrap(text) {
@@ -32,7 +33,10 @@ export function parseDiagram(src) {
   const node = tok => {
     const m = /^([A-Za-z][A-Za-z0-9_]*)(?:\[([^\]]+)\]|\(([^)]+)\)|\{([^}]+)\})?$/.exec(tok.trim());
     if (!m) throw new Error("cannot read node '" + tok + "'");
-    const label = m[2] || m[3] || m[4];
+    let label = m[2] || m[3] || m[4];
+    // Mermaid shapes this subset cannot draw, and markup it would show as text, fail instead of rendering wrongly.
+    if (label && (/^[([/\\]/.test(label) || /<[a-z]/i.test(label))) throw new Error("label '" + label + "' uses Mermaid syntax this subset does not draw");
+    if (label && /^".*"$/.test(label)) label = label.slice(1, -1);
     const shape = m[3] ? "round" : m[4] ? "decision" : "box";
     if (!nodes.has(m[1])) nodes.set(m[1], { id: m[1], label: label || m[1], shape });
     else if (label) Object.assign(nodes.get(m[1]), { label, shape });
@@ -44,7 +48,10 @@ export function parseDiagram(src) {
     let from = node(parts[0]);
     for (let k = 1; k < parts.length; k += 2) {
       const to = node(parts[k + 1]);
-      edges.push({ from, to, label: (parts[k] || "").trim() });
+      if (from === to) throw new Error("'" + from + " --> " + from + "' is a loop onto itself, which this subset does not draw");
+      const label = (parts[k] || "").trim();
+      if (label.length > MAX_EDGE_LABEL) throw new Error("edge label '" + label + "' is longer than " + MAX_EDGE_LABEL + " characters");
+      edges.push({ from, to, label });
       from = to;
     }
   }
@@ -65,6 +72,8 @@ export function renderDiagram(src, title = "Diagram") {
     for (const e of edges) if (byId.get(e.to).rank <= byId.get(e.from).rank && byId.get(e.from).rank < nodes.length - 1) { byId.get(e.to).rank = byId.get(e.from).rank + 1; moved = true; }
     if (!moved) break;
   }
+  // Edges are straight lines, so one that skips a rank or points back would cut through the boxes in between.
+  for (const e of edges) if (byId.get(e.to).rank - byId.get(e.from).rank !== 1) throw new Error("edge " + e.from + " --> " + e.to + " skips a rank or points backwards; reorder the diagram so every arrow goes to the next step");
   for (const n of nodes) {
     n.lines = wrap(n.label);
     n.w = Math.max(...n.lines.map(l => l.length)) * CHAR + PADX * 2 + (n.shape === "decision" ? 24 : 0);
@@ -118,5 +127,5 @@ export function renderDiagram(src, title = "Diagram") {
   // The same facts as words, for screen readers and for anyone who cannot make out the picture.
   const words = edges.map(e => byId.get(e.from).label + " leads to " + byId.get(e.to).label + (e.label ? " (" + e.label + ")" : "")).join("; ");
   const alt = nodes.length === 1 ? nodes[0].label : words;
-  return `<figure class="diagram"><svg role="img" aria-label="${esc(title + ": " + alt)}" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" width="${W.toFixed(0)}" height="${H.toFixed(0)}" style="max-width:100%;height:auto"><defs><marker id="${arrow}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" fill-opacity="0.7"/></marker></defs>${parts.join("")}</svg><figcaption class="sr-only">${esc(title)}: ${esc(alt)}.</figcaption></figure>`;
+  return `<figure class="diagram"><svg role="img" aria-label="${esc(title + ": " + alt)}" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" width="${W.toFixed(0)}" height="${H.toFixed(0)}" style="max-width:100%;height:auto"><defs><marker id="${arrow}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" fill-opacity="0.7"/></marker></defs>${parts.join("")}</svg></figure>`;
 }
