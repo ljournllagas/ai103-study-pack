@@ -2755,7 +2755,8 @@ function notesPanel(){
 const TREND_DAYS = 30;
 function trendPoints(now = new Date()){
   const today = todayKey(now), first = dayStep(today, 1 - TREND_DAYS);
-  return Object.keys(saved.trend).filter(k => k >= first && k <= today).sort().map(k => ({ key: k, pct: saved.trend[k], i: Math.round((new Date(k + 'T12:00') - new Date(first + 'T12:00')) / 86400000) }));
+  // Today's point is the live value: a reset or merge can change readiness without an answer being recorded.
+  return Object.keys(saved.trend).filter(k => k >= first && k <= today).sort().map(k => ({ key: k, pct: k === today ? weightedReadiness().solid : saved.trend[k], i: Math.round((new Date(k + 'T12:00') - new Date(first + 'T12:00')) / 86400000) }));
 }
 function readinessTrend(){
   const pts = trendPoints();

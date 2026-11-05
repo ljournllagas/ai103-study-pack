@@ -4630,19 +4630,37 @@ test("cards csv: the search filter limits the export too", async () => {
 
 /* ---------- readiness trend ---------- */
 
-test("trend: each answer stores today's weighted readiness, the last answer of the day wins", () => {
+test("trend: each answer stores today's readiness after the record is final, and the last answer of the day wins", () => {
   const app = load();
-  const [a, b] = bank.filter(q => q.type === "single").slice(0, 2).map(q => q.id);
-  app.run(`recordAnswer(${JSON.stringify(a)}, [0], true); recordAnswer(${JSON.stringify(a)}, [0], true)`);   // box 2 = solid
-  const afterSolid = app.json("saved.trend")[app.run("todayKey()")];
-  assert.equal(afterSolid, app.run("weightedReadiness().solid"));
-  assert.ok(afterSolid >= 0);
+  const a = bank.find(q => q.type === "single").id;
+  // Readiness stubbed as 10 x the question's box, so a value read before the box update would differ.
+  app.run(`weightedReadiness = () => ({ solid: (saved.questions[${JSON.stringify(a)}] || { box: 0 }).box * 10 })`);
+  const today = app.run("todayKey()");
+  app.run(`recordAnswer(${JSON.stringify(a)}, [0], true)`);
+  assert.equal(app.json("saved.trend")[today], 10);
+  app.run(`recordAnswer(${JSON.stringify(a)}, [0], true)`);
+  assert.equal(app.json("saved.trend")[today], 20);
   app.run(`recordAnswer(${JSON.stringify(a)}, [0], false)`);
-  assert.equal(app.json("saved.trend")[app.run("todayKey()")], app.run("weightedReadiness().solid"));
+  assert.equal(app.json("saved.trend")[today], 0, "a miss resets the box, and the day keeps the last value, not the day's best");
   assert.equal(Object.keys(app.json("saved.trend")).length, 1);
 });
 
-test("trend: sanitising drops bad dates and values, merge keeps the larger day, reset clears it", () => {
+test("trend: today's chart point is live, so a reset or merge cannot leave it stale", () => {
+  const app = load();
+  const today = app.run("todayKey()");
+  app.run(`saved.trend = { [dayStep(todayKey(), -2)]: 30, [todayKey()]: 99 }`);
+  assert.equal(app.json("trendPoints()").find(p => p.key === today).pct, app.run("weightedReadiness().solid"));
+  assert.equal(app.json("trendPoints()")[0].pct, 30, "earlier days keep their stored value");
+});
+
+test("trend: Reset all progress clears the log", () => {
+  const app = load();
+  app.run("saved.trend = { '2026-01-07': 5 }; saved.activity = { '2026-01-07': 2 }; resetAllProgress()");
+  assert.deepEqual(app.json("saved.trend"), {});
+  assert.deepEqual(app.json("saved.activity"), {});
+});
+
+test("trend: sanitising drops bad dates and values, and merge keeps the larger day", () => {
   const app = load();
   assert.deepEqual(app.json("sanitizeTrend({ '2026-02-30': 4, x: 2, '2026-01-05': -1, '2026-01-06': 101, '2026-01-07': 42.4, '2026-01-08': 'a', '2026-01-09': 0 })"), { "2026-01-07": 42, "2026-01-09": 0 });
   assert.equal(app.run("Object.keys(sanitizeTrend(Object.fromEntries(Array.from({length: 500}, (_, i) => [dayStep('2026-01-01', i), 5])))).length"), 400);
@@ -4653,16 +4671,17 @@ test("trend: points cover the last 30 days only, positioned by date; the chart n
   const app = load();
   app.run("saved.trend = { '2026-10-01': 10, '2026-10-07': 20, '2026-11-04': 40, '2026-11-05': 50, '2026-11-06': 99 }");
   const pts = app.json("trendPoints(new Date(2026, 10, 5, 12))");
-  assert.deepEqual(pts.map(p => [p.key, p.pct, p.i]), [["2026-10-07", 20, 0], ["2026-11-04", 40, 28], ["2026-11-05", 50, 29]], "the window is the 30 days ending today: 10-01 is before it, a future 11-06 after it");
+  assert.deepEqual(pts.map(p => [p.key, p.pct, p.i]), [["2026-10-07", 20, 0], ["2026-11-04", 40, 28], ["2026-11-05", app.run("weightedReadiness().solid"), 29]], "today is live; the window is the 30 days ending today: 10-01 is before it, a future 11-06 after it");
 });
 
 test("trend: the Progress page shows the change with numbers, and a hint until there are two days", () => {
   const app = load();
   app.run("saved.trend = {}; render()");
   assert.match(app.html(), /appears once you have answered on two different days/);
-  app.run("saved.trend = { [dayStep(todayKey(), -3)]: 30, [todayKey()]: 45 }; render()");
+  app.run("{ const real = weightedReadiness; weightedReadiness = () => ({ ...real(), solid: 45 }); }");   // today's point is the live value
+  app.run("saved.trend = { [dayStep(todayKey(), -3)]: 30, [todayKey()]: 1 }; render()");
   assert.match(app.html(), /Trend:<\/strong> 30% on \d{4}-\d{2}-\d{2} to 45% on \d{4}-\d{2}-\d{2} \(\+15 points\)/);
   assert.match(app.html(), /<svg[^>]*aria-label="Readiness over the last 30 days: 30%/);
-  app.run("saved.trend = { [dayStep(todayKey(), -3)]: 45, [todayKey()]: 30 }; render()");
-  assert.match(app.html(), /\(−15 points\)/);
+  app.run("saved.trend = { [dayStep(todayKey(), -3)]: 60, [todayKey()]: 1 }; render()");
+  assert.match(app.html(), /\(−15 points\)/);   // 60 to the live 45
 });
