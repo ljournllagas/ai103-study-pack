@@ -734,3 +734,13 @@ Continuous evaluation had one question in `node practice/coverage.mjs`. Five ori
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 274 quotes on 93 live pages.
 - Written to the length rule in section 16: the right option is the longest in 1 of the 5, and the bank stays at 29%.
 
+## 18. Two more case studies (2026-11-05)
+
+The real exam's case studies make you hold a whole scenario's requirements in mind across several questions, and the pack had three (15 questions). Two more were written (`practice/case-studies.json`): **Tailspin Field Manuals** (`CS4-Q1` to `CS4-Q5`: output field mappings, agentic retrieval with source references, Data Zone Standard, a five-minute indexer schedule, continuous evaluation) and **Wingtip Studio** (`CS5-Q1` to `CS5-Q5`: Sora 2 remix, the asynchronous job pattern, rejected face images, application-controlled function calling with least privilege, Monitor data in Application Insights). Each requirement R1 to R5 has one question, and each wrong option fails the requirement it is paired with. The pack now has 5 case studies and 25 linked questions; the bank is 259 questions and 284 items.
+
+- Facts come from pages already read for questions in sections 13 to 17, so each case question repeats a documented fact in a scenario setting; the new content is the multi-requirement framing and the distractors.
+- `source-evidence.json` holds a verbatim quote for each case question; `verify-sources.mjs` found all 284 quotes on 93 live pages.
+- Distractors follow the length rule in section 16 (the bank stays at 30%, none flagged). No earlier question changed options or answers (0 answer indices differ from the previous commit).
+- The case ids reuse company names the first three cases already used, so the new ones are named differently to keep every id unique.
+
+- **Reviewer finding.** The independent review found one blocker: `CS4-Q3` option C (Standard in one geography) could be defended, because a multi-region geography is still inside the EU. R3 now says any EU region must be able to serve a request, so capacity is not limited to a single geography's regions, and the option and explanation say the same. The reviewer's other nits were left: the "100 runs per hour" default is on the page (the troubleshooting table says "The default limit is 100 runs per hour", and `verify-sources.mjs` finds that sentence for `PLAN-57`); the wording of the remaining distractors was judged acceptable.

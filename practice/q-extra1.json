@@ -6,10 +6,10 @@
     "type": "single",
     "stem": "A private endpoint is in place and public network access is disabled, but the application still resolves the Foundry hostname to a public IP and fails. What is missing?",
     "options": [
-      "A service endpoint enabled on the application subnet for the Foundry resource",
+      "A service endpoint enabled on the application subnet, which lets the Foundry resource accept traffic from that subnet",
       "A private DNS zone linked to the application's virtual network, with a record for the privatelink hostname",
-      "An IP firewall rule allowing the application's outbound public address",
-      "A second private endpoint in another region for the same resource"
+      "An IP firewall rule on the Foundry resource that allows the application's outbound public IP address",
+      "A second private endpoint in another region, which gives the same resource a failover address"
     ],
     "answer": [
       1

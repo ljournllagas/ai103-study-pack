@@ -440,10 +440,10 @@ Keys bypass RBAC entirely: possession of the key grants full access. Rotating ke
 
 A private endpoint is in place and public network access is disabled, but the application still resolves the Foundry hostname to a public IP and fails. What is missing?
 
-- **A.** A second private endpoint in another region for the same resource
+- **A.** A second private endpoint in another region, which gives the same resource a failover address
 - **B.** A private DNS zone linked to the application's virtual network, with a record for the privatelink hostname
-- **C.** An IP firewall rule allowing the application's outbound public address
-- **D.** A service endpoint enabled on the application subnet for the Foundry resource
+- **C.** An IP firewall rule on the Foundry resource that allows the application's outbound public IP address
+- **D.** A service endpoint enabled on the application subnet, which lets the Foundry resource accept traffic from that subnet
 
 **Answer:** B
 

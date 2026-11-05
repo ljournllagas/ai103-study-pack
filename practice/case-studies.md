@@ -264,3 +264,177 @@ Which process satisfies R5?
 The pattern is a quality gate: deploy to a non-production project, run the evaluation set, and promote only if scores do not regress. Manual review catches code changes but not quality shifts, reports are not gates, and content filters do not measure relevance or groundedness.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/concepts/observability)
+
+## Tailspin Field Manuals
+
+Tailspin Heavy Machinery wants a chat assistant for its technicians, built as a Foundry agent over 40,000 maintenance manuals in Azure Blob Storage. Many manuals are scans, and technicians update them every day. Technicians ask multi-part questions that depend on earlier turns, and each answer must show which manuals it came from. Tailspin is in the EU and its security team restricts where prompts are processed.
+
+**Requirements**
+
+- R1 — Text recognised from scanned pages must land in searchable index fields, not only in the skillset's internal output.
+- R2 — Multi-part questions that depend on earlier turns must be handled, and each answer must be able to show its source documents.
+- R3 — Prompts and responses must stay inside the EU data zone, and any EU region must be able to serve a request, so capacity is not limited to the regions of a single geography; billing must be pay-per-token.
+- R4 — Changes to manuals must be searchable within about five minutes, without writing code that pushes documents into the index.
+- R5 — Operations needs evaluator scores on a sample of real technician traffic as it happens, with a cap on how many evaluation runs execute per hour.
+
+### CS4-Q1
+
+What must the indexer definition include to satisfy R1?
+
+- **A.** A scoring profile that boosts the index fields that the skills write their text to
+- **B.** A second data source object that points at the enriched document built by the skillset
+- **C.** Output field mappings that map the skills' enriched document to the index fields
+- **D.** Field mappings from the source file's content to the index field, which copy the value as-is
+
+**Answer:** C
+
+Skill output lives in an internal enriched document, and an output field mapping is required for any transformed content that should be in the index. Field mappings run after document cracking but before transformations and copy the source value as-is, so they cannot carry skill output. A data source cannot point at the enriched document, and a scoring profile only boosts ranking.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-overview)
+
+### CS4-Q2
+
+Which approach satisfies R2?
+
+- **A.** A shorter indexer schedule, so that the index already holds the answers to the earlier turns of each conversation
+- **B.** The semantic ranker on a single query, because reranking splits a multi-part question into separate subqueries
+- **C.** One keyword query per turn that uses only the last message, with the citations parsed from the model's own text
+- **D.** Agentic retrieval through a knowledge base, called with the query and conversation history, with source references requested
+
+**Answer:** D
+
+Agentic retrieval uses the conversation history and an LLM to break a complex query into focused subqueries, and it can return source references and an activity log alongside the merged content. A last-message keyword query ignores earlier turns, the semantic ranker only reorders results of a query it is given, and an indexer schedule does not hold conversation state.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
+
+### CS4-Q3
+
+Which deployment type satisfies R3?
+
+- **A.** Data Zone Standard in an EU region, which routes within the EU data zone and bills per token
+- **B.** Data Zone Provisioned in an EU region, which reserves PTU capacity inside the EU data zone
+- **C.** Standard in a single Azure geography, which limits processing to that geography's regions and bills per token
+- **D.** Global Standard, which routes traffic to any available Azure region and bills per token
+
+**Answer:** A
+
+Data Zone Standard dynamically routes traffic to datacenters inside the Microsoft-defined data zone and is billed per token, which meets both the EU boundary and the billing rule. Global Standard can process in any region. Standard processes only within the one geography you specify, so it cannot use capacity in the rest of the zone, and Data Zone Provisioned reserves PTUs instead of billing per token.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types)
+
+### CS4-Q4
+
+Which approach satisfies R4?
+
+- **A.** An indexer on a recurring schedule of one minute, so that every upload is indexed almost at once
+- **B.** An indexer on a recurring schedule of five minutes, with change detection picking up new and updated blobs
+- **C.** A nightly job that deletes the index and rebuilds it from a freshly created data source object
+- **D.** A custom push application that sends each changed manual to both the search index and the source store
+
+**Answer:** B
+
+Indexers can run on a recurring schedule as often as every five minutes, and change detection for blob data is automatic, so the pull model meets R4 without code that adds documents. More frequent updates than that preclude indexers and need a push model, which R4 rules out. A nightly rebuild misses the five-minute target.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-overview)
+
+### CS4-Q5
+
+Which configuration satisfies R5?
+
+- **A.** A continuous evaluation rule on the agent that samples live traffic, with max_hourly_runs set to the chosen cap
+- **B.** A red team scan on the agent that runs adversarial tests on a schedule and reports the failed scans
+- **C.** A scheduled evaluation on the agent that runs once a day at a fixed time against a fixed set of test prompts
+- **D.** An alert on the agent's latency and token usage that notifies operations when either value looks unusual
+
+**Answer:** A
+
+Continuous evaluation samples live traffic as it occurs, and the evaluation rule's max_hourly_runs setting caps the runs per hour (100 by default). A scheduled evaluation runs on a fixed schedule, a red team scan probes for security risks, and an alert detects anomalies without scoring answers with evaluators.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)
+
+## Wingtip Studio
+
+Wingtip Studio makes short product videos with Sora 2 on Azure. A web front end submits requests, and a Foundry agent calls internal functions that read product data and prices. Some product photos used as reference images show staff members. A platform team runs the service and a security team governs its telemetry.
+
+**Requirements**
+
+- R1 — Approved clips need small targeted changes without being regenerated from scratch.
+- R2 — The web front end must not hold a request open while a video renders, because renders take minutes.
+- R3 — Reference photos that show people's faces must not be the cause of failed jobs.
+- R4 — The agent's functions must run under the application's control and with only the access they need.
+- R5 — The platform team must see the agent's token usage and latency, and the security team must control how long that telemetry is kept.
+
+### CS5-Q1
+
+Which capability satisfies R1?
+
+- **A.** Remix, which applies a targeted adjustment to an existing video instead of regenerating it
+- **B.** Submitting the original prompt again with the changed wording, which produces a new clip
+- **C.** An image-to-video job that uses the clip's final frame as the starting frame of a new clip
+- **D.** A higher output resolution on the job, which makes the model keep more of the original frames
+
+**Answer:** A
+
+Sora 2 supports remix: targeted adjustments to existing videos instead of regenerating from scratch. A resubmitted prompt, an image-to-video job and a resolution setting each generate a new clip rather than editing the approved one.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
+
+### CS5-Q2
+
+Which design satisfies R2?
+
+- **A.** Poll the job for thirty seconds and treat a timeout as a failed render so that the front end can resubmit it
+- **B.** Request a lower output resolution so that the create call returns the finished video straight away to the browser
+- **C.** Keep the create call open until the video comes back in the response, with a long timeout on the web request
+- **D.** Create the video job, return its ID to the front end, then poll the job status and retrieve the video when it succeeds
+
+**Answer:** D
+
+Video generation is an asynchronous process: the create call returns a job, the app checks its status, and a finished job gives a download URL. Renders can take up to five minutes, so a thirty-second timeout would cut off healthy jobs, and no resolution setting makes the create call return the video.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
+
+### CS5-Q3
+
+What should the application do to satisfy R3?
+
+- **A.** Screen reference images and replace any that show human faces, because the Sora 2 API rejects them
+- **B.** Retry the rejected job with a longer polling timeout, because face images only need more render time
+- **C.** Assign the Cognitive Services User role to the caller, because that role permits human faces in inputs
+- **D.** Move the deployment to the Global Batch type, because batch jobs skip the checks on reference images
+
+**Answer:** A
+
+Input images with faces of humans are currently rejected by the Sora 2 API, so the pipeline has to keep them out of reference images. A longer timeout, a different deployment type and a role assignment do not change that restriction.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
+
+### CS5-Q4
+
+Which design satisfies R4?
+
+- **A.** The model runs each function with the application's administrator credentials, since it knows the function's schema
+- **B.** The application skips checking the proposed calls, because the model always produces arguments that match the schema
+- **C.** The model's service identity gets write access to the product database so that the model can run the function directly
+- **D.** The application checks each call the model proposes, runs the function itself with read-only data access, and returns the result
+
+**Answer:** D
+
+With function calling the model only generates calls and arguments, and the application executes the functions and returns the results. The guidance is to always verify the generated calls, to grant the minimum access such as read-only database access, and to remember that a model can produce a call that does not match the schema.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling)
+
+### CS5-Q5
+
+Which setup satisfies R5?
+
+- **A.** The results of a red team scan, which are retained for as long as the scan's schedule stays enabled
+- **B.** The Foundry project's storage account, which stores the agent's telemetry with a retention period that Microsoft fixes
+- **C.** The agent's Monitor tab, whose data sits in the connected Application Insights resource that the security team configures
+- **D.** The model deployment's metrics page, which keeps the agent's telemetry for as long as the deployment exists
+
+**Answer:** C
+
+The Monitor tab shows token usage, latency and run success, and its data is stored in the connected Application Insights resource, with retention and billing following that resource's configuration. A deployment metrics page, a project storage account and red team results are not where the monitoring data is kept.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)
