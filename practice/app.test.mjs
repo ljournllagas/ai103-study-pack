@@ -4462,16 +4462,33 @@ test("streak: counts consecutive days, stays alive while today is empty, and bre
   assert.equal(st.best, 2);
 });
 
-test("streak: best streak spans the older run, and the calendar is 84 cells ending this week with no future counts", () => {
+test("streak: best streak spans the older run, and the calendar is Monday-first, 84 cells ending this Sunday", () => {
   const app = load();
-  setActivity(app, [[0, 1], [-10, 1], [-11, 1], [-12, 1], [-13, 1], [5, 9]]);
-  const st = app.json("activityStats()");
+  const at = (y, m, d) => `activityStats(new Date(${y}, ${m}, ${d}, 12))`;
+  // 2026-11-04 is a Wednesday; the week runs to Sunday 11-08.
+  app.run("saved.activity = { '2026-11-04': 1, '2026-10-25': 1, '2026-10-26': 1, '2026-10-27': 1, '2026-10-28': 1, '2026-11-05': 9, '2026-11-06': 9 }");
+  const st = app.json(at(2026, 10, 4));
   assert.equal(st.best, 4);
   assert.equal(st.streak, 1);
   assert.equal(st.cells.length, 84);
-  assert.equal(st.cells.filter(c => c.future).every(c => c.n === 0), true);
-  assert.equal(st.total, 5, "a day after today (a wrong clock elsewhere) never counts");
-  assert.equal(st.cells.find(c => c.key === app.run("todayKey()")).n, 1);
+  assert.equal(st.cells[0].key, "2026-08-17", "twelve weeks back, a Monday");
+  assert.equal(st.cells[83].key, "2026-11-08", "this week's Sunday is the last cell");
+  assert.equal(st.cells[79].key, "2026-11-04", "Wednesday is the third row of the last column");
+  assert.equal(st.cells.filter(c => c.future).length, 4);
+  assert.equal(st.cells.filter(c => c.future).every(c => c.n === 0), true, "days after today never count");
+  assert.equal(st.total, 5);
+  // On a Monday the week has six future days; on a Sunday none.
+  assert.equal(app.json(at(2026, 10, 9)).cells[83].key, "2026-11-15");
+  assert.equal(app.json(at(2026, 10, 8)).cells[83].key, "2026-11-08");
+  assert.equal(app.json(at(2026, 10, 8)).cells.filter(c => c.future).length, 0);
+});
+
+test("streak: runs across a month and a year boundary", () => {
+  const app = load();
+  app.run("saved.activity = { '2025-12-30': 1, '2025-12-31': 2, '2026-01-01': 1, '2026-01-02': 1 }");
+  const st = app.json("activityStats(new Date(2026, 0, 2, 12))");
+  assert.equal(st.streak, 4);
+  assert.equal(st.best, 4);
 });
 
 test("streak: sanitising drops bad dates and counts, caps the length, and merge keeps the larger day", () => {
@@ -4487,7 +4504,20 @@ test("streak: the Progress page shows the panel, and export and import keep the 
   const app = load();
   setActivity(app, [[0, 2], [-1, 1]]);
   app.run("render()");
-  assert.match(app.html(), /Study streak[\s\S]*2 days[\s\S]*Best streak/);
+  assert.match(app.html(), /Study streak<\/h3>\s*<span class="badge good">2 days<\/span>/);
   const round = app.json("sanitizeProgress(JSON.parse(JSON.stringify(saved))).activity");
   assert.equal(Object.keys(round).length, 2);
+});
+
+test("streak: scoring a case study counts every answered question", () => {
+  const app = load();
+  app.run("saved.activity = {}; recordCase(CASES[0].id, 2, 3)");
+  assert.equal(app.json("saved.activity")[app.run("todayKey()")], 3);
+});
+
+test("streak: merge import and cloud pull keep the log", () => {
+  const app = load();
+  app.run("saved.activity = { '2026-01-07': 5 }");
+  const merged = app.json("(() => { const m = mergeProgress(saved, sanitizeProgress({ v: 1, questions: {}, activity: { '2026-01-08': 2 } })); return m.activity; })()");
+  assert.deepEqual(merged, { "2026-01-07": 5, "2026-01-08": 2 });
 });

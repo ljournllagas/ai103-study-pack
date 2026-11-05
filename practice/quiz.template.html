@@ -911,7 +911,8 @@ function recordExam(){
   if (saved.exams.length > EXAM_HISTORY_CAP) saved.exams.shift();
   saveProgress();
 }
-function recordCase(caseId, correct){
+function recordCase(caseId, correct, answered = 0){
+  for (let i = 0; i < answered; i++) bumpActivity();   // case answers keep the streak too
   const prev = saved.cases[caseId] || { best: 0, last: 0, attempts: 0 };
   saved.cases[caseId] = { best: Math.max(prev.best, correct), last: correct, attempts: prev.attempts + 1 };
   saveProgress();
@@ -2860,7 +2861,7 @@ function activityPanel(){
     : st.streak ? 'Streak alive: ' + st.streak + ' day' + (st.streak === 1 ? '' : 's') + ' in a row.'
     : st.best ? 'Answer one question today to start a new streak.'
     : 'Answer a question or recall card to start your first streak.';
-  const level = c => c.future ? '' : c.n >= 15 ? 1 : c.n >= 5 ? 0.65 : c.n ? 0.35 : '';
+  const level = c => c.future ? '' : c.n >= 15 ? 1 : c.n >= 5 ? 0.75 : c.n ? 0.5 : '';
   return `<div class="panel">
     <div class="row between">
       <h3 class="m-0">Study streak</h3>
@@ -2915,7 +2916,7 @@ function backupPanel(){
         <button class="btn sm" type="button" data-act="merge">Merge import</button>
         <button class="btn sm danger" type="button" data-act="reset-all">Reset all progress</button>
       </div>
-      <p class="tiny muted m-0 mt-2">Reset clears answers, notes, cards, exam history, labs, and the read list after confirmation. Exam snapshots and theme choices are kept separately and are never exported.</p>
+      <p class="tiny muted m-0 mt-2">Reset clears answers, notes, cards, exam history, labs, the read list and the study streak after confirmation. Exam snapshots and theme choices are kept separately and are never exported.</p>
     </details>
   </div>`;
 }
@@ -4975,7 +4976,7 @@ app.addEventListener('click', async e => {
     }
     S.caseScored[caseId] = true;
     const score = caseScore(caseId);
-    recordCase(caseId, score.correct);
+    recordCase(caseId, score.correct, answered);
     S.status = 'Case study scored. ' + score.correct + ' of ' + score.total + ' correct.';
     pendingFocus = '#pageHeading';
     render();
