@@ -11,10 +11,11 @@ what they cost.
 
 ## Requirements
 
-- **R1** Exam home has an **Open book** toggle (`data-act="open-book"`, `aria-pressed`) backed by the
+- **R1** Exam home and the exam results page each have an **Open book** toggle (`data-act="open-book"`, `aria-pressed`) backed by the
   session flag `S.openBook`. The flag is off at boot and is not persisted. `startExam(focus)` reads it, so
   it applies to every start path: **Start new exam** and **Start weak-spot exam** on Exam home, and both
-  **New exam** buttons on the results page. While the flag is on, those buttons read
+  **New exam** buttons on the results page. The results page's toggle sits beside its first **New exam**
+  button, so the next paper can switch either way without a reload. While the flag is on, those buttons read
   "… (open book)". Starting with it on sets `ex.openBook = true`; the draw, size, clock and domain
   weights are unchanged.
 - **R2** In an open-book exam the question panel shows an "Open book" badge in its meta row and a search
@@ -35,15 +36,18 @@ what they cost.
   the document becomes hidden while a question is on screen (`ex.awayFrom = Date.now()`,
   `ex.awayQ = qid`), and ends at the next window focus, visible document, or finish, adding
   `(min(now, endsAt) − awayFrom) / 1000` seconds to `ex.away[qid]`. A second start while already away is
-  ignored. Away start and away end each call `saveExam()`. Closed-book exams never set these fields.
+  ignored. In `finishExam` the away period ends before `ex.finished` is set and before any answer is
+  recorded (R6), so the question on screen at the deadline gets its last away time. Away start and away
+  end each call `saveExam()`. Closed-book exams never set these fields.
 - **R5** The exam snapshot saves and restores `openBook`, `lookups`, `away`, `awayFrom` and `awayQ`.
   Restore keeps `openBook` only when `=== true`; keeps lookups and away entries only for question ids in
   the paper, with `terms` filtered to strings (each cut to 200 characters), `before` filtered with the pick rules (an empty `before` is kept; an entry whose `terms` ends up empty
   is dropped),
   and `away` values clamped to non-negative finite numbers; drops `awayFrom` unless finite and `awayQ` is
   in the paper. Only `boot()` ends a restored away period, so time the app was closed counts as away.
-  The cross-tab adopt in the storage listener replaces `S.exam` wholesale, as it does today, and does not
-  end it. Old snapshots without these fields restore as closed-book.
+  The cross-tab adopt in the storage listener replaces `S.exam` wholesale, as it does today. When the
+  adopting tab is visible, it then ends the adopted away period, because the learner is back on the exam
+  in that tab. Old snapshots without these fields restore as closed-book.
 - **R6** An open-book exam does not record answers to practice progress while it runs. On finish
   (including time expiry), every question with a non-empty pick is recorded once with `recordAnswer`.
   Questions with a lookup, or with `away[qid] >= 10` seconds, pass `guessed = true`: a right answer is
@@ -57,17 +61,21 @@ what they cost.
   "Before" is `before`, and "after" is the final pick.
 
   The panel has:
-  - A summary line: searches made, questions searched, total time away, then three outcome counts.
-    "Answered after searching" counts unanswered→right or wrong, and says how many were right.
-    "Changed after a lookup" counts answered→a different pick, split into wrong→right, right→wrong and
-    wrong→other wrong. "Unchanged" counts the same pick.
+  - A summary line: searches made, questions searched, total time away.
+  - An outcome line with three counts. Every looked-up question falls into exactly one:
+    - "Unchanged": the same pick (`samePick`), or unanswered both before and after.
+    - "Answered after searching": unanswered before, right or wrong after. It also says how many were right.
+    - "Changed after a lookup": answered before, then a different pick. The count is split into
+      wrong → right, right → wrong, wrong → other wrong, and "cleared" (answered → unanswered). The
+      cleared part is shown only when it is not zero.
   - One row per question with a lookup or time away, in paper order, showing:
     - the id
     - the search terms, joined with " · "
-    - the time away, as `m min s s` or `s s`
+    - the time away, rounded to whole seconds and shown as `m min s s` or `s s` (`0 s` when there is none)
     - the pick before its first lookup and the final pick, each written with `ansStr` plus ✓ or ✕, or
       "Not answered" when unanswered; when the two picks are equal, "Answer unchanged"
-  - A question with time away but no lookup reads "No search".
+  - A question with time away but no lookup reads "No search" in place of the terms and shows no pick
+    column.
 
   The panel replaces nothing that is already on the page.
 - **R8** The exam history entry carries `openBook: true` for open-book attempts (kept by `sanitizeExams`
