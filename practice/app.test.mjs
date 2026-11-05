@@ -1775,7 +1775,7 @@ test("corrupt saved progress starts clean, keeps a copy, and is not reported as 
   const app = load({ "ai103.progress.v1": raw });
 
   assert.equal(app.run("storageOk"), true);
-  assert.deepEqual(app.json("saved"), { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0 });
+  assert.deepEqual(app.json("saved"), { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0, stars: {} });
   assert.equal(app.store.get("ai103.progress.v1.corrupt"), raw);
   assert.match(app.run("storageBanner()"), /could not be read/);
   assert.doesNotMatch(app.run("storageBanner()"), /blocks local storage/);
@@ -4858,5 +4858,45 @@ test("jump: Recall from a running exam pauses its clock, and a practise entry cl
   assert.equal(app.run("S.exam.enteredAt"), 0);
   app.run("S.filters.mistakes = true; S.filters.domain = 'genai'");
   app.run("jumpGo({ kind: 'Practice', id: 'guardrail', label: 'x' })");
-  assert.deepEqual(app.json("S.filters"), { domain: "all", skill: "all", mistakes: false, sure: false, guesses: false, trouble: false, code: false, format: false, search: "guardrail" });
+  assert.deepEqual(app.json("S.filters"), { domain: "all", skill: "all", mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: "guardrail" });
+});
+
+/* ---------- starred questions ---------- */
+
+test("stars: the star button toggles a question, saves it, and the Starred chip practises only those", async () => {
+  const app = load();
+  const [a, b] = app.json("QUESTIONS.slice(0, 2).map(q => q.id)");
+  await app.click({ act: "star", q: a });
+  await app.click({ act: "star", q: b });
+  assert.deepEqual(Object.keys(app.json("saved.stars")).sort(), [a, b].sort());
+  assert.deepEqual(Object.keys(JSON.parse(app.store.get("ai103.progress.v1")).stars).sort(), [a, b].sort());
+  assert.equal(app.run("starCount()"), 2);
+  await app.click({ act: "star", q: b });
+  assert.deepEqual(Object.keys(app.json("saved.stars")), [a]);
+  await app.click({ act: "starred" });
+  assert.equal(app.run("S.mode"), "practice");
+  assert.deepEqual(app.json("S.practice.queue.map(q => q.id)"), [a]);
+  assert.match(app.html(), /Starred \(1\)/);
+  await app.click({ act: "star", q: "NOT-A-QUESTION" });
+  assert.deepEqual(Object.keys(app.json("saved.stars")), [a], "an id the bank lacks is ignored");
+});
+
+test("stars: import keeps real ids only, merge unions both sides, reset clears them", () => {
+  const app = load();
+  const [a, b] = app.json("QUESTIONS.slice(0, 2).map(q => q.id)");
+  assert.deepEqual(app.json(`sanitizeStars({ ${JSON.stringify(a)}: true, ${JSON.stringify(b)}: 1, nope: true, __proto__: true })`), { [a]: true });
+  assert.deepEqual(app.json("sanitizeStars(null)"), {});
+  assert.deepEqual(app.json("sanitizeStars([true])"), {});
+  assert.deepEqual(Object.keys(app.json(`mergeProgress({ ...saved, stars: { ${JSON.stringify(a)}: true } }, { ...saved, stars: { ${JSON.stringify(b)}: true } }).stars`)).sort(), [a, b].sort());
+  app.run(`saved.stars[${JSON.stringify(a)}] = true; resetAllProgress()`);
+  assert.deepEqual(app.json("saved.stars"), {});
+});
+
+test("stars: the feedback shows the button in its current state, and old progress without stars still loads", () => {
+  const [a] = load().json("QUESTIONS.slice(0, 1).map(q => q.id)");
+  const fresh = load({ "ai103.progress.v1": JSON.stringify({ v: 1, questions: {} }) });
+  assert.deepEqual(fresh.json("saved.stars"), {});
+  const app = load({ "ai103.progress.v1": JSON.stringify({ v: 1, questions: {}, stars: { [a]: true } }) });
+  assert.equal(app.run("starCount()"), 1);
+  assert.match(app.html(), /Review forecast|Domain readiness/);
 });

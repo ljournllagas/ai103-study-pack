@@ -318,7 +318,7 @@ if ('serviceWorker' in navigator && window.isSecureContext && location.protocol 
 
 /* ---------- progress: local only, never leaves the browser ---------- */
 
-let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0 };
+let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0, stars: {} };
 let progressError = '';
 try {
   const raw = localStorage.getItem(KEY_PROGRESS);
@@ -386,12 +386,19 @@ function sanitizeProgress(p){
       lastAnswered: Number(r.lastAnswered) || 0
     };
   }
-  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams), plan: sanitizePlan(p.plan), labs: sanitizeLabs(p.labs), read: sanitizeRead(p.read), activity: sanitizeActivity(p.activity), trend: sanitizeTrend(p.trend), goal: sanitizeGoal(p.goal) };
+  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams), plan: sanitizePlan(p.plan), labs: sanitizeLabs(p.labs), read: sanitizeRead(p.read), activity: sanitizeActivity(p.activity), trend: sanitizeTrend(p.trend), goal: sanitizeGoal(p.goal), stars: sanitizeStars(p.stars) };
 }
 /* Daily answer target: a whole number 1-500, or 0 for none. */
 function sanitizeGoal(v){
   const n = Math.floor(Number(v));
   return Number.isFinite(n) && n >= 1 && n <= 500 ? n : 0;
+}
+/* Questions starred for later: ids the bank really has, each stored as true. */
+function sanitizeStars(src){
+  const out = {};
+  if (!src || typeof src !== 'object') return out;
+  for (const id of Object.keys(src)) if (src[id] === true && QUESTION_BY_ID.has(id) && id !== '__proto__') out[id] = true;
+  return out;
 }
 /* Weighted readiness at the last answer of each local day: whole 0-100 values on real dates, newest ACTIVITY_DAYS kept. */
 function sanitizeTrend(src){
@@ -1049,6 +1056,7 @@ function troubleList(){
     .sort((a, b) => b.r.wrongs - a.r.wrongs || (b.r.lastAnswered || 0) - (a.r.lastAnswered || 0) || a.q.id.localeCompare(b.q.id));
 }
 function troubleCount(){ return troubleList().length; }
+function starCount(){ return Object.keys(saved.stars).length; }
 /* Most recent answer first; a note written before any answer sorts last. */
 function notesList(){
   return QUESTIONS
@@ -1226,7 +1234,7 @@ const S = {
   mode: 'progress',
   status: '',
   statusKind: '',
-  filters: { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, code: false, format: false, search: '' },
+  filters: { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: '' },
   filtersOpen: false, // Practice filter tray; question stays first when closed
   setSize: 20,        // Practice set length; 'all' is an explicit choice
   practice: null,     // { queue, idx, picked, guessed, submitted, answers, finished }
@@ -1799,6 +1807,7 @@ function filteredPool(){
     const ids = new Set(troubleList().map(x => x.q.id));
     pool = pool.filter(q => ids.has(q.id));
   }
+  if (S.filters.starred) pool = pool.filter(q => saved.stars[q.id]);
   if (S.filters.code) pool = pool.filter(q => q.code);
   if (S.filters.format) pool = pool.filter(q => q.type === 'order' || q.type === 'rows');
   const term = S.filters.search.trim().toLowerCase();
@@ -2142,7 +2151,7 @@ function advance(){
 function practiseIds(ids){
   const set = ids.map(id => QUESTION_BY_ID.get(id)).filter(Boolean);
   if (!set.length) return;
-  S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, code: false, format: false, search: '' };
+  S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: '' };
   pacePause();
   S.practice = { queue: shuffle(set), idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false };
   S.mode = 'practice';
@@ -2165,7 +2174,7 @@ function startQuickSet(n = 10){
   announce(S.status);
 }
 function startSkill(domain, skill){
-  S.filters = { domain, skill, mistakes: false, sure: false, guesses: false, trouble: false, code: false, format: false, search: '' };
+  S.filters = { domain, skill, mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: '' };
   S.practice = null;
   ensurePractice();
   S.mode = 'practice';
@@ -2265,7 +2274,7 @@ function exportNotes(){
   announce(S.status);
 }
 function mergeProgress(base, incoming){
-  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0 };
+  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0, stars: {} };
   // Same day on both sides keeps the larger count: a merge of a copy of this device must not double it.
   for (const k of new Set([...Object.keys(base.activity || {}), ...Object.keys(incoming.activity || {})])) out.activity[k] = Math.max((base.activity || {})[k] || 0, (incoming.activity || {})[k] || 0);
   out.activity = sanitizeActivity(out.activity);
@@ -2273,6 +2282,7 @@ function mergeProgress(base, incoming){
   for (const k of new Set([...Object.keys(base.trend || {}), ...Object.keys(incoming.trend || {})])) out.trend[k] = Math.max((base.trend || {})[k] || 0, (incoming.trend || {})[k] || 0);
   out.trend = sanitizeTrend(out.trend);
   out.goal = sanitizeGoal(incoming.goal) || sanitizeGoal(base.goal);
+  out.stars = sanitizeStars({ ...(base.stars || {}), ...(incoming.stars || {}) });
   // A lab done in both keeps the earlier date; YYYY-MM-DD strings compare in date order.
   for (const lab of DATA.labs){
     const dates = [base.labs && base.labs[lab.id], incoming.labs && incoming.labs[lab.id]].filter(Boolean).sort();
@@ -3089,7 +3099,7 @@ function backupPanel(){
         <button class="btn sm" type="button" data-act="merge">Merge import</button>
         <button class="btn sm danger" type="button" data-act="reset-all">Reset all progress</button>
       </div>
-      <p class="tiny muted m-0 mt-2">Reset clears answers, notes, cards, exam history, labs, the read list, the study streak, the readiness trend and the daily goal after confirmation. Exam snapshots and theme choices are kept separately and are never exported.</p>
+      <p class="tiny muted m-0 mt-2">Reset clears answers, notes, cards, exam history, labs, the read list, the study streak, the readiness trend, the daily goal and your stars after confirmation. Exam snapshots and theme choices are kept separately and are never exported.</p>
     </details>
   </div>`;
 }
@@ -3320,6 +3330,7 @@ function practiceView(){
   if (S.filters.sure) active.push('sure & wrong');
   if (S.filters.guesses) active.push('my guesses');
   if (S.filters.trouble) active.push('trouble spots');
+  if (S.filters.starred) active.push('starred');
   if (S.filters.code) active.push('code reading');
   if (S.filters.format) active.push('build list and rows');
   if (S.filters.domain !== 'all') active.push(domainLabelOf(S.filters.domain));
@@ -3329,8 +3340,9 @@ function practiceView(){
   const scount = sureCount();
   const gcount = guessCount();
   const tcount = troubleCount();
+  const stcount = starCount();
 
-  const activeCount = [S.filters.mistakes, S.filters.sure, S.filters.guesses, S.filters.trouble, S.filters.code, S.filters.format,
+  const activeCount = [S.filters.mistakes, S.filters.sure, S.filters.guesses, S.filters.trouble, S.filters.starred, S.filters.code, S.filters.format,
     S.filters.domain !== 'all', S.filters.skill !== 'all', !!S.filters.search.trim()].filter(Boolean).length;
   const filtersOpen = !!S.filtersOpen || !sess.queue.length;
 
@@ -3354,6 +3366,8 @@ function practiceView(){
           aria-pressed="${S.filters.guesses}"${!gcount && !S.filters.guesses ? ' disabled' : ''}>My guesses (${gcount})</button>
         <button class="chip ${S.filters.trouble ? 'active' : ''}" type="button" data-act="trouble"
           aria-pressed="${S.filters.trouble}"${!tcount && !S.filters.trouble ? ' disabled' : ''}>Trouble spots (${tcount})</button>
+        <button class="chip ${S.filters.starred ? 'active' : ''}" type="button" data-act="starred"
+          aria-pressed="${S.filters.starred}"${!stcount && !S.filters.starred ? ' disabled' : ''}>Starred (${stcount})</button>
         <button class="chip ${S.filters.code ? 'active' : ''}" type="button" data-act="code"
           aria-pressed="${S.filters.code}">Code reading (${CODE_COUNT})</button>
         <button class="chip ${S.filters.format ? 'active' : ''}" type="button" data-act="format"
@@ -3460,6 +3474,7 @@ function practiceFeedback(q, sess, rec){
     ${chapterLink(q)}
     ${noteBlock(q, rec, correct)}
     <div class="row mt-3.5">
+      <button class="btn sm" type="button" data-act="star" data-q="${q.id}" aria-pressed="${!!saved.stars[q.id]}">${saved.stars[q.id] ? '★ Starred' : '☆ Star for later'}</button>
       ${!correct ? `<button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-picked="${((res && res.picked) || []).join(',')}">Copy re-learn prompt</button>` : ''}
       <button class="btn sm ghost" type="button" data-act="reset-history" data-q="${q.id}">Reset history</button>
     </div>
@@ -4684,7 +4699,7 @@ function jumpGo(it){
     if (it.kind === 'Chapter') S.study = it.id;
     else {
       // The label promises words only, so other filters must not narrow the set.
-      S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, code: false, format: false, search: it.id };
+      S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: it.id };
       buildPracticeSet();
     }
     S.mode = it.kind === 'Chapter' ? 'study' : 'practice';
@@ -4742,7 +4757,7 @@ function toggleLab(id, done){
   announce('Lab ' + id.slice(4) + (done ? ' marked done.' : ' marked not done.'));
 }
 function resetAllProgress(){
-  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0 };
+  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0, stars: {} };
   saveProgress();
   clearExamSnapshot();
   stopClock();
@@ -4823,6 +4838,24 @@ app.addEventListener('click', async e => {
     render();
     return;
   }
+  if (act === 'star'){
+    const id = el.dataset.q;
+    if (!QUESTION_BY_ID.has(id)) return;
+    if (saved.stars[id]) delete saved.stars[id]; else saved.stars[id] = true;
+    saveProgress();
+    pendingFocus = '[data-act="star"]';
+    render();
+    announce(saved.stars[id] ? 'Starred for later.' : 'Star removed.');
+    return;
+  }
+  if (act === 'starred'){
+    S.filters.starred = !S.filters.starred;
+    buildPracticeSet();
+    S.mode = 'practice';
+    pendingFocus = '#filterToggle';
+    render();
+    return;
+  }
   if (act === 'trouble'){
     S.filters.trouble = !S.filters.trouble;
     buildPracticeSet();
@@ -4849,7 +4882,7 @@ app.addEventListener('click', async e => {
     return;
   }
   if (act === 'clear-filters'){
-    S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, code: false, format: false, search: '' };
+    S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: '' };
     buildPracticeSet();
     S.mode = 'practice';
     pendingFocus = '#filterToggle';
