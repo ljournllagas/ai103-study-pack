@@ -2989,6 +2989,48 @@ function coachPanel(){
     <button class="btn w-full mt-3" type="button" data-act="copy-coach">Copy study-coach prompt</button>
   </div>`;
 }
+/* Reviews due per day for a week, from each tracked question's and card's due date. Overdue counts as today. */
+function reviewForecast(now = new Date()){
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const slot = due => {
+    const d = new Date(due);
+    const off = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - today) / 86400000);
+    return Math.max(0, off);
+  };
+  const days = Array.from({ length: 7 }, (_, i) => ({ key: todayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() + i)), q: 0, c: 0 }));
+  const later = { q: 0, c: 0 };
+  const put = (kind, due) => { const o = slot(due); (o < 7 ? days[o] : later)[kind]++; };
+  const boxes = Array(BOX_DAYS.length).fill(0);
+  let tracked = 0;
+  for (const r of Object.values(saved.questions)){
+    if (!hasHistory(r)) continue;
+    tracked++;
+    boxes[r.box]++;
+    put('q', r.due);
+  }
+  for (const r of Object.values(saved.cards)) put('c', r.due);
+  return { days, later, boxes, tracked, unseen: QUESTIONS.length - tracked };
+}
+function forecastPanel(){
+  const f = reviewForecast();
+  const cols = f.days.concat([f.later]);
+  const names = ['Today', 'Tomorrow'].concat(f.days.slice(2).map(d => new Date(d.key + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' })), ['Later']);
+  const max = Math.max(1, ...cols.map(c => c.q + c.c));
+  const total = cols.reduce((n, c) => n + c.q + c.c, 0);
+  if (!total) return '';
+  const summary = cols.map((c, i) => names[i] + ' ' + c.q + ' question' + (c.q === 1 ? '' : 's') + (c.c ? ' and ' + c.c + ' card' + (c.c === 1 ? '' : 's') : '')).join('; ');
+  const boxNames = ['Missed / new', '1 day', '3 days', '7 days', '21 days'];
+  return `<div class="panel">
+    <div class="row between">
+      <h2 class="m-0">Review forecast</h2>
+      <span class="small muted">Next 7 days</span>
+    </div>
+    <p class="sr-only">${esc(summary)}.</p>
+    <div class="fcgrid mt-3" aria-hidden="true">${cols.map((c, i) => `<div class="fccol"><span class="fcbar" style="height:${Math.round((c.q + c.c) / max * 56)}px"></span><b>${c.q + c.c}</b><span>${esc(names[i])}</span></div>`).join('')}</div>
+    <p class="tiny muted m-0 mt-2">Questions and recall cards falling due; overdue ones count as today. Reviews are scheduled 1 / 3 / 7 / 21 days after each correct answer.</p>
+    <p class="small m-0 mt-2.5"><strong>Where your ${f.tracked} tracked question${f.tracked === 1 ? ' is' : 's are'}:</strong> ${f.boxes.map((n, i) => boxNames[i] + ' ' + n).join(' · ')} · Unseen ${f.unseen}</p>
+  </div>`;
+}
 function labsPanel(){
   const done = DATA.labs.filter(l => saved.labs[l.id]).length;
   return `<details class="panel labs-details">
@@ -3140,6 +3182,7 @@ function progressView(){
         ${domainPanel}
         ${weakSkillsPanel()}
         ${troublePanel()}
+        ${forecastPanel()}
         ${coveragePanel()}
         ${notesPanel()}
         ${readingPanel()}

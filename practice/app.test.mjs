@@ -4717,3 +4717,56 @@ test("goal: the select saves the choice, and the panel counts today's answers ag
   app.run("saved.goal = 25; render()");
   assert.match(app.html(), /<option value="25" selected>25 a day<\/option>/, "an imported custom goal stays selectable");
 });
+
+/* ---------- review forecast ---------- */
+
+const FC_NOW = "new Date(2026, 10, 5, 12)";
+const seedDue = (app, specs) => app.run(`saved.questions = {}; saved.cards = {}; ${JSON.stringify(specs)}.forEach(([i, due, box, attempts]) => { saved.questions[QUESTIONS[i].id] = { box, due: eval(due), attempts, wrongs: 0, lastPicked: [], lastAnswered: 1, lastCorrect: true, lastGuessed: false, lastSure: false, note: '' }; })`);
+
+test("forecast: overdue and today's reviews land on today, later days by calendar date, a week out in Later", () => {
+  const app = load();
+  seedDue(app, [
+    [0, "new Date(2026, 10, 1).getTime()", 0, 1],      // overdue
+    [1, "new Date(2026, 10, 5, 23, 59).getTime()", 1, 1],   // later today
+    [2, "new Date(2026, 10, 6).getTime()", 2, 1],      // tomorrow, one minute after midnight
+    [3, "new Date(2026, 10, 11, 20).getTime()", 3, 1], // +6
+    [4, "new Date(2026, 10, 12).getTime()", 4, 1],     // +7: Later
+    [5, "new Date(2026, 10, 12).getTime()", 4, 0]      // note only: not tracked
+  ]);
+  app.run(`saved.cards = { [CARDS[0].id]: { box: 1, due: new Date(2026, 10, 6, 9).getTime(), attempts: 1, wrongs: 0, lastAnswered: 1 } }`);
+  const f = app.json(`reviewForecast(${FC_NOW})`);
+  assert.deepEqual(f.days.map(d => d.q), [2, 1, 0, 0, 0, 0, 1]);
+  assert.deepEqual(f.days.map(d => d.c), [0, 1, 0, 0, 0, 0, 0]);
+  assert.deepEqual(f.later, { q: 1, c: 0 });
+  assert.equal(f.days[0].key, "2026-11-05");
+  assert.equal(f.days[6].key, "2026-11-11");
+  assert.deepEqual(f.boxes, [1, 1, 1, 1, 1]);
+  assert.equal(f.tracked, 5);
+  assert.equal(f.unseen, app.run("QUESTIONS.length") - 5);
+});
+
+test("forecast: across a daylight-saving change each day still gets its own date", () => {
+  const app = load();
+  seedDue(app, [[0, "new Date(2026, 2, 8, 12).getTime()", 1, 1], [1, "new Date(2026, 2, 9, 1).getTime()", 1, 1]]);
+  const f = app.json("reviewForecast(new Date(2026, 2, 7, 12))");
+  assert.deepEqual(f.days.map(d => d.q).slice(0, 3), [0, 1, 1]);
+});
+
+test("forecast: the panel names every day in text, and stays out of the way with nothing tracked", () => {
+  const app = load();
+  app.run("saved.questions = {}; saved.cards = {}; render()");
+  assert.doesNotMatch(app.html(), /Review forecast/);
+  seedDue(app, [[0, "Date.now()", 0, 1], [1, "Date.now() + 3 * 86400000", 1, 1]]);
+  app.run("render()");
+  assert.match(app.html(), /Review forecast/);
+  assert.match(app.html(), /<p class="sr-only">Today 1 question; Tomorrow 0 questions;/);
+  assert.match(app.html(), /Where your 2 tracked questions are:<\/strong> Missed \/ new 1 · 1 day 1 · 3 days 0/);
+});
+
+test("goal: choosing No goal clears it and says so", async () => {
+  const app = load();
+  app.run("saved.goal = 20; globalThis.said = []; { const real = announce; announce = m => { globalThis.said.push(m); return real(m); }; }");
+  for (const fn of app.run("document.querySelector('#app')").listeners.change ?? []) await fn({ target: { id: "dailyGoal", value: "0", dataset: {} } });
+  assert.equal(app.run("saved.goal"), 0);
+  assert.ok(app.json("said").includes("Daily goal cleared."));
+});
