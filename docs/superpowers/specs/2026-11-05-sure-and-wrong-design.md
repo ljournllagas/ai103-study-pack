@@ -36,8 +36,8 @@ practised first.
   renders, exactly like the `mistakes` handler. `filteredPool` applies the R5 test when the filter is on.
 - **R8** When on, the filter adds `sure & wrong` to the active-filter summary directly after
   `my mistakes` and counts in `activeCount` (the Filters badge). The empty-state sentence at `:3015`
-  is unchanged. In the markup the chip label is written `Sure &amp;amp; wrong`, like `Build list &amp;amp; rows`,
-  and the summary entry `sure & wrong` passes through `esc()`, so tests matching raw HTML assert `&amp;amp;`.
+  is unchanged. In the markup the chip label is written `Sure &amp; wrong`, like `Build list &amp; rows`,
+  and the summary entry `sure & wrong` passes through `esc()`, so tests matching raw HTML assert `&amp;`.
 - **R9** **My mistakes**, **My guesses**, `lastGuessed`, the Leitner box and due date, solid,
   readiness, Drill, Exam, Case study and Progress behave exactly as before; the existing suite stays
   green, including the upload-limit test "the largest realistic progress record fits the upload limit"
