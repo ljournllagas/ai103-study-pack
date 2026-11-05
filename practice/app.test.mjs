@@ -4892,11 +4892,15 @@ test("stars: import keeps real ids only, merge unions both sides, reset clears t
   assert.deepEqual(app.json("saved.stars"), {});
 });
 
-test("stars: the feedback shows the button in its current state, and old progress without stars still loads", () => {
+test("stars: the feedback shows the button in its current state, and old progress without stars still loads", async () => {
   const [a] = load().json("QUESTIONS.slice(0, 1).map(q => q.id)");
   const fresh = load({ "ai103.progress.v1": JSON.stringify({ v: 1, questions: {} }) });
   assert.deepEqual(fresh.json("saved.stars"), {});
   const app = load({ "ai103.progress.v1": JSON.stringify({ v: 1, questions: {}, stars: { [a]: true } }) });
   assert.equal(app.run("starCount()"), 1);
-  assert.match(app.html(), /Review forecast|Domain readiness/);
+  app.run(`setMode('practice'); S.practice.queue = [QUESTION_BY_ID.get(${JSON.stringify(a)})]; S.practice.idx = 0; S.practice.picked = [0]`);
+  await app.click({ act: "submit" });
+  assert.match(app.run("practiceView()"), new RegExp(`data-act="star" data-q="${a}"[^>]*>★ Starred<`));
+  await app.click({ act: "star", q: a });
+  assert.match(app.run("practiceView()"), new RegExp(`data-act="star" data-q="${a}"[^>]*>☆ Star for later<`));
 });

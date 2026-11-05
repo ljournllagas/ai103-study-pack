@@ -3474,7 +3474,7 @@ function practiceFeedback(q, sess, rec){
     ${chapterLink(q)}
     ${noteBlock(q, rec, correct)}
     <div class="row mt-3.5">
-      <button class="btn sm" type="button" data-act="star" data-q="${q.id}" aria-pressed="${!!saved.stars[q.id]}">${saved.stars[q.id] ? '★ Starred' : '☆ Star for later'}</button>
+      <button class="btn sm" type="button" data-act="star" data-q="${q.id}">${saved.stars[q.id] ? '★ Starred' : '☆ Star for later'}</button>
       ${!correct ? `<button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-picked="${((res && res.picked) || []).join(',')}">Copy re-learn prompt</button>` : ''}
       <button class="btn sm ghost" type="button" data-act="reset-history" data-q="${q.id}">Reset history</button>
     </div>
