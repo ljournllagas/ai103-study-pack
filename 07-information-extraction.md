@@ -149,6 +149,17 @@ app / agent
   ← merged content + source references + activity log
 ```
 
+The same call as a picture:
+
+```mermaid
+flowchart TD
+  A[App or agent calls retrieve with the query and conversation history] --> P[Query planning by the LLM, skipped at minimal effort]
+  P --> S[Parallel subqueries over knowledge sources: keyword, vector or hybrid]
+  S --> R[Semantic rerank per subquery]
+  R --> M[Merge into one response]
+  M --> O[Returns merged content, source references and an activity log]
+```
+
 | Parameter | Values | Effect |
 |---|---|---|
 | **retrieval reasoning effort** | `minimal` / `low` (default) / `medium` | how much LLM planning and expansion; more = better coverage, more latency and cost |

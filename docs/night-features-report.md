@@ -19,7 +19,7 @@ Live app: https://ai103-study-pack.ljournllagas.workers.dev
 | 9 | Starred questions | Star for later after an answer, Starred filter chip | 2b0c841, f7bf6db |
 | 10 | Answered correctly (exam results) | Right answers listed with explanations, inspired by Tutorials Dojo style review | 6e97ea1 |
 | 11 | Streak week totals | Answers this week (from Monday) beside last week | c23ee46 |
-| 12 | Diagrams | Mermaid flowchart subset drawn at build time as inline SVG, in chapters and in a `diagram` field on questions shown after the answer | ab9161a, 134578b |
+| 12 | Diagrams | Mermaid flowchart subset drawn at build time as inline SVG, in chapters and in a `diagram` field on questions shown after the answer. Five drawn: RAG query path (ch 03), CI/CD flow (ch 02), Content Understanding pipeline (ch 05), agentic retrieval call (ch 07), and question GEN-10 | ab9161a, 134578b, ae18f6d and the chapter 07 commit |
 | 13 | Export starred (.md) | Starred questions as Markdown, sharing the mistakes export code | d0118f1 |
 
 ## Decisions worth knowing
