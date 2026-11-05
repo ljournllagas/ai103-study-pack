@@ -1495,12 +1495,14 @@ function paintClock(){
   paintPace(ex);
 }
 /* Answer count, not question index: jumping ahead with few answers is not progress. */
+/* A half-finished ordering or rows answer is not answered: the grid and the unanswered count must not let it pass. */
+function examAnswered(ex){ return ex.queue.filter(q => pickComplete(q, (ex.picks || {})[q.id] || [])).length; }
 function examPace(ex, now = Date.now()){
   if (!ex || !ex.endsAt) return null;
   const total = EXAM_MINUTES * 60;
   const remaining = Math.min(total, Math.max(0, (ex.endsAt - now) / 1000));
   const elapsed = total - remaining;
-  const answered = Object.keys(ex.picks || {}).length;
+  const answered = examAnswered(ex);
   const left = Math.max(0, ex.queue.length - answered);
   if (!left){
     return { label: 'All answered', detail: fmtClock(remaining * 1000) + ' left', cls: 'good', delta: 0 };
@@ -3348,7 +3350,7 @@ function examClockBlock(ex){
 function examQuestion(ex){
   const q = ex.queue[ex.idx];
   const picked = ex.picks[q.id] || [];
-  const answered = Object.keys(ex.picks).length;
+  const answered = examAnswered(ex);
   const flagged = Object.keys(ex.flags).length;
 
   return pageHead('Exam simulation · question ' + (ex.idx + 1) + ' of ' + ex.queue.length,
@@ -3402,7 +3404,7 @@ function examQuestion(ex){
     </div>`;
 }
 function examGrid(ex){
-  const answered = Object.keys(ex.picks).length;
+  const answered = examAnswered(ex);
   const flagged = Object.keys(ex.flags).length;
   const unanswered = ex.queue.length - answered;
   return pageHead('Exam navigation', 'Question map',
@@ -3417,7 +3419,7 @@ function examGrid(ex){
           </div>
           <div class="grid51" style="margin-top:16px">
             ${ex.queue.map((q, i) => {
-              const done = !!(ex.picks[q.id] && ex.picks[q.id].length);
+              const done = pickComplete(q, ex.picks[q.id] || []);
               const flag = !!ex.flags[q.id];
               return `<button class="jump${done ? ' done' : ''}${flag ? ' flagged' : ''}${i === ex.idx ? ' current' : ''}"
                 type="button" data-act="jump" data-i="${i}"
@@ -3498,7 +3500,7 @@ function examSkillRows(ex){
 function examSkillPanel(ex){
   const rows = examSkillRows(ex);
   const missed = rows.filter(r => r.missed > 0);
-  const answered = Object.keys(ex.picks || {}).length;
+  const answered = examAnswered(ex);
   let body = '';
   if (!answered){
     body = '<p class="muted">No answers were recorded in this attempt.</p>';

@@ -74,6 +74,17 @@ function load(store = {}, opts = {}) {
   };
   const ctx = vm.createContext(sandbox);
   vm.runInContext(script, ctx);
+  // The real exam draw is random and may hold ordering/rows questions, which need more than one pick to count as answered.
+  // Tests that set one arbitrary pick per question would then depend on the draw, so the harness swaps those out
+  // (same domain). The tests of the two formats put their questions into the queue themselves.
+  vm.runInContext(`{
+    const real = drawExam;
+    drawExam = function(){
+      const queue = real(), used = new Set(queue.map(q => q.id));
+      return queue.map(q => (q.type !== 'order' && q.type !== 'rows') ? q
+        : QUESTIONS.find(p => p.domain === q.domain && (p.type === 'single' || p.type === 'multi') && !used.has(p.id) && used.add(p.id)));
+    };
+  }`, ctx);
   return {
     run: expr => vm.runInContext(expr, ctx),
     // Values cross the vm boundary with foreign prototypes; JSON gives plain objects for deepEqual.
@@ -3703,4 +3714,16 @@ test("a damaged exam snapshot with two picks in one row, or a repeated step, los
   snap.picks[ord.id] = [ord.answer[0], ord.answer[0]];                    // one step twice
   app.store.set("ai103.exam.v1", JSON.stringify(snap));
   assert.deepEqual(app.json(`Object.keys(loadExamSnapshot().picks).filter(id => id === "${row.id}" || id === "${ord.id}")`), []);
+});
+
+test("a half-finished ordering or rows answer does not count as answered in the exam", () => {
+  const app = load();
+  const row = bank.find(q => q.type === "rows"), ord = bank.find(q => q.type === "order");
+  app.run("startExam()");
+  app.run(`S.exam.queue = [QUESTION_BY_ID.get("${row.id}"), QUESTION_BY_ID.get("${ord.id}")]; S.exam.picks = {}`);
+  const before = app.run("examAnswered(S.exam)");
+  app.run(`S.exam.picks["${row.id}"] = [QUESTION_BY_ID.get("${row.id}").answer[0]]; S.exam.picks["${ord.id}"] = [QUESTION_BY_ID.get("${ord.id}").answer[0]]`);
+  assert.equal(app.run("examAnswered(S.exam)"), before, "one pick of several is not an answer");
+  app.run(`S.exam.picks["${row.id}"] = QUESTION_BY_ID.get("${row.id}").answer.slice(); S.exam.picks["${ord.id}"] = QUESTION_BY_ID.get("${ord.id}").answer.slice()`);
+  assert.equal(app.run("examAnswered(S.exam)"), before + 2);
 });
