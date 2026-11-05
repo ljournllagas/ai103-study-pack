@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**360 questions.** Plan and manage: 93 · Generative AI and agents: 121 · Computer vision: 40 · Text analysis and speech: 45 · Information extraction: 61
+**369 questions.** Plan and manage: 93 · Generative AI and agents: 121 · Computer vision: 40 · Text analysis and speech: 54 · Information extraction: 61
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -4758,6 +4758,149 @@ A team must translate text in a disconnected or tightly controlled environment w
 The documented development options are the Foundry portal (to manage projects, models and resources), the REST API, client libraries (SDKs) and a Docker container. The Translator container is for supported disconnected or controlled scenarios. Endpoint choice (global, geography or resource-specific) decides where NMT requests are processed.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview)
+
+### TXT-45 · Text to speech
+
+A developer writes an SSML document that has a speak element containing only text, with no voice element, and expects the service to pick a voice. What does the documentation require?
+
+- **A.** No voice is needed, because the voice is always chosen from the language of the first sentence
+- **B.** A voice attribute on the speak element is enough, because the voice element is only for multi-speaker documents
+- **C.** At least one voice element must be specified within each SSML speak element
+- **D.** The document must start with a prosody element, because the voice is taken from its pitch setting
+
+**Answer:** C
+
+SSML lets you specify the text to speech voice, language, name, style and role. The documentation says that at least one voice element must be specified within each SSML speak element; several voice elements can be used in one document, and the same voice can be reused with different settings.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
+
+### TXT-46 · Text to speech
+
+A team wants a music loop to play under synthesized speech, fading in at the start and out at the end. Which SSML element does this, and where does it go?
+
+- **A.** mstts:backgroundaudio, placed in front of all voice elements
+- **B.** audio, placed after the last voice element, so that the loop starts when the speech ends
+- **C.** mstts:viseme, placed inside the voice element that holds the text
+- **D.** break, placed at the start of the speak element with the duration of the music
+
+**Answer:** A
+
+The mstts:backgroundaudio element adds background audio to an SSML document or mixes an audio file with text to speech: it can loop an audio file in the background, fade in at the start of the speech and fade out at the end. The element should be put in front of all voice elements.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
+
+### TXT-47 · Text to speech
+
+An SSML document wraps text in mstts:express-as with a style value that the chosen voice does not support. What does the service do?
+
+- **A.** It rejects the request with an error, because an invalid style is a schema violation
+- **B.** It applies the style to the voice's closest sibling voice that does support it
+- **C.** It picks the closest supported style for the voice, such as the cheerful style
+- **D.** It ignores the entire mstts:express-as element and uses the default neutral speech
+
+**Answer:** D
+
+By default, neural voices have a neutral speaking style. If the style value of mstts:express-as is missing or invalid, the entire mstts:express-as element is ignored and the service uses the default neutral speech, so the audio is produced without the style rather than failing.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
+
+### TXT-48 · Text to speech
+
+An app requests viseme output with the mstts:viseme element. Choose the viseme type that matches each description.
+
+- **1. Lip-sync output made of viseme IDs and audio offsets**
+  - **A.** redlips_front
+  - **B.** FacialExpression
+- **2. Blend shapes output**
+  - **A.** FacialExpression
+  - **B.** redlips_front
+- **3. Supports neural voices in the en-US locale only**
+  - **A.** redlips_front
+  - **B.** FacialExpression
+- **4. Supports neural voices in the en-US and zh-CN locales**
+  - **A.** FacialExpression
+  - **B.** redlips_front
+
+**Answer:** 1A, 2A, 3A, 4A
+
+The mstts:viseme element requests viseme output, and its required type attribute selects redlips_front, which gives lip-sync with viseme ID and audio offset output, or FacialExpression, which gives blend shapes output. At present redlips_front supports only neural voices in en-US, and FacialExpression supports neural voices in en-US and zh-CN.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
+
+### TXT-49 · Text to speech
+
+A team adds an audio element to its SSML so that a recorded jingle plays between sentences, pointing at a file on an internal HTTP server. The audio is skipped. What does the documentation require of the hosted audio?
+
+- **A.** It must be hosted on an internet-accessible HTTPS endpoint whose domain presents a valid, trusted TLS/SSL certificate
+- **B.** It must be a base64 string inside the SSML document, because the audio element accepts no URL
+- **C.** It must be hosted on any reachable endpoint, because the service only checks that the file is a valid audio file
+- **D.** It must be uploaded to the Speech resource's own storage, because SSML cannot reference external URLs
+
+**Answer:** A
+
+Audio included in an SSML document must be a valid audio file hosted on an internet-accessible HTTPS endpoint, and the domain hosting the file must present a valid, trusted TLS/SSL certificate. The audio must also not contain any customer-specific or other sensitive information.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
+
+### TXT-50 · Text to speech
+
+A developer asks for an output duration of 30 seconds for text that the voice would naturally read in 10 seconds, with no other rate settings. What does the documentation say happens?
+
+- **A.** The audio is stretched to exactly 30 seconds, because any duration up to 300 seconds is honoured
+- **B.** The request is outside 0.5 to 2 times the original, so the duration is set to the maximum multiple, 20 seconds
+- **C.** The audio is generated at 10 seconds, because a duration setting is ignored without a rate setting
+- **D.** The request fails with an error, because the requested duration must equal the original duration
+
+**Answer:** B
+
+The requested duration can be in seconds or milliseconds, up to a maximum of 300 seconds, and should be within 0.5 to 2 times the original audio without any other rate settings; a request for 30 s needs an original of 15 to 60 s. If you set a value outside these boundaries, the duration is set according to the respective minimum or maximum multiple, here twice 10 s, or 20 s.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
+
+### TXT-51 · Text to speech
+
+An SSML document sets an audio duration for one passage and now needs a different duration, or none, for the next passage with the same voice. How does the documentation say to reset or change the setting?
+
+- **A.** Close and reopen the speak element, because duration settings last for one speak element only
+- **B.** Add a break element with a negative duration, because that clears the previous duration setting
+- **C.** Use a new voice element, with either the same voice or a different voice
+- **D.** Repeat the duration attribute in the next prosody element, because the latest attribute always overrides
+
+**Answer:** C
+
+To reset or change the audio duration setting again, you must use a new voice element with either the same voice or a different voice; the same applies to changing the viseme setting.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
+
+### TXT-52 · Text to speech
+
+A prosody element sets a pitch of 1 MHz and a volume of 120. What does the documentation say text to speech does with values like these?
+
+- **A.** It rejects the document, since any unsupported attribute value makes the SSML invalid
+- **B.** It ignores the whole prosody element, since a single unsupported attribute cancels the others
+- **C.** It limits or substitutes values that aren't supported, since prosodic values are interpreted as a suggestion
+- **D.** It applies the values exactly, since the voice model scales its output to any pitch and volume
+
+**Answer:** C
+
+Because prosodic attribute values can vary over a wide range, the service interprets the assigned values as a suggestion of what the actual prosodic values of the selected voice should be. Text to speech limits or substitutes values that aren't supported; examples of unsupported values are a pitch of 1 MHz or a volume of 120.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
+
+### TXT-53 · Text to speech
+
+In the Speech SSML reference, what is a viseme, and what does a team use the mstts:viseme element for?
+
+- **A.** A viseme is a pause between two phonemes, and the element requests extra silence between sentences
+- **B.** A viseme is the written spelling of a phoneme, and the element requests a transcript with phonetic spelling
+- **C.** A viseme is an emotion label attached to a phoneme, and the element requests a speaking style
+- **D.** A viseme is the visual description of a phoneme in spoken language, and the element requests viseme output
+
+**Answer:** D
+
+A viseme is the visual description of a phoneme in spoken language. You can use the mstts:viseme element in SSML to request viseme output, for example lip-sync with viseme ID and audio offset output, or blend shapes.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
 
 ## Information extraction (10–15%)
 

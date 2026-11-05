@@ -827,3 +827,9 @@ The bullet report listed "govern agent behavior with oversight modes, constraint
 The reasoning page had two questions on a single sampling-parameter fact. Ten were added (`practice/q-extra32.json`, `GEN-110` to `GEN-119`, one in the per-row format): where reasoning tokens are reported, the output caps and what they cover, incomplete responses, the 25,000-token buffer, passing reasoning items back with function output, the `reasoning_effort` values, developer messages, the cost of long thinking, the preamble tip and interleaved thinking. `03-generative-ai-apps.md` §4 now teaches them. The interleaved-thinking question names two model versions (gpt-5.4 and gpt-5.5), which the page ties to the Responses API, so it is the one most likely to date; `page-dates.mjs` will flag the page when it moves.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all ten quotes on the live page.
+
+## 32. SSML rules and visemes (2026-11-05)
+
+The SSML reference had one question; the pack had none on `mstts:backgroundaudio`, `mstts:express-as` failure behaviour, visemes or the `audio` element's hosting rules. Nine were added (`practice/q-extra33.json`, `TXT-45` to `TXT-53`, one in the per-row format): the required voice element, background audio placement, an invalid style being ignored, the two viseme types and their locales, HTTPS audio hosting, the duration limits, resetting settings with a new voice element, unsupported prosody values and what a viseme is. `06-language-speech.md` §4 now teaches them.
+
+- All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all nine quotes on the live page.

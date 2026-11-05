@@ -383,5 +383,14 @@
   "GEN-116": "are functionally the same as system messages.",
   "GEN-117": "so a request that thinks longer costs more even when the visible answer is short.",
   "GEN-118": "prompt the model to produce a short preamble before it reasons more deeply",
-  "GEN-119": "They can produce visible output before and between periods of reasoning, and reason between tool calls."
+  "GEN-119": "They can produce visible output before and between periods of reasoning, and reason between tool calls.",
+  "TXT-45": "At least one voice element must be specified within each SSML speak element.",
+  "TXT-46": "The mstts:backgroundaudio element should be put in front of all voice elements.",
+  "TXT-47": "the entire mstts:express-as element is ignored and the service uses the default neutral speech.",
+  "TXT-48": "Currently, redlips_front only supports neural voices in en-US locale",
+  "TXT-49": "The audio must be hosted on an internet-accessible HTTPS endpoint.",
+  "TXT-50": "This value should be within 0.5 to 2 times the original audio without any other rate settings.",
+  "TXT-51": "To reset or change the audio duration setting again, you must use a new voice element with either the same voice or a different voice.",
+  "TXT-52": "Text to speech limits or substitutes values that aren't supported.",
+  "TXT-53": "A viseme is the visual description of a phoneme in spoken language."
 }

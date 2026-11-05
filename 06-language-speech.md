@@ -107,6 +107,8 @@ Choose a fixed tool over an LLM whenever the answer must be **consistent across 
 
 - **Neural voices** — natural, out of the box.
 - **SSML** controls **pronunciation, pauses, rate, pitch, volume, and speaking style**. If a question mentions any of those, the answer is SSML.
+- **SSML rules the exam can ask:** at least one `voice` element in every `speak`; `mstts:backgroundaudio` (loop, fade in and out) goes **in front of all voice elements**; an `mstts:express-as` with a missing or invalid style is **ignored** (neutral speech, no error); unsupported `prosody` values (pitch of 1 MHz, volume 120) are **limited or substituted**; an `audio` element's file must be on an **internet-accessible HTTPS endpoint with a trusted certificate**; a requested output duration is **at most 300 s and within 0.5 to 2 times the original** (outside that it is clamped), and changing it again needs a **new voice element**.
+- **Visemes** (the visual description of a phoneme): `mstts:viseme` with `redlips_front` (viseme ID and audio offset; en-US neural voices only) or `FacialExpression` (blend shapes; en-US and zh-CN).
 - **Custom neural voice** — a brand voice; **limited access**, requires approval and responsible-AI review.
 - **Avatar** — talking-head video, async or real-time.
 - **Pronunciation assessment** — scoring a learner's speech (accuracy, fluency, completeness, prosody).
