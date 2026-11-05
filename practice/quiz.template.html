@@ -49,7 +49,7 @@ try {
 </main>
 <footer class="footer">
   <span>Original questions aligned to the April 2026 AI-103 skills outline. Not exam content.</span>
-  <span>Offline-first · Progress stays on this device · <button class="linkbtn" type="button" id="printBtn">Print this screen</button></span>
+  <span>Offline-first · Progress stays on this device · <button class="linkbtn" type="button" id="keysBtn" aria-haspopup="dialog">Keyboard shortcuts (?)</button> · <button class="linkbtn" type="button" id="printBtn">Print this screen</button></span>
 </footer>
 
 <dialog id="askDlg" aria-labelledby="askTitle" aria-describedby="askText">
@@ -103,6 +103,36 @@ try {
     <p class="hint">Both themes keep the same components and states. Text size scales questions, options, notes, and explanations.</p>
     <div class="actions">
       <button class="btn primary" type="button" data-close-settings>Done</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="keysDlg" class="settingsdlg" aria-labelledby="keysTitle">
+  <div class="dlg">
+    <div class="row between">
+      <h2 id="keysTitle" class="m-0">Keyboard shortcuts</h2>
+      <button class="iconbtn" type="button" data-close-keys aria-label="Close shortcuts"><span aria-hidden="true">✕</span></button>
+    </div>
+    <p class="small muted m-0 mt-1.5">Press <kbd>?</kbd> anywhere outside a text box to open this list.</p>
+    <table class="keystable mt-3 w-full text-[13.5px]">
+      <caption class="sr-only">Keys and what they do</caption>
+      <thead><tr><th scope="col" class="text-left">Where</th><th scope="col" class="text-left">Key</th><th scope="col" class="text-left">Does</th></tr></thead>
+      <tbody>
+        <tr><th scope="row" class="text-left font-semibold">Practice, Drill, Exam</th><td><kbd>1</kbd>–<kbd>9</kbd></td><td>pick that option (not on rows questions)</td></tr>
+        <tr><th scope="row" class="text-left font-semibold">Practice, Drill, Exam</th><td><kbd>Enter</kbd></td><td>submit, then advance</td></tr>
+        <tr><th scope="row" class="text-left font-semibold">Practice, Drill</th><td><kbd>G</kbd></td><td>mark this answer as a guess</td></tr>
+        <tr><th scope="row" class="text-left font-semibold">Exam</th><td><kbd>F</kbd></td><td>flag the question for review</td></tr>
+        <tr><th scope="row" class="text-left font-semibold">Exam question map</th><td><kbd>Esc</kbd></td><td>back to the question</td></tr>
+        <tr><th scope="row" class="text-left font-semibold">Recall cards</th><td><kbd>Space</kbd> / <kbd>Enter</kbd></td><td>reveal the answer</td></tr>
+        <tr><th scope="row" class="text-left font-semibold">Recall cards</th><td><kbd>1</kbd> / <kbd>2</kbd></td><td>Missed it / Got it</td></tr>
+        <tr><th scope="row" class="text-left font-semibold">Study</th><td><kbd>[</kbd> / <kbd>]</kbd></td><td>previous / next chapter</td></tr>
+        <tr><th scope="row" class="text-left font-semibold">Study chapter list</th><td><kbd>/</kbd></td><td>jump to the search box</td></tr>
+        <tr><th scope="row" class="text-left font-semibold">Anywhere</th><td><kbd>?</kbd></td><td>this list</td></tr>
+        <tr><th scope="row" class="text-left font-semibold">Dialogs</th><td><kbd>Esc</kbd></td><td>close</td></tr>
+      </tbody>
+    </table>
+    <div class="actions">
+      <button class="btn primary" type="button" data-close-keys>Done</button>
     </div>
   </div>
 </dialog>
@@ -5131,6 +5161,13 @@ $('#prefText').addEventListener('change', e => {
   announce('Text size: ' + (prefs.text === 'large' ? 'larger' : 'default') + '.');
 });
 $('#printBtn').addEventListener('click', () => window.print());
+$('#keysBtn').addEventListener('click', () => $('#keysDlg').showModal());
+document.querySelectorAll('[data-close-keys]').forEach(b => {
+  b.addEventListener('click', () => $('#keysDlg').close());
+});
+$('#keysDlg').addEventListener('click', e => {
+  if (e.target === $('#keysDlg')) $('#keysDlg').close();
+});
 document.querySelectorAll('[data-close-copy]').forEach(b => {
   b.addEventListener('click', () => $('#copyDlg').close());
 });
@@ -5147,6 +5184,7 @@ document.addEventListener('keydown', e => {
   const t = e.target;
   if (t && (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;   // browser shortcuts and held keys
+  if (e.key === '?'){ e.preventDefault(); $('#keysDlg').showModal(); return; }
   if (S.mode === 'recall'){ recallKey(e); return; }
   if (S.mode === 'study'){ studyKey(e); return; }
   if (S.mode !== 'practice' && S.mode !== 'drill' && S.mode !== 'exam') return;

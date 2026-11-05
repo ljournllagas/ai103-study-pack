@@ -4411,3 +4411,16 @@ test("open book review fix: the search label names only the input", () => {
   openBookExam(app);
   assert.match(app.html(), /<label[^>]*for="lookupTerms"[^>]*>Search Microsoft Learn<\/label>/);
 });
+
+test("shortcuts overlay: ? opens it outside text boxes, not inside one, and never reaches a question", () => {
+  const app = load();
+  let opened = 0;
+  app.run("$('#keysDlg')").showModal = () => { opened++; };
+  assert.equal(app.key("?"), true);
+  assert.equal(opened, 1);
+  app.key("?", { tagName: "INPUT" });
+  app.key("?", { tagName: "TEXTAREA" });
+  app.key("?", null, { ctrlKey: true });
+  assert.equal(opened, 1, "a text box, or a held modifier, keeps its own ?");
+  assert.match(html, /id="keysDlg"[\s\S]*Recall cards[\s\S]*Study chapter list/, "the list covers every mode with keys");
+});
