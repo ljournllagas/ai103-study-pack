@@ -188,6 +188,10 @@ On a wrong answer, Practice, Drill, exam review and case-study feedback show a *
 
 **Export mistakes (.md)** on Progress or Drill writes a printable Markdown notebook of every question whose *latest* answer was wrong — stem, options, your pick, the answer, the explanation, your own note if you wrote one, and the source. **Reset history** in the feedback panel clears one question's attempts, wrongs, box, due date, and last-correct flag, keeps your note, and removes the question from Drill. A record that holds only a note (attempts = 0) is not counted as tracked, due, or correct.
 
+### Diagrams
+
+Chapters and questions can carry a flowchart. Write a ```mermaid fence in a chapter, or a `diagram` string on a question in its `q-*.json`; `node practice/build-quiz.mjs` draws it as inline SVG, so the app stays one offline file and ships no Mermaid library. It is a small subset of Mermaid, on purpose: `flowchart LR` or `flowchart TD`, nodes `A`, `A[box]`, `A(round)`, `A{decision}`, edges `A --> B`, `A -->|label| B`, chained on one line, at most 24 nodes. Anything else fails the build, so a typo never ships a wrong picture. Each diagram has the same facts as a screen-reader sentence. A question's diagram shows only after you submit your answer (Practice, Drill and the exam review). Chapter 03's RAG pipeline and question `GEN-10` have one each; draw a diagram only for facts the chapter or the question's source already states.
+
 ### Deploy on Cloudflare (free)
 
 The app is a Worker that serves static assets and one small JSON API over **Cloudflare D1**. The free Workers and D1 plans are enough; static asset requests are not billed. `wrangler.json` serves `practice/` as assets and binds the `ai103-sync` database as `DB`. `cloudflare/worker.mjs` redirects `/` to `/quiz`, serves `/api/progress` (GET/PUT, bearer sync code), and leaves every other path to the assets layer. The question bank, cards and scoring stay inlined, so studying needs no database.

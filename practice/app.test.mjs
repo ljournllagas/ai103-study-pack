@@ -14,6 +14,7 @@ import { validateCode } from "./validate-code.mjs";
 import { validateWhy } from "./option-notes.mjs";
 import worker from "../cloudflare/worker.mjs";
 import { renderMarkdown } from "./markdown.mjs";
+import { parseDiagram, renderDiagram } from "./diagram.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(path.join(dir, "quiz.html"), "utf8");
@@ -4945,4 +4946,60 @@ test("streak: the panel shows the week totals, last week only when there was one
   assert.match(app.html(), /This week \(from Monday\)<\/span><b>4<\/b>/);
   app.run(`saved.activity = { [todayKey()]: 4, [dayStep(todayKey(), -7)]: 6 }; render()`);
   assert.match(app.html(), /This week \(from Monday\)<\/span><b>4 · last week 6<\/b>/);
+});
+
+/* ---------- diagrams (a Mermaid flowchart subset, drawn at build time) ---------- */
+
+test("diagram: parses nodes, shapes, chained edges and edge labels", () => {
+  const d = parseDiagram("flowchart LR\n  A[Start] --> B(Round) -->|yes| C{Pick?}\n  B --> D\n  E");
+  assert.equal(d.dir, "LR");
+  assert.deepEqual(d.nodes.map(n => [n.id, n.label, n.shape]), [["A", "Start", "box"], ["B", "Round", "round"], ["C", "Pick?", "decision"], ["D", "D", "box"], ["E", "E", "box"]]);
+  assert.deepEqual(d.edges, [{ from: "A", to: "B", label: "" }, { from: "B", to: "C", label: "yes" }, { from: "B", to: "D", label: "" }]);
+  assert.equal(parseDiagram("graph TB\nA --> B").dir, "TD");
+});
+
+test("diagram: a typo fails loudly instead of drawing a wrong picture", () => {
+  assert.throws(() => parseDiagram("A --> B"), /must start with/);
+  assert.throws(() => parseDiagram("flowchart LR"), /no nodes/);
+  assert.throws(() => parseDiagram("flowchart LR\nA[ok --> B"), /cannot read node/);
+  assert.throws(() => parseDiagram("flowchart LR\n" + Array.from({ length: 30 }, (_, i) => `N${i}`).join(" --> ")), /more than 24 nodes/);
+});
+
+test("diagram: the SVG draws every node and edge, says the same in words, and escapes labels", () => {
+  const svg = renderDiagram("flowchart TD\n  A[Fetch <b>docs</b>] -->|\"quoted\"| B[Answer]\n  B --> A", "How it works");
+  assert.match(svg, /^<figure class="diagram"><svg role="img"/);
+  assert.ok((svg.match(/<rect /g) || []).length >= 2);
+  assert.equal((svg.match(/<line /g) || []).length, 2, "both edges, even the loop back");
+  assert.match(svg, /aria-label="How it works: Fetch &lt;b&gt;docs&lt;\/b&gt; leads to Answer \(&quot;quoted&quot;\); Answer leads to Fetch/);
+  assert.doesNotMatch(svg, /<b>docs/, "label text is escaped, never markup");
+  const ids = [...svg.matchAll(/id="(dg[0-9a-z]+)"/g)].map(m => m[1]);
+  assert.equal(ids.length, 1);
+  assert.notEqual(ids[0], /id="(dg[0-9a-z]+)"/.exec(renderDiagram("flowchart LR\nA --> B"))[1], "another diagram gets another marker id");
+  assert.ok(svg.includes(`marker-end="url(#${ids[0]})"`));
+});
+
+test("diagram: a cycle terminates and a ranked layout flows one way", () => {
+  assert.match(renderDiagram("flowchart LR\nA --> B --> C --> A"), /<svg /);
+  const lr = renderDiagram("flowchart LR\nA --> B"), td = renderDiagram("flowchart TD\nA --> B");
+  const size = h => /viewBox="0 0 (\d+) (\d+)"/.exec(h).slice(1).map(Number);
+  assert.ok(size(lr)[0] > size(lr)[1], "left to right is wider than tall");
+  assert.ok(size(td)[1] > size(td)[0], "top down is taller than wide");
+});
+
+test("diagram: a mermaid fence in a chapter becomes the figure, other fences stay code", () => {
+  const html = renderMarkdown(["# T", "", "```mermaid", "flowchart LR", "A --> B", "```", "", "```", "flowchart LR", "```"].join("\n"));
+  assert.match(html, /<figure class="diagram">/);
+  assert.equal((html.match(/<pre><code>/g) || []).length, 1);
+  assert.throws(() => renderMarkdown("```mermaid\nnot a diagram\n```"), /must start with/);
+});
+
+test("diagram: GEN-10 carries one in the feedback and the exam review, after the answer only", async () => {
+  const app = load();
+  assert.ok(app.run("QUESTION_BY_ID.get('GEN-10').diagramHtml"), "the page data has the drawn figure");
+  app.run("setMode('practice'); S.practice.queue = [QUESTION_BY_ID.get('GEN-10')]; S.practice.idx = 0; S.practice.picked = [0]");
+  assert.doesNotMatch(app.run("practiceView()"), /class="diagram"/, "the figure waits until the answer is submitted");
+  await app.click({ act: "submit" });
+  assert.match(app.run("practiceView()"), /class="diagram"/);
+  assert.match(app.run("reviewDetails([{ q: QUESTION_BY_ID.get('GEN-10'), picked: [0] }])"), /class="diagram"/);
+  assert.doesNotMatch(app.run("reviewDetails([{ q: QUESTIONS.find(x => !x.diagramHtml), picked: [0] }])"), /class="diagram"/);
 });

@@ -141,6 +141,18 @@ QUERY    user question
    → evaluate groundedness
 ```
 
+The same query path as a picture:
+
+```mermaid
+flowchart TD
+  Q[User question] --> R[Optional query rewrite or planning]
+  R --> H[Hybrid retrieval: BM25 + vector merged by RRF, then semantic reranker]
+  H --> K[Top-k chunks]
+  K --> P[Prompt = instructions + chunks with ids + question]
+  P --> M[Model answers with citations]
+  M --> E[Evaluate groundedness]
+```
+
 ### Design choices the exam tests
 
 | Decision | Guidance |

@@ -6,6 +6,7 @@ import { existsSync } from "node:fs";
 import { parseCards, parseFinalWeek, parseTraps, parseLabs } from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
 import { validateWhy, whyByText, relayWhy } from "./option-notes.mjs";
+import { parseDiagram, renderDiagram } from "./diagram.mjs";
 import { renderMarkdown, chapterTitle } from "./markdown.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -87,6 +88,7 @@ for (const file of qFiles) {
     if (q.type === "order" && Array.isArray(q.options)) q.answer ??= q.options.map((_, i) => i);   // options are written in the correct order and shuffled below
     if (q.type === "rows") errors.push(...flattenRows(q));
     if (q.late !== undefined && q.late !== true) errors.push(`${q.id}: late, when present, must be true`);
+    if (q.diagram !== undefined) { try { parseDiagram(q.diagram); } catch (e) { errors.push(`${q.id}: diagram: ${e.message}`); } }
     if (!Array.isArray(q.options) || q.options.length < 2) errors.push(`${q.id}: needs >= 2 options`);
     else if (!q.options.every(o => typeof o === "string" && o.trim())) errors.push(`${q.id}: every option must be non-empty text`);
     if (!Array.isArray(q.answer) || q.answer.length === 0) errors.push(`${q.id}: missing answer`);
@@ -429,6 +431,8 @@ const twDir = path.join(dir, "..", "tailwind");
 if (existsSync(path.join(twDir, "node_modules"))) execFileSync(process.execPath, [path.join(twDir, "build.mjs")], { stdio: "inherit" });
 const css = await readFile(path.join(twDir, "out.css"), "utf8");
 if (!template.includes("/*__CSS__*/")) { console.error("Template placeholder /*__CSS__*/ not found."); process.exit(1); }
+// Drawn once here, after questions.json is written: the page ships the SVG, never the Mermaid source or a renderer.
+for (const q of [...questions, ...cases.flatMap(c => c.questions)]) if (q.diagram) q.diagramHtml = renderDiagram(q.diagram, "Diagram");
 const html = template.replace("/*__CSS__*/", () => css.replace(/<\/style/gi, "<\\/style")).replace("/*__DATA__*/", () => JSON.stringify({ ...payload, chapters }).replace(/</g, "\\u003c"));
 await writeFile(path.join(dir, "quiz.html"), html, "utf8");
 

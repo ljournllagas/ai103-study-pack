@@ -1,6 +1,8 @@
 // Build-time renderer for the study chapters. Handles only what 01-12 use: headings, paragraphs,
 // nested lists, tables, fenced code, blockquotes, rules, and bold/italic/code/links inline.
 // Everything is escaped first, so the output is safe to inline in the page.
+// A ```mermaid fence becomes an inline SVG flowchart (see diagram.mjs); a malformed one fails the build.
+import { renderDiagram } from "./diagram.mjs";
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -58,7 +60,8 @@ export function renderMarkdown(md, chapters = new Set()) {
       i++;
       while (i < lines.length && !/^```\s*$/.test(lines[i])) body.push(lines[i++]);
       i++;
-      out.push(`<pre><code>${esc(body.join("\n"))}</code></pre>`);
+      if (fence[1] === "mermaid") out.push(renderDiagram(body.join("\n"), "Diagram"));
+      else out.push(`<pre><code>${esc(body.join("\n"))}</code></pre>`);
       continue;
     }
 

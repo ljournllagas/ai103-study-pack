@@ -392,6 +392,8 @@ html[data-text="large"] { --ts: 1.12; }
   .dlg .actions { @apply mt-5 flex flex-wrap justify-end gap-2.5; }
   .dlg textarea { @apply min-h-60 w-full rounded-md border border-input bg-background px-3 py-2.5 font-mono text-[12.5px] leading-normal text-foreground; }
   .settingsdlg { @apply max-w-[440px]; }
+  .diagram { @apply my-4 overflow-x-auto rounded-[9px] border border-border p-3; }
+  .diagram svg { @apply mx-auto block; }
   .jumplist { @apply m-0 list-none p-0; }
   .jumpitem { @apply min-h-11 text-left; }
   .settingsdlg .dlg h2 { @apply mt-2.5 mb-1.5; }

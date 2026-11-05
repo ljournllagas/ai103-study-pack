@@ -2620,6 +2620,7 @@ function reviewDetails(items){
     <p class="ans"><strong>Your answer</strong><br>${picked && picked.length ? optionLines(q, picked) : 'Not answered'}</p>
     <p class="ans"><strong>Correct</strong><br>${optionLines(q, q.answer)}</p>
     <p>${esc(q.explanation)}</p>
+    ${q.diagramHtml || ''}
     ${sourceLink(q)}
     ${chapterLink(q)}
     ${copy ? `<div class="row mt-2.5">
@@ -3472,6 +3473,7 @@ function practiceFeedback(q, sess, rec){
     </h3>
     ${guessed && rec && rec.lastGuessed ? '<p><strong>You marked this as a guess. It comes back tomorrow and does not count as solid.</strong></p>' : ''}
     <p>${esc(q.explanation)}</p>
+    ${q.diagramHtml || ''}
     ${sourceLink(q)}
     ${chapterLink(q)}
     ${noteBlock(q, rec, correct)}
