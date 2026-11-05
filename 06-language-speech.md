@@ -72,11 +72,14 @@ Choose a fixed tool over an LLM whenever the answer must be **consistent across 
 
 | Need | Service | Notes |
 |---|---|---|
-| Translate strings in real time, possibly many target languages in one call | **Azure Translator — text translation** | synchronous; cheapest per character |
+| Translate strings in real time, possibly many target languages in one call | **Azure Translator — text translation** | synchronous; NMT is billed per character |
 | Translate whole documents, **preserve formatting** | **Translator — document translation** | **asynchronous**, source/target in **Blob Storage**, supports glossaries, managed identity |
 | Company terminology must be respected | **glossary** (inline) or **Custom Translator** | train on parallel documents for a custom model |
-| Tone, style, cultural adaptation, summarise-while-translating | **LLM-powered translation flow** | slower, costlier, better at nuance |
+| Tone, style, cultural adaptation, summarise-while-translating | **LLM-powered translation flow** (or Translator's own LLM option, below) | slower, costlier, better at nuance; summarising still needs a flow |
+| Formal/informal/neutral variants or gender-specific output **inside Translator** | **Translator 2026-06-06 with an LLM deployment** | needs a Foundry resource; billed by tokens (NMT is billed by characters); LLM requests max 50 elements of 5,000 characters |
 | Translate speech | **Speech translation** (speech→speech or speech→text) or STT → Translator → TTS | see below |
+
+**Translator text translation, API 2026-06-06 (GA).** Breaking changes versus v3.0 (the request array is `inputs`, the response array `value`), so test before migrating. A request chooses **NMT** or an **LLM deployment**; the LLM option adds **tone** (formal, informal, neutral) and gender controls and **adaptive custom translation** (up to five reference translations, or an adaptive dataset index ID). Operations: **Languages** (no authentication), **Translate**, **Transliterate** (script conversion). Reserve the LLM for adaptive or tone needs and keep high-volume baseline traffic on NMT. The Translator **container** covers disconnected scenarios. Errors: 401 key, **403 valid credentials but unsupported operation/configuration**, 429 quota, 400 payload or language.
 
 > **Trap:** "translate 400 Word documents and keep the layout" is **document translation**, not a loop of text-translation calls. The async + Blob + glossary detail is the tell.
 

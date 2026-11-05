@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**298 questions.** Plan and manage: 71 · Generative AI and agents: 90 · Computer vision: 40 · Text analysis and speech: 36 · Information extraction: 61
+**307 questions.** Plan and manage: 71 · Generative AI and agents: 90 · Computer vision: 40 · Text analysis and speech: 45 · Information extraction: 61
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -3744,6 +3744,165 @@ Choose the Azure Speech transcription option that fits each scenario.
 Real-time transcription gives instant results with intermediate text for live audio, such as captioning and assisting an agent during a call. Fast transcription returns a file's transcript synchronously, faster than real time and with predictable latency, which suits voicemail. Batch transcription is efficient processing of large volumes of prerecorded audio, such as post-call analytics.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-to-text)
+
+### TXT-36 · Translation
+
+A team on Translator API v3.0 wants to move to the 2026-06-06 version. A colleague says it is a drop-in change of the api-version parameter. What does the documentation advise?
+
+- **A.** Run both versions side by side in production, because the service reroutes every v3.0 request to the new schema automatically
+- **B.** Plan migration and validation before rollout, because 2026-06-06 includes breaking changes such as a revised request and response schema
+- **C.** Wait for the next release, because 2026-06-06 is a preview that cannot be used for production translation workloads
+- **D.** Change only the api-version value, because 2026-06-06 keeps the v3.0 request and response schema and only adds new options
+
+**Answer:** B
+
+The 2026-06-06 release is generally available and includes breaking changes compared with v3.0: the request and response JSON schema is revised (the request array uses inputs and the response array uses value). Applications must be tested, with payload shape, response parsing and production quality validated, before production workloads are migrated.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview)
+
+### TXT-37 · Translation
+
+An app translates marketing copy and must produce formal, informal or neutral variants, plus gender-specific output, from the Translator text translation API. Which option provides those controls?
+
+- **A.** Standard neural machine translation, which exposes the tone and gender controls as request parameters
+- **B.** Document translation with a glossary, which holds a tone setting for each target language
+- **C.** The Languages operation, which returns the tone variants available for each language pair
+- **D.** LLM-based translation, selected as the model instead of standard neural machine translation
+
+**Answer:** D
+
+From the 2026-06-06 version, a request can select standard NMT or an LLM deployment. LLM-based translation supports tone variants (formal, informal, neutral) and gender-specific output controls. The Languages operation only lists supported languages, and it needs no authentication.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview)
+
+### TXT-38 · Translation
+
+A team has a Translator resource and wants to use LLM-based translation for some requests. What does the documentation say they need?
+
+- **A.** Nothing extra, because every Translator resource includes an LLM that is billed per character like NMT
+- **B.** A custom neural voice deployment, because the language model is shared with the speech service
+- **C.** A Microsoft Foundry resource, because LLM-based translation requires one
+- **D.** A separate Azure OpenAI key pasted into each request header, because the Translator resource holds no model access
+
+**Answer:** C
+
+Using LLM-based translation requires a Microsoft Foundry resource, and setup is described in the guidance on creating Translator resources. Standard NMT does not need one. LLM translation is billed by processed input and output tokens, not by source-text characters.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview)
+
+### TXT-39 · Translation
+
+A publisher wants LLM-based translation to follow the style and terminology of a few translations it has already approved. What does adaptive custom translation let it supply?
+
+- **A.** Up to five reference translations, or an adaptive dataset index ID, to influence the LLM output style and terminology
+- **B.** A training set of at least one thousand sentence pairs, which is used to fine-tune the LLM before each request
+- **C.** A tone setting that is stored for the resource, which applies to every later request without a reference
+- **D.** A single glossary file that replaces the model's vocabulary, which is applied to the output after translation
+
+**Answer:** A
+
+Adaptive custom translation lets you provide up to five reference translations, or an adaptive dataset index ID, to influence the style and terminology of LLM output.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview)
+
+### TXT-40 · Translation
+
+A team estimates translation costs for a high-volume pipeline that mostly needs plain, consistent output, with a small share of content needing adaptive terminology or tone control. How are the two Translator model options billed, and how does the guidance suggest routing traffic?
+
+- **A.** NMT is billed by input and output tokens and LLM by source-text characters; reserve NMT for adaptive, tone or contextual needs
+- **B.** NMT is billed by source-text characters and LLM by input and output tokens; reserve the LLM for adaptive, tone or contextual needs
+- **C.** Both are billed by the hour of deployment; send everything to NMT because it needs no deployment of its own
+- **D.** Both are billed by source-text characters; send everything to the LLM because the quality is higher at the same price
+
+**Answer:** B
+
+NMT translation is billed by source-text characters, while LLM translation is billed by processed input and output tokens. With several traffic tiers, the guidance is to reserve the LLM for scenarios that need adaptive behaviour, tone control or richer contextual handling and to keep high-volume baseline traffic on NMT where it meets the requirements.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview)
+
+### TXT-41 · Translation
+
+A batch job sends 400 short strings in one Translate request that selects an LLM deployment, and the request is rejected for size. Which limits explain this, and what is the fix?
+
+- **A.** An LLM request has no array limit, so the rejection must come from the 429 rate limit and a retry will succeed
+- **B.** An LLM request is limited to 400 array elements, so the job must be moved to the NMT model to exceed the limit
+- **C.** An LLM request is limited to 1,000 array elements of 50,000 characters, so the strings must be longer to be accepted
+- **D.** An LLM request is limited to 50 array elements of 5,000 characters, so split the batch into requests of at most 50 strings
+
+**Answer:** D
+
+The Translate operation allows up to 1,000 array elements of up to 50,000 characters each, but the LLM path is much smaller: 50 elements of 5,000 characters. Throughput and payload sizing differ between NMT and LLM, so both paths should be baselined for latency and cost before traffic is scaled.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview)
+
+### TXT-42 · Translation
+
+Choose the Translator text translation operation for each need.
+
+- **1. Populate a language dropdown in a web page, with a call that does not require authentication**
+  - **A.** Translate
+  - **B.** Transliterate
+  - **C.** Languages
+- **2. Convert source text into one or more target languages in a single POST request**
+  - **A.** Transliterate
+  - **B.** Translate
+  - **C.** Languages
+- **3. Convert text from one writing system to another for a language pair that needs script conversion**
+  - **A.** Translate
+  - **B.** Languages
+  - **C.** Transliterate
+
+**Answer:** 1C, 2B, 3C
+
+The 2026-06-06 API has three primary operations. Languages returns the supported languages and needs no authentication. Translate translates source text into one or more target languages in a single POST request. Transliterate converts script or character sets from one writing system to another.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview)
+
+### TXT-43 · Translation
+
+Match each Translator error response to its likely cause in the documentation's troubleshooting table.
+
+- **1. 401 Unauthorized**
+  - **A.** Invalid payload or unsupported language value
+  - **B.** Missing or invalid subscription key
+  - **C.** Valid credentials but an unsupported operation or configuration
+  - **D.** Rate or quota exceeded
+- **2. 403 Forbidden**
+  - **A.** Valid credentials but an unsupported operation or configuration
+  - **B.** Missing or invalid subscription key
+  - **C.** Invalid payload or unsupported language value
+  - **D.** Rate or quota exceeded
+- **3. 429 Too Many Requests**
+  - **A.** Invalid payload or unsupported language value
+  - **B.** Rate or quota exceeded
+  - **C.** Valid credentials but an unsupported operation or configuration
+  - **D.** Missing or invalid subscription key
+- **4. 400 Bad Request**
+  - **A.** Missing or invalid subscription key
+  - **B.** Invalid payload or unsupported language value
+  - **C.** Rate or quota exceeded
+  - **D.** Valid credentials but an unsupported operation or configuration
+
+**Answer:** 1B, 2A, 3B, 4B
+
+401 means a missing or invalid subscription key. 403 means the credentials are valid but the operation or configuration is unsupported, so confirm the region, resource type and feature availability. 429 means the rate or quota was exceeded, so reduce the request rate and review service limits. 400 means an invalid payload or an unsupported language value.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview)
+
+### TXT-44 · Translation
+
+A team must translate text in a disconnected or tightly controlled environment where the cloud REST endpoint cannot be reached. Which Translator development option does the documentation point to?
+
+- **A.** The Translator Docker container, for supported disconnected or controlled scenarios
+- **B.** The geography endpoint, because it keeps requests inside a region without any network call
+- **C.** The Microsoft Foundry portal, because it runs translation locally on the user's workstation
+- **D.** A client library with a resource key, because SDKs cache the translation models for offline use
+
+**Answer:** A
+
+The documented development options are the Foundry portal (to manage projects, models and resources), the REST API, client libraries (SDKs) and a Docker container. The Translator container is for supported disconnected or controlled scenarios. Endpoint choice (global, geography or resource-specific) decides where NMT requests are processed.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview)
 
 ## Information extraction (10–15%)
 

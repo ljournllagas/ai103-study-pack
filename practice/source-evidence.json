@@ -321,5 +321,14 @@
   "PLAN-70": "Otherwise, the indexer defaults to multitenant execution",
   "PLAN-71": "Each client computer uses a VPN client to connect to the virtual network.",
   "PLAN-72": "the private endpoint connection stays in a Pending state until the resource owner approves it.",
-  "PLAN-73": "To secure egress (outbound) traffic through network injection, configure an Azure Firewall or another firewall solution."
+  "PLAN-73": "To secure egress (outbound) traffic through network injection, configure an Azure Firewall or another firewall solution.",
+  "TXT-36": "plan migration and validation before rollout because 2026-06-06 includes breaking changes.",
+  "TXT-37": "LLM-based translation supports tone variants (formal, informal, neutral) and gender-specific output controls.",
+  "TXT-38": "Using LLM-based translation requires a Microsoft Foundry resource.",
+  "TXT-39": "to influence LLM output style and terminology.",
+  "TXT-40": "LLM translation is billed by processed input and output tokens.",
+  "TXT-41": "Translate 1,000 50,000 50 5,000",
+  "TXT-42": "Converts script or character sets from one writing system to another.",
+  "TXT-43": "403 Forbidden Valid credentials but unsupported operation or configuration.",
+  "TXT-44": "Use the Translator container for supported disconnected or controlled scenarios."
 }
