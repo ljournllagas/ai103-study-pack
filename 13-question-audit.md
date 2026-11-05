@@ -839,3 +839,9 @@ The SSML reference had one question; the pack had none on `mstts:backgroundaudio
 Hybrid search had several questions on the pattern itself but none on the preview tuning parameters of the how-to page. Eight were added (`practice/q-extra34.json`, `INFO-55` to `INFO-62`, one in the per-row format): `maxTextRecallSize` and what it does and does not raise, the 50-result semantic ranker budget and the `k` plus `maxTextRecallSize` rule, `top` versus `k` and the default of 50, `countAndFacetMode`, facetable fields, starting in small steps, and vector weighting. `07-information-extraction.md` §3 now teaches them. The parameters are marked preview on the page, so `page-dates.mjs` is the signal to recheck them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all eight quotes on the live page.
+
+## 34. Content Understanding for audio (2026-11-05)
+
+The pack had question coverage of Content Understanding for documents and video but almost none for audio. Eight were added (`practice/q-extra35.json`, `INFO-63` to `INFO-70`) from the audio overview: diarization, speaker role detection, the prebuilt post-call analyzer, the WebVTT output, multilingual transcription versus language detection, the locale fallback and the file size and latency table. `07-information-extraction.md` §6 now teaches them.
+
+- All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all eight quotes on the live page, and `page-dates.json` gained the page.

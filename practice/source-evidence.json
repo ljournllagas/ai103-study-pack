@@ -400,5 +400,13 @@
   "INFO-59": "Use countRetrievableResults if you want count and facet calculations scoped to the documents retrieved for hybrid ranking.",
   "INFO-60": "Vector fields aren't facetable.",
   "INFO-61": "Don't start with maximum vector recall, large text recall, and semantic reranking in the same request.",
-  "INFO-62": "used to increase the importance of vector queries in the request"
+  "INFO-62": "used to increase the importance of vector queries in the request",
+  "INFO-63": "Distinguishes between speakers in a conversation, attributing parts of the transcript to specific speakers.",
+  "INFO-64": "Identifies agent and customer roles within contact center call data.",
+  "INFO-65": "Conversation transcripts with speaker role detection results. A call summary. Call sentiment.",
+  "INFO-66": "All audio analyzers generate transcripts in standard WEBVTT format separated by speaker.",
+  "INFO-67": "Generates multilingual transcripts and applies language and locale per phrase.",
+  "INFO-68": "To avoid transcription quality issues, configure locales when you don't use multilingual transcription.",
+  "INFO-69": "Specify multiple locales to enable language detection.",
+  "INFO-70": "transcription time is reduced substantially."
 }

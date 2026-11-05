@@ -172,6 +172,13 @@ Use it when the question is **multi-part**, **depends on earlier turns**, **has 
 
 > For video, **segment-level indexing** is what makes "find the moment where the presenter explains pricing" work. Indexing the whole video as one document destroys retrievability.
 
+### Audio through Content Understanding
+
+- **Content extraction** gives a **WebVTT** transcript, **diarization** (who spoke), optional **speaker role detection** (agent versus customer, for contact center calls) and word-level timestamps on request. All prebuilt audio analyzers return the transcript in WebVTT separated by speaker, with multilingual transcription and `returnDetails` on.
+- **`prebuilt-callCenter`** (post-call analysis) needs no setup: transcript with roles, a call summary, call sentiment, the top five articles mentioned, companies, people and call categories.
+- **Locales:** unset or `auto` means **multilingual transcription** (language per phrase); **several locales** means **language detection** (one dominant language); one locale means single-language. An unsupported locale under multilingual falls back to the **closest supported locale** (possibly wrong), so set locales explicitly outside multilingual.
+- **Size and latency:** up to 300 MB and/or 2 hours is **near-real-time**; larger files (up to 4 hours) take the regular path.
+
 ---
 
 ## 7. Extracting content from documents

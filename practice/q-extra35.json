@@ -1,0 +1,138 @@
+[
+  {
+    "id": "INFO-63",
+    "domain": "info",
+    "skill": "Content Understanding audio",
+    "type": "single",
+    "late": true,
+    "stem": "A team analyzes recorded conversations with Content Understanding and needs each part of the transcript attributed to the right speaker. Which capability of audio content extraction provides this?",
+    "options": [
+      "Diarization, which distinguishes between speakers and attributes parts of the transcript to specific speakers",
+      "Language detection, which attributes parts of the transcript to the speaker with the dominant locale",
+      "Field extraction, which labels each sentence with the speaker named in the generated summary",
+      "Key frame extraction, which assigns each part of the transcript to the person visible on screen"
+    ],
+    "explanation": "Audio content extraction transcribes audio files into WebVTT transcripts. Diarization distinguishes between speakers in a conversation and attributes parts of the transcript to specific speakers; optional speaker role detection maps speakers to roles, and word-level timestamps are available on request.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
+    "answer": [0]
+  },
+  {
+    "id": "INFO-64",
+    "domain": "info",
+    "skill": "Content Understanding audio",
+    "type": "single",
+    "late": true,
+    "stem": "A contact center wants each transcript line labelled as the agent or the customer, not just as speaker 1 or speaker 2. Which audio capability does the documentation name for this?",
+    "options": [
+      "Speaker role detection, which identifies agent and customer roles within contact center call data",
+      "Multilingual transcription, which labels each phrase with the language of the person speaking it",
+      "Sentence-level timestamps, which separate the lines spoken by the agent from the lines of the customer",
+      "A custom field schema, which is the only way to attach any role to a speaker in the transcript"
+    ],
+    "explanation": "Speaker role detection identifies agent and customer roles within contact center call data, and is an optional feature of audio content extraction on top of diarization, which separates the speakers. The prebuilt call center analyzer returns transcripts with speaker role detection results.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
+    "answer": [0]
+  },
+  {
+    "id": "INFO-65",
+    "domain": "info",
+    "skill": "Content Understanding audio",
+    "type": "single",
+    "late": true,
+    "stem": "A team needs a call summary, the call's sentiment and the people and companies mentioned from call recordings, with no analyzer to build and no schema to define. Which does the documentation point to?",
+    "options": [
+      "The prebuilt post-call analyzer, prebuilt-callCenter, which returns the transcript with speaker roles, a summary and the sentiment",
+      "The prebuilt document analyzer, which reads the audio file as a document and returns its extracted text and its fields",
+      "A custom analyzer that is created from scratch first, because prebuilt analyzers cannot process audio files at all",
+      "The prebuilt video analyzer, which transcribes the audio track and returns a call summary and the sentiment of the call"
+    ],
+    "explanation": "Prebuilt audio analyzers extract insights without creating an analyzer setup. The post-call analysis analyzer (prebuilt-callCenter) analyzes call recordings and generates conversation transcripts with speaker role detection results, a call summary, the call sentiment, the top five articles mentioned, the companies and people mentioned, and relevant call categories.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
+    "answer": [0]
+  },
+  {
+    "id": "INFO-66",
+    "domain": "info",
+    "skill": "Content Understanding audio",
+    "type": "single",
+    "late": true,
+    "stem": "In what format and structure do all the prebuilt Content Understanding audio analyzers return transcripts?",
+    "options": [
+      "Standard WebVTT format, separated by speaker",
+      "A single block of plain text, without speaker labels",
+      "SubRip subtitle files, separated by language",
+      "A JSON array of audio segments, separated by pauses"
+    ],
+    "explanation": "All the prebuilt audio analyzers generate transcripts in standard WEBVTT format separated by speaker. They are set to use multilingual transcription and have returnDetails enabled.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
+    "answer": [0]
+  },
+  {
+    "id": "INFO-67",
+    "domain": "info",
+    "skill": "Content Understanding audio",
+    "type": "single",
+    "late": true,
+    "stem": "Calls to a support line switch between English and German within a single recording. How does the team get a transcript that applies the language per phrase?",
+    "options": [
+      "Do not specify a language or locale, or set locales to auto, which enables multilingual transcription",
+      "Set locales to en-US only, because the model switches to German by itself when it hears it",
+      "Specify en-US and de-DE together, because two locales always switch the service to multilingual mode",
+      "Split the recording by hand into one file per language, because one file only supports one language"
+    ],
+    "explanation": "Multilingual transcription generates multilingual transcripts and applies the language and locale per phrase. The feature is enabled when you don't specify a language or locale, or when locales is set to auto. Specifying several locales enables language detection instead, which transcribes the file in the dominant language.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
+    "answer": [0]
+  },
+  {
+    "id": "INFO-68",
+    "domain": "info",
+    "skill": "Content Understanding audio",
+    "type": "single",
+    "late": true,
+    "stem": "A team's recordings are in a single language that is not in the locales supported for multilingual transcription, and the transcripts are poor. What does the documentation advise?",
+    "options": [
+      "Configure the locales explicitly, since unsupported locales might produce a result based on the closest supported locale",
+      "Leave the locales on auto, because the service always matches each file to a model that supports its language",
+      "Convert the files to a smaller size, because the file size limit decides whether multilingual transcription is used",
+      "Enable speaker role detection, because it corrects the language of the transcript for each of the speakers"
+    ],
+    "explanation": "When multilingual transcription is used, files with unsupported locales might produce a result based on the closest supported locale, which might be incorrect; this behaviour is expected. To avoid transcription quality issues, configure locales when you don't use multilingual transcription.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
+    "answer": [0]
+  },
+  {
+    "id": "INFO-69",
+    "domain": "info",
+    "skill": "Content Understanding audio",
+    "type": "single",
+    "late": true,
+    "stem": "A team receives single-language recordings but does not know in advance whether each is English, Spanish or French. How does it have the service pick one language for each file?",
+    "options": [
+      "Specify multiple locales, which enables language detection of the dominant language",
+      "Specify one locale for each file by hand, because the service cannot detect a language",
+      "Leave locales empty, which enables language detection and a transcript of the dominant language only",
+      "Enable word-level timestamps, which let the service infer the language from each word"
+    ],
+    "explanation": "Language detection automatically detects the dominant language or locale and uses it to transcribe the file. It is enabled by specifying multiple locales, and the transcription is single-language. Leaving the locale unspecified, or setting auto, enables multilingual transcription instead.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
+    "answer": [0]
+  },
+  {
+    "id": "INFO-70",
+    "domain": "info",
+    "skill": "Content Understanding audio",
+    "type": "single",
+    "late": true,
+    "stem": "A pipeline sends one recording of 3 hours and 400 MB with the locale unset (multilingual transcription). Which processing does the documentation's locale table give for a file of that size?",
+    "options": [
+      "Regular latency, because the file is over 300 MB and over 2 hours but not over 4 hours",
+      "Near-real-time latency, because the file is under the 1 GB limit of multilingual transcription",
+      "A rejection, because multilingual transcription only accepts files of at most 2 hours",
+      "Near-real-time latency, because every file under 4 hours is processed on the fast path"
+    ],
+    "explanation": "With the locale unset or auto, files of 300 MB and/or 2 hours or less get multilingual transcription with near-real-time latency, and files over 300 MB and over 2 hours, up to 4 hours, are also transcribed with multilingual transcription but at regular latency. For languages with fast transcription support and files within 300 MB and/or 2 hours, transcription time is reduced substantially.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
+    "answer": [0]
+  }
+]
