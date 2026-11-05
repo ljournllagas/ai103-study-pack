@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**259 questions.** Plan and manage: 58 · Generative AI and agents: 81 · Computer vision: 32 · Text analysis and speech: 34 · Information extraction: 54
+**261 questions.** Plan and manage: 58 · Generative AI and agents: 81 · Computer vision: 32 · Text analysis and speech: 36 · Information extraction: 54
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -3208,6 +3208,52 @@ A police department wants personal identifiers redacted in most cases, but terms
 The valueExclusionPolicy option adapts the PII service for cases where certain terms should not be detected and redacted even if they fall into a PII category of interest, and the police-department example is the one the documentation gives. entitySynonyms helps the service recognise unfamiliar domain terms as entities, which is the opposite need.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/how-to/redact-text-pii)
+
+### TXT-34 · Custom speech lifecycle
+
+A team improves speech recognition for its domain vocabulary with custom speech. Click the steps in the order the overview lists them.
+
+_Put these in order._
+
+- **A.** Upload test data to evaluate the speech to text offering
+- **B.** Test the model quantitatively, using the word error rate to judge whether more training is needed
+- **C.** Deploy the model to a custom endpoint once the test results are satisfactory
+- **D.** Test recognition quality in Speech Studio by playing back the uploaded audio
+- **E.** Create a project and choose a model
+- **F.** Train a model with written transcripts and related text, along with the corresponding audio data
+
+**Answer:** E → A → F → D → B → C
+
+The custom speech overview lists six steps: create a project and choose a model, upload test data, train a model, test recognition quality in Speech Studio, test the model quantitatively with the word error rate, and deploy to a custom endpoint. Testing before and after training is optional but recommended, and a hosted endpoint is not needed when the model is used only with the batch transcription API.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/custom-speech-overview)
+
+### TXT-35 · Speech to text modes
+
+Choose the Azure Speech transcription option that fits each scenario.
+
+- **1. Live captions for a webinar, with intermediate results as people speak**
+  - **A.** Batch transcription
+  - **B.** Real-time transcription
+  - **C.** Fast transcription
+- **2. A stored voicemail that needs its transcript as quickly as possible, with predictable latency**
+  - **A.** Batch transcription
+  - **B.** Real-time transcription
+  - **C.** Fast transcription
+- **3. Post-call quality and compliance analytics across a large volume of recorded calls**
+  - **A.** Real-time transcription
+  - **B.** Fast transcription
+  - **C.** Batch transcription
+- **4. Agent assist that shows a customer service representative text during the call**
+  - **A.** Real-time transcription
+  - **B.** Batch transcription
+  - **C.** Fast transcription
+
+**Answer:** 1B, 2C, 3C, 4A
+
+Real-time transcription gives instant results with intermediate text for live audio, such as captioning and assisting an agent during a call. Fast transcription returns a file's transcript synchronously, faster than real time and with predictable latency, which suits voicemail. Batch transcription is efficient processing of large volumes of prerecorded audio, such as post-call analytics.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-to-text)
 
 ## Information extraction (10–15%)
 
