@@ -3684,3 +3684,11 @@ test("every question renders, scores, exports and builds a re-learn prompt witho
   })()`);
   assert.deepEqual(problems, []);
 });
+
+test("a saved pick outside a question's options is dropped on load, so the mistakes export cannot throw", () => {
+  const row = bank.find(q => q.type === "rows");
+  const record = { box: 0, due: Date.now(), attempts: 1, wrongs: 1, lastPicked: [0, 99, -1, 1.5], lastAnswered: 1, lastCorrect: false, lastGuessed: false, note: "" };
+  const app = load({ "ai103.progress.v1": JSON.stringify({ v: 1, questions: { [row.id]: record }, cases: {}, cards: {}, exams: [], plan: {}, labs: {} }) });
+  assert.deepEqual(app.json(`saved.questions["${row.id}"].lastPicked`), [0]);
+  assert.doesNotThrow(() => app.run(`ansStr(QUESTION_BY_ID.get("${row.id}"), saved.questions["${row.id}"].lastPicked)`));
+});

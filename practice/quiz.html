@@ -537,7 +537,8 @@ function sanitizeProgress(p){
       due: Number(r.due),
       attempts,
       wrongs,
-      lastPicked: Array.isArray(r.lastPicked) ? r.lastPicked.filter(Number.isInteger) : [],
+      // only indices the question really has: a stale or hand-edited import must not break the exports, which look each one up
+      lastPicked: Array.isArray(r.lastPicked) ? r.lastPicked.filter(i => Number.isInteger(i) && i >= 0 && i < QUESTION_BY_ID.get(id).options.length) : [],
       lastAnswered: Number(r.lastAnswered) || 0,
       // null = written before lastCorrect existed, so "wrong" is unknown, not false
       lastCorrect: r.lastCorrect === true ? true : r.lastCorrect === false ? false : null,
