@@ -1,6 +1,6 @@
 # Open-book exam
 
-**Tier:** Spec-only · **Status:** draft · **Branch:** feature/open-book-exam (from main)
+**Tier:** Spec-only · **Status:** approved · **Branch:** feature/open-book-exam (from main)
 
 ## Purpose
 
@@ -46,7 +46,8 @@ what they cost.
   and `away` values clamped to non-negative finite numbers; drops `awayFrom` unless finite and `awayQ` is
   in the paper. Only `boot()` ends a restored away period, so time the app was closed counts as away.
   The cross-tab adopt in the storage listener replaces `S.exam` wholesale, as it does today. When the
-  adopting tab is visible, it then ends the adopted away period, because the learner is back on the exam
+  adopting tab is visible and focused (`!document.hidden && document.hasFocus()`), it then ends the
+  adopted away period, because the learner is back on the exam
   in that tab. Old snapshots without these fields restore as closed-book.
 - **R6** An open-book exam does not record answers to practice progress while it runs. On finish
   (including time expiry), every question with a non-empty pick is recorded once with `recordAnswer`.
@@ -68,12 +69,13 @@ what they cost.
     - "Changed after a lookup": answered before, then a different pick. The count is split into
       wrong → right, right → wrong, wrong → other wrong, and "cleared" (answered → unanswered). The
       cleared part is shown only when it is not zero.
-  - One row per question with a lookup or time away, in paper order, showing:
+  - One row per question with a lookup, or with at least 1 s of time away after rounding, in paper
+    order, showing:
     - the id
     - the search terms, joined with " · "
     - the time away, rounded to whole seconds and shown as `m min s s` or `s s` (`0 s` when there is none)
     - the pick before its first lookup and the final pick, each written with `ansStr` plus ✓ or ✕, or
-      "Not answered" when unanswered; when the two picks are equal, "Answer unchanged"
+      "Not answered" when unanswered; "Answer unchanged" whenever the question counts as Unchanged
   - A question with time away but no lookup reads "No search" in place of the terms and shows no pick
     column.
 
@@ -87,14 +89,16 @@ what they cost.
   - `recurringMisses` still counts their misses: a miss with the book open is still a miss.
 - **R9** README's Exam row describes the toggle, the lookup timing and the Lookups panel.
 - **R10** Tests (vm harness) cover:
-  - R1: the toggle starts an open-book exam, and an exam started with it off is closed-book.
+  - R1: the toggle starts an open-book exam, also from the results page, and an exam started with it off
+    is closed-book.
   - R2: the form renders only in open-book, the search URL is built from the typed terms, empty terms set
     the status line, and `q.source` is absent from the question view.
   - R3: the lookup record.
-  - R4: away start, end, ignored double start and the cap at `endsAt`, with `Date.now` stubbed.
-  - R5: a snapshot round-trip, damaged fields being dropped, and an old snapshot restoring as closed-book.
+  - R4: away start, end, ignored double start and the cap at `endsAt` on finish, with `Date.now` stubbed.
+  - R5: a snapshot round-trip, damaged fields being dropped, an old snapshot restoring as closed-book,
+    boot ending a restored away period, and a visible tab ending an adopted one.
   - R6: no records before finish, records with `lastGuessed` on finish, and none after abandon.
-  - R7: the panel's summary counts and row outcomes.
+  - R7: the panel's summary counts, including the cleared and unanswered-both cases, and row outcomes.
   - R8: the sanitize keep/drop, previous-attempt matching, and exclusion from `weakestDomains`.
 
 ## Decisions
