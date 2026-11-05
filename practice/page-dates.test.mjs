@@ -17,6 +17,7 @@ test("pageChanges lists moved and missing pages, keeps entries a failed read cou
     d: { was: "2026-01-01", now: "2026-01-15" },   // rate-limited: kept from the last run
   });
   assert.deepEqual(Object.keys(pageChanges({ z: "2026-01-01", y: "2026-01-01" }, { z: "2026-02-01", y: "2026-02-01" })), ["y", "z"]);
+  assert.deepEqual(pageChanges({ gone: "2026-01-01" }, {}, { gone: { was: "2026-01-01", now: "2026-02-02" } }), {}, "an uncited page drops out");
   assert.deepEqual(pageChanges(base, now), { a: { was: "2026-01-01", now: "2026-02-02" }, c: { was: "2026-01-01", now: "HTTP 404" } });
 });
 

@@ -13,7 +13,7 @@ const judged = v => isDate(v) || v === "HTTP 404";   // anything else is a trans
 export function pageChanges(base, now, prev = {}) {
   const out = {};
   for (const url of Object.keys(base).sort()) {
-    if (!isDate(base[url])) continue;
+    if (!isDate(base[url]) || !(url in now)) continue;   // a page no longer cited is not re-checked
     if (judged(now[url])) { if (now[url] !== base[url]) out[url] = { was: base[url], now: now[url] }; }
     else if (prev[url]) out[url] = prev[url];
   }
@@ -63,6 +63,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const prev = await readFile(changesFile, "utf8").then(JSON.parse, () => ({}));
     const list = pageChanges(base, now, prev);
     await writeFile(changesFile, JSON.stringify(list, null, 2) + "\n");
+    for (const [u, c] of Object.entries(list)) console.log(` - RE-CHECK ${c.was} -> ${c.now}  ${u}`);
     console.log(`page-changes.json: ${Object.keys(list).length} page(s); rebuild to show the badge`);
   }
   process.exit(changed.length || none.length ? 1 : 0);

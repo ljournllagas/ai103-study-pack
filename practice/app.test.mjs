@@ -4106,6 +4106,8 @@ test("the build stamps sourceChanged from page-changes.json, on bank and case qu
 
     writeFileSync(path.join(tmp, "practice", "page-changes.json"), "{ nope");
     assert.throws(() => execFileSync(process.execPath, [path.join(tmp, "practice", "build-quiz.mjs")], { cwd: tmp, stdio: "pipe" }), /page-changes\.json: invalid JSON/);
+    writeFileSync(path.join(tmp, "practice", "page-changes.json"), JSON.stringify({ x: {} }));
+    assert.throws(() => execFileSync(process.execPath, [path.join(tmp, "practice", "build-quiz.mjs")], { cwd: tmp, stdio: "pipe" }), /expected \{ url: \{ was, now \} \}/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

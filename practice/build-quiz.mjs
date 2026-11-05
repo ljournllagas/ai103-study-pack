@@ -324,6 +324,9 @@ let pageChangeList = {};
 if (existsSync(path.join(dir, "page-changes.json"))) {
   try { pageChangeList = JSON.parse(await readFile(path.join(dir, "page-changes.json"), "utf8")); }
   catch (e) { console.error(`page-changes.json: invalid JSON — ${e.message}`); process.exit(1); }
+  const bad = !pageChangeList || typeof pageChangeList !== "object" || Array.isArray(pageChangeList) ||
+    Object.values(pageChangeList).some(c => !c || typeof c.was !== "string" || typeof c.now !== "string");
+  if (bad) { console.error("page-changes.json: expected { url: { was, now } } with string dates"); process.exit(1); }
 }
 let sourceChangedCount = 0;
 for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {
