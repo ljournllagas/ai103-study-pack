@@ -4676,22 +4676,21 @@ function openJump(){
 function jumpGo(it){
   if (!it) return;
   $('#jumpDlg').close();
+  if (S.mode === 'exam') pauseDwell();
+  if (S.mode === 'practice') pacePause();
   if (it.kind === 'Screen'){
     if (it.id === 'recall') openRecallHome();
     else { if (it.id === 'drill') S.drillAtHome = true; setMode(it.id); }
-  } else if (it.kind === 'Chapter'){
-    if (S.mode === 'exam') pauseDwell();
-    if (S.mode === 'practice') pacePause();
-    S.study = it.id;
-    S.mode = 'study';
-    pendingFocus = '#pageHeading';
-    render();
-    window.scrollTo(0, 0);
   } else {
-    if (S.mode === 'exam') pauseDwell();
-    S.filters.search = it.id;
-    buildPracticeSet();
-    S.mode = 'practice';
+    if (it.kind === 'Chapter') S.study = it.id;
+    else {
+      // The label promises words only, so other filters must not narrow the set.
+      S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, code: false, format: false, search: it.id };
+      buildPracticeSet();
+    }
+    S.mode = it.kind === 'Chapter' ? 'study' : 'practice';
+    S.status = '';
+    S.statusKind = '';
     pendingFocus = '#pageHeading';
     render();
     window.scrollTo(0, 0);
@@ -5499,7 +5498,7 @@ $('#jumpDlg').addEventListener('click', e => {
 });
 $('#jumpInput').addEventListener('input', paintJump);
 $('#jumpInput').addEventListener('keydown', e => {
-  if (e.key === 'Enter'){ e.preventDefault(); jumpGo(jumpShown[0]); }
+  if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); jumpGo(jumpShown[0]); }
   else if (e.key === 'ArrowDown'){ const b = $('#jumpList').querySelector('[data-jump]'); if (b){ e.preventDefault(); b.focus(); } }
 });
 $('#jumpList').addEventListener('click', e => {

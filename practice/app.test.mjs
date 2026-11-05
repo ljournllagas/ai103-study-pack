@@ -4843,10 +4843,20 @@ test("jump: a practise entry sets the search and builds a fresh set on Practice"
 test("jump: leaving a running exam by a jump pauses its clock, like any other screen change", () => {
   const app = load();
   app.run("startExam(); S.mode = 'exam'; beginDwell()");
-  let paused = 0;
-  app.run("globalThis.__p = pauseDwell; pauseDwell = function(){ globalThis.__n = (globalThis.__n || 0) + 1; return globalThis.__p(); }");
-  app.run("jumpGo({ kind: 'Screen', id: 'progress', label: 'Home' })");
-  paused = app.run("globalThis.__n || 0");
-  assert.equal(paused, 1);
-  assert.equal(app.run("S.mode"), "progress");
+  assert.ok(app.run("S.exam.enteredAt") > 0);
+  app.run("jumpGo({ kind: 'Chapter', id: DATA.chapters[0].id, label: 'x' })");
+  assert.equal(app.run("S.mode"), "study");
+  assert.equal(app.run("S.exam.enteredAt"), 0);
+});
+
+test("jump: Recall from a running exam pauses its clock, and a practise entry clears the other filters", () => {
+  const app = load();
+  app.run("startExam(); S.mode = 'exam'; beginDwell()");
+  assert.ok(app.run("S.exam.enteredAt") > 0);
+  app.run("jumpGo({ kind: 'Screen', id: 'recall', label: 'Recall cards' })");
+  assert.equal(app.run("S.mode"), "recall");
+  assert.equal(app.run("S.exam.enteredAt"), 0);
+  app.run("S.filters.mistakes = true; S.filters.domain = 'genai'");
+  app.run("jumpGo({ kind: 'Practice', id: 'guardrail', label: 'x' })");
+  assert.deepEqual(app.json("S.filters"), { domain: "all", skill: "all", mistakes: false, sure: false, guesses: false, trouble: false, code: false, format: false, search: "guardrail" });
 });
