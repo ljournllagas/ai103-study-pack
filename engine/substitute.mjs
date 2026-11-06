@@ -6,7 +6,7 @@ export const TOKENS = ["examId", "name", "shortName", "keyProgress", "keyExam", 
   "coachTitle", "accentCss"];
 
 // Values land inside JS string literals, template literals and HTML attributes.
-const UNSAFE = /['"`\<>$\r\n]/;
+const UNSAFE = /['"`\\<>$\r\n]/;
 const safe = (what, v) => {
   if (UNSAFE.test(String(v))) throw new Error(`exam.json ${what} "${v}" may not contain quotes, backslashes, $, < > or line breaks`);
   return String(v);
