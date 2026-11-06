@@ -17,7 +17,9 @@ const formatOf = q => {
   const r = q.rows[0];
   return q.options.slice(r.start, r.start + r.n).join() === "Yes,No" ? "yn" : "match";
 };
-const kinds = ["single", "multi", "yn", "match", "order"];
+// The table's formats follow the exam's types: "rows" is shown as yn and match.
+const has = k => exam.types.includes(k);
+const kinds = ["single", "multi", "yn", "match", "order"].filter(k => has(k === "yn" || k === "match" ? "rows" : k));
 const domains = data.domains.map(d => d.id);
 const count = {};
 for (const q of data.questions) {
@@ -31,7 +33,7 @@ console.log("format".padEnd(8) + domains.map(d => d.padStart(7)).join("") + "  t
 for (const k of kinds) console.log(k.padEnd(8) + domains.map(d => String(at(d, k)).padStart(7)).join("") + String(total(k)).padStart(7));
 
 const problems = [];
-const four = ["multi", "yn", "match", "order"];
+const four = kinds.filter(k => k !== "single");
 for (const k of four) if (total(k) < MIN_EACH) problems.push(`${k}: ${total(k)} < ${MIN_EACH}`);
 const hi = Math.max(...four.map(total)), lo = Math.min(...four.map(total));
 if (hi > MAX_RATIO * lo) problems.push(`largest/smallest format ${hi}/${lo} > ${MAX_RATIO}`);
@@ -39,8 +41,9 @@ for (const d of domains) {
   const size = data.questions.filter(q => q.domain === d).length, floor = Math.max(2, Math.ceil(size * 0.03));
   const rows = at(d, "yn") + at(d, "match");
   for (const [name, n] of [["multi", at(d, "multi")], ["rows", rows], ["order", at(d, "order")]])
-    if (n < floor) problems.push(`${d}: ${name} ${n} < ${floor}`);
+    if (has(name) && n < floor) problems.push(`${d}: ${name} ${n} < ${floor}`);
 }
+for (const t of new Set(data.questions.map(q => q.type))) if (!has(t)) problems.push(`type "${t}" is not in this exam's types`);
 // Case studies may be single-answer; multiple response is covered in the bank.
 
 for (const p of problems) console.log(" - " + p);

@@ -1,0 +1,2 @@
+// Words too common to show a question tests a skill bullet. One list for every exam (R16); bullet-coverage matches on what is left.
+export const STOP_WORDS = new Set("the a an of to in for and or is are on with that this it be as by at from which what when how does do not you your can use used using such including appropriate choose configure implement design solutions solution foundry azure ai apps app agent agents based".split(" "));

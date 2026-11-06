@@ -433,3 +433,54 @@ test("requireCostCleanup true fails the build naming the lab, and must be a bool
   assert.match(validateExamConfig({ ...ai103, requireCostCleanup: "yes" }, []).join("\n"), /requireCostCleanup/);
   assert.equal(ai103.requireCostCleanup, false);
 });
+
+/* ---------- Task 13: per-exam coverage (R16) ---------- */
+
+// A chapter-01 checklist with two bullets; "zebra quokka" is touched by 2 questions, "walrus pelican" by 3.
+const bulletMd = "# Skills\n\n### 1.1 Things\n- [ ] Tune zebra quokka\n- [ ] Rotate walrus pelican\n";
+const bq = (id, stem) => ({ id, domain: "d", skill: "s", type: "single", stem, options: ["a", "b"], answer: 0, explanation: "x" });
+const bulletData = { domains: [], cases: [], questions: [
+  bq("Q1", "zebra quokka one"), bq("Q2", "zebra quokka two"),
+  bq("Q3", "walrus pelican one"), bq("Q4", "walrus pelican two"), bq("Q5", "walrus pelican three")] };
+const bulletRun = (args, over = {}, { files = true } = {}) => withRoot(root => {
+  const dir = path.join(root, "exams", "bul");
+  rmSync(path.join(dir, "01-exam-blueprint.md"));
+  writeFileSync(path.join(dir, "01-skills.md"), bulletMd);   // chapter 1 under a name the engine must not assume
+  if (files) writeFileSync(path.join(dir, "generated", "questions.json"), JSON.stringify(bulletData));
+  else rmSync(path.join(dir, "generated", "questions.json"));
+  return runEngine("bullet-coverage.mjs", ["--exam", "bul", ...args], root);
+}, "bul", over);
+
+test("bullet-coverage lists a bullet touched by fewer questions than minPerBullet, never one at the minimum, and exits 0", () => {
+  const r = bulletRun([]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Tune zebra quokka/);
+  assert.doesNotMatch(r.stdout, /Rotate walrus pelican/);
+  assert.match(r.stdout, /2 official bullets; 1 touched by fewer than 3/);
+});
+
+test("bullet-coverage takes its minimum from limits.minPerBullet and an N argument overrides it", () => {
+  const cfg = { limits: { ...ai103.limits, minPerBullet: 2 } };
+  assert.doesNotMatch(bulletRun([], cfg).stdout, /Tune zebra quokka/);
+  const strict = bulletRun(["4"]);
+  assert.match(strict.stdout, /Tune zebra quokka/);
+  assert.match(strict.stdout, /Rotate walrus pelican/);
+  assert.equal(strict.status, 0);
+  assert.doesNotMatch(bulletRun(["2"]).stdout, /Tune zebra quokka/);
+});
+
+test("bullet-coverage without a built questions.json says so and still exits 0", () => {
+  const r = bulletRun([], {}, { files: false });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout + r.stderr, /questions\.json/);
+  noStack(r.stdout + r.stderr);
+});
+
+test("exam-alignment flags a question type the exam's types list leaves out", () => {
+  const run = types => withRoot(root => runEngine("exam-alignment.mjs", ["--exam", "al"], root), "al", { types });
+  const ok = run(ai103.types);
+  assert.equal(ok.status, 0, ok.stdout);
+  const bad = run(["single", "multi", "rows"]);   // the bank has order questions
+  assert.equal(bad.status, 1);
+  assert.match(bad.stdout, /type "order" is not in this exam's types/);
+});
