@@ -1064,7 +1064,7 @@ test("code reaches the re-learn prompt, the bank markdown, and search", () => {
   assert.ok(prompt.indexOf("CODE (json)") > 0 && prompt.indexOf("CODE (json)") < prompt.indexOf("OPTIONS"));
   assert.match(prompt, /"search": "\*"/);
   const md = readFileSync(path.join(gen, "question-bank.md"), "utf8");
-  assert.match(md, /### CODE-07[^\n]*\n\n[^\n]+\n\n```json\n\{/);
+  assert.match(md, /### CODE-07[^\n]*\r?\n\r?\n[^\n]+\r?\n\r?\n```json\r?\n\{/);
   app.run("S.filters.search = 'recognize_once'");
   assert.deepEqual(app.json("filteredPool().map(q => q.id)"), ["CODE-14"]);
 });
