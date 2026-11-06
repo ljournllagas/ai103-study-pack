@@ -91,7 +91,8 @@ export function validateExamConfig(cfg, all) {
   if (Array.isArray(cfg.domains) && Number.isInteger(cfg.questionCount) && cfg.domains.every(d => Number.isInteger(d?.draw))) {
     const total = cfg.domains.reduce((n, d) => n + d.draw, 0);
     if (total !== cfg.questionCount) errors.push(`${who}: domains[].draw adds up to ${total}, not questionCount ${cfg.questionCount}`);
-  }  errors.push(...validateBuildBlocks(cfg).map(e => `${who}: ${e}`));
+  }
+  errors.push(...validateBuildBlocks(cfg).map(e => `${who}: ${e}`));
   for (const f of ["id", "prefix", "urlBase"]) {
     if (cfg[f] == null) continue;
     const same = all.filter(o => o && o[f] === cfg[f]);
