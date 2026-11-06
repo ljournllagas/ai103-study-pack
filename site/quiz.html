@@ -3271,7 +3271,7 @@ function labsPanel(){
             <input type="checkbox" data-lab="${l.id}" id="${l.id}"${when ? ' checked' : ''} aria-describedby="${l.id}-meta${when ? ' ' + l.id + '-done' : ''}" />
             <span>
               <strong>Lab ${l.n} — ${esc(l.title)}</strong>
-              <span class="rowcard-meta block mt-1" id="${l.id}-meta">${esc(l.domains)} · Exam link: ${inlineMd(l.examLink)}</span>
+              <span class="rowcard-meta block mt-1" id="${l.id}-meta">${esc(l.domains)} · Exam link: ${inlineMd(l.examLink)}</span>${l.cost ? `<span class="rowcard-meta block mt-1">Cost: ${esc(l.cost)}</span>` : ''}${l.cleanup ? `<span class="rowcard-meta block mt-1">Cleanup: ${esc(l.cleanup)}</span>` : ''}
             </span>
           </label>
           <div class="rowcard-value small"${when ? ` id="${l.id}-done"` : ''}>${when ? 'Done ' + esc(when) : ''}</div>

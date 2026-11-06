@@ -10,6 +10,7 @@ import { loadExam, parseExamArg, validateExamConfig, listExamIds, publishedExams
 import { makeFixtureRoot, runEngine } from "./testkit.mjs";
 import { substitute, tokensFor, TOKENS } from "./substitute.mjs";
 import { validateCode, CODE_LANGS } from "./validate-code.mjs";
+import { parseLabs } from "./cards.mjs";
 
 const ai103 = JSON.parse(readFileSync(path.join(ENGINE_ROOT, "exams", "ai103", "exam.json"), "utf8"));
 const other = { ...ai103, id: "other", prefix: "OTHER1", urlBase: "/other/" };
@@ -359,4 +360,36 @@ test("validateCode: more bad shapes for the new languages", () => {
   assert.match(codeErr("sql", "SELECT (1))").join(), /unbalanced/);
   assert.match(codeErr("kql", "T | where a == \"x").join(), /unterminated/);
   assert.match(codeErr("sql", "  ").join(), /non-empty/);
+});
+
+/* ---------- Task 11: lab cost and cleanup (R13) ---------- */
+
+const labMd = extra => `# Labs\n\n## Lab 1 — Deploy a model (domain 1)\n\n**Exam link:** deployment types.\n${extra}\n`;
+const labCfg = requireCostCleanup => ({ cards: { minLabs: 0 }, requireCostCleanup });
+
+test("parseLabs reads Cost and Cleanup lines and leaves the keys out when absent", () => {
+  const { labs, errors } = parseLabs(labMd("\n**Cost:** about $2 of tokens\n\n**Cleanup:** delete the resource group\n"), labCfg(false));
+  assert.deepEqual(errors, []);
+  assert.equal(labs[0].cost, "about $2 of tokens");
+  assert.equal(labs[0].cleanup, "delete the resource group");
+  const bare = parseLabs(labMd(""), labCfg(false));
+  assert.deepEqual(bare.errors, []);
+  assert.ok(!("cost" in bare.labs[0]) && !("cleanup" in bare.labs[0]), "no empty keys");
+});
+
+test("requireCostCleanup makes a lab missing either line an error naming the lab", () => {
+  const onlyCost = parseLabs(labMd("\n**Cost:** free\n"), labCfg(true));
+  assert.match(onlyCost.errors.join(), /lab 1 has no cleanup/);
+  assert.doesNotMatch(onlyCost.errors.join(), /no cost/);
+  assert.match(parseLabs(labMd(""), labCfg(true)).errors.join(), /lab 1 has no cost/);
+  assert.deepEqual(parseLabs(labMd("\n**Cost:** free\n\n**Cleanup:** none\n"), labCfg(true)).errors, []);
+});
+
+test("requireCostCleanup true fails the build naming the lab, and must be a boolean", () => {
+  const r = buildFixture({ requireCostCleanup: true });   // ai103's labs have neither line
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /VALIDATION FAILED/);
+  assert.match(r.stderr, /lab 1 has no cost/);
+  assert.match(validateExamConfig({ ...ai103, requireCostCleanup: "yes" }, []).join("\n"), /requireCostCleanup/);
+  assert.equal(ai103.requireCostCleanup, false);
 });

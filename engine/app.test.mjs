@@ -5533,3 +5533,30 @@ test("with every part on the default page keeps case studies, labs, source traps
   app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(3))} }`);
   assert.match(app.run("planPanel()"), /final week plan/);
 });
+
+/* ---------- lab cost and cleanup (R13) ---------- */
+
+// Fixture exam whose lab 1 carries both lines (with markup, to prove it is escaped); built once.
+const costRoot = makeFixtureRoot("x");
+{
+  const f = path.join(costRoot, "exams", "x", "11-labs.md");
+  writeFileSync(f, readFileSync(f, "utf8").replace(/^(## Lab 1 — .*)$/m, "$1\n\n**Cost:** about $2 <b>of</b> tokens\n\n**Cleanup:** delete the resource group\n"));
+}
+const costBuilt = runEngine("build-quiz.mjs", ["--exam", "x"], costRoot);
+const costPage = path.join(costRoot, "site", "quiz.html");
+test.after(() => rmSync(costRoot, { recursive: true, force: true }));
+
+test("a lab with Cost and Cleanup shows both lines, escaped, and the others show none", () => {
+  assert.equal(costBuilt.status, 0, costBuilt.stderr);
+  const app = load({}, { page: costPage });
+  const panel = app.run("labsPanel()");
+  assert.match(panel, /Cost: about \$2 &lt;b&gt;of&lt;\/b&gt; tokens/);
+  assert.match(panel, /Cleanup: delete the resource group/);
+  assert.equal(panel.split("Cleanup: ").length, 2, "only lab 1 has the lines");
+});
+
+test("AI-103's payload labs carry no cost or cleanup keys and its tracker shows no such line", () => {
+  const app = load();
+  assert.ok(app.json("DATA.labs").every(l => !("cost" in l) && !("cleanup" in l)));
+  assert.doesNotMatch(app.run("labsPanel()"), /Cost: |Cleanup: /);
+});

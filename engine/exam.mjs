@@ -51,6 +51,7 @@ function validateBuildBlocks(c) {
     if (sections?.length) need.push("decisionTables", "readme");
     for (const f of need) if (!str(c.files[f])) e.push(`files.${f} is needed (its part is switched on)`);
   } else if (c.files != null) e.push("files must be an object");
+  if (c.requireCostCleanup != null && typeof c.requireCostCleanup !== "boolean") e.push("requireCostCleanup must be true or false");
   if (c.types != null && !(Array.isArray(c.types) && c.types.length && c.types.every(str))) e.push("types must be a non-empty list");
   if (c.standIns != null && !isObj(c.standIns)) e.push("standIns must be an object");
   if (isObj(c.source)) {

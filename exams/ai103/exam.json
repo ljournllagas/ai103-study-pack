@@ -43,6 +43,7 @@
     "minRightClaims": 12,
     "minLabs": 12
   },
+  "requireCostCleanup": false,
   "types": ["single", "multi", "order", "rows", "code"],
   "standIns": {},
   "source": {

@@ -141,7 +141,16 @@ export function parseLabs(md, cfg) {
     const end = at < 0 ? -1 : lines.findIndex((l, i) => i > at && !l.trim());
     const examLink = at < 0 ? "" : lines.slice(at, end < 0 ? undefined : end).join(" ").replace(/^\*\*Exam link:\*\*\s*/, "").trim();
     if (!examLink) { errors.push(`labs: lab ${n} has no exam link`); continue; }
-    labs.push({ id: `lab-${n}`, n, title: m[2].trim(), domains: m[3].charAt(0).toUpperCase() + m[3].slice(1), examLink });
+    const lab = { id: `lab-${n}`, n, title: m[2].trim(), domains: m[3].charAt(0).toUpperCase() + m[3].slice(1), examLink };
+    // Optional "**Cost:**" / "**Cleanup:**" paragraphs; keys are set only when present, so AI-103's payload is unchanged.
+    for (const [key, label] of [["cost", "Cost"], ["cleanup", "Cleanup"]]) {
+      const s = lines.findIndex(l => l.startsWith(`**${label}:**`));
+      const e = s < 0 ? -1 : lines.findIndex((l, i) => i > s && !l.trim());
+      const text = s < 0 ? "" : lines.slice(s, e < 0 ? undefined : e).join(" ").replace(`**${label}:**`, "").trim();
+      if (text) lab[key] = text;
+      else if (cfg.requireCostCleanup) errors.push(`labs: lab ${n} has no ${label.toLowerCase()} line (requireCostCleanup is on)`);
+    }
+    labs.push(lab);
   }
   if (labs.length < cfg.cards.minLabs) errors.push(`labs: expected at least ${cfg.cards.minLabs} labs, found ${labs.length}`);
   labs.forEach((lab, i) => { if (lab.n !== i + 1) errors.push(`labs: lab ${lab.n} is out of order, expected lab ${i + 1}`); });
