@@ -1,5 +1,6 @@
 import { readFile, writeFile, readdir, mkdir, copyFile } from "node:fs/promises";
-import { ENGINE_ROOT, runScript } from "./exam.mjs";
+import { ENGINE_ROOT, runScript, publishedExams } from "./exam.mjs";
+import { renderSw, renderManifestText } from "./pwa.mjs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -440,8 +441,10 @@ for (const q of [...questions, ...cases.flatMap(c => c.questions)]) if (q.diagra
 const html = template.replace("/*__CSS__*/", () => css.replace(/<\/style/gi, "<\\/style")).replace("/*__DATA__*/", () => JSON.stringify({ ...payload, chapters }).replace(/</g, "\\u003c"));
 await mkdir(site, { recursive: true });
 await writeFile(path.join(site, "quiz.html"), html, "utf8");
-// The service worker, manifest and icons are served from the site root unchanged.
-for (const f of (await readdir(dir)).filter(f => f === "sw.js" || f === "manifest.webmanifest" || /^icon.*\.(png|svg)$/.test(f))) await copyFile(path.join(dir, f), path.join(site, f));
+// The service worker and manifest are rendered per exam; the icons are the exam's own files, served from its base.
+await writeFile(path.join(site, "sw.js"), renderSw(exam, publishedExams()), "utf8");
+await writeFile(path.join(site, "manifest.webmanifest"), renderManifestText(exam), "utf8");
+for (const f of (await readdir(dir)).filter(f => /^icon.*\.(png|svg)$/.test(f))) await copyFile(path.join(dir, f), path.join(site, f));
 
 /* ---------- report ---------- */
 const perDomain = DOMAINS.map(d => {

@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
+import vm from "node:vm";
 import { loadExam, parseExamArg, validateExamConfig, listExamIds, publishedExams, ENGINE_ROOT } from "./exam.mjs";
 import { makeFixtureRoot, runEngine } from "./testkit.mjs";
 import { substitute, tokensFor, TOKENS } from "./substitute.mjs";
@@ -269,4 +270,54 @@ test("the Worker accepts only known prefixes, keeps the payload shape, and redir
     assert.equal(r.headers.get("location"), "https://x.test/other/quiz?a=1");
   } finally { REDIRECT_BASES.pop(); }
   assert.equal((await worker.fetch(new Request("https://x.test/other/"), env)).status, 200, "an unlisted base falls through to assets");
+});
+
+/* ---------- Task 7: per-exam PWA files ---------- */
+
+// Loads the published exams of a fixture root in a child process and renders each exam's worker and manifest.
+const renderAll = root => JSON.parse(spawnSync(process.execPath, ["--input-type=module", "-e",
+  `import { publishedExams } from ${JSON.stringify(pathToFileURL(path.join(ENGINE_ROOT, "engine", "exam.mjs")).href)};
+   import { renderSw, renderManifest } from ${JSON.stringify(pathToFileURL(path.join(ENGINE_ROOT, "engine", "pwa.mjs")).href)};
+   const all = publishedExams(); const out = {};
+   for (const e of all) out[e.id] = { sw: renderSw(e, all), manifest: renderManifest(e) };
+   console.log(JSON.stringify(out));`],
+  { cwd: root, env: { ...process.env, EXAM_ROOT: root }, encoding: "utf8", maxBuffer: 1 << 24 }).stdout);
+// Runs a worker's activate handler against a fake Cache Storage and returns the cache names it deleted.
+const activateDeletes = async (sw, names) => {
+  const deleted = []; let handler;
+  vm.runInContext(sw, vm.createContext({
+    self: { addEventListener: (t, fn) => { if (t === "activate") handler = fn; }, clients: { claim: async () => {} } },
+    caches: { keys: async () => names, delete: async k => { deleted.push(k); } },
+  }));
+  let done; handler({ waitUntil: p => { done = p; } }); await done;
+  return deleted;
+};
+
+test("renderSw for ai103 alone keeps ai103-v2 and has no ignore rule; renderManifest equals the captured manifest", async () => {
+  const { renderSw, renderManifest } = await import("./pwa.mjs");
+  const exam = loadExam("ai103"), sw = renderSw(exam, publishedExams());
+  assert.match(sw, /const CACHE = "ai103-v2";/);
+  assert.doesNotMatch(sw, /\{\{|some\(/, "no leftover token and no ignore rule");
+  assert.ok(sw.includes('k.startsWith("ai103-") && k !== CACHE'), "activate is scoped to its own exam");
+  assert.deepEqual(renderManifest(exam), JSON.parse(readFileSync(path.join(ENGINE_ROOT, "engine", "fixtures", "ai103-manifest.json"), "utf8")));
+});
+
+test("a second published exam gets its own scope and cache, ai103 ignores its base, and neither worker deletes the other's cache", async () => {
+  const root = makeFixtureRoot("ai200", { urlBase: "/ai200/", prefix: "AI200X" });
+  try {
+    addExam(root, ai103);   // the fixture root holds ai200; ai103 joins it so both are published
+    const out = renderAll(root);
+    assert.match(out.ai103.sw, /const CACHE = "ai103-v2";/);
+    assert.ok(out.ai103.sw.includes('["/ai200/"].some(b => url.pathname.startsWith(b))'), "ai103 ignores /ai200/");
+    assert.match(out.ai200.sw, /const CACHE = "ai200-v1";/);
+    assert.doesNotMatch(out.ai200.sw, /\.some\(/, "the root exam is not a base inside /ai200/");
+    assert.equal(out.ai200.manifest.scope, "/ai200/");
+    assert.equal(out.ai200.manifest.id, "/ai200/quiz");
+    assert.equal(out.ai200.manifest.start_url, "/ai200/quiz#progress");
+    assert.ok(out.ai200.manifest.shortcuts.every(s => s.url.startsWith("/ai200/quiz#") && s.icons[0].src === "/ai200/icon-192.png"));
+    assert.ok(out.ai200.sw.includes('"/ai200/icon.svg"') && out.ai200.sw.includes('const PAGE = "/ai200/quiz";'));
+    const names = ["ai103-v1", "ai103-v2", "ai200-v1", "ai200-v2", "other-v1"];
+    assert.deepEqual(await activateDeletes(out.ai103.sw, names), ["ai103-v1"]);
+    assert.deepEqual(await activateDeletes(out.ai200.sw, names), ["ai200-v2"]);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

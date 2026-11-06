@@ -1,10 +1,10 @@
-// Offline shell: the app is one page, so cache /quiz and serve it when the network fails.
+// Offline shell: the app is one page, so cache {{page}} and serve it when the network fails.
 // Network first, so a new deploy shows on the next online load. /api/* is never touched.
-const CACHE = "ai103-v2";
-const PAGE = "/quiz";
+const CACHE = "{{cache}}";
+const PAGE = "{{page}}";
 // The page is required; the icons and manifest are best-effort so a missing asset cannot block install.
-const EXTRAS = ["/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png",
-  "/icon-192-maskable.png", "/icon-512-maskable.png", "/icon-180.png"];
+const EXTRAS = ["{{base}}manifest.webmanifest", "{{base}}icon.svg", "{{base}}icon-192.png", "{{base}}icon-512.png",
+  "{{base}}icon-192-maskable.png", "{{base}}icon-512-maskable.png", "{{base}}icon-180.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE)
@@ -14,13 +14,14 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith("{{id}}-") && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
 self.addEventListener("fetch", e => {
   const req = e.request;
   const url = new URL(req.url);
+  {{ignore}}
   if (req.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   // Icons and the manifest are served from the precache, then refreshed in the background.
   if (req.mode !== "navigate"){
