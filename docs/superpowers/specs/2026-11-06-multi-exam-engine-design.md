@@ -23,26 +23,31 @@ engine/       quiz.template.html, build-quiz.mjs, every script, tests, worker
 exams/ai103/  exam.json, NN-*.md chapters, README, q-*.json, case-studies,
               source-evidence, page-dates.json, page-changes.json, icons
 exams/ai200/  same shape; only a placeholder scaffold in this work
-site/         built output. AI-103 at the root (/quiz, /sw.js, unchanged URLs);
-              other exams under /<id>/ (/ai200/quiz, /ai200/sw.js)
+site/         built output of published exams. AI-103 at the root (/quiz, /sw.js,
+              unchanged URLs); other published exams under /<id>/
+.draft/       built output of draft exams (gitignored, never deployed)
+exams/<id>/generated/   questions.json, question-bank.md, case-studies.md
+tailwind/     stays; its @source path is updated (R23)
 ```
 
 ## Requirements
 
 **Foundation**
 
-- **R1.** The repo has `engine/`, `exams/ai103/` and `site/`. Moving AI-103's files is a pure rename: no content line in a chapter, `q-*.json`, case study or evidence file changes except where a path inside it has to.
-- **R2.** Before the first move, the baseline is captured: SHA-256 of AI-103's `questions.json`, `quiz.html` (line endings normalised to LF), `manifest.webmanifest` and `sw.js`. After every later step the AI-103 rebuild matches the baseline. The one allowed difference is the `sw.js` ignore rule, and only once a second exam exists (R9).
+- **R1.** The repo has `engine/`, `exams/ai103/` and `site/` (layout above). Moving AI-103's files is a pure rename: no content line in a chapter, `q-*.json`, case study or evidence file changes except where a path inside it has to.
+- **R2.** Before the first move, the baseline is captured: SHA-256 of AI-103's `questions.json`, `quiz.html`, `manifest.webmanifest` and `sw.js`, each hashed after normalising line endings to LF and replacing the `generated` date the build writes into the payload with a fixed string. Parity has two stages:
+  - *Byte parity* holds after the move (R1) and after the config extraction (R4, R5, R6): all four hashes equal the baseline, because the template change is build-time substitution only (R6).
+  - *Behavioural parity* holds after every step that adds behaviour (R7 onward): `questions.json` and `manifest.webmanifest` hashes still equal the baseline (so only the runtime-visible additions in `quiz.html` and `sw.js` can differ), the full AI-103 test suite passes, and a sample AI-103 progress file still loads. A diff of `quiz.html` against the baseline shows only changes that a named requirement calls for (R12, R13, R15, R9 for `sw.js`, and the import guard in R21).
 - **R3.** All existing tests pass after every step. The test count never decreases. Tests take the exam from an `EXAM` environment variable, default `ai103`.
 - **R4.** Each exam has `exam.json`, validated by the engine: required fields present, `id`, sync-code prefix and URL base unique across exams, prefix shaped `^[A-Z0-9]{4,8}$`. An unknown `--exam` prints the valid ids and exits 1. A duplicate prefix or URL base fails the build.
 - **R5.** Every engine script (build, audit, coverage, bullet-coverage, exam-alignment, length-bias, similarity, verify-sources, page-dates, make-video-audit) accepts `--exam <id>`, defaulting to `ai103`, and resolves paths through one shared `engine/exam.mjs`.
 
 **Per-exam behaviour**
 
-- **R6.** `quiz.template.html` contains no hard-coded exam name, key or prefix. These come from `DATA.exam`: display name, short name, storage keys, sync-code pattern and placeholder, install and coach and re-learn prompt text, download filenames, `<title>` and meta description, exam minutes, question count, pass mark. For `ai103`, the storage keys are exactly `ai103.progress.v1`, `ai103.exam.v1`, `ai103.prefs.v1`, `ai103.sync.v1`.
-- **R7.** The Worker accepts a sync code only if its prefix is in a known list (`AI103`, `AI200`, `GH300`). A test fails if that list differs from the prefixes in the `exam.json` files. A payload that names an exam must match the code's prefix, else 400. A payload with no exam field is accepted, so existing records still work. There is no D1 schema change. The 60-code cap stays shared.
-- **R8.** The build writes to `site/`. AI-103's URLs are unchanged: `/quiz`, `/sw.js`, `/manifest.webmanifest`, icons. Other exams are served under `/<id>/`. `wrangler.json` serves `./site`.
-- **R9.** `sw.js` and the manifest are generated per exam, each with its own scope, `id`, cache name and start URL. AI-103's cache name stays `ai103-v2`, its manifest `id` stays `/quiz`, and its scope stays `/`. Once a second exam exists, AI-103's service worker ignores that exam's URL base. Another exam's service worker is scoped to its own base, so offline fallback never serves one exam's page for another.
+- **R6.** `quiz.template.html` contains no hard-coded exam name, key, prefix or URL. The build substitutes them into the template as text before writing `quiz.html`, so every one resolves before the page runs, including the `<title>`, the meta description and the pre-paint preferences script that run before `DATA` exists. The substituted values are: display name, short name, the four storage keys, the sync-code pattern and placeholder, install and coach and re-learn prompt text, download filenames, exam minutes, question count, pass mark, and every URL the page uses (manifest link, icon links, service-worker registration, the cached page path), each built from the exam's URL base. For `ai103` the substituted result is byte-identical to today's template output, and the storage keys are exactly `ai103.progress.v1`, `ai103.exam.v1`, `ai103.prefs.v1`, `ai103.sync.v1`. `DATA` gains no `exam` field.
+- **R7.** The Worker accepts a sync code only if its prefix is in a known list. The list is exactly the prefixes of the `exam.json` files that exist, and a test fails if the two differ, so adding an exam adds a prefix. The payload shape and the D1 schema are unchanged, and existing AI-103 records and codes keep working. The 60-code cap stays shared. A code of another exam can only be entered by typing it, since each page's code pattern accepts only its own prefix.
+- **R8.** The build writes published exams to `site/`. AI-103's URLs are unchanged: `/quiz`, `/sw.js`, `/manifest.webmanifest`, icons. A published second exam is served under `/<id>/` and `/<id>/` redirects to `/<id>/quiz`, like `/` does for AI-103. `wrangler.json` serves `./site`. The generated study files (`questions.json`, `question-bank.md`, `case-studies.md`) are written to `exams/<id>/generated/`, not `site/`, so they are no longer publicly served.
+- **R9.** `sw.js` and the manifest are generated per exam, each with its own scope, `id`, cache name and start URL. AI-103's cache name stays `ai103-v2`, its manifest `id` stays `/quiz`, and its scope stays `/`. A service worker's activate step deletes only caches whose name starts with its own exam id and prefix, never another exam's, because Cache Storage is shared by the whole origin. For AI-103 this changes nothing observable, as its caches are all named `ai103-v*`. Once a second *published* exam exists, AI-103's service worker also ignores that exam's URL base. Another exam's service worker is scoped to its own base, so offline fallback never serves one exam's page for another.
 - **R10.** `exam.json` lists the allowed question types and whether case studies exist. The build rejects a question whose type is not allowed for that exam. Stand-ins for item types we cannot reproduce (for example hot-area as rows) are recorded in config and printed in the build summary.
 - **R11.** Each exam has its own display name, icons and accent colour, applied through a CSS variable. AI-103's look is unchanged.
 
@@ -50,15 +55,22 @@ site/         built output. AI-103 at the root (/quiz, /sw.js, unchanged URLs);
 
 - **R12.** The code-question validator accepts `yaml`, `kql`, `sql` and `dockerfile` alongside `python`, `json` and `xml`. The checks are light: JSON through `JSON.parse`; the others reject empty input, tab indentation (yaml, dockerfile) and unbalanced quotes or brackets. No new dependency. Each language has tests with a good and a bad sample, and a `shortcut:` comment states the limit.
 - **R13.** The lab format accepts optional `**Cost:**` and `**Cleanup:**` lines. When an exam's config sets `requireCostCleanup`, the build fails on a lab missing either. Both lines show in the labs tracker. AI-103 sets `requireCostCleanup: false` and its labs are not edited.
-- **R14.** `page-dates` supports two adapters chosen by `exam.json`: `learn-date` (current behaviour, unchanged) and `text-hash`. With `text-hash`, `--save` stores a hash of each page's extracted text and a later run flags a page whose hash changed. Each exam has its own baseline file, and a unit test covers both adapters.
+- **R14.** `page-dates` supports two adapters chosen by `exam.json`: `learn-date` (current behaviour, unchanged) and `text-hash`. With `text-hash`, the page's text is the contents of its `<main>` element (the whole body if there is none) with tags removed and whitespace collapsed, and `--save` stores a SHA-256 of it. A later run flags a page whose hash differs. A hash change is stored in `page-changes.json` as an entry with `kind: "hash"` and no dates, and the app shows it as "page text changed" where a date change shows "updated <date>". Each exam has its own baseline file, and a unit test covers both adapters and the display of both kinds.
 - **R15.** Each exam's study-guide URL is a tracked page. When its last-updated value moves, `page-changes.json` includes the outline, and Home shows a notice that the exam outline changed and the coverage list needs a re-check. A test covers the flag appearing and clearing.
-- **R16.** `bullet-coverage` parses the chapter-01 checklist per exam and lists any bullet with fewer than 3 sourced questions (minimum read from config, default 3). `exam-alignment` reads the exam's allowed types from config.
+- **R16.** `bullet-coverage` parses the chapter-01 checklist per exam and lists any bullet touched by fewer questions than the minimum in `exam.json` (default 3). "Touched" keeps the existing word-overlap heuristic; the stop-word list is shared, not per exam. The report is advisory, not a build gate. `exam-alignment` reads the exam's allowed types from config.
 
 **Scaffold and process**
 
-- **R17.** An `exams/ai200/` placeholder (exam.json, a one-line chapter set, one placeholder question) builds to `site/ai200/` and the full test suite passes with it present. It contains no real study content and is not deployed or linked.
+- **R17.** An `exams/ai200/` placeholder (exam.json with `draft: true` and small limits per R20, a chapter set that meets those limits, a few placeholder questions) builds to `.draft/ai200/` (gitignored), never to `site/`, so a later deploy of `site/` cannot ship it. Draft exams are excluded from AI-103's service-worker ignore list (R9) and from the Worker redirects (R8), but their prefix is in the Worker's list (R7). With the placeholder present: the full AI-103 test suite passes with `EXAM=ai103`, and a separate smoke test builds `ai200` and checks it produces a page, a manifest and a service worker with their own scope and cache name. The UI tests that assume a 51-question exam are not run against `ai200`. It contains no real study content and is not deployed or linked.
 - **R18.** `docs/new-exam.md` is a checklist for adding an exam, written from the AI-200 scaffold. The repo root `README.md` is a short pointer to `exams/` and `docs/new-exam.md`. AI-103's README moves into its exam folder.
 - **R19.** Nothing is pushed or deployed. `verify-sources.mjs` keeps working per exam, so every future question still needs a verbatim evidence quote from an official page.
+
+**Added in review**
+
+- **R20.** The build's size limits come from `exam.json`: the minimum question count (51 for `ai103`), the exam draw per domain (`plan 14, genai 17, vision 7, text 7, info 6` for `ai103`) and the chapter count (12 for `ai103`, with the `13-` audit file still excluded from chapters). AI-103's values equal today's, so its build behaves the same. A draft exam may set small values.
+- **R21.** The progress export file gains the exam id. Import rejects a file whose exam id is present and differs from the page's exam, with a clear message. A file with no exam id is accepted only by AI-103 (existing exports). The "not an AI-103 progress file" message uses the exam's name.
+- **R22.** The source host and labels come from `exam.json` (`source.host`, `source.label`): the build's source-URL check uses the host (`learn.microsoft.com` for `ai103`), and the page's "Microsoft source" wording uses the label. AI-103's values equal today's strings.
+- **R23.** Every file in the repo that names the old paths and is still run or built is updated: `tailwind/input.css` (`@source` points at `engine/quiz.template.html`), `design-system/tools/*.mjs`, `wrangler.json` and the scripts. Historical logs (`.audit/`, `design-system/AUDIT-LOG.md` and similar) are left as written. `13-question-audit.md` moves into the exam folder.
 
 ## Decisions
 
@@ -82,6 +94,12 @@ site/         built output. AI-103 at the root (/quiz, /sw.js, unchanged URLs);
 - `text-hash` fallback for source sites with no last-updated date; source site set per exam. **(user)**
 - Each study guide is a tracked page, and a changed outline flags the exam. **(user)**
 - `docs/new-exam.md` checklist first; a `new-exam` script only if adding GH-300 shows the steps are mechanical. **(user)**
+- Exam-specific strings in the template are substituted at build time, not read from `DATA` at runtime, so AI-103 stays byte-identical until a feature adds behaviour; parity is two-staged (R2). **(default)** Chosen over runtime lookup because the title, meta and pre-paint script run before `DATA` exists.
+- The sync payload carries no exam field and the Worker checks only the code prefix (R7): the client's own code pattern already isolates exams, and a payload field would change the synced record. **(default)** This replaces an earlier draft idea of a server-side exam check.
+- The placeholder exam is marked draft and builds to `.draft/`, so a deploy of `site/` cannot ship it. **(default)**
+- Generated study files move to `exams/<id>/generated/` and stop being served publicly. **(default)**
+- Service-worker cleanup deletes only its own exam's caches (R9). **(default)**
+- Progress export/import carries the exam id (R21), so one exam's file cannot be loaded into another. **(default)**
 - Code-language checks need no new dependency (R12). **(default)**
 - The chapter-01 checklist stays the skills manifest; there is no separate JSON copy. **(default)**
 - The AI-200 placeholder is not deployed or linked. **(default)**
@@ -101,3 +119,5 @@ site/         built output. AI-103 at the root (/quiz, /sw.js, unchanged URLs);
 - Any change to AI-103's content, look or behaviour.
 - Raising the shared 60-code cap or splitting it per exam.
 - A real YAML or KQL parser.
+- Updating historical audit logs (`.audit/`, `design-system/AUDIT-LOG.md`) for the new paths.
+- Running the full 51-question UI test suite against any exam other than AI-103.
