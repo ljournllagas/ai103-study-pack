@@ -21,7 +21,8 @@
 - Parity: *byte* stage through Task 5 (all four hashes equal the baseline); *behavioural* stage from Task 6 on (R2). Normalisation: LF line endings, and the `generated` date replaced by a fixed string.
 - The test count never decreases (R3). Tests take the exam from the `EXAM` environment variable, default `ai103`.
 - No dependency is added. Old audit logs (`.audit/`, `design-system/AUDIT-LOG.md`) are not edited.
-- Command forms (after Task 3): build `node engine/build-quiz.mjs --exam ai103`; tests `node --test engine/app.test.mjs engine/page-dates.test.mjs engine/engine.test.mjs`; parity `node engine/parity.mjs compare`.
+- Command forms (after Task 3): build `node engine/build-quiz.mjs --exam ai103`; tests `node --test engine/app.test.mjs engine/page-dates.test.mjs engine/engine.test.mjs engine/parity.test.mjs`; parity `node engine/parity.mjs compare` (Task 2 repoints its defaults to `site/quiz.html`, `site/sw.js`, `site/manifest.webmanifest`, `exams/ai103/generated/questions.json` and the committed baseline path).
+- Tests that need a different exam use `makeFixtureRoot` from `engine/testkit.mjs` (Task 3): it writes a temp root holding `exams/<id>/` copied from ai103 with `exam.json` overrides, and scripts run against it through the `EXAM_ROOT` environment variable that `engine/exam.mjs` honours. No test copies the whole repo.
 - `exam.json` fields (each task adds its block to `exams/ai103/exam.json` with today's values, and to the validator): `id, name, shortName, prefix, urlBase, accent, draft, examMinutes, questionCount, passMarkPercent, domains[{id,label,weight,file,chapters,draw}], types, standIns, limits{minQuestions,chapterCount,minPerBullet}, parts{caseStudies,conflicts,labs,finalWeek}, files{decisionTables,readme,conflicts,labs,examDay}, cards{sections,minConflicts,minRightClaims,minLabs}, requireCostCleanup, source{host,searchUrl,label,adapter}, outline{url,lastUpdated}, texts{...}`.
 
 ## Review Focus
@@ -43,10 +44,10 @@
 - Modify: `practice/app.test.mjs` (one test)
 
 **Interfaces:**
-- Produces: `node practice/parity.mjs capture|compare [--stage byte|behavioural] [--out <dir> --questions <file> --baseline <file>]`. `normalise(text: string): string` (LF, `"generated":"YYYY-MM-DD"` → fixed). Baseline JSON `{ questions, quiz, manifest, sw, testCount }` (SHA-256 hex; `testCount` a number). `compare` exits 1 and names the differing file; `--stage behavioural` ignores `quiz` and `sw`.
+- Produces: `node practice/parity.mjs capture|compare [--stage byte|behavioural] [--out <dir> --questions <file> --baseline <file>]`. `normalise(text: string): string` (LF; every `"generated"\s*:\s*"YYYY-MM-DD"` → a fixed string, matching both `questions.json`'s spaced form and the unspaced copy inlined in `quiz.html`). Baseline JSON `{ questions, quiz, manifest, sw, testCount }` (SHA-256 hex; `testCount` a number). `compare` exits 1 and names the differing file; `--stage behavioural` ignores `quiz` and `sw`.
 
 - [ ] **Step 1: Rebuild and record.** Run `node practice/build-quiz.mjs` then `node --test practice/app.test.mjs practice/page-dates.test.mjs`; write the pass count into the baseline as `testCount`. If `git status` shows only line-ending noise on `quiz.html`, `git checkout -- practice/quiz.html`.
-- [ ] **Step 2: Write the failing test** `parity normalises the generated date and CRLF` in a new `practice/parity.test.mjs`: two strings differing only by CRLF and by `"generated":"2026-01-01"` vs `"2026-11-06"` normalise equal; a string differing in one other character does not.
+- [ ] **Step 2: Write the failing test** `parity normalises the generated date and CRLF` in a new `practice/parity.test.mjs`: two strings differing only by CRLF and by `"generated":"2026-01-01"` vs `"generated": "2026-11-06"` (both spacings) normalise equal; a string differing in one other character does not.
 - [ ] **Step 3: Implement `parity.mjs`** per the Interfaces block. Defaults point at `practice/` outputs; later tasks pass paths.
 - [ ] **Step 4: Fixture.** In `app.test.mjs`, add test `imports a saved AI-103 progress file unchanged`: in the vm harness answer a few questions, read the stored `ai103.progress.v1` string (what `exportProgress` downloads: `JSON.stringify(saved, null, 1)`) and write it once to `practice/fixtures/ai103-progress.json`; then in a fresh harness call `importProgress({ text: () => Promise.resolve(fixtureText) }, 'replace')`, await a tick, and assert the stored progress equals the fixture's parsed JSON and the status starts with `Imported`.
 - [ ] **Step 5: Capture** `node practice/parity.mjs capture --baseline docs/superpowers/plans/2026-11-06-multi-exam-engine-baseline.json`; then run `compare`. Expected: OK. Run tests: PASS.
@@ -69,7 +70,7 @@
 - [ ] **Step 1: Move** with `git mv` in the order above; commit the pure renames alone as `plan(multi-exam-engine): task 2a — rename only` (content unchanged, so history follows).
 - [ ] **Step 2: Resolver and path fixes.** Implement `exam.mjs`; replace each script's `dir`/`..` path arithmetic with it. `build-quiz.mjs` writes `site/quiz.html` and copies `sw.js`, `manifest.webmanifest`, and the icons from `exams/ai103/` into `site/` unchanged; generated files go to `exams/ai103/generated/`.
 - [ ] **Step 3: Build and compare.** `node engine/build-quiz.mjs`; `node engine/parity.mjs compare --out site --questions exams/ai103/generated/questions.json`. Expected: OK at byte stage. Fix any path left over; grep the repo for `practice/` in tracked non-log files and update.
-- [ ] **Step 4: Tests.** `node --test engine/app.test.mjs engine/page-dates.test.mjs engine/parity.test.mjs` passes with count ≥ `testCount`. Run `wrangler.json` through `node -e "JSON.parse(require('fs').readFileSync('wrangler.json','utf8'))"`.
+- [ ] **Step 4: Tests.** Edit the three places in `engine/app.test.mjs` that name old paths: the `import worker from "../cloudflare/worker.mjs"` (line 15 → `./worker.mjs`), the build-from-a-repo-copy test (~line 1924), and the wrangler test (~line 2220) asserting `cfg.main === "cloudflare/worker.mjs"` and assets `practice/` (→ `engine/worker.mjs`, `./site`). Also repoint `parity.mjs` defaults (Global Constraints). `node --test engine/app.test.mjs engine/page-dates.test.mjs engine/parity.test.mjs` passes with count ≥ `testCount`. Parse `wrangler.json` with `node -e "JSON.parse(require('fs').readFileSync('wrangler.json','utf8'))"`.
 - [ ] **Step 5: Commit** `plan(multi-exam-engine): task 2b — resolver and path fixes`.
 
 ---
@@ -80,13 +81,14 @@
 
 **Files:**
 - Modify: `engine/exam.mjs`, `exams/ai103/exam.json`, every script that reads data (arg parsing)
-- Create: `engine/engine.test.mjs`
+- Create: `engine/engine.test.mjs`, `engine/testkit.mjs`
 
 **Interfaces:**
-- Produces: `parseExamArg(argv: string[]): string` (`--exam <id>`, default `"ai103"`); `listExamIds(): string[]` (folders under `exams/` holding `exam.json`); `validateExamConfig(cfg: object, all: object[]): string[]` (errors; checks required core fields `id,name,shortName,prefix,urlBase,examMinutes,questionCount,passMarkPercent,domains`, prefix `^[A-Z0-9]{4,8}$`, `urlBase` starts and ends with `/`, id/prefix/urlBase unique); `loadExam(id: string): Exam` (config plus `dir, generatedDir, siteDir`, where `siteDir` is `site/` + `urlBase` minus the leading slash, or `.draft/<id>/` when `draft`; throws `Error` listing valid ids for an unknown id); `publishedExams(): Exam[]`. Scripts catch the throw, print the message, exit 1.
+- Produces: `parseExamArg(argv: string[]): string` (`--exam <id>`, default `"ai103"`); `listExamIds(): string[]` (folders under `exams/` holding `exam.json`); `validateExamConfig(cfg: object, all: object[]): string[]` (errors; checks required core fields `id,name,shortName,prefix,urlBase,examMinutes,questionCount,passMarkPercent,domains`, prefix `^[A-Z0-9]{4,8}$`, `urlBase` starts and ends with `/`, id/prefix/urlBase unique); `loadExam(id: string): Exam` (first runs `validateExamConfig` over every `exams/*/exam.json` and throws one `Error` joining all problems; then returns the config plus `dir, generatedDir, siteDir`, where `siteDir` is `site/` + `urlBase` minus the leading slash, or `.draft/<id>/` when `draft`; an unknown id throws listing the valid ids); `publishedExams(): Exam[]`; `runScript(main: (exam: Exam) => Promise<void>): Promise<void>` (parses `--exam`, calls `loadExam`, catches the throw, prints only the message, `process.exit(1)`). Every script's top level is wrapped in `runScript`, so a bad config never prints a stack trace. `ROOT` is `process.env.EXAM_ROOT` when set, else the repo root.
+- `engine/testkit.mjs` produces `makeFixtureRoot(id: string, overrides?: object): string` (temp dir holding `exams/<id>/`, copied from `exams/ai103/`, with `exam.json` merged with `overrides` and `id` rewritten) and `runEngine(script: string, args: string[], root: string): { status: number, stdout: string, stderr: string }` (spawns `node engine/<script>` with `EXAM_ROOT=root`).
 - `exams/ai103/exam.json` now carries the core fields with today's values (name `AI-103 Study Desk`, shortName `AI-103`, prefix `AI103`, urlBase `/`, 120, 51, 70, the five domains with `file`).
 
-- [ ] **Step 1: Failing tests** in `engine.test.mjs`: unknown id throws a message containing `ai103`; two configs with the same prefix → error naming both; same urlBase → error; a config missing `examMinutes` → error naming the field; `parseExamArg(["--exam","x"])` is `"x"`, `parseExamArg([])` is `"ai103"`.
+- [ ] **Step 1: Failing tests** in `engine.test.mjs`: unknown id throws a message containing `ai103`; two configs with the same prefix → error naming both; same urlBase → error; a config missing `examMinutes` → error naming the field; `parseExamArg(["--exam","x"])` is `"x"`, `parseExamArg([])` is `"ai103"`. Exit behaviour, through `runEngine("build-quiz.mjs", …)`: `--exam nope` → status 1, stderr lists `ai103`, no `at ` stack line; a fixture root with two exams sharing a prefix → status 1 naming both ids; one missing `examMinutes` → status 1 naming the field.
 - [ ] **Step 2: Run** `node --test engine/engine.test.mjs`. Expected: FAIL (not implemented).
 - [ ] **Step 3: Implement** the Interfaces. `app.test.mjs` and `page-dates.test.mjs` read `process.env.EXAM || "ai103"` and load that exam's built page and `generated/questions.json`.
 - [ ] **Step 4: Verify** each script with `--exam nope` exits 1 with the valid ids printed; with no flag behaves as before. Rebuild; parity compare (byte stage) OK; all tests pass.
@@ -99,15 +101,15 @@
 **Covers:** R10 (build side), R20, R22 (build side), R24 (build side)
 
 **Files:**
-- Modify: `engine/build-quiz.mjs`, `engine/cards.mjs`, `engine/exam.mjs` (validator), `exams/ai103/exam.json`, `engine/engine.test.mjs`
+- Modify: `engine/build-quiz.mjs`, `engine/cards.mjs`, `engine/audit-criteria.mjs` (line 57 source host), `engine/exam.mjs` (validator), `exams/ai103/exam.json`, `engine/engine.test.mjs`
 
 **Interfaces:**
-- Consumes: `loadExam`. Adds to `exam.json` for ai103: `domains[].draw` and `domains[].chapters` (from `DRAW` and the page's `DOMAIN_PAGES`), `limits {minQuestions: 51, chapterCount: 12, minPerBullet: 3}`, `parts` (all true), `files {decisionTables:"08-decision-tables.md", readme:"README.md", conflicts:"10-source-conflicts.md", labs:"11-labs.md", examDay:"12-exam-day.md"}`, `cards {sections:[today's ten names from cards.mjs SECTIONS], minConflicts:12, minRightClaims:12, minLabs:12}`, `types ["single","multi","order","rows","code"]`, `standIns {}`, `source {host:"learn.microsoft.com", searchUrl:"https://learn.microsoft.com/en-us/search/?terms=", label:"Microsoft", adapter:"learn-date"}`.
+- Consumes: `loadExam`. Adds to `exam.json` for ai103: `domains[].draw` and `domains[].chapters` (from `DRAW` and the page's `DOMAIN_PAGES`), `limits {minQuestions: 51, chapterCount: 12, minPerBullet: 3}`, `parts` (all true), `files {decisionTables:"08-decision-tables.md", readme:"README.md", conflicts:"10-source-conflicts.md", labs:"11-labs.md", examDay:"12-exam-day.md"}`, `cards {sections: [the 11 objects of cards.mjs SECTIONS verbatim — s1…s10 with `id, n, label`, `flip` on s10, and `naming` with `heading, label, readme`], minConflicts:12, minRightClaims:12, minLabs:12}`, `types ["single","multi","order","rows","code"]`, `standIns {}`, `source {host:"learn.microsoft.com", searchUrl:"https://learn.microsoft.com/en-us/search/?terms=", label:"Microsoft", adapter:"learn-date"}`.
 - Produces: `parseCards(decisionTables, readme, cfg)`, `parseTraps(md, cfg)`, `parseLabs(md, cfg)`, `parseFinalWeek(md)` take the section list and minimums from the exam; a `parts.X` false skips reading that file; an empty `cards.sections` skips decision tables and README.
 
-- [ ] **Step 1: Failing tests** in `engine.test.mjs`: a config with `limits.minQuestions: 3` builds a 3-question bank without the 51 error; a question whose `type` is not in `types` fails with its id; `parts.caseStudies: false` does not read `case-studies.json` (point the file role at a missing path and assert no error); `source.host` other than the question's source host fails with the question id; an empty `cards.sections` does not read the decision-tables file.
+- [ ] **Step 1: Failing tests** in `engine.test.mjs` (each through `makeFixtureRoot` + `runEngine`): a config with `limits.minQuestions: 3` builds a 3-question bank without the 51 error; a question whose `type` is not in `types` fails with its id; `parts.caseStudies: false` does not read `case-studies.json` (point the file role at a missing path and assert no error); `source.host` other than the question's source host fails with the question id; an empty `cards.sections` does not read the decision-tables file.
 - [ ] **Step 2: Run** them. Expected: FAIL.
-- [ ] **Step 3: Implement.** Replace the build's `DOMAINS`, `DRAW`, `EXAM_SIZE`, the 12-chapter check, the fixed file reads, the `learn.microsoft.com/` check, and `cards.mjs`' fixed section list and minimums with `loadExam(...)` values. Print `standIns` in the build summary when non-empty.
+- [ ] **Step 3: Implement.** Replace the build's `DOMAINS`, `DRAW`, `EXAM_SIZE`, the 12-chapter check, the fixed file reads, the `learn.microsoft.com/` checks (`build-quiz.mjs` lines 104 and 227, `audit-criteria.mjs` line 57), and `cards.mjs`' fixed section list and minimums with `loadExam(...)` values. Print `standIns` in the build summary when non-empty.
 - [ ] **Step 4: Verify.** Rebuild AI-103; parity byte stage OK (its values equal today's); all tests pass.
 - [ ] **Step 5: Commit** `plan(multi-exam-engine): task 4 — build-side exam config`.
 
@@ -122,7 +124,7 @@
 
 **Interfaces:**
 - Produces: `substitute(template: string, exam: Exam): string` in `engine/build-quiz.mjs`'s helper module `engine/substitute.mjs`. The template holds `{{token}}` placeholders. Tokens (all read from the exam): `examId, name, shortName, keyProgress, keyExam, keyPrefs, keySync, syncRe, syncPlaceholder, syncPrefix, examMinutes, questionCount, passMark, draw, domainPages, urlBase, manifestHref, iconHrefs, swHref, pagePath, sourceLabel, learnSearch, outlineDate, fullTitle, accentCss`. It throws on any `{{...}}` left unreplaced.
-- Adds `texts {outlineDate, fullTitle, coachTitle}` to ai103 (April 2026 outline date; "Developing AI Apps and Agents on Azure"; "Azure AI Apps and Agents Developer Associate") and uses the existing footer/prompt wording.
+- Adds `texts {outlineDate, fullTitle, coachTitle}` to ai103 (April 2026 outline date; "Developing AI Apps and Agents on Azure"; "Azure AI Apps and Agents Developer Associate" — the coach prompt, template line ~3163), with matching tokens `outlineDate`, `fullTitle`, `coachTitle`; the existing footer/prompt wording stays.
 - `accentCss` is the empty string when `accent` is null.
 
 - [ ] **Step 1: Failing tests**: `substitute` replaces every token and throws on an unknown token; for ai103 the keys equal the four literals in Global Constraints and `syncRe` equals `^AI103(-[A-Z0-9]{4}){4}$`; a non-null accent produces a `:root` override and null produces none; the substituted template for ai103 contains no `{{`.
@@ -250,10 +252,12 @@
 - Modify: `engine/page-dates.mjs`, `engine/page-dates.test.mjs`, `engine/build-quiz.mjs`, `engine/quiz.template.html`, `engine/exam.mjs`, `exams/ai103/exam.json`, `engine/app.test.mjs`
 
 **Interfaces:**
-- Consumes: `source.adapter`, `outline {url, lastUpdated}` (ai103: the AI-103 study guide URL and its current last-updated date, read live once and written in).
-- Produces: `textHash(html: string): string` (SHA-256 hex of the `<main>` text, tags removed, whitespace collapsed; whole body if no `<main>`). `pageChanges(base, now, prev)` keeps date entries as is and adds `{ kind: "hash", url }` entries for changed hashes. The outline URL joins the set of pages checked. The build accepts hash entries (today it requires string `was`/`now`) and puts `kind` into the payload only for hash entries. The page shows "page text changed" for a hash entry and a Home notice "exam outline changed, re-check the coverage list" when the outline entry is present.
+- Consumes: `source.adapter` (`"learn-date"` | `"text-hash"`), `outline {url, lastUpdated}` (ai103: the AI-103 study guide URL and its current last-updated date, read live once and written in). Each exam has its own baseline `exams/<id>/page-dates.json` (values: a date, `"HTTP 404"`, or `"sha256:<hex>"`) and `exams/<id>/page-changes.json`; `outline.lastUpdated` seeds the outline URL's baseline when `page-dates.json` lacks it, and `--save` writes only `page-dates.json`.
+- Produces: `textHash(html: string): string` (`"sha256:" +` hex of the `<main>` text, tags removed, whitespace collapsed; whole body if no `<main>`). `pageChanges(base, now, prev = {}, adapter = "learn-date")` is unchanged for dates; with `"text-hash"` a differing hash yields `{ kind: "hash" }` (no dates). The set of pages checked is the cited source URLs plus `outline.url`.
+- Build (`build-quiz.mjs` lines ~327-338): an entry is valid when it is `{was: string, now: string}` or `{kind: "hash"}`. A matching question gets `q.sourceChanged = { was, now }` as today, or `{ kind: "hash" }`; the payload gets top-level `outlineChanged` (the outline URL's entry, same two shapes) only when `page-changes.json` has an entry for `outline.url`, so AI-103's payload is unchanged.
+- Page: `sourceLink` renders "page text changed" for `{kind:"hash"}` where a date change renders "updated <date>"; Home shows the notice "Exam outline changed — re-check the coverage list" while `DATA.outlineChanged` is set.
 
-- [ ] **Step 1: Failing tests** in `page-dates.test.mjs`: `textHash` ignores markup and whitespace changes and differs when text changes; `pageChanges` with hash baselines flags exactly the changed page; date baselines behave as before; the outline URL appears in the checked set. In `app.test.mjs`: a payload with a hash entry renders "page text changed"; an outline entry renders the Home notice and the notice clears when the entry is absent.
+- [ ] **Step 1: Failing tests.** `page-dates.test.mjs`: `textHash` ignores markup and whitespace changes and differs when text changes; `pageChanges` with hash baselines flags exactly the changed page as `{kind:"hash"}`; date baselines behave as before; the outline URL appears in the checked set. `engine.test.mjs` (via `makeFixtureRoot`): a fixture exam whose `page-changes.json` holds one `{kind:"hash"}` entry for a cited source builds with status 0, that question's payload `sourceChanged` deep-equals `{kind:"hash"}` and no other question has the key; an entry for `outline.url` puts `outlineChanged` in the payload; ai103's payload has neither key. `app.test.mjs`: a question with `sourceChanged:{kind:"hash"}` renders "page text changed"; a payload with `outlineChanged` renders the Home notice and the notice is absent when the key is absent.
 - [ ] **Step 2: Run** them. Expected: FAIL.
 - [ ] **Step 3: Implement** adapter, baseline handling per exam file, build check, and page display.
 - [ ] **Step 4: Verify.** AI-103's `page-changes.json` still builds; its payload hash equals the baseline; tests pass.
@@ -271,7 +275,7 @@
 **Interfaces:**
 - Produces: `bullet-coverage` parses the exam's chapter-01 checklist, lists bullets touched by fewer questions than `limits.minPerBullet` (default 3; an `N` argument overrides), uses a shared stop-word list, and always exits 0 (advisory). `exam-alignment` reads allowed types from `types`.
 
-- [ ] **Step 1: Failing test**: `bullet-coverage` on a tiny fixture exam lists a bullet with 2 touching questions and not one with 3; exit code 0.
+- [ ] **Step 1: Failing test**: `bullet-coverage` (via `makeFixtureRoot` + `runEngine`) on a tiny fixture exam lists a bullet with 2 touching questions and not one with 3; exit code 0.
 - [ ] **Step 2: Run** it. Expected: FAIL.
 - [ ] **Step 3: Implement** the changes.
 - [ ] **Step 4: Verify.** `node engine/bullet-coverage.mjs --exam ai103` runs; tests pass.
@@ -285,7 +289,7 @@
 
 **Files:**
 - Create: `exams/ai200/exam.json`, `exams/ai200/01-exam-blueprint.md` and the minimum further chapters its `limits.chapterCount` requires, `exams/ai200/q-plan.json` (a few placeholder questions with evidence entries), `exams/ai200/source-evidence.json`, placeholder icons copied from ai103
-- Modify: `engine/build-quiz.mjs`, `engine/engine.test.mjs`
+- Modify: `engine/build-quiz.mjs`, `engine/engine.test.mjs`, `.gitignore` (add `exams/ai200/generated/`: a draft exam's generated study files are scratch, not committed)
 
 **Interfaces:**
 - `exams/ai200/exam.json`: `draft: true`, prefix `AI200`, `urlBase` `/ai200/`, 120 minutes, pass mark 70, `questionCount` a placeholder marked `unconfirmed`, `parts` all false, empty `cards.sections`, small `limits`, `texts` placeholders, `accent` a distinct hex. Builds to `.draft/ai200/` and never to `site/`.
