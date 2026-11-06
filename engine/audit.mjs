@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { examDir, generatedDir } from "./exam.mjs";
+import { runScript } from "./exam.mjs";
 
-const dir = examDir("ai103"), gen = generatedDir("ai103");
+await runScript(async exam => {
+const gen = exam.generatedDir;
 const data = JSON.parse(await readFile(path.join(gen, "questions.json"), "utf8"));
 
 const STOP = new Set(`a an the to of and or in on for with is are be by as that this it its from at into than then
@@ -62,3 +63,4 @@ console.log("");
 console.log("| id | marked | marked score | best score | best option(s) |");
 console.log("|---|---|---:|---:|---|");
 for (const r of rows) console.log(`| ${r.id} | ${r.marked} | ${r.markedScore} | ${r.bestScore} | ${r.bestOptions} |`);
+});

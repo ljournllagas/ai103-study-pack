@@ -16,9 +16,10 @@ import worker from "./worker.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 import { parseDiagram, renderDiagram } from "./diagram.mjs";
 
-import { ROOT, examDir, generatedDir, siteDir } from "./exam.mjs";
+import { ROOT, loadExam } from "./exam.mjs";
 const dir = path.dirname(fileURLToPath(import.meta.url));   // engine/
-const exam = examDir("ai103"), gen = generatedDir("ai103"), site = siteDir("ai103");
+const EXAM = loadExam(process.env.EXAM || "ai103");
+const exam = EXAM.dir, gen = EXAM.generatedDir, site = EXAM.siteDir;
 const html = readFileSync(path.join(site, "quiz.html"), "utf8");
 /* Bank-size facts come from the data, so adding questions never breaks the tests that count them. */
 const bank = JSON.parse(readFileSync(path.join(gen, "questions.json"), "utf8")).questions;
@@ -1924,10 +1925,9 @@ test("an exam snapshot save cannot hide a failed progress save", () => {
 });
 
 test("the build rejects data the app would crash on", () => {
-  const root = ROOT;
   const tmp = mkdtempSync(path.join(os.tmpdir(), "ai103-build-"));
   try {
-    cpSync(root, tmp, { recursive: true, filter: p => !p.split(path.sep).includes(".git") });
+    cpSync(ROOT, tmp, { recursive: true, filter: p => !p.split(path.sep).includes(".git") });
     const file = path.join(tmp, "exams", "ai103", "q-extra3.json");
     const list = JSON.parse(readFileSync(file, "utf8"));
     list.push({ id: "BAD ID", domain: "plan", type: "single", options: ["a", "b"], answer: [0], explanation: "x".repeat(40) });
@@ -2220,16 +2220,15 @@ test("the notes button uses every note, and equal timestamps sort by id", async 
 /* ---------- Cloudflare deployment ---------- */
 
 test("the Cloudflare config serves site as assets and the worker sends / to /quiz", async () => {
-  const root = ROOT;
-  const cfg = JSON.parse(readFileSync(path.join(root, "wrangler.json"), "utf8"));
+  const cfg = JSON.parse(readFileSync(path.join(ROOT, "wrangler.json"), "utf8"));
   assert.equal(cfg.main, "engine/worker.mjs");
   assert.equal(cfg.assets.binding, "ASSETS");
   assert.equal(cfg.assets.html_handling, "auto-trailing-slash");
-  assert.equal(path.resolve(root, cfg.assets.directory), site);
+  assert.equal(path.resolve(ROOT, cfg.assets.directory), site);
   assert.equal(cfg.d1_databases[0].binding, "DB");
   assert.equal(cfg.d1_databases[0].database_name, "ai103-sync");
   assert.equal(cfg.ratelimits[0].name, "WRITE_LIMIT", "the worker's write limiter is bound");
-  assert.match(readFileSync(path.join(root, cfg.main), "utf8"), /export default/);
+  assert.match(readFileSync(path.join(ROOT, cfg.main), "utf8"), /export default/);
   assert.match(html, /connect-src 'self'/);
 
   const seen = [];
@@ -4423,10 +4422,9 @@ test("sourceLink adds a re-check badge only when the source moved (R4)", () => {
 });
 
 test("the build stamps sourceChanged from page-changes.json, on bank and case questions, and logs the count (R3, R5)", () => {
-  const root = ROOT;
   const tmp = mkdtempSync(path.join(os.tmpdir(), "ai103-build-"));
   try {
-    cpSync(root, tmp, { recursive: true, filter: p => !p.split(path.sep).includes(".git") });
+    cpSync(ROOT, tmp, { recursive: true, filter: p => !p.split(path.sep).includes(".git") });
     const built = JSON.parse(readFileSync(path.join(gen, "questions.json"), "utf8"));
     const bankSrc = built.questions[0].source, caseSrc = built.cases[0].questions[0].source;
     const list = { [bankSrc]: { was: "2026-01-01", now: "2026-02-02" }, [caseSrc]: { was: "2026-01-01", now: "HTTP 404" } };

@@ -2,9 +2,10 @@
 // A quote backs the marked answer; judging that it does is a human step, recorded in 13-question-audit.md §10.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { examDir, generatedDir } from "./exam.mjs";
+import { runScript } from "./exam.mjs";
 
-const dir = examDir("ai103"), gen = generatedDir("ai103");
+await runScript(async exam => {
+const { dir, generatedDir: gen } = exam;
 const data = JSON.parse(await readFile(path.join(gen, "questions.json"), "utf8"));
 const evidence = JSON.parse(await readFile(path.join(dir, "source-evidence.json"), "utf8"));
 
@@ -40,3 +41,4 @@ console.log(`checked ${all.length} questions against ${urls.length} live pages`)
 for (const p of problems) console.log(" - " + p);
 console.log(problems.length ? `FAILED: ${problems.length}` : "OK: every question's quote was found on its cited page");
 process.exit(problems.length ? 1 : 0);
+});

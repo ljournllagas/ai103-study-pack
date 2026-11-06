@@ -1,13 +1,14 @@
 // Final five-criteria gate for the AI-103 question bank.
 // Machine checks cover format shapes, sources/quotes, domain tags and type balance;
 // .audit/reports/*.json carry the independent sub-agent verdicts for answer support,
-// domain fit and Microsoft wording. Run `node build-quiz.mjs` first.
+// domain fit and Microsoft wording. Run `node engine/build-quiz.mjs` first.
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { ROOT, examDir, generatedDir } from "./exam.mjs";
+import { ROOT, runScript } from "./exam.mjs";
 
-const here = examDir("ai103");
-const data = JSON.parse(await readFile(path.join(generatedDir("ai103"), "questions.json"), "utf8"));
+await runScript(async exam => {
+const here = exam.dir;
+const data = JSON.parse(await readFile(path.join(exam.generatedDir, "questions.json"), "utf8"));
 const evidence = JSON.parse(await readFile(path.join(here, "source-evidence.json"), "utf8"));
 const bank = data.questions, caseQs = data.cases.flatMap(c => c.questions);
 const all = [...bank, ...caseQs];
@@ -162,3 +163,4 @@ if (failures.length) {
   process.exit(1);
 }
 console.log("ALL FIVE CRITERIA PASS");
+});

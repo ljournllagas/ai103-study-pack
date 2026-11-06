@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ROOT, generatedDir, siteDir } from "./exam.mjs";
+import { ENGINE_ROOT, loadExam } from "./exam.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -19,10 +19,10 @@ const hash = file => createHash("sha256").update(normalise(readFileSync(file, "u
 function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const opt = n => { const i = rest.indexOf("--" + n); return i < 0 ? undefined : rest[i + 1]; };
-  const out = opt("out") ?? siteDir("ai103");
-  const baselineFile = opt("baseline") ?? path.join(ROOT, "docs/superpowers/plans/2026-11-06-multi-exam-engine-baseline.json");
+  const ai103 = loadExam("ai103"), out = opt("out") ?? ai103.siteDir;
+  const baselineFile = opt("baseline") ?? path.join(ENGINE_ROOT, "docs/superpowers/plans/2026-11-06-multi-exam-engine-baseline.json");
   const skip = cmd === "compare" && opt("stage") === "behavioural" ? ["quiz", "sw"] : [];
-  const files = { questions: opt("questions") ?? path.join(generatedDir("ai103"), "questions.json"), quiz: path.join(out, "quiz.html"), manifest: path.join(out, "manifest.webmanifest"), sw: path.join(out, "sw.js") };
+  const files = { questions: opt("questions") ?? path.join(ai103.generatedDir, "questions.json"), quiz: path.join(out, "quiz.html"), manifest: path.join(out, "manifest.webmanifest"), sw: path.join(out, "sw.js") };
   const now = Object.fromEntries(Object.entries(files).filter(([k]) => !skip.includes(k)).map(([k, f]) => [k, hash(f)]));
   if (cmd === "capture") {
     const log = execFileSync(process.execPath, ["--test", path.join(dir, "app.test.mjs"), path.join(dir, "page-dates.test.mjs")], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });

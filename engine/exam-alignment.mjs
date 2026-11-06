@@ -1,14 +1,15 @@
-// Gate for exam-format alignment of the built bank (run `node build-quiz.mjs` first).
-//   node exam-alignment.mjs      prints format x domain counts, exits 1 when a threshold below fails
+// Gate for exam-format alignment of the built bank (run `node engine/build-quiz.mjs` first).
+//   node engine/exam-alignment.mjs [--exam id]   prints format x domain counts, exits 1 when a threshold below fails
 // "Covered equally" is defined by independent audit (13-question-audit.md §11): every non-single format has at least
 // MIN_EACH questions, the largest format is at most MAX_RATIO times the smallest, and every domain holds at least
 // max(2, 3% of the domain) of each of multi, rows and order. Microsoft publishes no ratios; these are the study pack's own bar.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { examDir, generatedDir } from "./exam.mjs";
+import { runScript } from "./exam.mjs";
 
 const MIN_EACH = 20, MAX_RATIO = 2;
-const dir = examDir("ai103"), gen = generatedDir("ai103");
+await runScript(async exam => {
+const gen = exam.generatedDir;
 const data = JSON.parse(await readFile(path.join(gen, "questions.json"), "utf8"));
 
 const formatOf = q => {
@@ -45,3 +46,4 @@ for (const d of domains) {
 for (const p of problems) console.log(" - " + p);
 console.log(problems.length ? `FAILED: ${problems.length}` : "OK: every format meets the floor in every domain");
 process.exit(problems.length ? 1 : 0);
+});

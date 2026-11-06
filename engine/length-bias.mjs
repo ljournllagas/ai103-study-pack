@@ -1,14 +1,15 @@
 // Option length is a test-taking cue: when the right answer is the longest option far more often than chance, a
 // learner scores well by picking the longest and the readiness figure stops meaning anything.
 // Reads the authored q-*.json and case-studies.json (shuffling never changes lengths).
-//   node length-bias.mjs            summary, exits 1 if the right option is the longest in more than MAX_RATE of single-answer questions
-//   node length-bias.mjs --list     also lists every flagged question: right option strictly longest and >= 1.2x the mean distractor
+//   node engine/length-bias.mjs [--exam id]   summary, exits 1 if the right option is the longest in more than MAX_RATE of single-answer questions
+//   node engine/length-bias.mjs --list        also lists every flagged question: right option strictly longest and >= 1.2x the mean distractor
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { examDir, generatedDir } from "./exam.mjs";
+import { runScript } from "./exam.mjs";
 
 const MAX_RATE = 0.4;   // chance is ~25% for four options
-const dir = examDir("ai103"), gen = generatedDir("ai103");
+await runScript(async exam => {
+const { dir } = exam;
 const files = (await readdir(dir)).filter(f => /^q-.*\.json$/.test(f)).sort();
 const items = [];
 for (const f of files) for (const q of JSON.parse(await readFile(path.join(dir, f), "utf8"))) items.push({ f, q });
@@ -39,3 +40,4 @@ let rightAbs = 0, wrongAbs = 0;
 for (const { q } of items) if (q.type === "single") q.options.forEach((o, i) => { if (absolute.test(o)) (i === q.answer[0] ? rightAbs++ : wrongAbs++); });
 console.log(`strong absolute words: in ${(100 * rightAbs / singles).toFixed(0)}% of right options and ${(100 * wrongAbs / (singles * 3)).toFixed(0)}% of wrong ones (a mild cue, not gated)`);
 process.exit(rate > MAX_RATE ? 1 : 0);
+});

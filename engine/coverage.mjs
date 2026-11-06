@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { examDir, generatedDir } from "./exam.mjs";
+import { runScript } from "./exam.mjs";
 
-const dir = examDir("ai103"), gen = generatedDir("ai103");
+await runScript(async exam => {
+const gen = exam.generatedDir;
 const data = JSON.parse(await readFile(path.join(gen, "questions.json"), "utf8"));
 
 const all = [
@@ -74,3 +75,4 @@ console.log(`| Topic | Questions | Example ids |`);
 console.log(`|---|---:|---|`);
 for (const r of rows) console.log(`| ${r.name} | ${r.count} | ${r.sample || "**GAP**"} |`);
 console.log(`\nTopics: ${topics.length} · uncovered: ${gaps} · questions: ${data.questions.length} · case questions: ${data.cases.reduce((n, c) => n + c.questions.length, 0)}`);
+});

@@ -25,4 +25,4 @@ Not directly. Every shadcn component is a React component built on Radix/Base UI
 Native `<dialog>` and `<details>` already supply the focus, keyboard and ARIA behaviour Radix provides, so they were kept.
 
 ## Building
-`cd tailwind && npm install` once, then `node practice/build-quiz.mjs` (it runs `tailwind/build.mjs`). The repo path contains `#`, which breaks Tailwind's resolver, so `build.mjs` maps a temporary `Q:` drive with `subst` on Windows. Without `tailwind/node_modules` the build skips the CSS step and inlines the committed `out.css` (stale if `input.css` changed), so a built `quiz.html` can be produced and deployed without installing anything.
+`cd tailwind && npm install` once, then `node engine/build-quiz.mjs` (it runs `tailwind/build.mjs`). The repo path contains `#`, which breaks Tailwind's resolver, so `build.mjs` maps a temporary `Q:` drive with `subst` on Windows. Without `tailwind/node_modules` the build skips the CSS step and inlines the committed `out.css` (stale if `input.css` changed), so a built `quiz.html` can be produced and deployed without installing anything.

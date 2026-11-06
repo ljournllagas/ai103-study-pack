@@ -1,5 +1,5 @@
 import { readFile, writeFile, readdir, mkdir, copyFile } from "node:fs/promises";
-import { ROOT, examDir, generatedDir, siteDir } from "./exam.mjs";
+import { ENGINE_ROOT, runScript } from "./exam.mjs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -9,7 +9,8 @@ import { validateWhy, whyByText, relayWhy } from "./option-notes.mjs";
 import { parseDiagram, renderDiagram } from "./diagram.mjs";
 import { renderMarkdown, chapterTitle } from "./markdown.mjs";
 
-const dir = examDir("ai103"), gen = generatedDir("ai103"), site = siteDir("ai103");
+await runScript(async exam => {   // body left unindented: some template literals span lines
+const { dir, generatedDir: gen, siteDir: site } = exam;
 
 const DOMAINS = [
   { id: "plan",   label: "Plan and manage",           weight: "25–30%", file: "q-plan.json" },
@@ -409,7 +410,7 @@ for (const c of cases) {
 await writeFile(path.join(gen, "case-studies.md"), caseLines.join("\n"), "utf8");
 
 /* ---------- quiz.html ---------- */
-const template = await readFile(path.join(ROOT, "engine", "quiz.template.html"), "utf8");
+const template = await readFile(path.join(ENGINE_ROOT, "engine", "quiz.template.html"), "utf8");
 if (!template.includes("/*__DATA__*/")) {
   console.error("Template placeholder /*__DATA__*/ not found.");
   process.exit(1);
@@ -429,7 +430,7 @@ if (chapters.length !== 12 || chapters.some(c => !c.title || !c.html)) {
   process.exit(1);
 }
 // Tailwind v4 stylesheet: rebuilt when tailwind/node_modules exists, otherwise the committed tailwind/out.css is used.
-const twDir = path.join(ROOT, "tailwind");
+const twDir = path.join(ENGINE_ROOT, "tailwind");
 if (existsSync(path.join(twDir, "node_modules"))) execFileSync(process.execPath, [path.join(twDir, "build.mjs")], { stdio: "inherit" });
 const css = await readFile(path.join(twDir, "out.css"), "utf8");
 if (!template.includes("/*__CSS__*/")) { console.error("Template placeholder /*__CSS__*/ not found."); process.exit(1); }
@@ -464,3 +465,4 @@ console.log(`    questions.json   ${(JSON.stringify(payload).length / 1024).toFi
 console.log(`    question-bank.md ${(lines.join("\n").length / 1024).toFixed(1)} KB`);
 console.log(`    case-studies.md  ${(caseLines.join("\n").length / 1024).toFixed(1)} KB`);
 console.log(`    quiz.html        ${(html.length / 1024).toFixed(1)} KB  (self-contained, ${html.includes("/*__DATA__*/") ? "PLACEHOLDER LEFT" : "data inlined"})`);
+});

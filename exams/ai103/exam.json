@@ -1,4 +1,19 @@
 {
   "id": "ai103",
-  "name": "AI-103: Developing AI Apps and Agents on Azure"
+  "name": "AI-103 Study Desk",
+  "shortName": "AI-103",
+  "prefix": "AI103",
+  "urlBase": "/",
+  "accent": null,
+  "draft": false,
+  "examMinutes": 120,
+  "questionCount": 51,
+  "passMarkPercent": 70,
+  "domains": [
+    { "id": "plan",   "label": "Plan and manage",          "weight": "25–30%", "file": "q-plan.json" },
+    { "id": "genai",  "label": "Generative AI and agents", "weight": "30–35%", "file": "q-genai.json" },
+    { "id": "vision", "label": "Computer vision",          "weight": "10–15%", "file": "q-vision.json" },
+    { "id": "text",   "label": "Text analysis and speech", "weight": "10–15%", "file": "q-text.json" },
+    { "id": "info",   "label": "Information extraction",   "weight": "10–15%", "file": "q-info.json" }
+  ]
 }
