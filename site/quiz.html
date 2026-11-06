@@ -2370,7 +2370,7 @@ function download(name, text, type){
 function exportProgress(){
   // ai103.progress.v1 only: exam snapshots and preferences are never exported
   download('ai103-progress-' + new Date().toISOString().slice(0, 10) + '.json',
-    JSON.stringify(saved, null, 1), 'application/json');
+    JSON.stringify({ ...saved, exam: 'ai103' }, null, 1), 'application/json');
   S.status = 'Progress exported. Exam snapshots and device preferences are not included.';
   render();
   announce(S.status);
@@ -2543,6 +2543,16 @@ function importProgress(file, mode){
     const clean = sanitizeProgress(parsed);
     if (!clean){
       S.status = 'This is not an AI-103 progress file, or it was written by a newer version. Your progress is unchanged.';
+      render();
+      alertSr(S.status);
+      return;
+    }
+    // the exam id lives only in the file; sanitizeProgress already left it out of `clean`
+    const from = parsed.exam;
+    if (from === undefined ? !true : from !== 'ai103'){
+      S.status = from === undefined
+        ? 'This progress file does not say which exam it is for, so it cannot be loaded into AI-103 (ai103). Your progress is unchanged.'
+        : 'This progress file is for the exam "' + String(from).slice(0, 40) + '", not AI-103 (ai103). Your progress is unchanged.';
       render();
       alertSr(S.status);
       return;

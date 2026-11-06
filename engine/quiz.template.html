@@ -2363,7 +2363,7 @@ function download(name, text, type){
 function exportProgress(){
   // {{keyProgress}} only: exam snapshots and preferences are never exported
   download('{{examId}}-progress-' + new Date().toISOString().slice(0, 10) + '.json',
-    JSON.stringify(saved, null, 1), 'application/json');
+    JSON.stringify({ ...saved, exam: '{{examId}}' }, null, 1), 'application/json');
   S.status = 'Progress exported. Exam snapshots and device preferences are not included.';
   render();
   announce(S.status);
@@ -2536,6 +2536,16 @@ function importProgress(file, mode){
     const clean = sanitizeProgress(parsed);
     if (!clean){
       S.status = 'This is not an {{shortName}} progress file, or it was written by a newer version. Your progress is unchanged.';
+      render();
+      alertSr(S.status);
+      return;
+    }
+    // the exam id lives only in the file; sanitizeProgress already left it out of `clean`
+    const from = parsed.exam;
+    if (from === undefined ? !{{legacyImport}} : from !== '{{examId}}'){
+      S.status = from === undefined
+        ? 'This progress file does not say which exam it is for, so it cannot be loaded into {{shortName}} ({{examId}}). Your progress is unchanged.'
+        : 'This progress file is for the exam "' + String(from).slice(0, 40) + '", not {{shortName}} ({{examId}}). Your progress is unchanged.';
       render();
       alertSr(S.status);
       return;

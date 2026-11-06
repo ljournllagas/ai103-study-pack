@@ -5387,6 +5387,62 @@ test("imports a saved AI-103 progress file unchanged", async () => {
   assert.match(app.run("S.status"), /^Imported /);
 });
 
+/* ---------- exam id in the progress file (R21) ---------- */
+
+const importText = async (app, text, mode = "replace") => {
+  app.run(`importProgress({ text: () => Promise.resolve(${JSON.stringify(text)}) }, ${JSON.stringify(mode)})`);
+  await new Promise(r => setImmediate(r));
+};
+const otherRoot = makeFixtureRoot("x");
+const otherBuilt = runEngine("build-quiz.mjs", ["--exam", "x"], otherRoot);
+const otherPage = path.join(otherRoot, "site", "quiz.html");
+test.after(() => rmSync(otherRoot, { recursive: true, force: true }));
+const legacyText = () => readFileSync(path.join(dir, "fixtures/ai103-progress.json"), "utf8");
+
+test("an exported progress file names its exam, and an import never stores that field", async () => {
+  const app = load({ "ai103.progress.v1": legacyText() });
+  app.run("download = (name, body) => { globalThis.__out = body; }");
+  app.run("exportProgress()");
+  const exported = JSON.parse(app.run("globalThis.__out"));
+  assert.equal(exported.exam, "ai103");
+  assert.equal(app.json("saved").exam, undefined, "the stored progress has no exam key");
+  const fresh = load();
+  await importText(fresh, app.run("globalThis.__out"));
+  assert.match(fresh.run("S.status"), /^Imported /);
+  assert.equal(JSON.parse(fresh.store.get("ai103.progress.v1")).exam, undefined);
+  assert.equal(fresh.json("saved").exam, undefined);
+});
+
+test("a progress file for another exam is refused and names both exams", async () => {
+  const app = load();
+  const before = app.store.get("ai103.progress.v1");
+  await importText(app, JSON.stringify({ ...JSON.parse(legacyText()), exam: "ai200" }));
+  assert.equal(app.store.get("ai103.progress.v1"), before, "progress unchanged");
+  assert.match(app.run("S.status"), /ai200/);
+  assert.match(app.run("S.status"), /ai103/);
+  assert.match(app.run("S.status"), /unchanged/);
+});
+
+test("a progress file with no exam id imports into AI-103 but not into another exam", async () => {
+  const app = load();
+  await importText(app, legacyText());
+  assert.match(app.run("S.status"), /^Imported /);
+  assert.equal(otherBuilt.status, 0, otherBuilt.stderr);
+  const other = load({}, { page: otherPage });
+  await importText(other, legacyText());
+  assert.equal(other.store.get("x.progress.v1"), undefined, "nothing saved");
+  assert.match(other.run("S.status"), /unchanged/);
+  assert.doesNotMatch(other.run("S.status"), /^Imported /);
+  await importText(other, JSON.stringify({ ...JSON.parse(legacyText()), exam: "x" }));
+  assert.match(other.run("S.status"), /^Imported /, "a file written by that exam's own export is accepted");
+});
+
+test("a file that is not a progress file still gets the not-a-progress-file message", async () => {
+  const app = load();
+  await importText(app, JSON.stringify({ exam: "ai200" }));
+  assert.match(app.run("S.status"), /^This is not an AI-103 progress file/);
+});
+
 /* ---------- parts switched off in exam.json (R10, R24) ---------- */
 
 // One fixture page, built once: every optional part off. Other pages use load(store, { page }).

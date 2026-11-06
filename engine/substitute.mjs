@@ -3,7 +3,7 @@
 export const TOKENS = ["examId", "name", "shortName", "keyProgress", "keyExam", "keyPrefs", "keySync", "syncRe", "syncPlaceholder",
   "syncPrefix", "examMinutes", "questionCount", "passMark", "secsPerQuestion", "draw", "drawSplit", "domainPages", "urlBase",
   "manifestHref", "iconHrefs", "swHref", "pagePath", "sourceLabel", "sourceLabelUpper", "learnSearch", "outlineDate", "fullTitle",
-  "coachTitle", "accentCss"];
+  "coachTitle", "accentCss", "legacyImport"];
 
 // Values land inside JS string literals, template literals and HTML attributes.
 const UNSAFE = /['"`\\<>$\r\n]/;
@@ -37,6 +37,8 @@ export function tokensFor(exam, eol = "\n") {
     // Formatted exactly as the hand-written literals were, so AI-103's page stays byte-identical.
     draw: "{ " + drawn.map(d => `${key(d.id)}: ${d.draw}`).join(", ") + " }",
     domainPages: "{" + eol + domains.map(d => `  ${key(d.id)}: [${(d.chapters ?? []).map(c => `'${safe("chapter", c)}'`).join(", ")}]`).join("," + eol) + eol + "}",
+    // Progress files written before exports carried an exam id came from AI-103, so only it accepts a file without one.
+    legacyImport: String(id === "ai103"),
     accentCss: exam.accent == null ? "" : `:root[data-theme]{--primary:${exam.accent}}`,   // beats html[data-theme=...] in both themes
   };
 }
