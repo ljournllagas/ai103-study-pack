@@ -5370,3 +5370,13 @@ test("diagram: GEN-10 carries one in the feedback and the exam review, after the
   assert.match(app.run("reviewDetails([{ q: QUESTION_BY_ID.get('GEN-10'), picked: [0] }])"), /class="diagram"/);
   assert.doesNotMatch(app.run("reviewDetails([{ q: QUESTIONS.find(x => !x.diagramHtml), picked: [0] }])"), /class="diagram"/);
 });
+
+test("imports a saved AI-103 progress file unchanged", async () => {
+  // practice/fixtures/ai103-progress.json is what exportProgress downloaded for a few answers, a card and a lab.
+  const fixtureText = readFileSync(path.join(dir, "fixtures/ai103-progress.json"), "utf8");
+  const app = load();
+  app.run(`importProgress({ text: () => Promise.resolve(${JSON.stringify(fixtureText)}) }, 'replace')`);
+  await new Promise(r => setImmediate(r));
+  assert.deepEqual(JSON.parse(app.store.get("ai103.progress.v1")), JSON.parse(fixtureText));
+  assert.match(app.run("S.status"), /^Imported /);
+});

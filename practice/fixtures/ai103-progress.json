@@ -1,0 +1,71 @@
+{
+ "v": 1,
+ "questions": {
+  "CODE-01": {
+   "box": 1,
+   "due": 1793980800000,
+   "attempts": 1,
+   "wrongs": 0,
+   "lastPicked": [
+    1
+   ],
+   "lastAnswered": 1793940577539,
+   "lastCorrect": true,
+   "lastGuessed": false,
+   "lastSure": true,
+   "note": ""
+  },
+  "GEN-101": {
+   "box": 0,
+   "due": 1793980800000,
+   "attempts": 1,
+   "wrongs": 0,
+   "lastPicked": [
+    0
+   ],
+   "lastAnswered": 1793940577540,
+   "lastCorrect": true,
+   "lastGuessed": true,
+   "lastSure": false,
+   "note": ""
+  },
+  "GEN-102": {
+   "box": 0,
+   "due": 1793940577540,
+   "attempts": 1,
+   "wrongs": 1,
+   "lastPicked": [
+    0
+   ],
+   "lastAnswered": 1793940577540,
+   "lastCorrect": false,
+   "lastGuessed": false,
+   "lastSure": false,
+   "note": ""
+  }
+ },
+ "cases": {},
+ "cards": {
+  "s10-66f9f2c6": {
+   "box": 1,
+   "due": 1793980800000,
+   "attempts": 1,
+   "wrongs": 0,
+   "lastAnswered": 1793940577541
+  }
+ },
+ "exams": [],
+ "plan": {},
+ "labs": {
+  "lab-1": "2026-11-06"
+ },
+ "read": {},
+ "activity": {
+  "2026-11-06": 4
+ },
+ "trend": {
+  "2026-11-06": 0
+ },
+ "goal": 0,
+ "stars": {}
+}
