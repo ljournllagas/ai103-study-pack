@@ -167,6 +167,7 @@ try {
 
 <script>
 const DATA = /*__DATA__*/;
+const PART = k => !DATA.parts || DATA.parts[k] !== false;   // an exam can switch off caseStudies, conflicts (source traps), labs and finalWeek; absent means all on
 const DOMAINS = DATA.domains;
 const QUESTIONS = DATA.questions;
 const CASES = DATA.cases;
@@ -1422,13 +1423,13 @@ const S = {
   study: null,        // open chapter id, or null for the chapter list
   studyHead: '',      // heading id to scroll to when a search result opens a chapter
   studySearch: '',
-  caseId: CASES[0].id,
+  caseId: PART('caseStudies') ? CASES[0].id : '',
   caseCurrent: 0,     // question index focused by the case navigator
   casePicks: {},      // caseId -> { qid: [optionIndex] }
   caseScored: {}      // caseId -> true
 };
 let pendingFocus = null;
-const HASH_MODES = new Set(['progress', 'practice', 'exam', 'case', 'study', 'drill', 'recall', 'cheat']);
+const HASH_MODES = new Set(['progress', 'practice', 'exam', 'case', 'study', 'drill', 'recall', 'cheat'].filter(m => m !== 'case' || PART('caseStudies')));
 let noteTimer = 0;
 let clockHandle = null;
 let paceHandle = null;   // Pace timer, separate from the exam's clockHandle
@@ -3052,7 +3053,7 @@ function planPanel(){
   } else if (st.mode === 'past'){
     body = '<p class="small muted">Your exam date has passed.</p>';
   } else if (st.mode === 'final'){
-    const hint = weakHint(st.days);
+    const hint = PART('finalWeek') ? weakHint(st.days) : '';
     const label = st.days === 0 ? 'Day 0' : 'Day −' + st.days;
     body = `<p class="m-0 mb-2"><strong>${st.days === 0 ? 'Your exam is today.' : when(st.days)}</strong></p>
       ${st.row ? `<div class="callout m-0 mb-1.5"><strong>${label}</strong> · ${mdLinks(inlineMd(st.row.text))}</div>
@@ -3162,7 +3163,7 @@ function buildCoachPrompt(){
     '- Questions seen: ' + trackedCount() + ' of ' + QUESTIONS.length + '; due to review today: ' + drillDue().length,
     '- Recent full exam scores (oldest first): ' + (exams.length ? exams.join(', ') : 'none yet'),
     '- Study streak: ' + st.streak + ' day(s); active on ' + st.activeDays + ' of the last ' + st.cells.filter(c => !c.future).length + ' days',
-    '- Chapters read: ' + DATA.chapters.filter(c => saved.read[c.id]).length + ' of ' + DATA.chapters.length + '; labs done: ' + DATA.labs.filter(l => saved.labs[l.id]).length + ' of ' + DATA.labs.length,
+    '- Chapters read: ' + DATA.chapters.filter(c => saved.read[c.id]).length + ' of ' + DATA.chapters.length + (PART('labs') ? '; labs done: ' + DATA.labs.filter(l => saved.labs[l.id]).length + ' of ' + DATA.labs.length : ''),
     '',
     '## Domains (weight on the exam, share of my questions that are solid)'
   ];
@@ -3240,6 +3241,7 @@ function forecastPanel(){
   </div>`;
 }
 function labsPanel(){
+  if (!PART('labs')) return '';
   const done = DATA.labs.filter(l => saved.labs[l.id]).length;
   return `<details class="panel labs-details">
     <summary><h2>Hands-on labs</h2><span class="small muted">${done} of ${DATA.labs.length} done</span></summary>
@@ -4427,7 +4429,7 @@ function recallPanel(){
       <h2 class="m-0">Recall cards</h2>
       <span class="small muted">${stats.due} due · ${stats.fresh} new</span>
     </div>
-    <p class="small muted mt-2.5 mb-3.5">The decision tables and the source traps as flashcards. Produce the answer from memory, with no options to recognise it from.</p>
+    <p class="small muted mt-2.5 mb-3.5">The decision tables${PART('conflicts') ? ' and the source traps' : ''} as flashcards. Produce the answer from memory, with no options to recognise it from.</p>
     <div class="row">
       ${active ? `<button class="btn" type="button" data-act="resume-recall">Resume recall (${recallLeft()} left)</button>` : ''}
       <button class="btn" type="button" data-act="open-recall">Open recall cards</button>
@@ -4663,7 +4665,7 @@ function studyView(){
     const hits = studyHits(S.studySearch);
     const shown = hits.slice(0, 30);
     return pageHead('Study', 'Read, drill, and retain.',
-        'Chapters, spaced-repetition drill, recall cards, the cheat sheet, and hands-on labs — all offline.') +
+        'Chapters, spaced-repetition drill, recall cards, ' + (PART('labs') ? 'the cheat sheet, and hands-on labs' : 'and the cheat sheet') + ' — all offline.') +
       `<div class="quickgrid">
         <div class="quickcard">
           <span class="eyebrow">Spaced repetition</span>
@@ -4676,7 +4678,7 @@ function studyView(){
           <span class="eyebrow">Active recall</span>
           <div class="qcount">${cardStats('all').due + cardStats('all').fresh}</div>
           <h3>Recall cards</h3>
-          <p>Decision-table rows and source traps. Say the answer from memory, then grade yourself honestly.</p>
+          <p>Decision-table rows${PART('conflicts') ? ' and source traps' : ''}. Say the answer from memory, then grade yourself honestly.</p>
           <button class="btn" type="button" data-act="open-recall">Open recall cards</button>
         </div>
         <div class="quickcard">
@@ -4869,7 +4871,7 @@ function render(){
   }
 }
 /* ---------- Jump to (Ctrl+K) ---------- */
-const JUMP_MODES = [['progress', 'Home'], ['practice', 'Practice'], ['exam', 'Exam'], ['case', 'Case studies'], ['study', 'Study'], ['drill', 'Drill'], ['recall', 'Recall cards'], ['cheat', 'Cheat sheet']];
+const JUMP_MODES = [['progress', 'Home'], ['practice', 'Practice'], ['exam', 'Exam'], ['case', 'Case studies'], ['study', 'Study'], ['drill', 'Drill'], ['recall', 'Recall cards'], ['cheat', 'Cheat sheet']].filter(m => m[0] !== 'case' || PART('caseStudies'));
 const JUMP_SETS = [['starred', 'Starred questions'], ['mistakes', 'Mistakes'], ['trouble', 'Trouble spots']];   // typed words only, so the empty list stays at eight screens
 const JUMP_MAX = 10;
 let jumpShown = [];

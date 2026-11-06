@@ -337,7 +337,7 @@ for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {
   if (c) { q.sourceChanged = { was: c.was, now: c.now }; sourceChangedCount++; }
 }
 
-const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections, finalWeek, labs };
+const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections, finalWeek, labs, ...(Object.values(parts).includes(false) && { parts }) };   // parts only when one is off, so ai103's payload is unchanged
 
 /* Post-transform guard: balancing must never leave an invalid answer index. */
 for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {
@@ -413,6 +413,7 @@ await writeFile(path.join(gen, "case-studies.md"), caseLines.join("\n"), "utf8")
 let template;
 try { template = substitute(await readFile(path.join(ENGINE_ROOT, "engine", "quiz.template.html"), "utf8"), exam); }
 catch (e) { console.error(e.message); process.exit(1); }
+if (!parts.caseStudies) template = template.replace(/^.*data-mode="case".*\r?\n/m, "").replace("exam simulation, case studies, and", "exam simulation, and");   // no nav button for a part that is off
 if (!template.includes("/*__DATA__*/")) {
   console.error("Template placeholder /*__DATA__*/ not found.");
   process.exit(1);
@@ -432,8 +433,9 @@ if (chapters.length !== limits.chapterCount || chapters.some(c => !c.title || !c
   process.exit(1);
 }
 // Tailwind v4 stylesheet: rebuilt when tailwind/node_modules exists, otherwise the committed tailwind/out.css is used.
+// A fixture root (EXAM_ROOT, tests) always reuses out.css: the rebuild maps a fixed drive letter, so two test files could not build at once.
 const twDir = path.join(ENGINE_ROOT, "tailwind");
-if (existsSync(path.join(twDir, "node_modules"))) execFileSync(process.execPath, [path.join(twDir, "build.mjs")], { stdio: "inherit" });
+if (!process.env.EXAM_ROOT && existsSync(path.join(twDir, "node_modules"))) execFileSync(process.execPath, [path.join(twDir, "build.mjs")], { stdio: "inherit" });
 const css = await readFile(path.join(twDir, "out.css"), "utf8");
 if (!template.includes("/*__CSS__*/")) { console.error("Template placeholder /*__CSS__*/ not found."); process.exit(1); }
 // Drawn once here, after questions.json is written: the page ships the SVG, never the Mermaid source or a renderer.

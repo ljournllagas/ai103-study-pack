@@ -17,6 +17,7 @@ import { renderMarkdown } from "./markdown.mjs";
 import { parseDiagram, renderDiagram } from "./diagram.mjs";
 
 import { ROOT, loadExam } from "./exam.mjs";
+import { makeFixtureRoot, runEngine } from "./testkit.mjs";
 const dir = path.dirname(fileURLToPath(import.meta.url));   // engine/
 const EXAM = loadExam(process.env.EXAM || "ai103");
 // the parsers take the exam's config for their sections and minimums
@@ -33,8 +34,8 @@ const CARD_COUNT = JSON.parse(readFileSync(path.join(gen, "questions.json"), "ut
 const SKILLS = new Set(bank.map(q => q.domain + "|" + q.skill)).size;
 const byDomainCount = d => bank.filter(q => q.domain === d).length;
 const TARGET = Math.ceil(BANK / 10);   // a 17-day plan: everything unseen over the 10 days before day -7
-const start = html.indexOf("<script>", html.indexOf("</style>")) + "<script>".length;
-const script = html.slice(start, html.lastIndexOf("</script>"));
+const scriptOf = h => h.slice(h.indexOf("<script>", h.indexOf("</style>")) + "<script>".length, h.lastIndexOf("</script>"));
+const script = scriptOf(html);
 
 const stubEl = () => ({
   dataset: {}, style: {}, textContent: "", innerHTML: "", hidden: false, open: false,
@@ -45,7 +46,7 @@ const stubEl = () => ({
   getBoundingClientRect: () => ({ top: 0, bottom: 0 }), scrollIntoView() {}, close() {}, showModal() {},
 });
 
-/* A fresh app per test. `store` seeds localStorage; `run` evaluates inside the app's scope. */
+/* A fresh app per test. `store` seeds localStorage; `run` evaluates inside the app's scope. `opts.page` is the path of another built quiz.html to load (default: the AI-103 build). */
 function load(store = {}, opts = {}) {
   const data = new Map(Object.entries(store));
   const els = new Map();
@@ -112,7 +113,7 @@ function load(store = {}, opts = {}) {
     sandbox.caches = { match: async () => (opts.offlineCached ? { ok: true } : null) };
   }
   const ctx = vm.createContext(sandbox);
-  vm.runInContext(script, ctx);
+  vm.runInContext(opts.page ? scriptOf(readFileSync(opts.page, "utf8")) : script, ctx);
   // The real exam draw is random and may hold ordering/rows questions, which need more than one pick to count as answered.
   // Tests that set one arbitrary pick per question would then depend on the draw, so the harness swaps those out
   // (same domain). The tests of the two formats put their questions into the queue themselves.
@@ -5384,4 +5385,60 @@ test("imports a saved AI-103 progress file unchanged", async () => {
   await new Promise(r => setImmediate(r));
   assert.deepEqual(JSON.parse(app.store.get("ai103.progress.v1")), JSON.parse(fixtureText));
   assert.match(app.run("S.status"), /^Imported /);
+});
+
+/* ---------- parts switched off in exam.json (R10, R24) ---------- */
+
+// One fixture page, built once: every optional part off. Other pages use load(store, { page }).
+const OFF = { caseStudies: false, conflicts: false, labs: false, finalWeek: false };
+const offRoot = makeFixtureRoot("x", { parts: OFF });
+const built = runEngine("build-quiz.mjs", ["--exam", "x"], offRoot);
+const offPage = path.join(offRoot, "site", "quiz.html");
+const offHtml = built.status === 0 ? readFileSync(offPage, "utf8") : "";
+test.after(() => rmSync(offRoot, { recursive: true, force: true }));
+
+test("the fixture exam with every part off builds", () => assert.equal(built.status, 0, built.stderr));
+
+test("the payload carries parts only when one is off", () => {
+  assert.equal(load().run("DATA.parts"), undefined);
+  assert.deepEqual(load({}, { page: offPage }).json("DATA.parts"), OFF);
+});
+
+test("with the parts off the page has no case-studies nav button and no case, lab or source-trap view", () => {
+  assert.doesNotMatch(offHtml, /data-mode="case"/);
+  const app = load({}, { page: offPage });
+  for (const m of ["progress", "practice", "exam", "study", "drill", "recall", "cheat"]) {
+    app.run(`setMode(${JSON.stringify(m)})`);   // a view that touches a missing part would throw
+    assert.doesNotMatch(app.html().replace(/<script[\s\S]*?<\/script>/g, ""), /<h2>Hands-on labs|hands-on labs —|Case stud|source trap/i, m);   // a chapter file titled "Hands-on labs" is reading material, not the labs view
+  }
+  assert.doesNotMatch(app.run("recallPanel()"), /source traps/);
+});
+
+test("with the parts off Jump to and the hash cannot reach case studies", () => {
+  const app = load({}, { page: offPage, hash: "case" });
+  assert.equal(app.run("S.mode"), "progress");
+  assert.ok(!app.run("jumpItems('')").some(i => i.id === "case"));
+  assert.ok(!app.run("jumpItems('case')").some(i => i.kind === "Screen"));
+  assert.equal(app.run("HASH_MODES.has('case')"), false);
+});
+
+test("with the parts off the coach prompt and the final-week plan mention no labs or final-week plan", () => {
+  const app = load({}, { page: offPage });
+  assert.doesNotMatch(app.run("buildCoachPrompt()"), /labs done/);
+  for (const d of [6, 5, 3]) {
+    app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(d))} }`);
+    assert.doesNotMatch(app.run("planPanel()"), /final week plan|Labs that cover|Your weakest|two weakest/, "day " + d);
+  }
+});
+
+test("with every part on the default page keeps case studies, labs, source traps and the final-week plan", () => {
+  assert.match(html, /data-mode="case"/);
+  const app = load();
+  assert.equal(app.run("HASH_MODES.has('case')"), true);
+  assert.ok(app.run("jumpItems('')").some(i => i.id === "case"));
+  assert.match(app.run("labsPanel()"), /Hands-on labs/);
+  assert.match(app.run("recallPanel()"), /source traps/);
+  assert.match(app.run("buildCoachPrompt()"), /labs done/);
+  app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(3))} }`);
+  assert.match(app.run("planPanel()"), /final week plan/);
 });
