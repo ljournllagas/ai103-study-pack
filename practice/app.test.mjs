@@ -86,10 +86,15 @@ function load(store = {}, opts = {}) {
       addEventListener() {}
     });
   }
-  if (opts.file) sandbox.location = { protocol: "file:", hash: "" };
   const swListeners = {};
+  if (opts.file || opts.hash !== undefined || opts.swController) {
+    sandbox.location = {
+      protocol: opts.file ? "file:" : "https:",
+      hash: opts.hash ?? "",
+      reload() { swListeners.reloaded = true; }
+    };
+  }
   if (opts.swController) {
-    sandbox.location = { protocol: "https:", hash: "", reload() { swListeners.reloaded = true; } };
     sandbox.navigator.serviceWorker = {
       controller: {},
       ready: Promise.resolve(),
@@ -3621,8 +3626,50 @@ test("the page registers the worker only on a secure origin, and the CSP and man
   assert.match(tpl, /manifest-src 'self'/);
   assert.match(tpl, /'serviceWorker' in navigator && window\.isSecureContext && location\.protocol !== 'file:'/);
   const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.webmanifest"), "utf8"));
-  assert.equal(manifest.start_url, "/quiz");
+  assert.equal(manifest.start_url, "/quiz#progress");
   assert.ok(manifest.icons.some(i => i.src === "/icon.svg" && i.type === "image/svg+xml"));
+});
+
+test("the manifest keeps a stable identity, launch shortcuts, and a theme that matches the app", () => {
+  const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.webmanifest"), "utf8"));
+  assert.equal(manifest.id, "/quiz", "the id matches the old install identity");
+  assert.equal(manifest.start_url, "/quiz#progress");
+  assert.equal(manifest.lang, "en");
+  assert.equal(manifest.dir, "ltr");
+  assert.deepEqual(manifest.categories, ["education", "productivity"]);
+  assert.equal(manifest.theme_color, "#10151d");
+  assert.equal(manifest.background_color, "#0b1c34");
+  assert.equal(manifest.launch_handler.client_mode, "navigate-existing");
+  const app = load();
+  for (const shortcut of manifest.shortcuts) {
+    assert.match(shortcut.url, /^\/quiz#/, "a shortcut stays inside the app");
+    assert.ok(app.run(`HASH_MODES.has(${JSON.stringify(shortcut.url.split("#")[1])})`), shortcut.url);
+    const icon = readFileSync(path.join(dir, shortcut.icons[0].src.slice(1)));
+    assert.equal(icon.subarray(1, 4).toString("ascii"), "PNG");
+    assert.equal(icon.readUInt32BE(16) + "x" + icon.readUInt32BE(20), "192x192");
+  }
+  assert.match(readFileSync(path.join(dir, "quiz.template.html"), "utf8"),
+    /meta\.content = document\.documentElement\.dataset\.theme === 'dark' \? '#10151d' : '#f4f6f9'/,
+    "the first paint sets the same theme color");
+  app.run("prefs.theme = 'light'; applyPrefs()");
+  assert.equal(app.el('meta[name="theme-color"]').content, "#f4f6f9");
+  app.run("prefs.theme = 'dark'; applyPrefs()");
+  assert.equal(app.el('meta[name="theme-color"]').content, "#10151d");
+  assert.match(readFileSync(path.join(dir, "quiz.html"), "utf8"),
+    /<meta name="theme-color" content="#10151d" \/>/);
+});
+
+test("manifest shortcuts boot their view cold and follow a hash change", () => {
+  for (const [hash, mode, marker] of [["#practice", "practice", /Practice/], ["#exam", "exam", /Exam/], ["#study", "study", /Study/]]) {
+    const app = load({}, { hash });
+    assert.equal(app.run("S.mode"), mode, hash);
+    assert.match(app.html(), marker, hash);
+  }
+  const app = load({}, { hash: "#progress" });
+  app.run("location.hash = '#study'");
+  app.winFire("hashchange");
+  assert.equal(app.run("S.mode"), "study");
+  assert.match(app.html(), /Study/);
 });
 
 test("the icon set is complete: PNG any, maskable, apple touch, and a drawn mark", () => {

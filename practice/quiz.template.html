@@ -10,7 +10,7 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="icon" href="/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png" />
-<meta name="theme-color" content="#175db5" />
+<meta name="theme-color" content="#10151d" />
 <script>
 /* Resolve the stored preference before first paint so the theme does not flash. */
 try {
@@ -19,6 +19,8 @@ try {
   const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.dataset.theme = choice === 'system' ? (dark ? 'dark' : 'light') : choice;
   document.documentElement.dataset.text = p.text === 'large' ? 'large' : 'normal';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = document.documentElement.dataset.theme === 'dark' ? '#10151d' : '#f4f6f9';
 } catch (_) { /* defaults: dark, normal */ }
 </script>
 <style>/*__CSS__*/</style>
@@ -304,8 +306,11 @@ function resolvedTheme(){
   return prefs.theme;
 }
 function applyPrefs(){
-  document.documentElement.dataset.theme = resolvedTheme();
+  const theme = resolvedTheme();
+  document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.text = prefs.text;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = theme === 'dark' ? '#10151d' : '#f4f6f9';
   const pt = $('#prefTheme');
   if (pt) pt.value = prefs.theme;
   const px = $('#prefText');
