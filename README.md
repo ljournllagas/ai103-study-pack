@@ -207,7 +207,7 @@ npx wrangler deploy
 
 Open the URL it prints. Cloudflare Pages works for the static app too, but Pages has no root redirect and no Worker API, so cloud sync needs Workers.
 
-**Offline and install.** On the deployed site `practice/sw.js` caches `/quiz` after the first visit (network first, so a new deploy appears on the next online load; `/api/*` is never cached), so the app opens with no connection and can be installed from the browser menu using `manifest.webmanifest` and `icon.svg`. Opening `quiz.html` as a file does not register the worker.
+**Offline and install.** On the deployed site `practice/sw.js` caches `/quiz` after the first visit (network first, so a new deploy appears on the next online load; `/api/*` is never cached), so the app opens with no connection and can be installed from the browser menu using `manifest.webmanifest` and the PNG icons (192/512, plus maskable variants); `icon.svg` is the scalable favicon and `icon-180.png` the iOS home-screen icon. Opening `quiz.html` as a file does not register the worker.
 
 Progress stays in each browser's local storage unless you create a **sync code** on Progress or Drill. The same code on a phone and a laptop gives both devices one cloud copy; **Pull & replace** adopts the cloud copy on the current device, so pulling twice is idempotent rather than doubling your history. Uploads are compare-and-swap: if another device wrote after your last pull, you get a conflict and must pull before uploading instead of silently overwriting newer progress. The code is the only credential — treat it like a password. Without a code the page makes no network requests.
 

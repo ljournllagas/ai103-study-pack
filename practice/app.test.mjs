@@ -3553,7 +3553,36 @@ test("the page registers the worker only on a secure origin, and the CSP and man
   assert.match(tpl, /'serviceWorker' in navigator && window\.isSecureContext && location\.protocol !== 'file:'/);
   const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.webmanifest"), "utf8"));
   assert.equal(manifest.start_url, "/quiz");
-  assert.ok(readFileSync(path.join(dir, manifest.icons[0].src.slice(1)), "utf8").startsWith("<svg"));
+  assert.ok(manifest.icons.some(i => i.src === "/icon.svg" && i.type === "image/svg+xml"));
+});
+
+test("the icon set is complete: PNG any, maskable, apple touch, and a drawn mark", () => {
+  const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.webmanifest"), "utf8"));
+  const pngSize = src => {
+    const bytes = readFileSync(path.join(dir, src.slice(1)));
+    assert.equal(bytes.subarray(1, 4).toString("ascii"), "PNG", src + " is a PNG");
+    return bytes.readUInt32BE(16) + "x" + bytes.readUInt32BE(20);
+  };
+  for (const size of ["192x192", "512x512"]) {
+    for (const purpose of ["any", "maskable"]) {
+      const icon = manifest.icons.find(i => i.sizes === size && i.purpose === purpose);
+      assert.ok(icon, size + " " + purpose + " icon is declared");
+      assert.equal(icon.type, "image/png");
+      assert.equal(pngSize(icon.src), size);
+    }
+  }
+  const page = readFileSync(path.join(dir, "quiz.html"), "utf8");
+  const touch = /rel="apple-touch-icon" sizes="180x180" href="(\/icon-180\.png)"/.exec(page);
+  assert.ok(touch, "the shipped page gives iOS an apple-touch-icon");
+  assert.equal(pngSize(touch[1]), "180x180");
+  const mark = readFileSync(path.join(dir, "icon.svg"), "utf8");
+  assert.ok(!mark.includes("<text"), "the icon is drawn, not a letter");
+  assert.match(mark, /#0b1c34/);
+  assert.match(mark, /#8db9ff/);
+  const brand = /class="brandmark"[^>]*>([\s\S]*?)<\/span><span>AI-103/.exec(page);
+  assert.ok(brand, "the shipped header has the brandmark");
+  for (const [, d] of mark.matchAll(/ d="([^"]+)"/g))
+    assert.ok(brand[1].includes(d), "the header brand uses the same drawn mark");
 });
 
 test("Reading suggests the weakest domain's unread chapter, then pack order, and goes quiet when all are read", async () => {
