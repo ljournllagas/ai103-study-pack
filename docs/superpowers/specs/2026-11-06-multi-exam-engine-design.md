@@ -1,6 +1,6 @@
 # Multi-exam engine
 
-**Tier:** Full · **Status:** reviewed (8/10, round 3/3, last fixes unreviewed) · **Branch:** feature/multi-exam-engine (from main)
+**Tier:** Full · **Status:** approved · **Branch:** feature/multi-exam-engine (from main)
 
 ## Goal
 
