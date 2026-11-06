@@ -3659,6 +3659,32 @@ test("the manifest keeps a stable identity, launch shortcuts, and a theme that m
     /<meta name="theme-color" content="#10151d" \/>/);
 });
 
+test("text size has three steps, old prefs still load, and unknown values fall back", () => {
+  const app = load({ "ai103.prefs.v1": JSON.stringify({ v: 1, theme: "dark", text: "large" }) });
+  assert.equal(app.run("prefs.text"), "large");
+  app.run("prefs.text = 'xlarge'; applyPrefs()");
+  assert.equal(app.run("document.documentElement.dataset.text"), "xlarge");
+  const page = readFileSync(path.join(dir, "quiz.html"), "utf8");
+  assert.match(page, /<option value="xlarge">Largest<\/option>/);
+  assert.match(page, /html\[data-text=xlarge\]\{--ts:1\.25\}/);
+  assert.match(page, /\.feedback p\{[^}]*overflow-wrap:anywhere\}/,
+    "long identifiers wrap in explanations at every size");
+  assert.match(readFileSync(path.join(dir, "quiz.template.html"), "utf8"),
+    /dataset\.text = \['large', 'xlarge'\]\.includes\(p\.text\) \? p\.text : 'normal'/,
+    "the first paint accepts the largest step too");
+  const bad = load({ "ai103.prefs.v1": JSON.stringify({ v: 1, text: "huge" }) });
+  assert.equal(bad.run("prefs.text"), "normal");
+});
+
+test("the Settings text-size control saves the largest step and announces it", () => {
+  const app = load();
+  app.run("$('#prefText').listeners.change[0]({ target: { value: 'xlarge' } })");
+  assert.equal(app.run("prefs.text"), "xlarge");
+  assert.equal(app.run("document.documentElement.dataset.text"), "xlarge");
+  assert.equal(app.json("JSON.parse(localStorage.getItem('ai103.prefs.v1')).text"), "xlarge");
+  assert.match(app.run("$('#srStatus').textContent"), /largest/);
+});
+
 test("manifest shortcuts boot their view cold and follow a hash change", () => {
   for (const [hash, mode, marker] of [["#practice", "practice", /Practice/], ["#exam", "exam", /Exam/], ["#study", "study", /Study/]]) {
     const app = load({}, { hash });

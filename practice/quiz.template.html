@@ -18,7 +18,7 @@ try {
   const choice = ['system', 'dark', 'light'].includes(p.theme) ? p.theme : 'system';
   const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.dataset.theme = choice === 'system' ? (dark ? 'dark' : 'light') : choice;
-  document.documentElement.dataset.text = p.text === 'large' ? 'large' : 'normal';
+  document.documentElement.dataset.text = ['large', 'xlarge'].includes(p.text) ? p.text : 'normal';
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = document.documentElement.dataset.theme === 'dark' ? '#10151d' : '#f4f6f9';
 } catch (_) { /* defaults: dark, normal */ }
@@ -103,6 +103,7 @@ try {
       <select class="field" id="prefText">
         <option value="normal">Default</option>
         <option value="large">Larger</option>
+        <option value="xlarge">Largest</option>
       </select>
     </label>
     <p class="hint">Both themes keep the same components and states. Text size scales questions, options, notes, and explanations.</p>
@@ -294,7 +295,7 @@ try {
     prefs = {
       v: 1,
       theme: ['system', 'dark', 'light'].includes(p.theme) ? p.theme : 'system',
-      text: p.text === 'large' ? 'large' : 'normal',
+      text: ['large', 'xlarge'].includes(p.text) ? p.text : 'normal',
       installDismissed: p.installDismissed === true
     };
   }
@@ -2953,7 +2954,7 @@ function notesPanel(){
       ${shown.map(({ q, rec }) => `<li class="rowcard">
         <div class="rowcard-main">
           <div class="small muted">${esc(domainLabelOf(q.domain))} · ${esc(q.id)}</div>
-          <div style="font-size:calc(14px * var(--ts));margin:2px 0 4px">${esc(rec.note)}</div>
+          <div style="font-size:calc(14px * var(--ts));margin:2px 0 4px;overflow-wrap:anywhere">${esc(rec.note)}</div>
           <div class="small muted">${esc(q.stem.length > 110 ? q.stem.slice(0, 110) + '…' : q.stem)}</div>
         </div>
       </li>`).join('')}
@@ -4552,7 +4553,7 @@ function recallSummary(){
       ${missed.length ? `<ul class="rows">${missed.map(c => `<li class="rowcard">
         <div class="rowcard-main">
           <div class="small muted">${inlineMd(c.front)}</div>
-          <div style="font-size:calc(15px * var(--ts));margin-top:2px">${inlineMd(c.back)}</div>
+          <div style="font-size:calc(15px * var(--ts));margin-top:2px;overflow-wrap:anywhere">${inlineMd(c.back)}</div>
         </div>
       </li>`).join('')}</ul>` : '<p class="muted">Every card in this set came back the first time.</p>'}
     </div>`;
@@ -5744,10 +5745,10 @@ $('#prefTheme').addEventListener('change', e => {
   announce('Theme: ' + prefs.theme + '.');
 });
 $('#prefText').addEventListener('change', e => {
-  prefs.text = e.target.value === 'large' ? 'large' : 'normal';
+  prefs.text = ['large', 'xlarge'].includes(e.target.value) ? e.target.value : 'normal';
   applyPrefs();
   savePrefs();
-  announce('Text size: ' + (prefs.text === 'large' ? 'larger' : 'default') + '.');
+  announce('Text size: ' + ({ large: 'larger', xlarge: 'largest' }[prefs.text] || 'default') + '.');
 });
 $('#printBtn').addEventListener('click', () => window.print());
 $('#keysBtn').addEventListener('click', () => $('#keysDlg').showModal());

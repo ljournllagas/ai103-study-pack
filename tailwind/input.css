@@ -82,6 +82,7 @@ html {
   --destructive-edge: color-mix(in srgb, var(--destructive) 35%, var(--border));
 }
 html[data-text="large"] { --ts: 1.12; }
+html[data-text="xlarge"] { --ts: 1.25; }
 
 /* ---------- base ---------- */
 @layer base {
@@ -225,7 +226,7 @@ html[data-text="large"] { --ts: 1.12; }
   .feedback.neutral { @apply border-input bg-secondary; }
   .feedback.error { @apply border-destructive bg-destructive-subtle; }
   .feedback .fb-title { @apply mt-0 mb-2 flex flex-wrap items-center gap-2 text-[15px] tracking-[.02em]; }
-  .feedback p { @apply leading-[1.6]; font-size: calc(15px * var(--ts)); }
+  .feedback p { @apply leading-[1.6]; font-size: calc(15px * var(--ts)); overflow-wrap: anywhere; }
   .feedback .source { @apply inline-flex min-h-7 items-center py-0.5 text-[13px]; }
   .answer { @apply mt-[18px] max-w-(--reading) rounded-r-lg border-l-4 border-primary bg-secondary p-4; }
   .answer p { @apply m-0 leading-[1.6]; font-size: calc(16px * var(--ts)); overflow-wrap: anywhere; }
