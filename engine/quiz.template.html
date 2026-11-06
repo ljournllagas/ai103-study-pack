@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark light" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
-<meta name="description" content="Offline AI-103 study desk: practice, timed exam simulation, case studies, and spaced-repetition drill. Progress stays on this device." />
-<title>AI-103 Study Desk</title>
-<link rel="manifest" href="/manifest.webmanifest" />
-<link rel="icon" href="/icon.svg" type="image/svg+xml" />
-<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png" />
+<meta name="description" content="Offline {{shortName}} study desk: practice, timed exam simulation, case studies, and spaced-repetition drill. Progress stays on this device." />
+<title>{{name}}</title>
+<link rel="manifest" href="{{manifestHref}}" />
+<link rel="icon" href="{{iconHrefs}}.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" sizes="180x180" href="{{iconHrefs}}-180.png" />
 <meta name="theme-color" content="#10151d" />
 <script>
 /* Resolve the stored preference before first paint so the theme does not flash. */
 try {
-  const p = JSON.parse(localStorage.getItem('ai103.prefs.v1') || '{}') || {};
+  const p = JSON.parse(localStorage.getItem('{{keyPrefs}}') || '{}') || {};
   const choice = ['system', 'dark', 'light'].includes(p.theme) ? p.theme : 'system';
   const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.dataset.theme = choice === 'system' ? (dark ? 'dark' : 'light') : choice;
@@ -23,13 +23,13 @@ try {
   if (meta) meta.content = document.documentElement.dataset.theme === 'dark' ? '#10151d' : '#f4f6f9';
 } catch (_) { /* defaults: dark, normal */ }
 </script>
-<style>/*__CSS__*/</style>
+<style>/*__CSS__*/{{accentCss}}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <div class="topbar-inner">
-    <div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 512 512" width="20" height="20" fill="currentColor"><path d="M96 202c54-8 110 6 152 34v148c-42-28-98-42-152-34z"/><path d="M416 202c-54-8-110 6-152 34v148c42-28 98-42 152-34z"/><path opacity=".8" d="M412 104l11 21 21 11-21 11-11 21-11-21-21-11 21-11z"/></svg></span><span>AI-103 <span class="muted brand-sub">Study Desk</span></span></div>
+    <div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 512 512" width="20" height="20" fill="currentColor"><path d="M96 202c54-8 110 6 152 34v148c-42-28-98-42-152-34z"/><path d="M416 202c-54-8-110 6-152 34v148c42-28 98-42 152-34z"/><path opacity=".8" d="M412 104l11 21 21 11-21 11-11 21-11-21-21-11 21-11z"/></svg></span><span>{{shortName}} <span class="muted brand-sub">Study Desk</span></span></div>
     <nav class="topnav" aria-label="Main navigation" id="nav">
       <button class="navbtn" type="button" data-mode="progress">Home</button>
       <button class="navbtn" type="button" data-mode="practice">Practice</button>
@@ -53,7 +53,7 @@ try {
   <div id="app"></div>
 </main>
 <footer class="footer">
-  <span>Original questions aligned to the April 2026 AI-103 skills outline. Not exam content.</span>
+  <span>Original questions aligned to the {{outlineDate}} {{shortName}} skills outline. Not exam content.</span>
   <span>Offline-first · Progress stays on this device<span class="fsep"> · </span><button class="linkbtn" type="button" id="jumpBtn" aria-haspopup="dialog">Jump to… (Ctrl+K)</button><span class="fsep"> · </span><button class="linkbtn" type="button" id="keysBtn" aria-haspopup="dialog">Keyboard shortcuts (?)</button><span class="fsep"> · </span><button class="linkbtn" type="button" id="printBtn">Print this screen</button></span>
 </footer>
 
@@ -179,16 +179,16 @@ const ACTIVITY_DAYS = 400;   // answers per day kept; older days drop off
 const QUESTION_BY_ID = new Map(QUESTIONS.map(q => [q.id, q]));
 const CODE_COUNT = QUESTIONS.filter(q => q.code).length;
 const FORMAT_COUNT = QUESTIONS.filter(q => q.type === 'order' || q.type === 'rows').length;
-const EXAM_SIZE = 51;
-const EXAM_MINUTES = 120;
-const PASS_MARK = 70;
+const EXAM_SIZE = {{questionCount}};
+const EXAM_MINUTES = {{examMinutes}};
+const PASS_MARK = {{passMark}};
 const BOX_DAYS = [0, 1, 3, 7, 21];   // box index = consecutive correct answers
-const DRAW = { plan: 14, genai: 17, vision: 7, text: 7, info: 6 };
+const DRAW = {{draw}};
 
-const KEY_PROGRESS = 'ai103.progress.v1';
-const KEY_EXAM = 'ai103.exam.v1';       // live exam snapshot only
-const KEY_PREFS = 'ai103.prefs.v1';     // device preferences only
-const KEY_SYNC = 'ai103.sync.v1';       // cloud sync code only
+const KEY_PROGRESS = '{{keyProgress}}';
+const KEY_EXAM = '{{keyExam}}';       // live exam snapshot only
+const KEY_PREFS = '{{keyPrefs}}';     // device preferences only
+const KEY_SYNC = '{{keySync}}';       // cloud sync code only
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -348,7 +348,7 @@ function paintInstall(){
     state.textContent = 'Installed. It opens in its own window without a connection.';
     btn.hidden = true; hint.hidden = true;
   } else if (installing){
-    state.textContent = 'Installing AI-103. This finishes in the browser.';
+    state.textContent = 'Installing {{shortName}}. This finishes in the browser.';
     btn.hidden = true; hint.hidden = true;
   } else if (installPrompt){
     state.textContent = 'Install it for a full-screen window that opens without a connection.';
@@ -393,7 +393,7 @@ async function installApp(){
   try { accepted = (await prompt.userChoice).outcome === 'accepted'; } catch (_) {}
   if (accepted){
     installing = true;
-    announce('AI-103 is installing.');
+    announce('{{shortName}} is installing.');
     setTimeout(() => { if (installing){ installing = false; paintInstall(); } }, 60000);
   } else {
     prefs.installDismissed = true;
@@ -417,7 +417,7 @@ window.addEventListener('appinstalled', () => {
   installPrompt = null;
   paintInstall();
   refreshHome();
-  announce('AI-103 installed.');
+  announce('{{shortName}} installed.');
 });
 
 /* ---------- connection and update status: quiet unless it matters ---------- */
@@ -468,7 +468,7 @@ async function paintOffline(){
     return;
   }
   try {
-    const hit = await caches.match('/quiz');
+    const hit = await caches.match('{{pagePath}}');
     el.textContent = hit ? 'Offline copy: ready on this device.' : 'Offline copy: not saved yet. Open this page online once.';
   } catch (_) {
     el.textContent = 'Offline copy: status unavailable.';
@@ -483,7 +483,7 @@ function refreshOfflineWhenReady(){
 
 /* Offline shell. Secure origins only (localhost counts); a failed registration just means no offline copy. */
 if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:'){
-  navigator.serviceWorker.register('/sw.js').catch(() => {});
+  navigator.serviceWorker.register('{{swHref}}').catch(() => {});
 }
 
 /* ---------- progress: local only, never leaves the browser ---------- */
@@ -665,7 +665,7 @@ function saveProgress(){
 }
 
 /* ---------- optional cloud sync: Cloudflare D1, the code is the key ---------- */
-const SYNC_RE = /^AI103(-[A-Z0-9]{4}){4}$/;
+const SYNC_RE = /{{syncRe}}/;
 // remoteAt: the cloud copy's updatedAt from the last 409, the base "Keep this device" overwrites.
 let cloud = { code: '', lastAt: 0, state: 'idle', error: '', remoteAt: 0, versions: [], historyState: 'idle' };
 let cloudTimer = 0;
@@ -710,7 +710,7 @@ function makeSyncCode(){
   if (typeof crypto === 'undefined' || !crypto.getRandomValues) return '';
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
-  let out = 'AI103';
+  let out = '{{syncPrefix}}';
   for (let i = 0; i < 16; i++){
     if (i % 4 === 0) out += '-';
     out += alphabet[bytes[i] % alphabet.length];
@@ -1013,7 +1013,7 @@ function queueCloudUpload(){
 function cloudUseCode(value){
   const code = String(value || '').trim().toUpperCase();
   if (!SYNC_RE.test(code)){
-    S.status = 'That is not a valid sync code. It looks like AI103-XXXX-XXXX-XXXX-XXXX.';
+    S.status = 'That is not a valid sync code. It looks like {{syncPlaceholder}}.';
     S.statusKind = 'bad';
     pendingFocus = '#cloudCode';
     render();
@@ -1433,7 +1433,7 @@ let noteTimer = 0;
 let clockHandle = null;
 let paceHandle = null;   // Pace timer, separate from the exam's clockHandle
 
-/* ---------- exam snapshot: ai103.exam.v1, absolute deadline ---------- */
+/* ---------- exam snapshot: {{keyExam}}, absolute deadline ---------- */
 
 function clearExamSnapshot(){
   try { localStorage.removeItem(KEY_EXAM); }
@@ -1622,13 +1622,7 @@ function takeDaySnapshot(force = false){
   plan.freshCardsAtStart = unseenCards();
   saveProgress();
 }
-const DOMAIN_PAGES = {
-  plan: ['02-foundry-platform.md'],
-  genai: ['03-generative-ai-apps.md', '04-agents.md'],
-  vision: ['05-computer-vision.md'],
-  text: ['06-language-speech.md'],
-  info: ['07-information-extraction.md']
-};
+const DOMAIN_PAGES = {{domainPages}};
 /* Weakest first: the newest exam attempt if there is one, else lifetime accuracy. Ties keep DOMAINS order. */
 function weakestDomains(n){
   // The newest attempt with answers; an expired, unanswered paper says nothing about weakness.
@@ -1803,7 +1797,7 @@ function endAway(){
   ex.awayQ = null;
   saveExam();
 }
-const LEARN_SEARCH = 'https://learn.microsoft.com/en-us/search/?terms=';
+const LEARN_SEARCH = '{{learnSearch}}';
 const LOOKUP_EMPTY = 'Type what to search for';
 /* Searches Learn for the typed words only: the question's own source would give the answer away. */
 function lookup(raw){
@@ -2365,8 +2359,8 @@ function download(name, text, type){
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 function exportProgress(){
-  // ai103.progress.v1 only: exam snapshots and preferences are never exported
-  download('ai103-progress-' + new Date().toISOString().slice(0, 10) + '.json',
+  // {{keyProgress}} only: exam snapshots and preferences are never exported
+  download('{{examId}}-progress-' + new Date().toISOString().slice(0, 10) + '.json',
     JSON.stringify(saved, null, 1), 'application/json');
   S.status = 'Progress exported. Exam snapshots and device preferences are not included.';
   render();
@@ -2394,7 +2388,7 @@ function exportStarred(){
 }
 function exportQuestionSet(misses, title, file, what, done){
   const lines = [
-    '# AI-103 — ' + title,
+    '# {{shortName}} — ' + title,
     '',
     'Generated ' + new Date().toISOString().slice(0, 10) + ' from saved quiz progress. ' +
       misses.length + ' ' + what + '.',
@@ -2414,10 +2408,10 @@ function exportQuestionSet(misses, title, file, what, done){
         '  ·  **You picked:** ' + (r.lastPicked.length ? ansStr(q, r.lastPicked) : '—'),
         '', q.explanation, '');
       if (r.note) lines.push('**My note:** ' + r.note, '');
-      lines.push('[Microsoft source](' + q.source + ')', '');
+      lines.push('[{{sourceLabel}} source](' + q.source + ')', '');
     }
   }
-  download('ai103-' + file + '-' + new Date().toISOString().slice(0, 10) + '.md', lines.join('\n'), 'text/markdown');
+  download('{{examId}}-' + file + '-' + new Date().toISOString().slice(0, 10) + '.md', lines.join('\n'), 'text/markdown');
   S.status = done;
   render();
   announce(S.status);
@@ -2431,7 +2425,7 @@ function exportNotes(){
     return;
   }
   const lines = [
-    '# AI-103 — notes to review',
+    '# {{shortName}} — notes to review',
     '',
     'Generated ' + new Date().toISOString().slice(0, 10) + ' from saved quiz progress. ' +
       notes.length + ' note(s).',
@@ -2448,10 +2442,10 @@ function exportNotes(){
       lines.push('### ' + q.id + ' · ' + q.skill, '', '**My note:**', '', note, '', q.stem, '');
       if (q.code) lines.push('```' + q.lang, q.code, '```', '');
       lines.push('**Correct:** ' + ansStr(q, q.answer), '', q.explanation, '');
-      lines.push('[Microsoft source](' + q.source + ')', '');
+      lines.push('[{{sourceLabel}} source](' + q.source + ')', '');
     }
   }
-  download('ai103-notes-' + new Date().toISOString().slice(0, 10) + '.md', lines.join('\n'), 'text/markdown');
+  download('{{examId}}-notes-' + new Date().toISOString().slice(0, 10) + '.md', lines.join('\n'), 'text/markdown');
   S.status = 'Notes exported.';
   render();
   announce(S.status);
@@ -2539,7 +2533,7 @@ function importProgress(file, mode){
     catch (_) { S.status = 'That file is not JSON. Your progress is unchanged.'; render(); alertSr(S.status); return; }
     const clean = sanitizeProgress(parsed);
     if (!clean){
-      S.status = 'This is not an AI-103 progress file, or it was written by a newer version. Your progress is unchanged.';
+      S.status = 'This is not an {{shortName}} progress file, or it was written by a newer version. Your progress is unchanged.';
       render();
       alertSr(S.status);
       return;
@@ -2579,7 +2573,7 @@ function buildLearnPrompt(q, picked, context, background){
   const right = pickLines(q, q.answer).join('\n');
   const where = context || domainLabelOf(q.domain) || 'case study';
   const lines = [
-    'You are helping me study for Microsoft Exam AI-103 (Developing AI Apps and Agents on Azure).',
+    'You are helping me study for {{sourceLabel}} Exam {{shortName}} ({{fullTitle}}).',
     'I got this practice question wrong. Teach me the mistake - do not just restate the answer.',
     '',
     'QUESTION (' + q.id + ' - ' + where + ' - ' + (q.skill || 'general') + ')',
@@ -2595,7 +2589,7 @@ function buildLearnPrompt(q, picked, context, background){
     'CORRECT ANSWER:',
     right,
     '',
-    'OFFICIAL EXPLANATION (from my study pack, sourced from Microsoft Learn):',
+    'OFFICIAL EXPLANATION (from my study pack, sourced from {{sourceLabel}} Learn):',
     q.explanation,
     '',
     'MICROSOFT SOURCE: ' + q.source,
@@ -2637,7 +2631,7 @@ function buildLearnPrompt(q, picked, context, background){
     '7. CHECK ME',
     '   Ask me one new question on the same rule and stop. Do not reveal its answer until I reply.',
     '',
-    'Rules: be concrete, no praise, no filler. Keep sections 1-5 under 350 words. If the official explanation looks wrong or outdated next to the Microsoft source, say so instead of inventing a justification.'
+    'Rules: be concrete, no praise, no filler. Keep sections 1-5 under 350 words. If the official explanation looks wrong or outdated next to the {{sourceLabel}} source, say so instead of inventing a justification.'
   );
   return lines.join('\n');
 }
@@ -2788,12 +2782,12 @@ function codeBlock(q){
 }
 function sourceLink(q){
   if (!q.source) return '';
-  const link = `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>`;
+  const link = `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">{{sourceLabel}} source ↗</a>`;
   const c = q.sourceChanged;
   if (!c) return link;
   const title = c.now === 'HTTP 404'
-    ? `Microsoft Learn page no longer found (last updated ${c.was})`
-    : `Microsoft Learn page updated ${c.was} → ${c.now} since the answer was verified`;
+    ? `{{sourceLabel}} Learn page no longer found (last updated ${c.was})`
+    : `{{sourceLabel}} Learn page updated ${c.was} → ${c.now} since the answer was verified`;
   return `${link} <span class="badge warn source-changed" title="${esc(title)}">Source changed — re-check</span>`;
 }
 function reviewDetails(items){
@@ -3160,7 +3154,7 @@ function buildCoachPrompt(){
   const skills = skillStats();
   const trouble = troubleList().slice(0, 5);
   const lines = [
-    'You are my study coach for the Microsoft AI-103 exam (Azure AI Apps and Agents Developer Associate). The exam has about 51 questions in 120 minutes and passes at 70%. Below is a snapshot of my practice progress. Use only this snapshot and Microsoft Learn; do not invent exam content.',
+    'You are my study coach for the {{sourceLabel}} {{shortName}} exam ({{coachTitle}}). The exam has about {{questionCount}} questions in {{examMinutes}} minutes and passes at {{passMark}}%. Below is a snapshot of my practice progress. Use only this snapshot and {{sourceLabel}} Learn; do not invent exam content.',
     '',
     '## Where I stand',
     '- Exam date: ' + (date ? date + (left === null ? '' : left < 0 ? ' (already passed)' : left === 0 ? ' (today)' : ' (' + left + ' day' + (left === 1 ? '' : 's') + ' away)') : 'not set'),
@@ -3188,9 +3182,9 @@ function buildCoachPrompt(){
     '2. ' + (date && left >= 0
       ? 'A day-by-day plan until the exam date, with a daily mix of new questions, due reviews and recall cards, and a lighter final two days.'
       : 'A day-by-day plan for the next 14 days, ' + (date ? 'since my exam date has passed (ask me for a new one)' : 'since I have not set an exam date') + ', with a daily mix of new questions, due reviews and recall cards.'),
-    '3. For each weak skill, which Microsoft Learn module or page to reread, and one question to ask myself to check I got it.',
+    '3. For each weak skill, which {{sourceLabel}} Learn module or page to reread, and one question to ask myself to check I got it.',
     '',
-    'Rules: be concrete, no filler. If you are not sure a fact is current, say so and tell me to check Microsoft Learn.'
+    'Rules: be concrete, no filler. If you are not sure a fact is current, say so and tell me to check {{sourceLabel}} Learn.'
   );
   return lines.join('\n');
 }
@@ -3324,7 +3318,7 @@ function cloudPanel(){
     <label class="block mt-3">
       <span class="fieldlabel">Use a code from another device</span>
       <div class="row gap-2">
-        <input class="field" id="cloudCode" type="text" placeholder="AI103-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" style="flex:1" />
+        <input class="field" id="cloudCode" type="text" placeholder="{{syncPlaceholder}}" autocomplete="off" spellcheck="false" style="flex:1" />
         <button class="btn sm" type="button" data-act="cloud-use">Use code</button>
       </div>
     </label>
@@ -3352,7 +3346,7 @@ function installCard(){
   if (!canInstall()) return '';
   return `<div class="panel">
     <p class="eyebrow">Offline app</p>
-    <h2 class="m-0">Install AI-103</h2>
+    <h2 class="m-0">Install {{shortName}}</h2>
     <p class="small muted m-0 mt-1.5">Open it in its own window, even without a connection.</p>
     <div class="row mt-2.5">
       <button class="btn primary" type="button" data-act="install">Install app</button>
@@ -3739,8 +3733,8 @@ function openBookToggle(){
   return `<button class="btn" type="button" data-act="open-book" aria-pressed="${S.openBook}">${S.openBook ? '✓ Open book' : 'Open book'}</button>`;
 }
 function examHome(){
-  return pageHead('Exam simulation', 'Sit a clean 51-question simulation.',
-      '51 questions · 120 minutes · 70% to pass. The draw follows the real domain weights.') +
+  return pageHead('Exam simulation', 'Sit a clean {{questionCount}}-question simulation.',
+      '{{questionCount}} questions · {{examMinutes}} minutes · {{passMark}}% to pass. The draw follows the real domain weights.') +
     `<div class="layout">
       <div class="maincol">
         <div class="panel">
@@ -3752,9 +3746,9 @@ function examHome(){
             <span class="badge accent">Timed</span>
           </div>
           <div class="examfacts">
-            <div class="examfact"><b>51</b><span>questions</span></div>
-            <div class="examfact"><b>120</b><span>minutes</span></div>
-            <div class="examfact"><b>70%</b><span>to pass</span></div>
+            <div class="examfact"><b>{{questionCount}}</b><span>questions</span></div>
+            <div class="examfact"><b>{{examMinutes}}</b><span>minutes</span></div>
+            <div class="examfact"><b>{{passMark}}%</b><span>to pass</span></div>
             <div class="examfact"><b>141 s</b><span>per question</span></div>
           </div>
           <div class="row mt-4.5">
@@ -3764,7 +3758,7 @@ function examHome(){
             <button class="btn primary" type="button" data-act="start-exam">Start new exam${obLabel()}</button>
             <button class="btn" type="button" data-act="start-focus-exam">Start weak-spot exam${obLabel()}</button>
           </div>
-          <p class="small muted mt-3">An <b>open-book exam</b> lets you search Microsoft Learn from each question, as the real exam does. The clock keeps running while you read, and the results show which lookups changed an answer and what they cost. Its answers count as guesses in practice, and its score is kept out of Best, the trend and weak-spot advice.</p>
+          <p class="small muted mt-3">An <b>open-book exam</b> lets you search {{sourceLabel}} Learn from each question, as the real exam does. The clock keeps running while you read, and the results show which lookups changed an answer and what they cost. Its answers count as guesses in practice, and its score is kept out of Best, the trend and weak-spot advice.</p>
           <p class="small muted mt-3">A <b>weak-spot exam</b> has the same size, clock and domain weights, but fills each domain with the questions you have not answered yet, then the ones you last missed, then your lowest-scoring. It is harder than a random paper, so its result is compared only with other weak-spot papers.</p>
           <div class="callout mt-4">Only answer, flag, and jump actions save the snapshot. Finishing or abandoning clears it.</div>
         </div>
@@ -3803,7 +3797,7 @@ function examQuestion(ex){
 
   return pageHead('Exam simulation · question ' + (ex.idx + 1) + ' of ' + ex.queue.length,
       'Stay focused on the question.',
-      '51 questions · 120 minutes · 70% to pass',
+      '{{questionCount}} questions · {{examMinutes}} minutes · {{passMark}}% to pass',
       examClockBlock(ex)) +
     `<div class="layout">
       <div class="maincol">
@@ -3824,7 +3818,7 @@ function examQuestion(ex){
             ${optionRows(q, picked)}
           </div>
           ${ex.openBook ? `<form data-lookup-form novalidate class="mt-3.5" role="search">
-            <label class="fieldlabel block" for="lookupTerms">Search Microsoft Learn</label>
+            <label class="fieldlabel block" for="lookupTerms">Search {{sourceLabel}} Learn</label>
             <div class="row mt-1">
               <input class="field flex-1" id="lookupTerms" type="search" maxlength="200" autocomplete="off" />
               <button class="btn" type="submit">Search Learn ↗</button>
@@ -4579,7 +4573,7 @@ function cardsCsv(list){
 function exportCards(){
   const list = cheatCards();
   if (!list.length) return;
-  download('ai103-cards-' + new Date().toISOString().slice(0, 10) + '.csv', cardsCsv(list), 'text/csv');
+  download('{{examId}}-cards-' + new Date().toISOString().slice(0, 10) + '.csv', cardsCsv(list), 'text/csv');
   S.status = list.length + ' card' + (list.length === 1 ? '' : 's') + ' exported for Anki.';
   pendingFocus = '[data-act="export-cards"]';
   render();
@@ -4827,7 +4821,7 @@ function paintNav(){
   }
 }
 function docTitle(){
-  const base = 'AI-103 Study Desk';
+  const base = '{{name}}';
   if (S.mode === 'practice'){
     const p = S.practice;
     return p && !p.finished && p.queue ? 'Practice · question ' + (p.idx + 1) + ' of ' + p.queue.length + ' · ' + base : 'Practice · ' + base;
@@ -4835,7 +4829,7 @@ function docTitle(){
   if (S.mode === 'exam'){
     if (S.exam && S.exam.finished) return 'Exam results · ' + base;
     if (S.exam && S.exam.view === 'grid') return 'Exam navigation · Question map · ' + base;
-    return (S.exam ? 'Exam · question ' + (S.exam.idx + 1) + ' of 51' : 'Exam simulation') + ' · ' + base;
+    return (S.exam ? 'Exam · question ' + (S.exam.idx + 1) + ' of {{questionCount}}' : 'Exam simulation') + ' · ' + base;
   }
   if (S.mode === 'case') return 'Case study · ' + ((CASES.find(c => c.id === S.caseId) || CASES[0]).title) + ' · ' + base;
   if (S.mode === 'drill') return 'Drill · ' + base;
@@ -5188,7 +5182,7 @@ app.addEventListener('click', async e => {
   if (act === 'new-exam'){
     const ok = await ask({
       title: 'Start a new exam?',
-      text: 'This clears the shown result and starts a fresh 51-question draw with a new 120-minute clock.',
+      text: 'This clears the shown result and starts a fresh {{questionCount}}-question draw with a new {{examMinutes}}-minute clock.',
       ok: 'New exam'
     });
     if (ok) startExam();

@@ -50,5 +50,10 @@
     "searchUrl": "https://learn.microsoft.com/en-us/search/?terms=",
     "label": "Microsoft",
     "adapter": "learn-date"
+  },
+  "texts": {
+    "outlineDate": "April 2026",
+    "fullTitle": "Developing AI Apps and Agents on Azure",
+    "coachTitle": "Azure AI Apps and Agents Developer Associate"
   }
 }

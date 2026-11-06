@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import path from "node:path";
 import { loadExam, parseExamArg, validateExamConfig, listExamIds, publishedExams, ENGINE_ROOT } from "./exam.mjs";
 import { makeFixtureRoot, runEngine } from "./testkit.mjs";
+import { substitute, tokensFor, TOKENS } from "./substitute.mjs";
 
 const ai103 = JSON.parse(readFileSync(path.join(ENGINE_ROOT, "exams", "ai103", "exam.json"), "utf8"));
 const other = { ...ai103, id: "other", prefix: "OTHER1", urlBase: "/other/" };
@@ -185,4 +186,46 @@ test("validateExamConfig checks the build-side blocks", () => {
   assert.match(bad(c => { c.cards.sections[0].id = ""; return c; }), /cards\.sections/);
   assert.match(bad(c => { c.cards.minLabs = "12"; return c; }), /minLabs/);
   assert.equal(bad(c => { c.parts.labs = false; delete c.files.labs; c.cards.sections = []; delete c.files.decisionTables; return c; }), "");
+});
+
+/* ---------- Task 5: build-time substitution ---------- */
+
+test("tokensFor ai103 gives today's storage keys, sync pattern and URLs", () => {
+  const t = tokensFor(loadExam("ai103"));
+  assert.equal(t.keyProgress, "ai103.progress.v1");
+  assert.equal(t.keyExam, "ai103.exam.v1");
+  assert.equal(t.keyPrefs, "ai103.prefs.v1");
+  assert.equal(t.keySync, "ai103.sync.v1");
+  assert.equal(t.syncRe, "^AI103(-[A-Z0-9]{4}){4}$");
+  assert.equal(t.syncPlaceholder, "AI103-XXXX-XXXX-XXXX-XXXX");
+  assert.equal(t.draw, "{ plan: 14, genai: 17, vision: 7, text: 7, info: 6 }");
+  assert.deepEqual([t.manifestHref, t.swHref, t.pagePath, t.passMark], ["/manifest.webmanifest", "/sw.js", "/quiz", "70"]);
+});
+
+test("substitute replaces every token and throws on an unknown or unreplaced one", () => {
+  const exam = loadExam("ai103");
+  const out = substitute(TOKENS.map(k => `{{${k}}}`).join("|"), exam);
+  assert.doesNotMatch(out, /\{\{/);
+  assert.equal(out.split("|").length, TOKENS.length);
+  assert.ok(out.startsWith("ai103|AI-103 Study Desk|AI-103|"));
+  assert.throws(() => substitute("a {{nope}} b", exam), /nope/);
+  assert.equal(substitute("const o = { a: { b: 1 } };", exam), "const o = { a: { b: 1 } };", "plain braces are left alone");
+});
+
+test("a non-null accent emits a :root override and null emits none", () => {
+  const exam = loadExam("ai103");
+  assert.equal(tokensFor(exam).accentCss, "");
+  const css = tokensFor({ ...exam, accent: "#8a5cf6" }).accentCss;
+  assert.match(css, /^:root/);
+  assert.match(css, /--primary:#8a5cf6/);
+  assert.match(validateExamConfig({ ...ai103, accent: "red;}body{x" }, []).join("\n"), /accent/);
+});
+
+test("the substituted template for ai103 has no {{ left, and texts is required", () => {
+  const tpl = readFileSync(path.join(ENGINE_ROOT, "engine", "quiz.template.html"), "utf8");
+  assert.ok(tpl.includes("{{keyProgress}}"), "the template uses tokens");
+  assert.ok(!substitute(tpl, loadExam("ai103")).includes("{{"), "no token left");
+  const { texts, ...noTexts } = ai103;
+  assert.match(validateExamConfig(noTexts, [noTexts]).join("\n"), /texts/);
+  assert.match(validateExamConfig({ ...ai103, texts: { ...ai103.texts, fullTitle: "" } }, []).join("\n"), /texts\.fullTitle/);
 });

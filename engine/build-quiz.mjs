@@ -8,6 +8,7 @@ import { validateCode } from "./validate-code.mjs";
 import { validateWhy, whyByText, relayWhy } from "./option-notes.mjs";
 import { parseDiagram, renderDiagram } from "./diagram.mjs";
 import { renderMarkdown, chapterTitle } from "./markdown.mjs";
+import { substitute } from "./substitute.mjs";
 
 await runScript(async exam => {   // body left unindented: some template literals span lines
 const { dir, generatedDir: gen, siteDir: site } = exam;
@@ -407,7 +408,10 @@ for (const c of cases) {
 await writeFile(path.join(gen, "case-studies.md"), caseLines.join("\n"), "utf8");
 
 /* ---------- quiz.html ---------- */
-const template = await readFile(path.join(ENGINE_ROOT, "engine", "quiz.template.html"), "utf8");
+// Tokens are filled before the CSS and data go in, so question text can never be read as a {{token}}.
+let template;
+try { template = substitute(await readFile(path.join(ENGINE_ROOT, "engine", "quiz.template.html"), "utf8"), exam); }
+catch (e) { console.error(e.message); process.exit(1); }
 if (!template.includes("/*__DATA__*/")) {
   console.error("Template placeholder /*__DATA__*/ not found.");
   process.exit(1);

@@ -1,19 +1,5 @@
 /* Turns the decision tables into recall cards, so 08-decision-tables.md stays the only copy of the facts. */
 
-const SECTIONS = [
-  { id: "s1", n: 1, label: "Stem → answer" },
-  { id: "s2", n: 2, label: "Deployment types" },
-  { id: "s3", n: 3, label: "Roles" },
-  { id: "s4", n: 4, label: "Agent tools" },
-  { id: "s5", n: 5, label: "Evaluators" },
-  { id: "s6", n: 6, label: "Search query modes" },
-  { id: "s7", n: 7, label: "Speech" },
-  { id: "s8", n: 8, label: "Content Understanding vs Document Intelligence" },
-  { id: "s9", n: 9, label: "Responsible AI controls" },
-  { id: "s10", n: 10, label: "Numbers", flip: true },
-  { id: "naming", heading: "## Naming you must know", label: "Naming", readme: true },
-];
-
 function fnv(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
