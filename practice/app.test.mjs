@@ -67,7 +67,8 @@ function load(store = {}, opts = {}) {
     navigator: {
       userAgent: opts.userAgent ?? "",
       standalone: opts.standalone === true,
-      maxTouchPoints: opts.maxTouchPoints ?? 0
+      maxTouchPoints: opts.maxTouchPoints ?? 0,
+      onLine: opts.onLine !== false
     },
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     console, Blob: class {}, URL: { createObjectURL: () => "", revokeObjectURL() {} },
@@ -77,7 +78,7 @@ function load(store = {}, opts = {}) {
   const winListeners = {};
   sandbox.window = {
     addEventListener(type, fn) { (winListeners[type] ??= []).push(fn); },
-    scrollTo() {}, innerHeight: 800, isSecureContext: true
+    scrollTo() {}, innerHeight: 800, isSecureContext: opts.insecure !== true
   };
   if (opts.displayMode) {
     sandbox.window.matchMedia = q => ({
@@ -86,6 +87,17 @@ function load(store = {}, opts = {}) {
     });
   }
   if (opts.file) sandbox.location = { protocol: "file:", hash: "" };
+  const swListeners = {};
+  if (opts.swController) {
+    sandbox.location = { protocol: "https:", hash: "", reload() { swListeners.reloaded = true; } };
+    sandbox.navigator.serviceWorker = {
+      controller: {},
+      ready: Promise.resolve(),
+      register: async () => ({}),
+      addEventListener(type, fn) { (swListeners[type] ??= []).push(fn); }
+    };
+    sandbox.caches = { match: async () => (opts.offlineCached ? { ok: true } : null) };
+  }
   const ctx = vm.createContext(sandbox);
   vm.runInContext(script, ctx);
   // The real exam draw is random and may hold ordering/rows questions, which need more than one pick to count as answered.
@@ -109,6 +121,9 @@ function load(store = {}, opts = {}) {
     html: () => document.querySelector("#app").innerHTML,
     // Fires the window listeners for an event type (storage events from another tab).
     winFire(type, e) { for (const fn of winListeners[type] ?? []) fn(e); },
+    // Fires serviceWorker listeners; `swListeners.reloaded` records a location.reload().
+    swFire(type, e) { for (const fn of swListeners[type] ?? []) fn(e); },
+    swListeners,
     // A real keydown through the app's listeners; returns whether the default was prevented.
     key(key, target = null, mods = {}) {
       let prevented = false;
@@ -3517,13 +3532,17 @@ test("Study search finds sections across chapters, opens one at its heading, and
 
 /* ---------- offline shell ---------- */
 
-function loadSw({ online = true, cached = null } = {}) {
+function loadSw({ online = true, cached = null, assets = {}, failAdd = null } = {}) {
   const handlers = {}, store = new Map(), puts = [];
   if (cached) store.set("/quiz", cached);
-  const cache = { add: async () => { puts.push("add"); }, put: async (k, v) => { puts.push(k); store.set(k, v); } };
+  for (const [key, value] of Object.entries(assets)) store.set(key, value);
+  const cache = {
+    add: async u => { if (u === failAdd) throw new Error("missing " + u); puts.push(u); },
+    put: async (k, v) => { puts.push(k); store.set(k, v); }
+  };
   const sandbox = {
     self: { addEventListener: (t, fn) => { handlers[t] = fn; }, location: { origin: "https://x.test" }, skipWaiting: async () => {}, clients: { claim: async () => {} } },
-    caches: { open: async () => cache, keys: async () => ["ai103-v0", "ai103-v1"], delete: async k => { puts.push("delete " + k); }, match: async k => store.get(k) },
+    caches: { open: async () => cache, keys: async () => ["ai103-v1", "ai103-v2"], delete: async k => { puts.push("delete " + k); }, match: async k => store.get(k) },
     fetch: async () => { if (!online) throw new Error("offline"); return { ok: true, clone() { return "copy"; } }; },
     Response: { error: () => "network-error" },
     URL,
@@ -3556,7 +3575,44 @@ test("the service worker serves the cached page offline and never touches the AP
   const activate = loadSw();
   let done; activate.handlers.activate({ waitUntil: p => { done = p; } });
   await done;
-  assert.deepEqual(activate.puts, ["delete ai103-v0"], "old caches go, the current one stays");
+  assert.deepEqual(activate.puts, ["delete ai103-v1"], "old caches go, the current one stays");
+});
+
+test("the worker precaches the shell and its icons on install", async () => {
+  const sw = loadSw();
+  let installed;
+  sw.handlers.install({ waitUntil: p => { installed = p; } });
+  await installed;
+  assert.deepEqual(sw.puts,
+    ["/quiz", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png",
+      "/icon-192-maskable.png", "/icon-512-maskable.png", "/icon-180.png"],
+    "the page is required, the app assets come with it");
+});
+
+test("the worker trades a missing icon for the page, but a missing page is fatal", async () => {
+  const icon = loadSw({ failAdd: "/icon.svg" });
+  let installed;
+  icon.handlers.install({ waitUntil: p => { installed = p; } });
+  await installed;
+  assert.equal(icon.puts[0], "/quiz");
+  assert.ok(!icon.puts.includes("/icon.svg"));
+  const page = loadSw({ failAdd: "/quiz" });
+  let failed;
+  page.handlers.install({ waitUntil: p => { failed = p; } });
+  await assert.rejects(failed);
+});
+
+test("the worker serves the precached icons offline and leaves other requests alone", async () => {
+  const online = loadSw();
+  const icon = online.fetchEvent("https://x.test/icon.svg", { mode: "no-cors" });
+  assert.equal((await icon.responded).ok, true, "a cache miss fetches the icon");
+  await icon.settle();
+  assert.ok(online.puts.includes("/icon.svg"), "the background refresh updates the cache");
+  const offline = loadSw({ online: false, assets: { "/icon.svg": "cached-icon" } });
+  assert.equal(await offline.fetchEvent("https://x.test/icon.svg", { mode: "no-cors" }).responded,
+    "cached-icon", "a precached icon works offline");
+  const other = offline.fetchEvent("https://x.test/notes.txt", { mode: "no-cors" });
+  assert.equal(other.responded, undefined, "non-shell assets stay outside the worker");
 });
 
 test("the page registers the worker only on a secure origin, and the CSP and manifest allow it", () => {
@@ -3676,6 +3732,53 @@ test("install: cancelling the browser prompt hides the offer and keeps honest gu
   assert.equal(app.el("#installBtn").hidden, true);
   assert.match(app.run("$('#installState').textContent"), /browser offers Install/);
   assert.ok(!/Install AI-103/.test(app.html()));
+});
+
+test("offline: the chip speaks only when the connection drops, and Settings reports the saved copy", async () => {
+  const app = load({}, { onLine: false });
+  assert.equal(app.el("#netChip").hidden, false, "an offline boot shows the chip");
+  app.run("navigator.onLine = true");
+  app.winFire("online");
+  assert.equal(app.el("#netChip").hidden, true);
+  assert.match(app.run("$('#srStatus').textContent"), /Back online/);
+  app.run("navigator.onLine = false");
+  app.winFire("offline");
+  assert.equal(app.el("#netChip").hidden, false);
+  assert.match(app.run("$('#srStatus').textContent"), /Offline\. The app keeps working/);
+  const page = readFileSync(path.join(dir, "quiz.html"), "utf8");
+  for (const id of ["netChip", "reloadBtn", "offlineState"]) assert.match(page, new RegExp('id="' + id + '"'));
+  await app.run("paintOffline()");
+  assert.match(app.run("$('#offlineState').textContent"), /needs a browser with service workers/);
+  app.run("$('#offlineState').textContent = 'stale'");
+  await app.el("#settingsBtn").click();
+  assert.match(app.run("$('#offlineState').textContent"), /needs a browser with service workers/,
+    "opening Settings refreshes the offline copy status");
+  const cached = load({}, { swController: true, offlineCached: true });
+  await cached.run("paintOffline()");
+  assert.match(cached.run("$('#offlineState').textContent"), /ready/);
+  const missing = load({}, { swController: true, offlineCached: false });
+  await missing.run("paintOffline()");
+  assert.match(missing.run("$('#offlineState').textContent"), /not saved/);
+  const ready = load({}, { swController: true, offlineCached: true });
+  ready.run("$('#settingsDlg').open = true; $('#offlineState').textContent = 'stale'; refreshOfflineWhenReady();");
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.match(ready.run("$('#offlineState').textContent"), /ready/, "a ready worker refreshes the open dialog");
+  const file = load({}, { file: true });
+  await file.run("paintOffline()");
+  assert.match(file.run("$('#offlineState').textContent"), /this file works offline/);
+  const insecure = load({}, { insecure: true });
+  await insecure.run("paintOffline()");
+  assert.match(insecure.run("$('#offlineState').textContent"), /hosted HTTPS site/);
+});
+
+test("update: a new worker offers a reload instead of swapping silently", async () => {
+  const app = load({}, { swController: true });
+  assert.equal(app.run("updateOffered"), false);
+  app.swFire("controllerchange");
+  assert.equal(app.run("updateOffered"), true);
+  assert.equal(app.el("#reloadBtn").hidden, false);
+  await app.el("#reloadBtn").click();
+  assert.equal(app.swListeners.reloaded, true, "Reload asks the browser to reload");
 });
 
 test("install: iPhone and iPad get Add to Home Screen guidance, and a standalone window is installed", () => {

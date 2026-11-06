@@ -36,6 +36,8 @@ try {
       <button class="navbtn" type="button" data-mode="study">Study <span class="badge" id="studyBadge" hidden>0</span></button>
     </nav>
     <div class="prefs">
+      <span class="badge warn" id="netChip" hidden>Offline</span>
+      <button class="settingsbtn" type="button" id="reloadBtn" hidden>Update ready · Reload</button>
       <button class="settingsbtn" type="button" id="settingsBtn" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.1 1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"></path></svg>
         Settings
@@ -106,6 +108,7 @@ try {
     <p class="small muted m-0 mt-1.5" id="installState" role="status" tabindex="-1">Checking install status.</p>
     <button class="btn mt-2.5" type="button" id="installBtn" hidden>Install app</button>
     <p class="hint" id="installHint" hidden>On iPhone or iPad, open Share and choose Add to Home Screen.</p>
+    <p class="small muted m-0 mt-2" id="offlineState" role="status">Offline copy: checking.</p>
     <div class="actions">
       <button class="btn primary" type="button" data-close-settings>Done</button>
     </div>
@@ -410,6 +413,67 @@ window.addEventListener('appinstalled', () => {
   refreshHome();
   announce('AI-103 installed.');
 });
+
+/* ---------- connection and update status: quiet unless it matters ---------- */
+
+let netOnline = navigator.onLine !== false;
+function paintNet(){
+  const chip = $('#netChip');
+  const online = navigator.onLine !== false;
+  if (chip) chip.hidden = online;
+  if (online !== netOnline){
+    netOnline = online;
+    announce(online ? 'Back online.' : 'Offline. The app keeps working.');
+  }
+}
+window.addEventListener('online', paintNet);
+window.addEventListener('offline', paintNet);
+paintNet();
+
+let updateOffered = false;
+function offerUpdate(){
+  if (updateOffered) return;
+  updateOffered = true;
+  const btn = $('#reloadBtn');
+  if (btn) btn.hidden = false;
+  announce('A new version is ready. Reload when convenient.');
+}
+if (navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.addEventListener){
+  navigator.serviceWorker.addEventListener('controllerchange', offerUpdate);
+}
+
+async function paintOffline(){
+  const el = $('#offlineState');
+  if (!el) return;
+  if (typeof location !== 'undefined' && location.protocol === 'file:'){
+    el.textContent = 'Offline copy: this file works offline.';
+    return;
+  }
+  if (window.isSecureContext === false){
+    el.textContent = 'Offline copy: needs the hosted HTTPS site.';
+    return;
+  }
+  if (!('serviceWorker' in navigator)){
+    el.textContent = 'Offline copy: needs a browser with service workers.';
+    return;
+  }
+  if (typeof caches === 'undefined'){
+    el.textContent = 'Offline copy: status unavailable.';
+    return;
+  }
+  try {
+    const hit = await caches.match('/quiz');
+    el.textContent = hit ? 'Offline copy: ready on this device.' : 'Offline copy: not saved yet. Open this page online once.';
+  } catch (_) {
+    el.textContent = 'Offline copy: status unavailable.';
+  }
+}
+function refreshOfflineWhenReady(){
+  if (!navigator.serviceWorker || !navigator.serviceWorker.ready) return;
+  navigator.serviceWorker.ready
+    .then(() => { if ($('#settingsDlg').open) paintOffline(); })
+    .catch(() => {});
+}
 
 /* Offline shell. Secure origins only (localhost counts); a failed registration just means no offline copy. */
 if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:'){
@@ -5655,8 +5719,13 @@ document.querySelectorAll('.navbtn[data-mode]').forEach(b => {
 $('#settingsBtn').addEventListener('click', () => {
   paintInstall();
   $('#settingsDlg').showModal();
+  paintOffline();
+  refreshOfflineWhenReady();
 });
 $('#installBtn').addEventListener('click', installApp);
+$('#reloadBtn').addEventListener('click', () => {
+  if (typeof location !== 'undefined' && location.reload) location.reload();
+});
 document.querySelectorAll('[data-close-settings]').forEach(b => {
   b.addEventListener('click', () => $('#settingsDlg').close());
 });
