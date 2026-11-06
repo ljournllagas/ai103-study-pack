@@ -40,6 +40,8 @@ Nothing here pushes or deploys. Publishing is a separate step you approve (see "
 - [ ] `outline`: `url` (the study guide, https) and `lastUpdated` (`YYYY-MM-DD`). It is tracked like a cited page.
 - [ ] `texts`: `outlineDate`, `fullTitle`, `coachTitle`. They are written into the page: no quotes, backslashes, `$`, `<`, `>` or line breaks.
 
+**Not an `exam.json` setting: legacy import.** Progress files with no exam id are accepted only for `ai103` (`legacyImport` in `engine/substitute.mjs` is `String(id === "ai103")`). Every other exam rejects them, so exports from a new exam always carry its `exam` id.
+
 **Unconfirmed values in the AI-200 scaffold.** `examMinutes: 120`, `passMarkPercent: 70` and `questionCount: 4` are placeholders, as are the domain labels and weights, `outline.url` and `outline.lastUpdated`. Confirm each against the official exam page before publishing; do not publish on the scaffold's values.
 
 ## 3. Worker prefix list
