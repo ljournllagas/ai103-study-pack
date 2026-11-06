@@ -11,7 +11,7 @@ export const ROOT = process.env.EXAM_ROOT ? path.resolve(process.env.EXAM_ROOT) 
 export const examDir = id => path.join(ROOT, "exams", id);
 export const generatedDir = id => path.join(examDir(id), "generated");
 
-const REQUIRED = ["id", "name", "shortName", "prefix", "urlBase", "examMinutes", "questionCount", "passMarkPercent", "domains", "limits", "parts", "files", "cards", "types", "source", "texts"];
+const REQUIRED = ["id", "name", "shortName", "prefix", "urlBase", "examMinutes", "questionCount", "passMarkPercent", "domains", "limits", "parts", "files", "cards", "types", "source", "outline", "texts"];
 const PARTS = { caseStudies: null, conflicts: "conflicts", labs: "labs", finalWeek: "examDay" };   // part -> the file it reads
 
 export function parseExamArg(argv) {
@@ -28,7 +28,7 @@ export const listExamIds = () => {
     .filter(d => d.isDirectory() && existsSync(path.join(dir, d.name, "exam.json"))).map(d => d.name).sort();
 };
 
-/** Problems in the build-side blocks (limits, parts, files, cards, types, source, texts, accent, domains' draw and chapters). */
+/** Problems in the build-side blocks (limits, parts, files, cards, types, source, outline, texts, accent, domains' draw and chapters). */
 function validateBuildBlocks(c) {
   const e = [], isObj = v => v && typeof v === "object" && !Array.isArray(v), str = v => typeof v === "string" && v.trim() !== "";
   for (const d of Array.isArray(c.domains) ? c.domains : []) {
@@ -57,7 +57,12 @@ function validateBuildBlocks(c) {
   if (isObj(c.source)) {
     if (!/^[a-z0-9.-]+$/i.test(c.source.host ?? "")) e.push("source.host must be a bare host name such as learn.microsoft.com");
     for (const f of ["searchUrl", "label"]) if (!str(c.source[f])) e.push(`source.${f} is needed`);
+    if (!["learn-date", "text-hash"].includes(c.source.adapter)) e.push('source.adapter must be "learn-date" or "text-hash"');
   } else if (c.source != null) e.push("source must be an object");
+  if (isObj(c.outline)) {
+    if (!/^https:\/\/\S+$/.test(c.outline.url ?? "")) e.push("outline.url must be the study guide's https URL");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.outline.lastUpdated ?? "")) e.push("outline.lastUpdated must be a date such as 2026-10-31");
+  } else if (c.outline != null) e.push("outline must be an object");
   if (isObj(c.texts)) { for (const f of ["outlineDate", "fullTitle", "coachTitle"]) if (!str(c.texts[f])) e.push(`texts.${f} is needed`); }
   else if (c.texts != null) e.push("texts must be an object");
   // substituted into the page's CSS as is, so only a plain hex colour

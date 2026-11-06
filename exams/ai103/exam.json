@@ -52,6 +52,10 @@
     "label": "Microsoft",
     "adapter": "learn-date"
   },
+  "outline": {
+    "url": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-103",
+    "lastUpdated": "2026-10-31"
+  },
   "texts": {
     "outlineDate": "April 2026",
     "fullTitle": "Developing AI Apps and Agents on Azure",

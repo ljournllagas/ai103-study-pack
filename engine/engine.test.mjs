@@ -191,6 +191,46 @@ test("validateExamConfig checks the build-side blocks", () => {
   assert.equal(bad(c => { c.parts.labs = false; delete c.files.labs; c.cards.sections = []; delete c.files.decisionTables; return c; }), "");
 });
 
+/* ---------- text-hash adapter and outline tracking (R14, R15) ---------- */
+
+test("validateExamConfig checks source.adapter and the outline block", () => {
+  const bad = f => validateExamConfig(f(structuredClone(ai103)), []).join("\n");
+  assert.match(bad(c => { c.source.adapter = "none"; return c; }), /source\.adapter/);
+  assert.match(bad(c => { delete c.outline; return c; }), /outline/);
+  assert.match(bad(c => { c.outline.url = "http://x.test/guide"; return c; }), /outline\.url/);
+  assert.match(bad(c => { c.outline.lastUpdated = "Oct 2026"; return c; }), /outline\.lastUpdated/);
+  assert.equal(bad(c => { c.source.adapter = "text-hash"; return c; }), "");
+});
+
+test("a page-changes.json hash entry stamps only its question, and an outline entry sets outlineChanged", () => {
+  let payload, source;
+  const r = buildFixture(tiny(), dir => {
+    threeQuestions(dir);
+    source = JSON.parse(readFileSync(path.join(dir, "q-plan.json"), "utf8"))[0].source;
+    writeFileSync(path.join(dir, "page-changes.json"), JSON.stringify({ [source]: { kind: "hash" }, [ai103.outline.url]: { was: "2026-10-31", now: "2026-11-05" } }));
+  }, dir => { payload = JSON.parse(readFileSync(path.join(dir, "generated", "questions.json"), "utf8")); });
+  assert.equal(r.status, 0, r.stderr);
+  const all = [...payload.questions, ...payload.cases.flatMap(c => c.questions)];
+  for (const q of all) {
+    if (q.source === source) assert.deepEqual(q.sourceChanged, { kind: "hash" }, q.id);
+    else assert.ok(!("sourceChanged" in q), q.id);
+  }
+  assert.deepEqual(payload.outlineChanged, { was: "2026-10-31", now: "2026-11-05" });
+});
+
+test("a malformed page-changes.json entry fails the build naming its url", () => {
+  const r = buildFixture(tiny(), dir => { threeQuestions(dir); writeFileSync(path.join(dir, "page-changes.json"), JSON.stringify({ "https://x.test/p": { kind: "other" } })); });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /page-changes\.json: https:\/\/x\.test\/p/);
+  noStack(r.stderr);
+});
+
+test("AI-103's payload has no outlineChanged and no hash entry", () => {
+  const p = JSON.parse(readFileSync(path.join(ENGINE_ROOT, "exams", "ai103", "generated", "questions.json"), "utf8"));
+  assert.ok(!("outlineChanged" in p));
+  assert.ok([...p.questions, ...p.cases.flatMap(c => c.questions)].every(q => !q.sourceChanged || !("kind" in q.sourceChanged)));
+});
+
 /* ---------- Task 5: build-time substitution ---------- */
 
 test("tokensFor ai103 gives today's storage keys, sync pattern and URLs", () => {

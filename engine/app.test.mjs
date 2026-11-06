@@ -4422,9 +4422,23 @@ test("sourceLink adds a re-check badge only when the source moved (R4)", () => {
   assert.match(moved, /<span class="badge warn source-changed" title="Microsoft Learn page updated 2026-01-01 → 2026-02-02 since the answer was verified">Source changed — re-check<\/span>/);
   const gone = app.run("sourceLink({ source: 'https://learn.microsoft.com/x', sourceChanged: { was: '2026-01-01', now: 'HTTP 404' } })");
   assert.match(gone, /title="Microsoft Learn page no longer found \(last updated 2026-01-01\)"/);
+  const hashed = app.run("sourceLink({ source: 'https://learn.microsoft.com/x', sourceChanged: { kind: 'hash' } })");
+  assert.match(hashed, /<span class="badge warn source-changed" title="Microsoft page text changed since the answer was verified">Source changed — re-check<\/span>/);
+  assert.doesNotMatch(hashed, /undefined/);
   assert.equal(app.run("sourceLink({})"), "");
   const sites = html.match(/Microsoft source ↗<\/a>/g) || [];
   assert.equal(sites.length, 1, "one shared helper renders every source link");
+});
+
+test("Home shows the outline notice while DATA.outlineChanged is set, and drops it when it clears (R15)", () => {
+  const app = load();
+  const notice = "Exam outline changed — re-check the coverage list";
+  assert.equal(app.run("DATA.outlineChanged"), undefined, "AI-103's payload has no outline flag");
+  assert.ok(!app.run("progressView()").includes(notice));
+  app.run("DATA.outlineChanged = { kind: 'hash' }");
+  assert.ok(app.run("progressView()").includes(`<p class="status warn">${notice}</p>`));
+  app.run("delete DATA.outlineChanged");
+  assert.ok(!app.run("progressView()").includes(notice));
 });
 
 test("the build stamps sourceChanged from page-changes.json, on bank and case questions, and logs the count (R3, R5)", () => {

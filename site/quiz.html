@@ -2804,7 +2804,8 @@ function sourceLink(q){
   const link = `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">Microsoft source ↗</a>`;
   const c = q.sourceChanged;
   if (!c) return link;
-  const title = c.now === 'HTTP 404'
+  const title = c.kind === 'hash' ? `Microsoft page text changed since the answer was verified`
+    : c.now === 'HTTP 404'
     ? `Microsoft Learn page no longer found (last updated ${c.was})`
     : `Microsoft Learn page updated ${c.was} → ${c.now} since the answer was verified`;
   return `${link} <span class="badge warn source-changed" title="${esc(title)}">Source changed — re-check</span>`;
@@ -3405,6 +3406,7 @@ function progressView(){
         <p class="lead">A clear view of what you know, what needs work, and the next useful study action.</p>
       </div>
     </div>
+    ${DATA.outlineChanged ? '<p class="status warn">Exam outline changed — re-check the coverage list</p>' : ''}
     <div class="nextup">
       <div>
         <p class="eyebrow">Recommended next step</p>

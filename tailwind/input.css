@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @source "../engine/quiz.template.html";
+/* the word "outline" in the outline notice's text is not the utility class */
+@source not inline("outline");
 
 /* ============================================================================
    AI-103 Study Desk — Tailwind v4 stylesheet.

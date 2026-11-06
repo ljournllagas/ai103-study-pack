@@ -322,22 +322,26 @@ for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {
   if (bad.length){ console.error("INVALID NOTES after balancing: " + bad.join("; ")); process.exit(1); }
 }
 
-/* Pages whose Learn date moved since verification (written by page-dates.mjs); --save there clears the list. */
+/* Pages whose date or text moved since verification (written by page-dates.mjs); --save there clears the list. */
 let pageChangeList = {};
 if (existsSync(path.join(dir, "page-changes.json"))) {
   try { pageChangeList = JSON.parse(await readFile(path.join(dir, "page-changes.json"), "utf8")); }
   catch (e) { console.error(`page-changes.json: invalid JSON — ${e.message}`); process.exit(1); }
-  const bad = !pageChangeList || typeof pageChangeList !== "object" || Array.isArray(pageChangeList) ||
-    Object.values(pageChangeList).some(c => !c || typeof c.was !== "string" || typeof c.now !== "string");
-  if (bad) { console.error("page-changes.json: expected { url: { was, now } } with string dates"); process.exit(1); }
+  const shape = 'expected { url: { was, now } } with string dates, or { kind: "hash" } for a page whose text changed';
+  if (!pageChangeList || typeof pageChangeList !== "object" || Array.isArray(pageChangeList)) { console.error(`page-changes.json: ${shape}`); process.exit(1); }
+  const badUrl = Object.keys(pageChangeList).find(u => { const c = pageChangeList[u];
+    return !c || (c.kind !== undefined ? c.kind !== "hash" : typeof c.was !== "string" || typeof c.now !== "string"); });
+  if (badUrl !== undefined) { console.error(`page-changes.json: ${badUrl}: ${shape}`); process.exit(1); }
 }
+const changeOf = c => c.kind === "hash" ? { kind: "hash" } : { was: c.was, now: c.now };
 let sourceChangedCount = 0;
 for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {
   const c = pageChangeList[q.source];
-  if (c) { q.sourceChanged = { was: c.was, now: c.now }; sourceChangedCount++; }
+  if (c) { q.sourceChanged = changeOf(c); sourceChangedCount++; }
 }
+const outlineChange = pageChangeList[exam.outline.url];
 
-const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections, finalWeek, labs, ...(Object.values(parts).includes(false) && { parts }) };   // parts only when one is off, so ai103's payload is unchanged
+const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections, finalWeek, labs, ...(Object.values(parts).includes(false) && { parts }), ...(outlineChange && { outlineChanged: changeOf(outlineChange) }) };   // parts and outlineChanged only when set, so ai103's payload is unchanged
 
 /* Post-transform guard: balancing must never leave an invalid answer index. */
 for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {
