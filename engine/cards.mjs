@@ -37,9 +37,10 @@ export function tableAfter(md, prefix) {
   return rows;
 }
 
-export function parseCards(tablesMd, readmeMd) {
+/* `cfg` is the exam config: cards.sections and the minimums come from it. */
+export function parseCards(tablesMd, readmeMd, cfg) {
   const cards = [], sections = [], errors = [], ids = new Set();
-  for (const s of SECTIONS) {
+  for (const s of cfg.cards.sections) {
     const prefix = s.heading ?? `## ${s.n}. `;
     const rows = tableAfter(s.readme ? readmeMd : tablesMd, prefix);
     if (!rows) { errors.push(`cards: heading "${prefix}" not found`); continue; }
@@ -83,7 +84,8 @@ export function parseFinalWeek(md) {
 
 /* Source traps: claims from 10-source-conflicts.md, both the ones the audit ruled on and the
    ones it confirmed, so assuming every claim is a trap does not work. */
-export function parseTraps(md) {
+export function parseTraps(md, cfg) {
+  const { minConflicts, minRightClaims } = cfg.cards;
   const cards = [], errors = [], ids = new Set();
   // Quoted claims show only the quoted words, in plain text, so neither italics nor the audit's
   // own commentary distinguishes a trap from a confirmed claim. Ids hash the claim alone.
@@ -102,7 +104,7 @@ export function parseTraps(md) {
   const sections = md.split(/\r?\n(?=## )/).filter(b => /^## Conflict \d+/.test(b));
   for (const b of sections) if (!/^## Conflict \d+ — /.test(b)) errors.push(`traps: heading "${b.split(/\r?\n/)[0]}" does not match "## Conflict N — "`);
   const blocks = sections.filter(b => /^## Conflict \d+ — /.test(b));
-  if (blocks.length < 12) errors.push(`traps: expected at least 12 "## Conflict N — " sections, found ${blocks.length}`);
+  if (blocks.length < minConflicts) errors.push(`traps: expected at least ${minConflicts} "## Conflict N — " sections, found ${blocks.length}`);
   for (const block of blocks) {
     const lines = block.split(/\r?\n/);
     const n = lines[0].match(/^## Conflict (\d+)/)[1];
@@ -118,17 +120,17 @@ export function parseTraps(md) {
     if (!head) { errors.push(`traps: conflict ${n} heading has no verdict after its emoji`); continue; }
     if (!claim) { errors.push(`traps: conflict ${n} has no claim`); continue; }
     if (!ruling) { errors.push(`traps: conflict ${n} has no ruling`); continue; }
-    let pointer = `(Conflict ${n} in 10-source-conflicts.md)`;
+    let pointer = `(Conflict ${n} in ${cfg.files.conflicts})`;
     if (ruling.endsWith(":")) {
       ruling = ruling.replace(/\s*[^.!?]*:$/, "");
-      pointer = `(the full ruling has a table: Conflict ${n} in 10-source-conflicts.md)`;
+      pointer = `(the full ruling has a table: Conflict ${n} in ${cfg.files.conflicts})`;
     }
     add(claim, `${cap(head[1])}. ${cap(ruling)} ${pointer}`);
   }
   const rows = tableAfter(md, "## Where the community sources are *right*");
   const body = rows ? rows.slice(2) : [];
   if (!rows) errors.push("traps: right-claims table not found");
-  else if (body.length < 12) errors.push(`traps: right-claims table has ${body.length} body rows, expected at least 12`);
+  else if (body.length < minRightClaims) errors.push(`traps: right-claims table has ${body.length} body rows, expected at least ${minRightClaims}`);
   const width = rows ? rows[0].length : 0;
   for (const cells of body) {
     const [claim = "", , verified = ""] = cells;
@@ -140,7 +142,7 @@ export function parseTraps(md) {
 }
 
 /* The labs in 11-labs.md: "## Lab N — title (domain…)" with an "**Exam link:**" line. */
-export function parseLabs(md) {
+export function parseLabs(md, cfg) {
   const labs = [], errors = [];
   const blocks = md.split(/\r?\n(?=## )/).filter(b => /^## Lab \d+/.test(b));
   for (const block of blocks) {
@@ -155,7 +157,7 @@ export function parseLabs(md) {
     if (!examLink) { errors.push(`labs: lab ${n} has no exam link`); continue; }
     labs.push({ id: `lab-${n}`, n, title: m[2].trim(), domains: m[3].charAt(0).toUpperCase() + m[3].slice(1), examLink });
   }
-  if (labs.length < 12) errors.push(`labs: expected at least 12 labs, found ${labs.length}`);
+  if (labs.length < cfg.cards.minLabs) errors.push(`labs: expected at least ${cfg.cards.minLabs} labs, found ${labs.length}`);
   labs.forEach((lab, i) => { if (lab.n !== i + 1) errors.push(`labs: lab ${lab.n} is out of order, expected lab ${i + 1}`); });
   return { labs, errors };
 }

@@ -55,7 +55,7 @@ const letter = i => String.fromCharCode(65 + i);
 {
   const problems = [];
   for (const q of all) {
-    if (!q.source?.startsWith("https://learn.microsoft.com/")) problems.push(`${q.id}: source is not learn.microsoft.com`);
+    if (!q.source?.startsWith(`https://${exam.source.host}/`)) problems.push(`${q.id}: source is not ${exam.source.host}`);
     if (!evidence[q.id]) problems.push(`${q.id}: no evidence quote`);
   }
   const urls = new Set(all.map(q => q.source));

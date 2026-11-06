@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import vm from "node:vm";
 import { webcrypto } from "node:crypto";
-import { parseCards, parseFinalWeek, parseTraps, parseLabs } from "./cards.mjs";
+import * as cardsMjs from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
 import { validateWhy } from "./option-notes.mjs";
 import worker from "./worker.mjs";
@@ -19,6 +19,11 @@ import { parseDiagram, renderDiagram } from "./diagram.mjs";
 import { ROOT, loadExam } from "./exam.mjs";
 const dir = path.dirname(fileURLToPath(import.meta.url));   // engine/
 const EXAM = loadExam(process.env.EXAM || "ai103");
+// the parsers take the exam's config for their sections and minimums
+const { parseFinalWeek } = cardsMjs;
+const parseCards = (tables, readme) => cardsMjs.parseCards(tables, readme, EXAM);
+const parseTraps = md => cardsMjs.parseTraps(md, EXAM);
+const parseLabs = md => cardsMjs.parseLabs(md, EXAM);
 const exam = EXAM.dir, gen = EXAM.generatedDir, site = EXAM.siteDir;
 const html = readFileSync(path.join(site, "quiz.html"), "utf8");
 /* Bank-size facts come from the data, so adding questions never breaks the tests that count them. */

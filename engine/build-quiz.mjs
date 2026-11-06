@@ -11,14 +11,10 @@ import { renderMarkdown, chapterTitle } from "./markdown.mjs";
 
 await runScript(async exam => {   // body left unindented: some template literals span lines
 const { dir, generatedDir: gen, siteDir: site } = exam;
+const read = name => readFile(path.join(dir, name), "utf8");
 
-const DOMAINS = [
-  { id: "plan",   label: "Plan and manage",           weight: "25–30%", file: "q-plan.json" },
-  { id: "genai",  label: "Generative AI and agents",  weight: "30–35%", file: "q-genai.json" },
-  { id: "vision", label: "Computer vision",           weight: "10–15%", file: "q-vision.json" },
-  { id: "text",   label: "Text analysis and speech",  weight: "10–15%", file: "q-text.json" },
-  { id: "info",   label: "Information extraction",    weight: "10–15%", file: "q-info.json" },
-];
+const { domains: DOMAINS, limits, parts, files, source: src, types: TYPES } = exam;   // all per-exam values live in exam.json
+const hostPrefix = `https://${src.host}/`;
 const DOMAIN_IDS = new Set(DOMAINS.map(d => d.id));
 
 const errors = [];
@@ -85,7 +81,7 @@ for (const file of qFiles) {
     if (q.seqDomain !== undefined && !DOMAIN_IDS.has(q.seqDomain)) errors.push(`${q.id}: unknown seqDomain "${q.seqDomain}"`);
     if (typeof q.stem !== "string" || !q.stem.trim()) errors.push(`${q.id}: missing stem`);
     if (typeof q.skill !== "string" || !q.skill.trim()) errors.push(`${q.id}: missing skill`);
-    if (!["single", "multi", "order", "rows"].includes(q.type)) errors.push(`${q.id}: bad type ${q.type}`);
+    if (!TYPES.includes(q.type)) errors.push(`${q.id}: bad type ${q.type}`);
     if (q.type === "order" && Array.isArray(q.options)) q.answer ??= q.options.map((_, i) => i);   // options are written in the correct order and shuffled below
     if (q.type === "rows") errors.push(...flattenRows(q));
     if (q.late !== undefined && q.late !== true) errors.push(`${q.id}: late, when present, must be true`);
@@ -102,8 +98,8 @@ for (const file of qFiles) {
         errors.push(`${q.id}: answer index ${a} out of range`);
     }
     if (!q.explanation || q.explanation.length < 40) errors.push(`${q.id}: explanation too short`);
-    if (!q.source || !q.source.startsWith("https://learn.microsoft.com/"))
-      errors.push(`${q.id}: source must be a learn.microsoft.com URL`);
+    if (!q.source || !q.source.startsWith(hostPrefix))
+      errors.push(`${q.id}: source must be a ${src.host} URL`);
     errors.push(...validateCode(q));
     noteWhy(q);
 
@@ -112,13 +108,12 @@ for (const file of qFiles) {
 }
 
 /* The exam draw is fixed per domain; under-filling silently shortens every paper. */
-const DRAW = { plan: 14, genai: 17, vision: 7, text: 7, info: 6 };
-const EXAM_SIZE = 51;
-for (const [id, n] of Object.entries(DRAW)) {
+for (const { id, draw: n } of DOMAINS) {
+  if (!n) continue;
   const have = questions.filter(q => q.domain === id).length;
   if (have < n) errors.push(`domain ${id}: ${have} questions, exam draws ${n}`);
 }
-if (questions.length < EXAM_SIZE) errors.push(`need at least ${EXAM_SIZE} questions, have ${questions.length}`);
+if (questions.length < limits.minQuestions) errors.push(`need at least ${limits.minQuestions} questions, have ${questions.length}`);
 
 if (errors.length) {
   console.error("VALIDATION FAILED\n" + errors.map(e => " - " + e).join("\n"));
@@ -198,9 +193,8 @@ for (const q of questions) {
 
 /* ---------- case studies ---------- */
 let cases = [];
-{
-  const raw = await readFile(path.join(dir, "case-studies.json"), "utf8");
-  cases = JSON.parse(raw);
+if (parts.caseStudies) {
+  cases = JSON.parse(await read("case-studies.json"));
   const caseIds = new Set();
   const qIds = new Set(ids);
   for (const c of cases) {
@@ -225,7 +219,7 @@ let cases = [];
       }
       if (!q.explanation || q.explanation.length < 40) errors.push(`${q.id}: explanation too short`);
       if (q.diagram !== undefined) errors.push(`${q.id}: diagram is not supported on case-study questions`);
-      if (!q.source?.startsWith("https://learn.microsoft.com/")) errors.push(`${q.id}: bad source`);
+      if (!q.source?.startsWith(hostPrefix)) errors.push(`${q.id}: bad source`);
       errors.push(...validateCode(q, { caseStudy: true }));
       noteWhy(q);
     }
@@ -262,15 +256,18 @@ let cases = [];
 }
 
 /* ---------- recall cards ---------- */
-const { cards, sections: cardSections, errors: cardErrors } = parseCards(
-  await readFile(path.join(dir, "08-decision-tables.md"), "utf8"),
-  await readFile(path.join(dir, "README.md"), "utf8")
-);
-const traps = parseTraps(await readFile(path.join(dir, "10-source-conflicts.md"), "utf8"));
-cards.push(...traps.cards);
-cardSections.push(traps.section);
-const { labs, errors: labErrors } = parseLabs(await readFile(path.join(dir, "11-labs.md"), "utf8"));
-const { finalWeek, errors: weekErrors } = parseFinalWeek(await readFile(path.join(dir, "12-exam-day.md"), "utf8"));
+let cards = [], cardSections = [], cardErrors = [];
+if (exam.cards.sections.length) {   // no sections: the decision tables and README are not read
+  ({ cards, sections: cardSections, errors: cardErrors } = parseCards(await read(files.decisionTables), await read(files.readme), exam));
+}
+let traps = { cards: [], errors: [] }, labs = [], labErrors = [], finalWeek = [], weekErrors = [];
+if (parts.conflicts) {
+  traps = parseTraps(await read(files.conflicts), exam);
+  cards.push(...traps.cards);
+  cardSections.push(traps.section);
+}
+if (parts.labs) ({ labs, errors: labErrors } = parseLabs(await read(files.labs), exam));
+if (parts.finalWeek) ({ finalWeek, errors: weekErrors } = parseFinalWeek(await read(files.examDay)));
 if (cardErrors.length || weekErrors.length || traps.errors.length || labErrors.length) {
   console.error("VALIDATION FAILED\n" + [...cardErrors, ...weekErrors, ...traps.errors, ...labErrors].map(e => " - " + e).join("\n"));
   process.exit(1);
@@ -424,9 +421,9 @@ for (const f of chapterFiles) {
   const md = await readFile(path.join(dir, f), "utf8");
   chapters.push({ id: f.replace(/\.md$/, ""), title: chapterTitle(md), html: renderMarkdown(md, chapterSet) });
 }
-if (chapters.length !== 12 || chapters.some(c => !c.title || !c.html)) {
+if (chapters.length !== limits.chapterCount || chapters.some(c => !c.title || !c.html)) {
   console.error(`VALIDATION FAILED
- - expected 12 non-empty chapters, got ${chapters.length}`);
+ - expected ${limits.chapterCount} non-empty chapters, got ${chapters.length}`);
   process.exit(1);
 }
 // Tailwind v4 stylesheet: rebuilt when tailwind/node_modules exists, otherwise the committed tailwind/out.css is used.
@@ -459,6 +456,8 @@ const spreadStr = Object.keys(spread).sort().map(k => `${k}:${spread[k]}`).join(
 console.log(`OK  ${questions.length} questions  (${perDomain})`);
 console.log(`    ${sourceChangedCount} question(s) with a changed source page (page-changes.json)`);
 console.log(`    ${cases.length} case studies, ${cases.reduce((n, c) => n + c.questions.length, 0)} linked questions`);
+const standIns = Object.entries(exam.standIns ?? {});
+if (standIns.length) console.log(`    stand-ins: ${standIns.map(([k, v]) => `${k} -> ${v}`).join("; ")}`);
 console.log(`    ${cards.length} recall cards in ${cardSections.length} sections`);
 console.log(`    answer spread (single-answer) ${spreadStr}`);
 console.log(`    questions.json   ${(JSON.stringify(payload).length / 1024).toFixed(1)} KB`);

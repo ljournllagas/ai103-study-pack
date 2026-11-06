@@ -10,7 +10,8 @@ export const ROOT = process.env.EXAM_ROOT ? path.resolve(process.env.EXAM_ROOT) 
 export const examDir = id => path.join(ROOT, "exams", id);
 export const generatedDir = id => path.join(examDir(id), "generated");
 
-const REQUIRED = ["id", "name", "shortName", "prefix", "urlBase", "examMinutes", "questionCount", "passMarkPercent", "domains"];
+const REQUIRED = ["id", "name", "shortName", "prefix", "urlBase", "examMinutes", "questionCount", "passMarkPercent", "domains", "limits", "parts", "files", "cards", "types", "source"];
+const PARTS = { caseStudies: null, conflicts: "conflicts", labs: "labs", finalWeek: "examDay" };   // part -> the file it reads
 
 export function parseExamArg(argv) {
   const i = argv.indexOf("--exam");
@@ -26,6 +27,38 @@ export const listExamIds = () => {
     .filter(d => d.isDirectory() && existsSync(path.join(dir, d.name, "exam.json"))).map(d => d.name).sort();
 };
 
+/** Problems in the build-side blocks (limits, parts, files, cards, types, source, domains' draw and chapters). */
+function validateBuildBlocks(c) {
+  const e = [], isObj = v => v && typeof v === "object" && !Array.isArray(v), str = v => typeof v === "string" && v.trim() !== "";
+  for (const d of Array.isArray(c.domains) ? c.domains : []) {
+    if (d.draw != null && !(Number.isInteger(d.draw) && d.draw >= 0)) e.push(`domain ${d.id}: draw must be a whole number`);
+    if (d.chapters != null && !(Array.isArray(d.chapters) && d.chapters.every(str))) e.push(`domain ${d.id}: chapters must be a list of file names`);
+  }
+  if (isObj(c.limits)) { for (const f of ["minQuestions", "chapterCount", "minPerBullet"])
+    if (!(Number.isInteger(c.limits[f]) && c.limits[f] > 0)) e.push(`limits.${f} must be a positive whole number`); }
+  else if (c.limits != null) e.push("limits must be an object");
+  if (isObj(c.parts)) { for (const f of Object.keys(PARTS)) if (typeof c.parts[f] !== "boolean") e.push(`parts.${f} must be true or false`); }
+  else if (c.parts != null) e.push("parts must be an object");
+  const sections = isObj(c.cards) && Array.isArray(c.cards.sections) ? c.cards.sections : null;
+  if (isObj(c.cards)) {
+    if (!sections) e.push("cards.sections must be a list (empty to skip the decision tables and README)");
+    else for (const s of sections) if (!isObj(s) || !str(s.id) || !str(s.label) || !(str(s.heading) || Number.isInteger(s.n))) e.push("cards.sections entries need id, label and a heading or number");
+    for (const f of ["minConflicts", "minRightClaims", "minLabs"]) if (!(Number.isInteger(c.cards[f]) && c.cards[f] >= 0)) e.push(`cards.${f} must be a whole number`);
+  } else if (c.cards != null) e.push("cards must be an object");
+  if (isObj(c.files)) {
+    const need = Object.entries(PARTS).filter(([p, f]) => f && c.parts?.[p]).map(([, f]) => f);
+    if (sections?.length) need.push("decisionTables", "readme");
+    for (const f of need) if (!str(c.files[f])) e.push(`files.${f} is needed (its part is switched on)`);
+  } else if (c.files != null) e.push("files must be an object");
+  if (c.types != null && !(Array.isArray(c.types) && c.types.length && c.types.every(str))) e.push("types must be a non-empty list");
+  if (c.standIns != null && !isObj(c.standIns)) e.push("standIns must be an object");
+  if (isObj(c.source)) {
+    if (!/^[a-z0-9.-]+$/i.test(c.source.host ?? "")) e.push("source.host must be a bare host name such as learn.microsoft.com");
+    for (const f of ["searchUrl", "label"]) if (!str(c.source[f])) e.push(`source.${f} is needed`);
+  } else if (c.source != null) e.push("source must be an object");
+  return e;
+}
+
 /** Problems with one exam.json; `all` is every exam's config, for the uniqueness checks. */
 export function validateExamConfig(cfg, all) {
   if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) return ["exam.json must be a JSON object"];
@@ -37,6 +70,7 @@ export function validateExamConfig(cfg, all) {
   for (const f of ["examMinutes", "questionCount", "passMarkPercent"])
     if (cfg[f] != null && !(Number.isFinite(cfg[f]) && cfg[f] > 0)) errors.push(`${who}: ${f} must be a positive number`);
   if (cfg.domains != null && !(Array.isArray(cfg.domains) && cfg.domains.length)) errors.push(`${who}: domains must be a non-empty list`);
+  errors.push(...validateBuildBlocks(cfg).map(e => `${who}: ${e}`));
   for (const f of ["id", "prefix", "urlBase"]) {
     if (cfg[f] == null) continue;
     const same = all.filter(o => o && o[f] === cfg[f]);

@@ -10,10 +10,45 @@
   "questionCount": 51,
   "passMarkPercent": 70,
   "domains": [
-    { "id": "plan",   "label": "Plan and manage",          "weight": "25–30%", "file": "q-plan.json" },
-    { "id": "genai",  "label": "Generative AI and agents", "weight": "30–35%", "file": "q-genai.json" },
-    { "id": "vision", "label": "Computer vision",          "weight": "10–15%", "file": "q-vision.json" },
-    { "id": "text",   "label": "Text analysis and speech", "weight": "10–15%", "file": "q-text.json" },
-    { "id": "info",   "label": "Information extraction",   "weight": "10–15%", "file": "q-info.json" }
-  ]
+    { "id": "plan",   "label": "Plan and manage",          "weight": "25–30%", "file": "q-plan.json",   "draw": 14, "chapters": ["02-foundry-platform.md"] },
+    { "id": "genai",  "label": "Generative AI and agents", "weight": "30–35%", "file": "q-genai.json",  "draw": 17, "chapters": ["03-generative-ai-apps.md", "04-agents.md"] },
+    { "id": "vision", "label": "Computer vision",          "weight": "10–15%", "file": "q-vision.json", "draw": 7,  "chapters": ["05-computer-vision.md"] },
+    { "id": "text",   "label": "Text analysis and speech", "weight": "10–15%", "file": "q-text.json",   "draw": 7,  "chapters": ["06-language-speech.md"] },
+    { "id": "info",   "label": "Information extraction",   "weight": "10–15%", "file": "q-info.json",   "draw": 6,  "chapters": ["07-information-extraction.md"] }
+  ],
+  "limits": { "minQuestions": 51, "chapterCount": 12, "minPerBullet": 3 },
+  "parts": { "caseStudies": true, "conflicts": true, "labs": true, "finalWeek": true },
+  "files": {
+    "decisionTables": "08-decision-tables.md",
+    "readme": "README.md",
+    "conflicts": "10-source-conflicts.md",
+    "labs": "11-labs.md",
+    "examDay": "12-exam-day.md"
+  },
+  "cards": {
+    "sections": [
+      { "id": "s1", "n": 1, "label": "Stem → answer" },
+      { "id": "s2", "n": 2, "label": "Deployment types" },
+      { "id": "s3", "n": 3, "label": "Roles" },
+      { "id": "s4", "n": 4, "label": "Agent tools" },
+      { "id": "s5", "n": 5, "label": "Evaluators" },
+      { "id": "s6", "n": 6, "label": "Search query modes" },
+      { "id": "s7", "n": 7, "label": "Speech" },
+      { "id": "s8", "n": 8, "label": "Content Understanding vs Document Intelligence" },
+      { "id": "s9", "n": 9, "label": "Responsible AI controls" },
+      { "id": "s10", "n": 10, "label": "Numbers", "flip": true },
+      { "id": "naming", "heading": "## Naming you must know", "label": "Naming", "readme": true }
+    ],
+    "minConflicts": 12,
+    "minRightClaims": 12,
+    "minLabs": 12
+  },
+  "types": ["single", "multi", "order", "rows", "code"],
+  "standIns": {},
+  "source": {
+    "host": "learn.microsoft.com",
+    "searchUrl": "https://learn.microsoft.com/en-us/search/?terms=",
+    "label": "Microsoft",
+    "adapter": "learn-date"
+  }
 }

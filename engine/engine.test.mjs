@@ -1,7 +1,7 @@
 // Engine tests: exam.json loading, validation and the --exam flag. node --test engine/engine.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
@@ -111,4 +111,78 @@ test("a straight copy of ai103 in a fixture root builds into that root's site/",
     assert.ok(existsSync(path.join(root, "site", "quiz.html")));
     assert.ok(existsSync(path.join(root, "exams", "ai103", "generated", "questions.json")));
   }, "ai103");
+});
+
+/* ---------- build-side config: limits, types, parts, source host, card sections (R10, R20, R22, R24) ---------- */
+
+const planDomain = { ...ai103.domains[0], draw: 3 };
+const buildFixture = (over, edit = () => {}, after = () => {}) => withRoot(root => {
+  const dir = path.join(root, "exams", "x");
+  edit(dir);
+  const r = runEngine("build-quiz.mjs", ["--exam", "x"], root);
+  after(dir);
+  return r;
+}, "x", over);
+// three PLAN questions only: the bank, the draw and the minimum shrink together
+const threeQuestions = dir => {
+  const qs = JSON.parse(readFileSync(path.join(dir, "q-plan.json"), "utf8")).slice(0, 3);
+  for (const f of readdirSync(dir).filter(f => /^q-.*\.json$/.test(f))) rmSync(path.join(dir, f));
+  writeFileSync(path.join(dir, "q-plan.json"), JSON.stringify(qs));
+};
+const tiny = (limits = {}) => ({ domains: [planDomain], limits: { ...ai103.limits, minQuestions: 3, ...limits } });
+
+test("limits.minQuestions and domains[].draw decide how small a bank may be", () => {
+  const ok = buildFixture(tiny(), threeQuestions);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.doesNotMatch(ok.stderr, /need at least 51/);
+  const bad = buildFixture(tiny({ minQuestions: 999 }), threeQuestions);
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /999/);
+});
+
+test("a question whose type is not in types fails with its id", () => {
+  const r = buildFixture({ ...tiny(), types: ["multi"] }, threeQuestions);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /PLAN-01: bad type single/);
+});
+
+test("parts.caseStudies false builds without case-studies.json", () => {
+  let cases;
+  const r = buildFixture({ parts: { ...ai103.parts, caseStudies: false } }, dir => rmSync(path.join(dir, "case-studies.json")),
+    dir => { cases = JSON.parse(readFileSync(path.join(dir, "generated", "questions.json"), "utf8")).cases; });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(cases, []);
+});
+
+test("source.host other than the question's host fails with the question id", () => {
+  const r = buildFixture({ ...tiny(), source: { ...ai103.source, host: "docs.example.com" } }, threeQuestions);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /PLAN-01: source must be a docs\.example\.com URL/);
+});
+
+test("an empty cards.sections does not read the decision tables or the README", () => {
+  const spoil = dir => { writeFileSync(path.join(dir, "08-decision-tables.md"), "# Decision tables\n\nno tables here\n"); rmSync(path.join(dir, "README.md")); };
+  assert.equal(buildFixture({}, spoil).status, 1);   // control: the spoiled files do break a build that reads them
+  const r = buildFixture({ cards: { ...ai103.cards, sections: [] } }, spoil);
+  assert.equal(r.status, 0, r.stderr);
+});
+
+test("stand-ins are printed in the build summary", () => {
+  const r = buildFixture({ ...tiny(), standIns: { "hot area": "rows" } }, threeQuestions);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /hot area/);
+});
+
+test("validateExamConfig checks the build-side blocks", () => {
+  const bad = f => validateExamConfig(f(structuredClone(ai103)), []).join("\n");
+  assert.match(bad(c => { delete c.limits; return c; }), /limits/);
+  assert.match(bad(c => { c.limits.minQuestions = 0; return c; }), /minQuestions/);
+  assert.match(bad(c => { c.parts.labs = "yes"; return c; }), /parts\.labs/);
+  assert.match(bad(c => { c.types = []; return c; }), /types/);
+  assert.match(bad(c => { c.source.host = "https://x.com/"; return c; }), /source\.host/);
+  assert.match(bad(c => { delete c.files.labs; return c; }), /files\.labs/);
+  assert.match(bad(c => { c.domains[0].draw = -1; return c; }), /draw/);
+  assert.match(bad(c => { c.cards.sections[0].id = ""; return c; }), /cards\.sections/);
+  assert.match(bad(c => { c.cards.minLabs = "12"; return c; }), /minLabs/);
+  assert.equal(bad(c => { c.parts.labs = false; delete c.files.labs; c.cards.sections = []; delete c.files.decisionTables; return c; }), "");
 });
