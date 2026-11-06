@@ -32,7 +32,8 @@ const stubEl = () => ({
   dataset: {}, style: {}, textContent: "", innerHTML: "", hidden: false, open: false,
   listeners: {},
   addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); },
-  setAttribute() {}, removeAttribute() {}, focus() {}, select() {}, setSelectionRange() {},
+  click() { return Promise.all((this.listeners.click ?? []).map(fn => fn({ target: this }))); },
+  setAttribute() {}, removeAttribute() {}, focus() { this.focused = true; }, select() {}, setSelectionRange() {},
   getBoundingClientRect: () => ({ top: 0, bottom: 0 }), scrollIntoView() {}, close() {}, showModal() {},
 });
 
@@ -63,7 +64,11 @@ function load(store = {}, opts = {}) {
       },
       removeItem: k => data.delete(k),
     },
-    navigator: {},
+    navigator: {
+      userAgent: opts.userAgent ?? "",
+      standalone: opts.standalone === true,
+      maxTouchPoints: opts.maxTouchPoints ?? 0
+    },
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     console, Blob: class {}, URL: { createObjectURL: () => "", revokeObjectURL() {} },
     crypto: webcrypto,
@@ -74,6 +79,13 @@ function load(store = {}, opts = {}) {
     addEventListener(type, fn) { (winListeners[type] ??= []).push(fn); },
     scrollTo() {}, innerHeight: 800, isSecureContext: true
   };
+  if (opts.displayMode) {
+    sandbox.window.matchMedia = q => ({
+      matches: q.includes("display-mode") && opts.displayMode === "standalone",
+      addEventListener() {}
+    });
+  }
+  if (opts.file) sandbox.location = { protocol: "file:", hash: "" };
   const ctx = vm.createContext(sandbox);
   vm.runInContext(script, ctx);
   // The real exam draw is random and may hold ordering/rows questions, which need more than one pick to count as answered.
@@ -90,6 +102,7 @@ function load(store = {}, opts = {}) {
   }`, ctx);
   return {
     run: expr => vm.runInContext(expr, ctx),
+    el: sel => document.querySelector(sel),
     // Values cross the vm boundary with foreign prototypes; JSON gives plain objects for deepEqual.
     json: expr => JSON.parse(vm.runInContext(`JSON.stringify(${expr})`, ctx)),
     store: data,
@@ -3583,6 +3596,106 @@ test("the icon set is complete: PNG any, maskable, apple touch, and a drawn mark
   assert.ok(brand, "the shipped header has the brandmark");
   for (const [, d] of mark.matchAll(/ d="([^"]+)"/g))
     assert.ok(brand[1].includes(d), "the header brand uses the same drawn mark");
+});
+
+test("install: the offer appears only when the browser offers it, and Hide this is remembered", async () => {
+  const app = load();
+  assert.ok(!/Install AI-103/.test(app.html()), "no offer before the browser event");
+  app.run("paintInstall()");
+  assert.equal(app.el("#installBtn").hidden, true, "no button without a browser prompt");
+  assert.match(app.run("$('#installState').textContent"), /browser offers Install/);
+  app.run("$('#installState').textContent = 'stale'");
+  await app.el("#settingsBtn").click();
+  assert.match(app.run("$('#installState').textContent"), /browser offers Install/,
+    "opening Settings refreshes the state");
+  app.run("document.activeElement = $('#installBtn')");
+  app.run("paintInstall()");
+  assert.equal(app.el("#installState").focused, true, "focus moves off the button it hides");
+  const page = readFileSync(path.join(dir, "quiz.html"), "utf8");
+  for (const id of ["installState", "installBtn", "installHint"]) assert.match(page, new RegExp('id="' + id + '"'));
+  assert.match(page, /id="installState" role="status"/);
+  assert.equal(app.el("#installBtn").listeners.click.length, 1, "the Settings button is wired");
+  let prompted = 0, prevented = false;
+  app.winFire("beforeinstallprompt", {
+    preventDefault() { prevented = true; }, prompt() { prompted++; },
+    userChoice: Promise.resolve({ outcome: "dismissed" })
+  });
+  assert.equal(prevented, true, "the browser's own banner is suppressed");
+  assert.match(app.html(), /Install AI-103/);
+  assert.match(app.html(), /data-act="install"/);
+  assert.match(app.html(), /data-act="install-dismiss"/);
+  assert.equal(app.el("#installBtn").hidden, false, "the prompt enables the Settings button");
+  await app.click({ act: "install-dismiss" });
+  assert.ok(!/Install AI-103/.test(app.html()));
+  assert.equal(JSON.parse(app.store.get("ai103.prefs.v1")).installDismissed, true);
+  assert.equal(prompted, 0, "Hide this does not open the browser prompt");
+  const again = load(Object.fromEntries(app.store));
+  again.winFire("beforeinstallprompt", {
+    preventDefault() {}, prompt() {}, userChoice: Promise.resolve({ outcome: "dismissed" })
+  });
+  assert.ok(!/Install AI-103/.test(again.html()), "the dismissal survives a reload");
+});
+
+test("install: accepting defers to appinstalled, then stops offering", async () => {
+  const app = load();
+  let prompted = 0;
+  app.winFire("beforeinstallprompt", {
+    preventDefault() {}, prompt() { prompted++; }, userChoice: Promise.resolve({ outcome: "accepted" })
+  });
+  await app.click({ act: "install" });
+  assert.equal(prompted, 1, "the browser prompt opens once");
+  assert.equal(app.run("installed"), false, "accepting is not proof the install finished");
+  assert.match(app.run("$('#installState').textContent"), /^Installing AI-103/);
+  assert.ok(!/Install AI-103/.test(app.html()));
+  app.winFire("appinstalled", {});
+  assert.equal(app.run("installed"), true);
+  assert.equal(app.run("installing"), false);
+  assert.match(app.run("$('#installState').textContent"), /^Installed/);
+});
+
+test("install: a throwing browser prompt falls back without a dead button", async () => {
+  const app = load();
+  app.winFire("beforeinstallprompt", {
+    preventDefault() {}, prompt() { throw new Error("no prompt"); }, userChoice: Promise.resolve({ outcome: "accepted" })
+  });
+  await app.click({ act: "install" });
+  assert.equal(app.run("installPrompt"), null);
+  assert.equal(app.el("#installBtn").hidden, true);
+  assert.equal(app.run("$('#installState').textContent").includes("browser offers Install"), true);
+  assert.ok(!/Install AI-103/.test(app.html()));
+});
+
+test("install: cancelling the browser prompt hides the offer and keeps honest guidance", async () => {
+  const app = load();
+  app.winFire("beforeinstallprompt", {
+    preventDefault() {}, prompt() {}, userChoice: Promise.resolve({ outcome: "dismissed" })
+  });
+  await app.click({ act: "install" });
+  assert.equal(app.run("prefs.installDismissed"), true);
+  assert.equal(app.run("installPrompt"), null);
+  assert.equal(app.el("#installBtn").hidden, true);
+  assert.match(app.run("$('#installState').textContent"), /browser offers Install/);
+  assert.ok(!/Install AI-103/.test(app.html()));
+});
+
+test("install: iPhone and iPad get Add to Home Screen guidance, and a standalone window is installed", () => {
+  const ios = load({}, { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15" });
+  ios.run("paintInstall()");
+  assert.equal(ios.el("#installBtn").hidden, true);
+  assert.equal(ios.el("#installHint").hidden, false);
+  const ipad = load({}, {
+    userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15",
+    maxTouchPoints: 5
+  });
+  ipad.run("paintInstall()");
+  assert.equal(ipad.el("#installHint").hidden, false, "iPadOS reports a Macintosh user agent");
+  const chrome = load({}, { displayMode: "standalone" });
+  assert.equal(chrome.run("installed"), true);
+  chrome.run("paintInstall()");
+  assert.match(chrome.run("$('#installState').textContent"), /^Installed/);
+  const file = load({}, { file: true });
+  file.run("paintInstall()");
+  assert.match(file.run("$('#installState').textContent"), /hosted site/, "a file copy never promises an install menu");
 });
 
 test("Reading suggests the weakest domain's unread chapter, then pack order, and goes quiet when all are read", async () => {

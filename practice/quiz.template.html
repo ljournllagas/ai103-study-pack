@@ -16,7 +16,7 @@
 try {
   const p = JSON.parse(localStorage.getItem('ai103.prefs.v1') || '{}') || {};
   const choice = ['system', 'dark', 'light'].includes(p.theme) ? p.theme : 'system';
-  const dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+  const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.dataset.theme = choice === 'system' ? (dark ? 'dark' : 'light') : choice;
   document.documentElement.dataset.text = p.text === 'large' ? 'large' : 'normal';
 } catch (_) { /* defaults: dark, normal */ }
@@ -102,6 +102,10 @@ try {
       </select>
     </label>
     <p class="hint">Both themes keep the same components and states. Text size scales questions, options, notes, and explanations.</p>
+    <h3 class="fieldlabel m-0 mt-4">App</h3>
+    <p class="small muted m-0 mt-1.5" id="installState" role="status" tabindex="-1">Checking install status.</p>
+    <button class="btn mt-2.5" type="button" id="installBtn" hidden>Install app</button>
+    <p class="hint" id="installHint" hidden>On iPhone or iPad, open Share and choose Add to Home Screen.</p>
     <div class="actions">
       <button class="btn primary" type="button" data-close-settings>Done</button>
     </div>
@@ -182,7 +186,7 @@ const KEY_SYNC = 'ai103.sync.v1';       // cloud sync code only
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
-const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function esc(s){
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -275,7 +279,7 @@ function reveal(el){
 
 let storageOk = true;
 let progressOk = true;   // progress alone can fail (quota) while the exam snapshot still saves
-const DEFAULT_PREFS = { v: 1, theme: 'system', text: 'normal' };
+const DEFAULT_PREFS = { v: 1, theme: 'system', text: 'normal', installDismissed: false };
 let prefs = { ...DEFAULT_PREFS };
 
 try {
@@ -285,12 +289,13 @@ try {
     prefs = {
       v: 1,
       theme: ['system', 'dark', 'light'].includes(p.theme) ? p.theme : 'system',
-      text: p.text === 'large' ? 'large' : 'normal'
+      text: p.text === 'large' ? 'large' : 'normal',
+      installDismissed: p.installDismissed === true
     };
   }
 } catch (_) { storageOk = false; }
 
-const systemDark = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+const systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 function resolvedTheme(){
   if (prefs.theme === 'system') return systemDark && systemDark.matches ? 'dark' : 'light';
   return prefs.theme;
@@ -311,6 +316,100 @@ if (systemDark && systemDark.addEventListener){
   systemDark.addEventListener('change', () => { if (prefs.theme === 'system') applyPrefs(); });
 }
 applyPrefs();
+
+/* ---------- install: only when the browser offers it; the copy is honest on iOS ---------- */
+
+let installPrompt = null;
+let installing = false;
+const isIos = () => {
+  const ua = (navigator && navigator.userAgent) || '';
+  return /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+};
+const isStandalone = () => !!((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+  navigator.standalone === true);
+let installed = isStandalone();
+
+function canInstall(){ return !!installPrompt && !installed && !installing && !prefs.installDismissed; }
+
+function paintInstall(){
+  const state = $('#installState'), btn = $('#installBtn'), hint = $('#installHint');
+  if (!state || !btn || !hint) return;
+  const focused = document.activeElement === btn;
+  if (installed){
+    state.textContent = 'Installed. It opens in its own window without a connection.';
+    btn.hidden = true; hint.hidden = true;
+  } else if (installing){
+    state.textContent = 'Installing AI-103. This finishes in the browser.';
+    btn.hidden = true; hint.hidden = true;
+  } else if (installPrompt){
+    state.textContent = 'Install it for a full-screen window that opens without a connection.';
+    btn.hidden = false; hint.hidden = true;
+  } else if (isIos()){
+    state.textContent = 'Install it for a full-screen window that opens without a connection.';
+    btn.hidden = true; hint.hidden = false;
+  } else if (typeof location !== 'undefined' && location.protocol === 'file:'){
+    state.textContent = 'Installing needs the hosted site. This file still works offline.';
+    btn.hidden = true; hint.hidden = true;
+  } else {
+    state.textContent = "If the browser offers Install or Add to Home Screen, use its menu.";
+    btn.hidden = true; hint.hidden = true;
+  }
+  if (focused && btn.hidden) state.focus();
+}
+
+function refreshHome(){
+  if (S.mode !== 'progress') return;
+  const a = document.activeElement;
+  if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return;
+  render();
+}
+
+async function installApp(){
+  if (!installPrompt) return;
+  const prompt = installPrompt;
+  const focusHome = () => {
+    if (S.mode === 'progress' && !document.querySelector('dialog[open]')) pendingFocus = '#pageHeading';
+  };
+  try { await prompt.prompt(); }
+  catch (_) {
+    installPrompt = null;
+    paintInstall();
+    focusHome();
+    refreshHome();
+    announce('The browser could not open its install prompt. Use its Install menu instead.');
+    return;
+  }
+  installPrompt = null;
+  let accepted = false;
+  try { accepted = (await prompt.userChoice).outcome === 'accepted'; } catch (_) {}
+  if (accepted){
+    installing = true;
+    announce('AI-103 is installing.');
+    setTimeout(() => { if (installing){ installing = false; paintInstall(); } }, 60000);
+  } else {
+    prefs.installDismissed = true;
+    savePrefs();
+    announce("Install dismissed. Use the browser's install menu if you change your mind.");
+  }
+  paintInstall();
+  focusHome();
+  refreshHome();
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  paintInstall();
+  refreshHome();
+});
+window.addEventListener('appinstalled', () => {
+  installed = true;
+  installing = false;
+  installPrompt = null;
+  paintInstall();
+  refreshHome();
+  announce('AI-103 installed.');
+});
 
 /* Offline shell. Secure origins only (localhost counts); a failed registration just means no offline copy. */
 if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:'){
@@ -3179,6 +3278,18 @@ function cloudBanner(){
 
 /* ---------- Progress view ---------- */
 
+function installCard(){
+  if (!canInstall()) return '';
+  return `<div class="panel">
+    <p class="eyebrow">Offline app</p>
+    <h2 class="m-0">Install AI-103</h2>
+    <p class="small muted m-0 mt-1.5">Open it in its own window, even without a connection.</p>
+    <div class="row mt-2.5">
+      <button class="btn primary" type="button" data-act="install">Install app</button>
+      <button class="linkbtn" type="button" data-act="install-dismiss">Hide this</button>
+    </div>
+  </div>`;
+}
 function progressView(){
   const { rows, solid } = weightedReadiness();
   const due = drillDue().length;
@@ -3237,6 +3348,7 @@ function progressView(){
         ${recurringMissesPanel()}
       </div>
       <aside class="sidecol">
+        ${installCard()}
         ${planPanel()}
         ${activityPanel()}
         ${coachPanel()}
@@ -5168,6 +5280,15 @@ app.addEventListener('click', async e => {
     render();
     return;
   }
+  if (act === 'install'){ await installApp(); return; }
+  if (act === 'install-dismiss'){
+    prefs.installDismissed = true;
+    savePrefs();
+    pendingFocus = '#pageHeading';
+    render();
+    announce('Install offer hidden. You can still install it from Settings.');
+    return;
+  }
   if (act === 'export-cards'){ exportCards(); return; }
   if (act === 'cheat-clear'){
     S.cheatSearch = '';
@@ -5532,8 +5653,10 @@ document.querySelectorAll('.navbtn[data-mode]').forEach(b => {
 });
 
 $('#settingsBtn').addEventListener('click', () => {
+  paintInstall();
   $('#settingsDlg').showModal();
 });
+$('#installBtn').addEventListener('click', installApp);
 document.querySelectorAll('[data-close-settings]').forEach(b => {
   b.addEventListener('click', () => $('#settingsDlg').close());
 });
