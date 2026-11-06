@@ -2,6 +2,7 @@
 import path from "node:path";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { unsafePageTexts } from "./substitute.mjs";
 
 /** The engine's own files (template, tailwind/, docs) always come from the real repo. */
 export const ENGINE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -60,6 +61,7 @@ function validateBuildBlocks(c) {
   else if (c.texts != null) e.push("texts must be an object");
   // substituted into the page's CSS as is, so only a plain hex colour
   if (c.accent != null && !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c.accent)) e.push("accent must be null or a hex colour such as #8a5cf6");
+  for (const f of unsafePageTexts(c)) e.push(`${f} may not contain quotes, backslashes, $, < > or line breaks (it is written into the page)`);
   return e;
 }
 

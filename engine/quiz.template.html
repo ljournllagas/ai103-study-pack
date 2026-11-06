@@ -2592,7 +2592,7 @@ function buildLearnPrompt(q, picked, context, background){
     'OFFICIAL EXPLANATION (from my study pack, sourced from {{sourceLabel}} Learn):',
     q.explanation,
     '',
-    'MICROSOFT SOURCE: ' + q.source,
+    '{{sourceLabelUpper}} SOURCE: ' + q.source,
     '',
     'ANSWER IN THIS EXACT ORDER, using these headings:',
     '',
@@ -3680,7 +3680,7 @@ function paceSummary(sess){
   if (!timed.length) return '';
   const avg = Math.round(timed.reduce((n, x) => n + x.a.secs, 0) / timed.length);
   const slow = timed.filter(x => x.a.secs > 90).sort((a, b) => b.a.secs - a.a.secs || a.q.id.localeCompare(b.q.id));
-  return `<p class="small muted">Pace: Average ${avg} s per question · ${slow.length} over 90 s · exam budget is 141 s per question.</p>
+  return `<p class="small muted">Pace: Average ${avg} s per question · ${slow.length} over 90 s · exam budget is {{secsPerQuestion}} s per question.</p>
     ${slow.length ? `<ul class="rows">${slow.map(x => `<li class="rowcard"><div class="rowcard-main small">${esc(x.q.id)} · ${x.a.secs} s</div>
       <div><button class="btn sm" type="button" data-act="practise-missed" data-ids="${esc(x.q.id)}" aria-label="Practise ${esc(x.q.id)} again">Practise</button></div></li>`).join('')}</ul>` : ''}`;
 }
@@ -3741,7 +3741,7 @@ function examHome(){
           <div class="row between items-start">
             <div>
               <h2 class="mb-1.5">New exam</h2>
-              <p class="muted max-w-[56ch]">A fresh paper drawn at 14 / 17 / 7 / 7 / 6 by domain. Your practice progress and notes are not affected; exam answers are saved as you go.</p>
+              <p class="muted max-w-[56ch]">A fresh paper drawn at {{drawSplit}} by domain. Your practice progress and notes are not affected; exam answers are saved as you go.</p>
             </div>
             <span class="badge accent">Timed</span>
           </div>
@@ -3749,7 +3749,7 @@ function examHome(){
             <div class="examfact"><b>{{questionCount}}</b><span>questions</span></div>
             <div class="examfact"><b>{{examMinutes}}</b><span>minutes</span></div>
             <div class="examfact"><b>{{passMark}}%</b><span>to pass</span></div>
-            <div class="examfact"><b>141 s</b><span>per question</span></div>
+            <div class="examfact"><b>{{secsPerQuestion}} s</b><span>per question</span></div>
           </div>
           <div class="row mt-4.5">
             ${openBookToggle()}
@@ -4066,7 +4066,7 @@ function examResults(ex){
   const dwellN = dwellRows.reduce((n, x) => n + x.n, 0);
   const slow = dwellRows.slice().sort((a, b) => (b.s / b.n) - (a.s / a.n))[0];
   const pacing = dwellN && dwellSecs >= 1
-    ? `<p class="small muted">Pacing: ${Math.round(dwellSecs / dwellN)}s per question${slow ? ' · slowest domain: ' + esc(slow.label) + ' (' + Math.round(slow.s / slow.n) + 's)' : ''} · exam budget is 141s per question.</p>`
+    ? `<p class="small muted">Pacing: ${Math.round(dwellSecs / dwellN)}s per question${slow ? ' · slowest domain: ' + esc(slow.label) + ' (' + Math.round(slow.s / slow.n) + 's)' : ''} · exam budget is {{secsPerQuestion}}s per question.</p>`
     : '';
 
   const missed = ex.queue

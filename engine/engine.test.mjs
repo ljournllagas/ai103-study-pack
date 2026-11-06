@@ -225,6 +225,17 @@ test("the substituted template for ai103 has no {{ left, and texts is required",
   const tpl = readFileSync(path.join(ENGINE_ROOT, "engine", "quiz.template.html"), "utf8");
   assert.ok(tpl.includes("{{keyProgress}}"), "the template uses tokens");
   assert.ok(!substitute(tpl, loadExam("ai103")).includes("{{"), "no token left");
+  const other = { ...loadExam("ai103"), id: "cb100", name: "CB-100 Prep Desk", shortName: "CB-100", prefix: "CB100", examMinutes: 90, questionCount: 40,
+    domains: [{ id: "core", label: "Core", draw: 25, chapters: ["02-core.md"] }, { id: "ops", label: "Ops", draw: 15, chapters: ["03-ops.md"] }],
+    source: { host: "docs.contoso.test", searchUrl: "https://docs.contoso.test/search?q=", label: "Contoso", adapter: "none" },
+    texts: { outlineDate: "May 2027", fullTitle: "Cloud Basics", coachTitle: "Cloud Basics Associate" } };
+  const page = substitute(tpl, other);
+  // Still fixed on purpose (task 5 report): "no Azure background", the 11-labs.md / 12-exam-day.md links, "Study Desk".
+  for (const gone of ["AI-103", "AI103", "ai103", "141", "14 / 17"]) assert.ok(!page.includes(gone), `${gone} left in the page`);
+  assert.ok(!/microsoft/i.test(page), "Microsoft left in the page");
+  for (const want of ["25 / 15", "135 s per question", "CONTOSO SOURCE: ", "/^CB100(-[A-Z0-9]{4}){4}$/"]) assert.ok(page.includes(want), want);
+  assert.match(validateExamConfig({ ...ai103, name: "Pay $5" }, []).join("\n"), /name may not contain/);
+  assert.match(validateExamConfig({ ...ai103, texts: { ...ai103.texts, coachTitle: "It's" } }, []).join("\n"), /texts\.coachTitle may not contain/);
   const { texts, ...noTexts } = ai103;
   assert.match(validateExamConfig(noTexts, [noTexts]).join("\n"), /texts/);
   assert.match(validateExamConfig({ ...ai103, texts: { ...ai103.texts, fullTitle: "" } }, []).join("\n"), /texts\.fullTitle/);
