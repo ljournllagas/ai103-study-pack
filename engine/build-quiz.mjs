@@ -1,5 +1,5 @@
-import { readFile, writeFile, readdir } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { readFile, writeFile, readdir, mkdir, copyFile } from "node:fs/promises";
+import { ROOT, examDir, generatedDir, siteDir } from "./exam.mjs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -9,7 +9,7 @@ import { validateWhy, whyByText, relayWhy } from "./option-notes.mjs";
 import { parseDiagram, renderDiagram } from "./diagram.mjs";
 import { renderMarkdown, chapterTitle } from "./markdown.mjs";
 
-const dir = path.dirname(fileURLToPath(import.meta.url));
+const dir = examDir("ai103"), gen = generatedDir("ai103"), site = siteDir("ai103");
 
 const DOMAINS = [
   { id: "plan",   label: "Plan and manage",           weight: "25–30%", file: "q-plan.json" },
@@ -262,14 +262,14 @@ let cases = [];
 
 /* ---------- recall cards ---------- */
 const { cards, sections: cardSections, errors: cardErrors } = parseCards(
-  await readFile(path.join(dir, "..", "08-decision-tables.md"), "utf8"),
-  await readFile(path.join(dir, "..", "README.md"), "utf8")
+  await readFile(path.join(dir, "08-decision-tables.md"), "utf8"),
+  await readFile(path.join(dir, "README.md"), "utf8")
 );
-const traps = parseTraps(await readFile(path.join(dir, "..", "10-source-conflicts.md"), "utf8"));
+const traps = parseTraps(await readFile(path.join(dir, "10-source-conflicts.md"), "utf8"));
 cards.push(...traps.cards);
 cardSections.push(traps.section);
-const { labs, errors: labErrors } = parseLabs(await readFile(path.join(dir, "..", "11-labs.md"), "utf8"));
-const { finalWeek, errors: weekErrors } = parseFinalWeek(await readFile(path.join(dir, "..", "12-exam-day.md"), "utf8"));
+const { labs, errors: labErrors } = parseLabs(await readFile(path.join(dir, "11-labs.md"), "utf8"));
+const { finalWeek, errors: weekErrors } = parseFinalWeek(await readFile(path.join(dir, "12-exam-day.md"), "utf8"));
 if (cardErrors.length || weekErrors.length || traps.errors.length || labErrors.length) {
   console.error("VALIDATION FAILED\n" + [...cardErrors, ...weekErrors, ...traps.errors, ...labErrors].map(e => " - " + e).join("\n"));
   process.exit(1);
@@ -348,7 +348,8 @@ for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {
     }
   }
 }
-await writeFile(path.join(dir, "questions.json"), JSON.stringify(payload, null, 2) + "\n", "utf8");
+await mkdir(gen, { recursive: true });
+await writeFile(path.join(gen, "questions.json"), JSON.stringify(payload, null, 2) + "\n", "utf8");
 
 /* ---------- markdown bank ---------- */
 const letter = i => String.fromCharCode(65 + i);
@@ -384,7 +385,7 @@ for (const d of DOMAINS) {
     lines.push("", q.explanation, "", `[Microsoft source](${q.source})`, "");
   }
 }
-await writeFile(path.join(dir, "question-bank.md"), lines.join("\n"), "utf8");
+await writeFile(path.join(gen, "question-bank.md"), lines.join("\n"), "utf8");
 
 /* ---------- case-study markdown ---------- */
 const caseLines = [
@@ -405,21 +406,21 @@ for (const c of cases) {
     caseLines.push("", `**Answer:** ${q.answer.map(letter).join(", ")}`, "", q.explanation, "", `[Microsoft source](${q.source})`, "");
   }
 }
-await writeFile(path.join(dir, "case-studies.md"), caseLines.join("\n"), "utf8");
+await writeFile(path.join(gen, "case-studies.md"), caseLines.join("\n"), "utf8");
 
 /* ---------- quiz.html ---------- */
-const template = await readFile(path.join(dir, "quiz.template.html"), "utf8");
+const template = await readFile(path.join(ROOT, "engine", "quiz.template.html"), "utf8");
 if (!template.includes("/*__DATA__*/")) {
   console.error("Template placeholder /*__DATA__*/ not found.");
   process.exit(1);
 }
 // Escaped and via a replacer: no data value can close the script tag or trigger $-patterns.
 // Chapters are inlined in the page only; questions.json stays the question/card data.
-const chapterFiles = (await readdir(path.join(dir, ".."))).filter(f => /^\d{2}-.*\.md$/.test(f) && !f.startsWith("13-")).sort();
+const chapterFiles = (await readdir(dir)).filter(f => /^\d{2}-.*\.md$/.test(f) && !f.startsWith("13-")).sort();
 const chapterSet = new Set(chapterFiles);
 const chapters = [];
 for (const f of chapterFiles) {
-  const md = await readFile(path.join(dir, "..", f), "utf8");
+  const md = await readFile(path.join(dir, f), "utf8");
   chapters.push({ id: f.replace(/\.md$/, ""), title: chapterTitle(md), html: renderMarkdown(md, chapterSet) });
 }
 if (chapters.length !== 12 || chapters.some(c => !c.title || !c.html)) {
@@ -428,14 +429,17 @@ if (chapters.length !== 12 || chapters.some(c => !c.title || !c.html)) {
   process.exit(1);
 }
 // Tailwind v4 stylesheet: rebuilt when tailwind/node_modules exists, otherwise the committed tailwind/out.css is used.
-const twDir = path.join(dir, "..", "tailwind");
+const twDir = path.join(ROOT, "tailwind");
 if (existsSync(path.join(twDir, "node_modules"))) execFileSync(process.execPath, [path.join(twDir, "build.mjs")], { stdio: "inherit" });
 const css = await readFile(path.join(twDir, "out.css"), "utf8");
 if (!template.includes("/*__CSS__*/")) { console.error("Template placeholder /*__CSS__*/ not found."); process.exit(1); }
 // Drawn once here, after questions.json is written: the page ships the SVG, never the Mermaid source or a renderer.
 for (const q of [...questions, ...cases.flatMap(c => c.questions)]) if (q.diagram) { q.diagramHtml = renderDiagram(q.diagram, "Diagram"); delete q.diagram; }
 const html = template.replace("/*__CSS__*/", () => css.replace(/<\/style/gi, "<\\/style")).replace("/*__DATA__*/", () => JSON.stringify({ ...payload, chapters }).replace(/</g, "\\u003c"));
-await writeFile(path.join(dir, "quiz.html"), html, "utf8");
+await mkdir(site, { recursive: true });
+await writeFile(path.join(site, "quiz.html"), html, "utf8");
+// The service worker, manifest and icons are served from the site root unchanged.
+for (const f of (await readdir(dir)).filter(f => f === "sw.js" || f === "manifest.webmanifest" || /^icon.*\.(png|svg)$/.test(f))) await copyFile(path.join(dir, f), path.join(site, f));
 
 /* ---------- report ---------- */
 const perDomain = DOMAINS.map(d => {

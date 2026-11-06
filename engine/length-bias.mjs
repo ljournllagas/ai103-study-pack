@@ -5,10 +5,10 @@
 //   node length-bias.mjs --list     also lists every flagged question: right option strictly longest and >= 1.2x the mean distractor
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { examDir, generatedDir } from "./exam.mjs";
 
 const MAX_RATE = 0.4;   // chance is ~25% for four options
-const dir = path.dirname(fileURLToPath(import.meta.url));
+const dir = examDir("ai103"), gen = generatedDir("ai103");
 const files = (await readdir(dir)).filter(f => /^q-.*\.json$/.test(f)).sort();
 const items = [];
 for (const f of files) for (const q of JSON.parse(await readFile(path.join(dir, f), "utf8"))) items.push({ f, q });

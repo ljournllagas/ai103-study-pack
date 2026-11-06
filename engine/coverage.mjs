@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { examDir, generatedDir } from "./exam.mjs";
 
-const dir = path.dirname(fileURLToPath(import.meta.url));
-const data = JSON.parse(await readFile(path.join(dir, "questions.json"), "utf8"));
+const dir = examDir("ai103"), gen = generatedDir("ai103");
+const data = JSON.parse(await readFile(path.join(gen, "questions.json"), "utf8"));
 
 const all = [
   ...data.questions.map(q => ({ id: q.id, text: q.stem + " " + q.options.join(" ") + " " + q.explanation })),

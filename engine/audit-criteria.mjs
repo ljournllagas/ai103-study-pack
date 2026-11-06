@@ -4,10 +4,10 @@
 // domain fit and Microsoft wording. Run `node build-quiz.mjs` first.
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { ROOT, examDir, generatedDir } from "./exam.mjs";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const data = JSON.parse(await readFile(path.join(here, "questions.json"), "utf8"));
+const here = examDir("ai103");
+const data = JSON.parse(await readFile(path.join(generatedDir("ai103"), "questions.json"), "utf8"));
 const evidence = JSON.parse(await readFile(path.join(here, "source-evidence.json"), "utf8"));
 const bank = data.questions, caseQs = data.cases.flatMap(c => c.questions);
 const all = [...bank, ...caseQs];
@@ -41,8 +41,8 @@ const letter = i => String.fromCharCode(65 + i);
   for (const k of Object.keys(official)) if (!kinds.has(k)) problems.push(`format ${k} not present`);
   if (!data.cases.length) problems.push("no case studies");
   try {
-    for (const f of (await readdir(path.join(here, "..", ".audit", "reports"))).filter(f => f.endsWith(".json"))) {
-      const r = JSON.parse(await readFile(path.join(here, "..", ".audit", "reports", f), "utf8"));
+    for (const f of (await readdir(path.join(ROOT, ".audit", "reports"))).filter(f => f.endsWith(".json"))) {
+      const r = JSON.parse(await readFile(path.join(ROOT, ".audit", "reports", f), "utf8"));
       for (const v of r.verdicts || r.caseVerdicts || []) if (v.c1Format === "fail") problems.push(`${v.id}: format/UI mismatch`);
     }
   } catch {}
@@ -60,10 +60,10 @@ const letter = i => String.fromCharCode(65 + i);
   const urls = new Set(all.map(q => q.source));
   if (urls.size === 0) problems.push("no cited pages");
   let reports = [];
-  try { reports = (await readdir(path.join(here, "..", ".audit", "reports"))).filter(f => f.endsWith(".json")); } catch {}
+  try { reports = (await readdir(path.join(ROOT, ".audit", "reports"))).filter(f => f.endsWith(".json")); } catch {}
   const verdicts = new Map();
   for (const f of reports) {
-    const r = JSON.parse(await readFile(path.join(here, "..", ".audit", "reports", f), "utf8"));
+    const r = JSON.parse(await readFile(path.join(ROOT, ".audit", "reports", f), "utf8"));
     for (const v of r.verdicts || r.caseVerdicts || []) verdicts.set(v.id, v);
   }
   const checked = { bank: 0, case: 0, unsupported: 0, ambiguous: 0, missing: 0 };
@@ -86,8 +86,8 @@ const letter = i => String.fromCharCode(65 + i);
   for (const q of bank) if (!ids.has(q.domain)) problems.push(`${q.id}: unknown domain ${q.domain}`);
   const verdicts = new Map();
   try {
-    for (const f of (await readdir(path.join(here, "..", ".audit", "reports"))).filter(f => f.endsWith(".json"))) {
-      const r = JSON.parse(await readFile(path.join(here, "..", ".audit", "reports", f), "utf8"));
+    for (const f of (await readdir(path.join(ROOT, ".audit", "reports"))).filter(f => f.endsWith(".json"))) {
+      const r = JSON.parse(await readFile(path.join(ROOT, ".audit", "reports", f), "utf8"));
       for (const v of [...(r.verdicts || []), ...(r.caseVerdicts || [])]) verdicts.set(v.id, v);
     }
   } catch {}
@@ -123,8 +123,8 @@ const letter = i => String.fromCharCode(65 + i);
   if (longest / singles.length > 0.4) problems.push(`right option is longest in ${longest}/${singles.length} (> 40%)`);
   let fails = 0;
   try {
-    for (const f of (await readdir(path.join(here, "..", ".audit", "reports"))).filter(f => f.endsWith(".json"))) {
-      const r = JSON.parse(await readFile(path.join(here, "..", ".audit", "reports", f), "utf8"));
+    for (const f of (await readdir(path.join(ROOT, ".audit", "reports"))).filter(f => f.endsWith(".json"))) {
+      const r = JSON.parse(await readFile(path.join(ROOT, ".audit", "reports", f), "utf8"));
       for (const v of r.verdicts || r.caseVerdicts || []) if (v.c4Wording === "fail") { fails++; problems.push(`${v.id}: wording fails Microsoft style`); }
     }
   } catch {}

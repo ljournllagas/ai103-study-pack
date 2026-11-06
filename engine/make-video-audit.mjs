@@ -1,4 +1,6 @@
 import fs from "node:fs";
+import path from "node:path";
+import { examDir } from "./exam.mjs";
 
 const rows = [
   [1, 151, "Real-time transcription for live call monitoring", "D", "added", "TXT-20"],
@@ -63,7 +65,7 @@ const payload = rows.map(([q, t, topic, answer, disposition, target]) => ({
   target,
 }));
 
-fs.writeFileSync("video-ai103-50-extract.json", JSON.stringify(payload, null, 2) + "\n");
+fs.writeFileSync(path.join(examDir("ai103"), "video-ai103-50-extract.json"), JSON.stringify(payload, null, 2) + "\n");
 
 const count = d => payload.filter(r => r.disposition === d).length;
 const targets = new Set(payload.filter(r => r.disposition === "added" || r.disposition === "merged").map(r => r.target.split(" ")[0]));
@@ -95,7 +97,7 @@ const lines = [
   "",
 ];
 
-fs.writeFileSync("video-ai103-50-extract.md", lines.join("\n"));
+fs.writeFileSync(path.join(examDir("ai103"), "video-ai103-50-extract.md"), lines.join("\n"));
 
 console.log("added", count("added"), "merged", count("merged"), "duplicate", count("duplicate"), "rejected", count("rejected"), "total", payload.length);
 console.log("targets", [...targets].sort().join(", "));

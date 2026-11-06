@@ -4,11 +4,11 @@
 //   node bullet-coverage.mjs [N]   lists bullets with fewer than N touching questions (default 4)
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { examDir, generatedDir } from "./exam.mjs";
 
-const dir = path.dirname(fileURLToPath(import.meta.url));
-const data = JSON.parse(await readFile(path.join(dir, "questions.json"), "utf8"));
-const md = await readFile(path.join(dir, "..", "01-exam-blueprint.md"), "utf8");
+const dir = examDir("ai103"), gen = generatedDir("ai103");
+const data = JSON.parse(await readFile(path.join(gen, "questions.json"), "utf8"));
+const md = await readFile(path.join(dir, "01-exam-blueprint.md"), "utf8");
 const stop = new Set("the a an of to in for and or is are on with that this it be as by at from which what when how does do not you your can use used using such including appropriate choose configure implement design solutions solution foundry azure ai apps app agent agents based".split(" "));
 const stem = w => w.replace(/(ing|ed|es|s)$/, "");
 const toks = s => new Set((s.toLowerCase().match(/[a-z][a-z0-9-]+/g) || []).filter(w => w.length > 2 && !stop.has(w)).map(stem));

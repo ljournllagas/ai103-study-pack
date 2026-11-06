@@ -3,6 +3,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { examDir, generatedDir } from "./exam.mjs";
 
 export const lastUpdated = html => (html.replace(/<[^>]+>/g, " ").match(/Last updated on\s+(\d{4}-\d{2}-\d{2})/) || [])[1] || null;
 
@@ -31,9 +32,9 @@ export function nextBaseline(base, now) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const dir = examDir("ai103");
   const file = path.join(dir, "page-dates.json");
-  const data = JSON.parse(await readFile(path.join(dir, "questions.json"), "utf8"));
+  const data = JSON.parse(await readFile(path.join(generatedDir("ai103"), "questions.json"), "utf8"));
   const urls = [...new Set([...data.questions, ...data.cases.flatMap(c => c.questions)].map(q => q.source))].sort();
   const base = await readFile(file, "utf8").then(JSON.parse, () => ({}));
 

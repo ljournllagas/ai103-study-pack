@@ -1,12 +1,12 @@
 @import "tailwindcss";
-@source "../practice/quiz.template.html";
+@source "../engine/quiz.template.html";
 
 /* ============================================================================
    AI-103 Study Desk — Tailwind v4 stylesheet.
    Tokens use shadcn/ui's names (background, card, primary, muted-foreground, input, ring...) so
    shadcn component recipes can be copied across. The app is vanilla JS, so components are
    `@apply` recipes (the shadcn pattern) rather than React components.
-   Built by `npm run css` and inlined into quiz.html by practice/build-quiz.mjs.
+   Built by `npm run css` and inlined into site/quiz.html by engine/build-quiz.mjs.
    ========================================================================== */
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

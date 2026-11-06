@@ -1,4 +1,4 @@
-// Run after a build: node --test practice/app.test.mjs
+// Run after a build: node --test engine/app.test.mjs
 // Loads the script inlined in quiz.html into node:vm with a stubbed DOM and localStorage.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,16 +12,18 @@ import { webcrypto } from "node:crypto";
 import { parseCards, parseFinalWeek, parseTraps, parseLabs } from "./cards.mjs";
 import { validateCode } from "./validate-code.mjs";
 import { validateWhy } from "./option-notes.mjs";
-import worker from "../cloudflare/worker.mjs";
+import worker from "./worker.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 import { parseDiagram, renderDiagram } from "./diagram.mjs";
 
-const dir = path.dirname(fileURLToPath(import.meta.url));
-const html = readFileSync(path.join(dir, "quiz.html"), "utf8");
+import { ROOT, examDir, generatedDir, siteDir } from "./exam.mjs";
+const dir = path.dirname(fileURLToPath(import.meta.url));   // engine/
+const exam = examDir("ai103"), gen = generatedDir("ai103"), site = siteDir("ai103");
+const html = readFileSync(path.join(site, "quiz.html"), "utf8");
 /* Bank-size facts come from the data, so adding questions never breaks the tests that count them. */
-const bank = JSON.parse(readFileSync(path.join(dir, "questions.json"), "utf8")).questions;
+const bank = JSON.parse(readFileSync(path.join(gen, "questions.json"), "utf8")).questions;
 const BANK = bank.length;
-const CARD_COUNT = JSON.parse(readFileSync(path.join(dir, "questions.json"), "utf8")).cards.length;   // recall cards come from the decision tables, so the count moves when rows are added
+const CARD_COUNT = JSON.parse(readFileSync(path.join(gen, "questions.json"), "utf8")).cards.length;   // recall cards come from the decision tables, so the count moves when rows are added
 const SKILLS = new Set(bank.map(q => q.domain + "|" + q.skill)).size;
 const byDomainCount = d => bank.filter(q => q.domain === d).length;
 const TARGET = Math.ceil(BANK / 10);   // a 17-day plan: everything unseen over the 10 days before day -7
@@ -1054,7 +1056,7 @@ test("code reaches the re-learn prompt, the bank markdown, and search", () => {
   const prompt = app.run("buildLearnPrompt(QUESTION_BY_ID.get('CODE-07'), [1])");
   assert.ok(prompt.indexOf("CODE (json)") > 0 && prompt.indexOf("CODE (json)") < prompt.indexOf("OPTIONS"));
   assert.match(prompt, /"search": "\*"/);
-  const md = readFileSync(path.join(dir, "question-bank.md"), "utf8");
+  const md = readFileSync(path.join(gen, "question-bank.md"), "utf8");
   assert.match(md, /### CODE-07[^\n]*\n\n[^\n]+\n\n```json\n\{/);
   app.run("S.filters.search = 'recognize_once'");
   assert.deepEqual(app.json("filteredPool().map(q => q.id)"), ["CODE-14"]);
@@ -1151,7 +1153,7 @@ test("final week rows come from 12-exam-day.md, and a missing day fails", () => 
   const rows = app.json("DATA.finalWeek");
   assert.deepEqual(rows.map(r => r.day), [-7, -6, -5, -4, -3, -2, -1, 0]);
   assert.match(rows[6].text, /No new material/);
-  const md = readFileSync(path.join(dir, "..", "12-exam-day.md"), "utf8");
+  const md = readFileSync(path.join(exam, "12-exam-day.md"), "utf8");
   assert.deepEqual(parseFinalWeek(md).errors, []);
   assert.match(parseFinalWeek(md.replace(/\| −3 \|[^\n]*\n/, "")).errors.join(), /expected days/);
   assert.match(parseFinalWeek("# nothing").errors.join(), /not found/);
@@ -1339,7 +1341,7 @@ test("todayKey is zero-padded local YYYY-MM-DD", () => {
 });
 
 test("an empty day cell in the final week fails the build", () => {
-  const md = readFileSync(path.join(dir, "..", "12-exam-day.md"), "utf8");
+  const md = readFileSync(path.join(exam, "12-exam-day.md"), "utf8");
   assert.match(parseFinalWeek(md.replace("| Day 0 |", "|  |")).errors.join(), /day cell/);
 });
 
@@ -1372,7 +1374,7 @@ test("source traps come from 10-source-conflicts.md, rulings and confirmed claim
 });
 
 test("parseTraps reports a missing ruling, a short table, and a missing heading", () => {
-  const md = readFileSync(path.join(dir, "..", "10-source-conflicts.md"), "utf8");
+  const md = readFileSync(path.join(exam, "10-source-conflicts.md"), "utf8");
   assert.deepEqual(parseTraps(md).errors, []);
   assert.match(parseTraps(md.replace(/\*\*Ruling:\*\* the range is not examinable[^\n]*/, "")).errors.join(), /conflict 11 has no ruling/);
   assert.match(parseTraps(md.replace(/\| Function calling does not execute[^\n]*\n/, "")).errors.join(), /11 body rows/);
@@ -1393,7 +1395,7 @@ test("a trap's front does not give away its answer", () => {
 });
 
 test("parseTraps handles wrapped rulings and title emoji, and reports bad shapes", () => {
-  const md = readFileSync(path.join(dir, "..", "10-source-conflicts.md"), "utf8");
+  const md = readFileSync(path.join(exam, "10-source-conflicts.md"), "utf8");
   const wrapped = parseTraps(md.replace("**Ruling:** the range is not examinable; the behaviour is.", "**Ruling:** the range is not examinable;\nthe behaviour is."));
   assert.match(wrapped.cards.find(c => /Temperature/.test(c.front)).back, /not examinable; the behaviour is\./);
   const emoji = parseTraps(md.replace("## Conflict 11 — Temperature range", "## Conflict 11 — 🌡️ Temperature range"));
@@ -1421,7 +1423,7 @@ test("labs come from 11-labs.md, and bad shapes fail", () => {
   assert.deepEqual(labs[3], { id: "lab-4", n: 4, title: "Build the RAG pipeline by hand", domains: "Domains 2 and 5",
     examLink: "the single most common RAG question. Also \"why does the answer cite the wrong chunk\"." });
   assert.equal(labs[0].domains, "Domain 1");
-  const md = readFileSync(path.join(dir, "..", "11-labs.md"), "utf8");
+  const md = readFileSync(path.join(exam, "11-labs.md"), "utf8");
   assert.deepEqual(parseLabs(md).errors, []);
   assert.match(parseLabs(md.replace(/^\*\*Exam link:\*\* tool selection[^\n]*/m, "")).errors.join(), /lab 6 has no exam link/);
   assert.match(parseLabs(md.replace("## Lab 7 — Function calling, and prove who executes it (domain 2)", "## Lab 7 — Function calling")).errors.join(), /does not match/);
@@ -1464,7 +1466,7 @@ test("labs survive sanitize, merge keeps the earlier date, and reset clears them
 });
 
 test("a wrapped exam link is read whole, and the done date is described with its checkbox", () => {
-  const md = readFileSync(path.join(dir, "..", "11-labs.md"), "utf8");
+  const md = readFileSync(path.join(exam, "11-labs.md"), "utf8");
   const wrapped = parseLabs(md.replace("**Exam link:** tool selection, function vs OpenAPI vs MCP, tracing.", "**Exam link:** tool selection,\nfunction vs OpenAPI vs MCP, tracing."));
   assert.equal(wrapped.labs[5].examLink, "tool selection, function vs OpenAPI vs MCP, tracing.");
   const app = load();
@@ -1474,7 +1476,7 @@ test("a wrapped exam link is read whole, and the done date is described with its
 });
 
 test('print always uses the light colour scheme, and import counts labs', async () => {
-  const html = readFileSync(path.join(dir, 'quiz.html'), 'utf8');
+  const html = readFileSync(path.join(site, 'quiz.html'), 'utf8');
   const print = html.slice(html.indexOf('@media print'));
   assert.ok(print.slice(0, 200).replace(/\s/g, '').startsWith("@mediaprint{html[data-theme]{color-scheme:light"));
   const app = load();
@@ -1922,18 +1924,18 @@ test("an exam snapshot save cannot hide a failed progress save", () => {
 });
 
 test("the build rejects data the app would crash on", () => {
-  const root = path.join(dir, "..");
+  const root = ROOT;
   const tmp = mkdtempSync(path.join(os.tmpdir(), "ai103-build-"));
   try {
     cpSync(root, tmp, { recursive: true, filter: p => !p.split(path.sep).includes(".git") });
-    const file = path.join(tmp, "practice", "q-extra3.json");
+    const file = path.join(tmp, "exams", "ai103", "q-extra3.json");
     const list = JSON.parse(readFileSync(file, "utf8"));
     list.push({ id: "BAD ID", domain: "plan", type: "single", options: ["a", "b"], answer: [0], explanation: "x".repeat(40) });
     writeFileSync(file, JSON.stringify(list));
 
     let stderr = "";
     try {
-      execFileSync(process.execPath, [path.join(tmp, "practice", "build-quiz.mjs")], { cwd: tmp, stdio: "pipe" });
+      execFileSync(process.execPath, [path.join(tmp, "engine", "build-quiz.mjs")], { cwd: tmp, stdio: "pipe" });
     } catch (e) {
       stderr = String(e.stderr);
     }
@@ -2217,13 +2219,13 @@ test("the notes button uses every note, and equal timestamps sort by id", async 
 
 /* ---------- Cloudflare deployment ---------- */
 
-test("the Cloudflare config serves practice as assets and the worker sends / to /quiz", async () => {
-  const root = path.join(dir, "..");
+test("the Cloudflare config serves site as assets and the worker sends / to /quiz", async () => {
+  const root = ROOT;
   const cfg = JSON.parse(readFileSync(path.join(root, "wrangler.json"), "utf8"));
-  assert.equal(cfg.main, "cloudflare/worker.mjs");
+  assert.equal(cfg.main, "engine/worker.mjs");
   assert.equal(cfg.assets.binding, "ASSETS");
   assert.equal(cfg.assets.html_handling, "auto-trailing-slash");
-  assert.equal(path.resolve(root, cfg.assets.directory), dir);
+  assert.equal(path.resolve(root, cfg.assets.directory), site);
   assert.equal(cfg.d1_databases[0].binding, "DB");
   assert.equal(cfg.d1_databases[0].database_name, "ai103-sync");
   assert.equal(cfg.ratelimits[0].name, "WRITE_LIMIT", "the worker's write limiter is bound");
@@ -3552,7 +3554,7 @@ function loadSw({ online = true, cached = null, assets = {}, failAdd = null } = 
     Response: { error: () => "network-error" },
     URL,
   };
-  vm.runInContext(readFileSync(path.join(dir, "sw.js"), "utf8"), vm.createContext(sandbox));
+  vm.runInContext(readFileSync(path.join(site, "sw.js"), "utf8"), vm.createContext(sandbox));
   const fetchEvent = (url, { method = "GET", mode = "navigate" } = {}) => {
     let responded; const waits = [];
     handlers.fetch({ request: { url, method, mode }, respondWith: p => { responded = p; }, waitUntil: p => waits.push(p) });
@@ -3625,13 +3627,13 @@ test("the page registers the worker only on a secure origin, and the CSP and man
   assert.match(tpl, /worker-src 'self'/);
   assert.match(tpl, /manifest-src 'self'/);
   assert.match(tpl, /'serviceWorker' in navigator && window\.isSecureContext && location\.protocol !== 'file:'/);
-  const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.webmanifest"), "utf8"));
+  const manifest = JSON.parse(readFileSync(path.join(site, "manifest.webmanifest"), "utf8"));
   assert.equal(manifest.start_url, "/quiz#progress");
   assert.ok(manifest.icons.some(i => i.src === "/icon.svg" && i.type === "image/svg+xml"));
 });
 
 test("the manifest keeps a stable identity, launch shortcuts, and a theme that matches the app", () => {
-  const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.webmanifest"), "utf8"));
+  const manifest = JSON.parse(readFileSync(path.join(site, "manifest.webmanifest"), "utf8"));
   assert.equal(manifest.id, "/quiz", "the id matches the old install identity");
   assert.equal(manifest.start_url, "/quiz#progress");
   assert.equal(manifest.lang, "en");
@@ -3644,7 +3646,7 @@ test("the manifest keeps a stable identity, launch shortcuts, and a theme that m
   for (const shortcut of manifest.shortcuts) {
     assert.match(shortcut.url, /^\/quiz#/, "a shortcut stays inside the app");
     assert.ok(app.run(`HASH_MODES.has(${JSON.stringify(shortcut.url.split("#")[1])})`), shortcut.url);
-    const icon = readFileSync(path.join(dir, shortcut.icons[0].src.slice(1)));
+    const icon = readFileSync(path.join(site, shortcut.icons[0].src.slice(1)));
     assert.equal(icon.subarray(1, 4).toString("ascii"), "PNG");
     assert.equal(icon.readUInt32BE(16) + "x" + icon.readUInt32BE(20), "192x192");
   }
@@ -3655,7 +3657,7 @@ test("the manifest keeps a stable identity, launch shortcuts, and a theme that m
   assert.equal(app.el('meta[name="theme-color"]').content, "#f4f6f9");
   app.run("prefs.theme = 'dark'; applyPrefs()");
   assert.equal(app.el('meta[name="theme-color"]').content, "#10151d");
-  assert.match(readFileSync(path.join(dir, "quiz.html"), "utf8"),
+  assert.match(readFileSync(path.join(site, "quiz.html"), "utf8"),
     /<meta name="theme-color" content="#10151d" \/>/);
 });
 
@@ -3664,7 +3666,7 @@ test("text size has three steps, old prefs still load, and unknown values fall b
   assert.equal(app.run("prefs.text"), "large");
   app.run("prefs.text = 'xlarge'; applyPrefs()");
   assert.equal(app.run("document.documentElement.dataset.text"), "xlarge");
-  const page = readFileSync(path.join(dir, "quiz.html"), "utf8");
+  const page = readFileSync(path.join(site, "quiz.html"), "utf8");
   assert.match(page, /<option value="xlarge">Largest<\/option>/);
   assert.match(page, /html\[data-text=xlarge\]\{--ts:1\.25\}/);
   assert.match(page, /\.feedback p\{[^}]*overflow-wrap:anywhere\}/,
@@ -3699,9 +3701,9 @@ test("manifest shortcuts boot their view cold and follow a hash change", () => {
 });
 
 test("the icon set is complete: PNG any, maskable, apple touch, and a drawn mark", () => {
-  const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.webmanifest"), "utf8"));
+  const manifest = JSON.parse(readFileSync(path.join(site, "manifest.webmanifest"), "utf8"));
   const pngSize = src => {
-    const bytes = readFileSync(path.join(dir, src.slice(1)));
+    const bytes = readFileSync(path.join(site, src.slice(1)));
     assert.equal(bytes.subarray(1, 4).toString("ascii"), "PNG", src + " is a PNG");
     return bytes.readUInt32BE(16) + "x" + bytes.readUInt32BE(20);
   };
@@ -3713,11 +3715,11 @@ test("the icon set is complete: PNG any, maskable, apple touch, and a drawn mark
       assert.equal(pngSize(icon.src), size);
     }
   }
-  const page = readFileSync(path.join(dir, "quiz.html"), "utf8");
+  const page = readFileSync(path.join(site, "quiz.html"), "utf8");
   const touch = /rel="apple-touch-icon" sizes="180x180" href="(\/icon-180\.png)"/.exec(page);
   assert.ok(touch, "the shipped page gives iOS an apple-touch-icon");
   assert.equal(pngSize(touch[1]), "180x180");
-  const mark = readFileSync(path.join(dir, "icon.svg"), "utf8");
+  const mark = readFileSync(path.join(site, "icon.svg"), "utf8");
   assert.ok(!mark.includes("<text"), "the icon is drawn, not a letter");
   assert.match(mark, /#0b1c34/);
   assert.match(mark, /#8db9ff/);
@@ -3740,7 +3742,7 @@ test("install: the offer appears only when the browser offers it, and Hide this 
   app.run("document.activeElement = $('#installBtn')");
   app.run("paintInstall()");
   assert.equal(app.el("#installState").focused, true, "focus moves off the button it hides");
-  const page = readFileSync(path.join(dir, "quiz.html"), "utf8");
+  const page = readFileSync(path.join(site, "quiz.html"), "utf8");
   for (const id of ["installState", "installBtn", "installHint"]) assert.match(page, new RegExp('id="' + id + '"'));
   assert.match(page, /id="installState" role="status"/);
   assert.equal(app.el("#installBtn").listeners.click.length, 1, "the Settings button is wired");
@@ -3818,7 +3820,7 @@ test("offline: the chip speaks only when the connection drops, and Settings repo
   app.winFire("offline");
   assert.equal(app.el("#netChip").hidden, false);
   assert.match(app.run("$('#srStatus').textContent"), /Offline\. The app keeps working/);
-  const page = readFileSync(path.join(dir, "quiz.html"), "utf8");
+  const page = readFileSync(path.join(site, "quiz.html"), "utf8");
   for (const id of ["netChip", "reloadBtn", "offlineState"]) assert.match(page, new RegExp('id="' + id + '"'));
   await app.run("paintOffline()");
   assert.match(app.run("$('#offlineState').textContent"), /needs a browser with service workers/);
@@ -4125,7 +4127,7 @@ test("an ordering pick tells a screen reader its step, and Practice search finds
 });
 
 test("the right option is not the longest far more often than chance (a cue that would inflate every score)", () => {
-  const singles = [...bank, ...JSON.parse(readFileSync(path.join(dir, "questions.json"), "utf8")).cases.flatMap(c => c.questions)].filter(q => q.type === "single");
+  const singles = [...bank, ...JSON.parse(readFileSync(path.join(gen, "questions.json"), "utf8")).cases.flatMap(c => c.questions)].filter(q => q.type === "single");
   const longest = singles.filter(q => {
     const L = q.options.map(o => o.length), right = L[q.answer[0]];
     return right > Math.max(...L.filter((_, i) => i !== q.answer[0]));
@@ -4347,7 +4349,7 @@ test("validateWhy accepts a well-formed why and rejects each defect (R1, R2)", (
 });
 
 test("built notes line up with the built options: wrong options only (R3)", () => {
-  const all = [...bank, ...JSON.parse(readFileSync(path.join(dir, "questions.json"), "utf8")).cases.flatMap(c => c.questions)];
+  const all = [...bank, ...JSON.parse(readFileSync(path.join(gen, "questions.json"), "utf8")).cases.flatMap(c => c.questions)];
   const withWhy = all.filter(q => q.why);
   assert.ok(withWhy.length >= 32, "the first batch is built");
   for (const q of withWhy) {
@@ -4359,8 +4361,8 @@ test("built notes line up with the built options: wrong options only (R3)", () =
   }
   assert.ok(all.filter(q => !q.why).every(q => !("why" in q)), "questions without notes carry no key");
   // each built note is the source note for that option's text, so no shuffle swapped notes between options
-  const sources = readdirSync(dir).filter(f => /^q-.*\.json$/.test(f))
-    .flatMap(f => JSON.parse(readFileSync(path.join(dir, f), "utf8")));
+  const sources = readdirSync(exam).filter(f => /^q-.*\.json$/.test(f))
+    .flatMap(f => JSON.parse(readFileSync(path.join(exam, f), "utf8")));
   const src = new Map(sources.filter(q => q.why).map(q => [q.id, q]));
   for (const q of withWhy.filter(q => src.has(q.id))) {
     const s = src.get(q.id);
@@ -4398,8 +4400,8 @@ test("notes render under wrong options only after feedback (R4)", () => {
 /* ---------- source-changed badge ---------- */
 
 test("built questions carry sourceChanged exactly for the pages in page-changes.json (R3)", () => {
-  const changes = JSON.parse(readFileSync(path.join(dir, "page-changes.json"), "utf8"));
-  const all = [...bank, ...JSON.parse(readFileSync(path.join(dir, "questions.json"), "utf8")).cases.flatMap(c => c.questions)];
+  const changes = JSON.parse(readFileSync(path.join(exam, "page-changes.json"), "utf8"));
+  const all = [...bank, ...JSON.parse(readFileSync(path.join(gen, "questions.json"), "utf8")).cases.flatMap(c => c.questions)];
   for (const q of all) {
     if (changes[q.source]) assert.deepEqual(q.sourceChanged, changes[q.source], q.id);
     else assert.ok(!("sourceChanged" in q), q.id);
@@ -4421,16 +4423,16 @@ test("sourceLink adds a re-check badge only when the source moved (R4)", () => {
 });
 
 test("the build stamps sourceChanged from page-changes.json, on bank and case questions, and logs the count (R3, R5)", () => {
-  const root = path.join(dir, "..");
+  const root = ROOT;
   const tmp = mkdtempSync(path.join(os.tmpdir(), "ai103-build-"));
   try {
     cpSync(root, tmp, { recursive: true, filter: p => !p.split(path.sep).includes(".git") });
-    const built = JSON.parse(readFileSync(path.join(dir, "questions.json"), "utf8"));
+    const built = JSON.parse(readFileSync(path.join(gen, "questions.json"), "utf8"));
     const bankSrc = built.questions[0].source, caseSrc = built.cases[0].questions[0].source;
     const list = { [bankSrc]: { was: "2026-01-01", now: "2026-02-02" }, [caseSrc]: { was: "2026-01-01", now: "HTTP 404" } };
-    writeFileSync(path.join(tmp, "practice", "page-changes.json"), JSON.stringify(list));
-    const out = String(execFileSync(process.execPath, [path.join(tmp, "practice", "build-quiz.mjs")], { cwd: tmp, stdio: "pipe" }));
-    const got = JSON.parse(readFileSync(path.join(tmp, "practice", "questions.json"), "utf8"));
+    writeFileSync(path.join(tmp, "exams", "ai103", "page-changes.json"), JSON.stringify(list));
+    const out = String(execFileSync(process.execPath, [path.join(tmp, "engine", "build-quiz.mjs")], { cwd: tmp, stdio: "pipe" }));
+    const got = JSON.parse(readFileSync(path.join(tmp, "exams", "ai103", "generated", "questions.json"), "utf8"));
     const all = [...got.questions, ...got.cases.flatMap(c => c.questions)];
     const stamped = all.filter(q => q.sourceChanged);
     assert.ok(stamped.length >= 2);
@@ -4440,10 +4442,10 @@ test("the build stamps sourceChanged from page-changes.json, on bank and case qu
     }
     assert.ok(out.includes(`${stamped.length} question(s) with a changed source page`), out);
 
-    writeFileSync(path.join(tmp, "practice", "page-changes.json"), "{ nope");
-    assert.throws(() => execFileSync(process.execPath, [path.join(tmp, "practice", "build-quiz.mjs")], { cwd: tmp, stdio: "pipe" }), /page-changes\.json: invalid JSON/);
-    writeFileSync(path.join(tmp, "practice", "page-changes.json"), JSON.stringify({ x: {} }));
-    assert.throws(() => execFileSync(process.execPath, [path.join(tmp, "practice", "build-quiz.mjs")], { cwd: tmp, stdio: "pipe" }), /expected \{ url: \{ was, now \} \}/);
+    writeFileSync(path.join(tmp, "exams", "ai103", "page-changes.json"), "{ nope");
+    assert.throws(() => execFileSync(process.execPath, [path.join(tmp, "engine", "build-quiz.mjs")], { cwd: tmp, stdio: "pipe" }), /page-changes\.json: invalid JSON/);
+    writeFileSync(path.join(tmp, "exams", "ai103", "page-changes.json"), JSON.stringify({ x: {} }));
+    assert.throws(() => execFileSync(process.execPath, [path.join(tmp, "engine", "build-quiz.mjs")], { cwd: tmp, stdio: "pipe" }), /expected \{ url: \{ was, now \} \}/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -5372,7 +5374,7 @@ test("diagram: GEN-10 carries one in the feedback and the exam review, after the
 });
 
 test("imports a saved AI-103 progress file unchanged", async () => {
-  // practice/fixtures/ai103-progress.json is what exportProgress downloaded for a few answers, a card and a lab.
+  // engine/fixtures/ai103-progress.json is what exportProgress downloaded for a few answers, a card and a lab.
   const fixtureText = readFileSync(path.join(dir, "fixtures/ai103-progress.json"), "utf8");
   const app = load();
   app.run(`importProgress({ text: () => Promise.resolve(${JSON.stringify(fixtureText)}) }, 'replace')`);

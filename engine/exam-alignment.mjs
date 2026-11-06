@@ -5,11 +5,11 @@
 // max(2, 3% of the domain) of each of multi, rows and order. Microsoft publishes no ratios; these are the study pack's own bar.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { examDir, generatedDir } from "./exam.mjs";
 
 const MIN_EACH = 20, MAX_RATIO = 2;
-const dir = path.dirname(fileURLToPath(import.meta.url));
-const data = JSON.parse(await readFile(path.join(dir, "questions.json"), "utf8"));
+const dir = examDir("ai103"), gen = generatedDir("ai103");
+const data = JSON.parse(await readFile(path.join(gen, "questions.json"), "utf8"));
 
 const formatOf = q => {
   if (q.type !== "rows") return q.type;
