@@ -2,11 +2,11 @@
 // A quote backs the marked answer; judging that it does is a human step, recorded in 13-question-audit.md §10.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { runScript } from "./exam.mjs";
+import { runScript, readBuilt } from "./exam.mjs";
 
 await runScript(async exam => {
-const { dir, generatedDir: gen } = exam;
-const data = JSON.parse(await readFile(path.join(gen, "questions.json"), "utf8"));
+const { dir } = exam;
+const data = readBuilt(exam);
 const evidence = JSON.parse(await readFile(path.join(dir, "source-evidence.json"), "utf8"));
 
 const all = [...data.questions, ...data.cases.flatMap(c => c.questions)];

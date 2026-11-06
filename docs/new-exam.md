@@ -93,7 +93,9 @@ node engine/page-dates.mjs --exam <id>      # internet: cited pages that changed
 node engine/parity.mjs compare --stage behavioural   # AI-103 output still matches the committed baseline
 ```
 
-Also available: `engine/length-bias.mjs` and `engine/exam-alignment.mjs` (`--exam <id>`). Tests take the exam from the `EXAM` environment variable (default `ai103`); tests that need a different exam build a throwaway root with `makeFixtureRoot` in `engine/testkit.mjs`.
+Also available: `engine/length-bias.mjs` and `engine/exam-alignment.mjs` (`--exam <id>`). `engine/audit-criteria.mjs` and `engine/make-video-audit.mjs` also take `--exam` but are AI-103-only: they hold AI-103's audit criteria and video notes. Tests take the exam from the `EXAM` environment variable (default `ai103`); tests that need a different exam build a throwaway root with `makeFixtureRoot` in `engine/testkit.mjs`.
+
+The engine test run deletes `.draft/ai200` and `exams/ai200/generated` (git-ignored output), so a manual draft build of ai200 is wiped by the next test run; rebuild it afterwards.
 
 Build exams one at a time, not concurrently. A draft never writes to `site/`; check with `git status` that nothing appears under `site/<id>`, and that `.draft/` stays git-ignored.
 
@@ -104,5 +106,6 @@ A separate step, taken only when the user approves.
 - [ ] Every unconfirmed value in section 2 is confirmed; remove `questionCountNote`.
 - [ ] Real chapters, questions and evidence are in place and the checks in section 8 pass, including `verify-sources.mjs`.
 - [ ] Set `draft` to `false` in `exam.json`, rebuild (output moves to `site/<urlBase>`), and add the `urlBase` to `REDIRECT_BASES` in `engine/worker.mjs` (kept sorted; the test checks it).
+- [ ] Rebuild the root exam too: `node engine/build-quiz.mjs --exam ai103`. A build writes the service worker of only the exam it builds, and AI-103's `site/sw.js` must now ignore the new base, or it would serve the cached AI-103 page for the new exam offline. `engine.test.mjs` fails if the committed `site/sw.js` is out of date. Do this after the new exam's own published build; the order of the two builds does not matter, but both must run after `draft` is `false` and the `urlBase` is final.
 - [ ] Run the full test suite and parity again.
 - [ ] Deploy with `npx wrangler deploy` only when asked. This work never deploys or pushes.

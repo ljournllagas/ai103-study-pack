@@ -13,7 +13,7 @@ const { dir } = exam;
 const files = (await readdir(dir)).filter(f => /^q-.*\.json$/.test(f)).sort();
 const items = [];
 for (const f of files) for (const q of JSON.parse(await readFile(path.join(dir, f), "utf8"))) items.push({ f, q });
-for (const c of JSON.parse(await readFile(path.join(dir, "case-studies.json"), "utf8")))
+if (exam.parts.caseStudies) for (const c of JSON.parse(await readFile(path.join(dir, "case-studies.json"), "utf8")))
   for (const q of c.questions) items.push({ f: "case-studies.json", q });
 
 let singles = 0, longest = 0;

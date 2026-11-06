@@ -1,10 +1,7 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { runScript } from "./exam.mjs";
+import { runScript, readBuilt } from "./exam.mjs";
 
 await runScript(async exam => {
-const gen = exam.generatedDir;
-const data = JSON.parse(await readFile(path.join(gen, "questions.json"), "utf8"));
+const data = readBuilt(exam);
 
 const STOP = new Set(`a an the to of and or in on for with is are be by as that this it its from at into than then
 should must can could would will may might do does did not no if when which what who whom whose your you we they

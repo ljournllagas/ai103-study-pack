@@ -1,7 +1,7 @@
 # Tailwind CSS + shadcn/ui in the Study Desk
 
 ## What changed
-- The hand-written 470-line `<style>` block in `practice/quiz.template.html` is gone. Styling lives in `tailwind/input.css` (Tailwind v4) and is compiled to `tailwind/out.css`, which `practice/build-quiz.mjs` inlines into `quiz.html`. The CSP, offline use and the single-file shape are unchanged (no CDN, no runtime JIT).
+- The hand-written 470-line `<style>` block in `engine/quiz.template.html` is gone. Styling lives in `tailwind/input.css` (Tailwind v4) and is compiled to `tailwind/out.css`, which `engine/build-quiz.mjs` inlines into `quiz.html`. The CSP, offline use and the single-file shape are unchanged (no CDN, no runtime JIT).
 - Tokens use shadcn/ui names: `background`, `foreground`, `card`, `secondary`, `muted`, `muted-foreground`, `primary`, `primary-foreground`, `destructive`, `border`, `input` (the stronger 3:1 control border), `ring`. The app adds `success`, `warning` and `subtle-foreground` (shadcn has no equivalents). Values are identical to the verified redesign, in both themes.
 - Components are `@apply` recipes (`.btn`, `.badge`, `.panel`, `.chip`, `.field`, `.option`, `.feedback`, `.progress`, dialogs, details) built from Tailwind utilities. Class names are unchanged, so the JS and the 200 tests did not move.
 - The ~170 static inline `style="margin-top:16px"`-type attributes are now utility classes (`mt-4`). Only values computed at render time (progress widths, `calc(... * var(--ts))`) stay inline.

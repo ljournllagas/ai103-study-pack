@@ -1,7 +1,10 @@
 import fs from "node:fs";
 
-const stemsFile = process.argv[2];
-const data = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+// takes paths, not an exam: --exam <id> is accepted for uniformity with the other scripts and ignored
+const args = process.argv.slice(2), at = args.indexOf("--exam");
+if (at >= 0) args.splice(at, 2);
+const [stemsFile, dataFile] = args;
+const data = JSON.parse(fs.readFileSync(dataFile, "utf8"));
 
 const raw = fs.readFileSync(stemsFile, "utf8");
 const start = raw.indexOf("== stems ==");

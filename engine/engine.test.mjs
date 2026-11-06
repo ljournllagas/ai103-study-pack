@@ -133,7 +133,7 @@ const threeQuestions = dir => {
   for (const f of readdirSync(dir).filter(f => /^q-.*\.json$/.test(f))) rmSync(path.join(dir, f));
   writeFileSync(path.join(dir, "q-plan.json"), JSON.stringify(qs));
 };
-const tiny = (limits = {}) => ({ domains: [planDomain], limits: { ...ai103.limits, minQuestions: 3, ...limits } });
+const tiny = (limits = {}) => ({ questionCount: 3, domains: [planDomain], limits: { ...ai103.limits, minQuestions: 3, ...limits } });
 
 test("limits.minQuestions and domains[].draw decide how small a bank may be", () => {
   const ok = buildFixture(tiny(), threeQuestions);
@@ -526,4 +526,73 @@ test("building the draft ai200 writes only under .draft/ai200 and never touches 
     assert.ok(!existsSync(path.join(ENGINE_ROOT, "site", "ai200")), "no site/ai200");
     assert.deepEqual(list(path.join(ENGINE_ROOT, "site")), before, "site/ is unchanged");
   } finally { rmSync(draft, { recursive: true, force: true }); rmSync(gen, { recursive: true, force: true }); }
+});
+
+/* ---------- final review fixes ---------- */
+
+test("the committed site/sw.js is what renderSw renders now for ai103 (rebuild ai103 after publishing another exam)", async () => {
+  const { renderSw } = await import("./pwa.mjs");
+  const lf = s => s.replace(/\r\n/g, "\n");
+  assert.equal(lf(readFileSync(path.join(ENGINE_ROOT, "site", "sw.js"), "utf8")), lf(renderSw(loadExam("ai103"), publishedExams())));
+});
+
+test("length-bias runs on an exam with parts.caseStudies false and no case-studies.json", () => {
+  const r = withRoot(root => {
+    rmSync(path.join(root, "exams", "lb", "case-studies.json"));
+    return runEngine("length-bias.mjs", ["--exam", "lb"], root);
+  }, "lb", { parts: { ...ai103.parts, caseStudies: false } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /single-answer questions/);
+  noStack(r.stderr);
+  const draft = runEngine("length-bias.mjs", ["--exam", "ai200"]);
+  assert.doesNotMatch(draft.stderr, /ENOENT/);
+});
+
+test("similarity accepts --exam anywhere and still reads its two paths", () => {
+  withRoot(root => {
+    const stems = path.join(root, "stems.txt"), data = path.join(root, "data.json");
+    writeFileSync(stems, "== stems ==\n1. which service should you pick to host the model\n");
+    writeFileSync(data, JSON.stringify({ questions: [{ id: "Q1", stem: "which service should you pick to host the model" }], cases: [] }));
+    for (const args of [["--exam", "ai200", stems, data], [stems, data, "--exam", "ai200"]]) {
+      const r = runEngine("similarity.mjs", args, root);
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, /source stems: 1/);
+      assert.match(r.stdout, /Q1/);
+    }
+  }, "sim");
+});
+
+test("generated markdown names the exam by shortName and source.label, and ai103's stay as they were", () => {
+  let bank, cases;
+  const r = buildFixture({ shortName: "ZZ-9", source: { ...ai103.source, label: "Zed" } }, () => {},
+    dir => { bank = readFileSync(path.join(dir, "generated", "question-bank.md"), "utf8"); cases = readFileSync(path.join(dir, "generated", "case-studies.md"), "utf8"); });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(bank, /^# ZZ-9 question bank\r?\n/);
+  assert.match(bank, /\[Zed source\]\(/);
+  assert.doesNotMatch(bank, /AI-103|Microsoft source/);
+  assert.match(cases, /^# ZZ-9 case studies\r?\n/);
+  assert.match(cases, /\[Zed source\]\(/);
+});
+
+test("validateExamConfig: pass mark in (0, 100], a whole question count, and draws that add up to it", () => {
+  const errs = f => validateExamConfig(f(structuredClone(ai103)), []).join("\n");
+  assert.match(errs(c => { c.passMarkPercent = 101; return c; }), /passMarkPercent/);
+  assert.match(errs(c => { c.passMarkPercent = 0; return c; }), /passMarkPercent/);
+  assert.equal(errs(c => { c.passMarkPercent = 100; return c; }), "");
+  assert.match(errs(c => { c.questionCount = 50.5; return c; }), /questionCount must be a whole number/);
+  assert.match(errs(c => { c.questionCount = 50; return c; }), /draw adds up to 51, not questionCount 50/);
+  assert.equal(errs(c => { c.domains.forEach(d => delete d.draw); return c; }), "", "no draws, nothing to add up");
+  assert.deepEqual(validateExamConfig(loadExam("ai200"), []), [], "the ai200 scaffold satisfies it");
+});
+
+test("audit and verify-sources on an unbuilt exam say to build first, exit 1, no stack trace", () => {
+  for (const script of ["audit.mjs", "verify-sources.mjs"]) {
+    const r = withRoot(root => {
+      rmSync(path.join(root, "exams", "nb", "generated"), { recursive: true, force: true });
+      return runEngine(script, ["--exam", "nb"], root);
+    }, "nb");
+    assert.equal(r.status, 1, script);
+    assert.match(r.stderr, /build first: node engine\/build-quiz\.mjs --exam nb/);
+    noStack(r.stderr);
+  }
 });

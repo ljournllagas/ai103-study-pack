@@ -84,8 +84,14 @@ export function validateExamConfig(cfg, all) {
     errors.push(`${who}: urlBase "${cfg.urlBase}" must start and end with "/" (letters, digits and hyphens between)`);
   for (const f of ["examMinutes", "questionCount", "passMarkPercent"])
     if (cfg[f] != null && !(Number.isFinite(cfg[f]) && cfg[f] > 0)) errors.push(`${who}: ${f} must be a positive number`);
+  if (Number.isFinite(cfg.questionCount) && !Number.isInteger(cfg.questionCount)) errors.push(`${who}: questionCount must be a whole number`);
+  if (Number.isFinite(cfg.passMarkPercent) && cfg.passMarkPercent > 100) errors.push(`${who}: passMarkPercent must be 100 or less`);
   if (cfg.domains != null && !(Array.isArray(cfg.domains) && cfg.domains.length)) errors.push(`${who}: domains must be a non-empty list`);
-  errors.push(...validateBuildBlocks(cfg).map(e => `${who}: ${e}`));
+  // each sitting draws questionCount questions, split across the domains by draw
+  if (Array.isArray(cfg.domains) && Number.isInteger(cfg.questionCount) && cfg.domains.every(d => Number.isInteger(d?.draw))) {
+    const total = cfg.domains.reduce((n, d) => n + d.draw, 0);
+    if (total !== cfg.questionCount) errors.push(`${who}: domains[].draw adds up to ${total}, not questionCount ${cfg.questionCount}`);
+  }  errors.push(...validateBuildBlocks(cfg).map(e => `${who}: ${e}`));
   for (const f of ["id", "prefix", "urlBase"]) {
     if (cfg[f] == null) continue;
     const same = all.filter(o => o && o[f] === cfg[f]);
@@ -95,6 +101,16 @@ export function validateExamConfig(cfg, all) {
     }
   }
   return errors;
+}
+
+/** The built questions.json; a missing one prints how to build it and exits 1, without a stack trace. */
+export function readBuilt(exam) {
+  try { return JSON.parse(readFileSync(path.join(exam.generatedDir, "questions.json"), "utf8")); }
+  catch (e) {
+    if (e.code !== "ENOENT") throw e;
+    console.error(`build first: node engine/build-quiz.mjs --exam ${exam.id}`);
+    process.exit(1);
+  }
 }
 
 /** Every exam's config, or one Error listing every problem in any of them. */
