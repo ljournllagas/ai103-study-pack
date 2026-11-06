@@ -1,0 +1,39 @@
+{
+  "id": "ai200",
+  "name": "AI-200 Study Desk (draft)",
+  "shortName": "AI-200",
+  "prefix": "AI200",
+  "urlBase": "/ai200/",
+  "accent": "#7c3aed",
+  "draft": true,
+  "examMinutes": 120,
+  "questionCount": 4,
+  "questionCountNote": "unconfirmed",
+  "passMarkPercent": 70,
+  "domains": [
+    { "id": "d1", "label": "Placeholder domain 1", "weight": "placeholder", "file": "q-plan.json", "draw": 2, "chapters": ["01-exam-blueprint.md"] },
+    { "id": "d2", "label": "Placeholder domain 2", "weight": "placeholder", "file": "q-plan.json", "draw": 2, "chapters": ["01-exam-blueprint.md"] }
+  ],
+  "limits": { "minQuestions": 4, "chapterCount": 1, "minPerBullet": 1 },
+  "parts": { "caseStudies": false, "conflicts": false, "labs": false, "finalWeek": false },
+  "files": {},
+  "cards": { "sections": [], "minConflicts": 0, "minRightClaims": 0, "minLabs": 0 },
+  "requireCostCleanup": false,
+  "types": ["single"],
+  "standIns": {},
+  "source": {
+    "host": "learn.microsoft.com",
+    "searchUrl": "https://learn.microsoft.com/en-us/search/?terms=",
+    "label": "Microsoft",
+    "adapter": "learn-date"
+  },
+  "outline": {
+    "url": "https://learn.microsoft.com/placeholder",
+    "lastUpdated": "2026-01-01"
+  },
+  "texts": {
+    "outlineDate": "PLACEHOLDER",
+    "fullTitle": "PLACEHOLDER - draft scaffold, no study content",
+    "coachTitle": "PLACEHOLDER"
+  }
+}

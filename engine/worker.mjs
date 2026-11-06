@@ -1,5 +1,6 @@
 // The Worker deploys without exams/, so these are literals; engine.test.mjs checks them against every exam.json.
-export const EXAM_PREFIXES = ["AI103"];
+// Kept sorted: the test compares it, sorted, against the prefix of every exam.json (drafts included).
+export const EXAM_PREFIXES = ["AI103", "AI200"];
 // urlBase of every published non-root exam; the root exam's "/" is handled below.
 export const REDIRECT_BASES = [];
 const CODE_RE = new RegExp(`^(${EXAM_PREFIXES.join("|")})(-[A-Z0-9]{4}){4}$`);

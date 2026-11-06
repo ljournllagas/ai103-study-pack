@@ -2,3 +2,4 @@ node_modules/
 .wrangler/
 .audit/
 .draft/
+exams/ai200/generated/

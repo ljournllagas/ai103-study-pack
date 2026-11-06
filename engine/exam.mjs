@@ -76,6 +76,9 @@ export function validateExamConfig(cfg, all) {
   if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) return ["exam.json must be a JSON object"];
   const who = cfg.id ?? "exam.json", errors = [];
   for (const f of REQUIRED) if (cfg[f] === undefined || cfg[f] === null) errors.push(`${who}: missing required field "${f}"`);
+  // a hyphen would let one exam's `<id>-` cache cleanup match another exam's cache
+  if (cfg.id != null && !/^[a-z0-9]+$/.test(cfg.id)) errors.push(`${who}: id "${cfg.id}" must be lower-case letters and digits only`);
+  if (cfg.questionCountNote != null && cfg.questionCountNote !== "unconfirmed") errors.push(`${who}: questionCountNote, when present, must be "unconfirmed"`);
   if (cfg.prefix != null && !/^[A-Z0-9]{4,8}$/.test(cfg.prefix)) errors.push(`${who}: prefix "${cfg.prefix}" must be 4 to 8 capital letters or digits`);
   if (cfg.urlBase != null && !/^\/([a-z0-9][a-z0-9-]*\/)*$/i.test(cfg.urlBase))
     errors.push(`${who}: urlBase "${cfg.urlBase}" must start and end with "/" (letters, digits and hyphens between)`);

@@ -36,8 +36,8 @@ test("loadExam returns AI-103's config and its folders", () => {
   assert.equal(e.dir, path.join(ENGINE_ROOT, "exams", "ai103"));
   assert.equal(e.generatedDir, path.join(ENGINE_ROOT, "exams", "ai103", "generated"));
   assert.equal(e.siteDir, path.join(ENGINE_ROOT, "site"));
-  assert.deepEqual(listExamIds(), ["ai103"]);
-  assert.deepEqual(publishedExams().map(e => e.id), ["ai103"]);
+  assert.deepEqual(listExamIds(), ["ai103", "ai200"]);
+  assert.deepEqual(publishedExams().map(e => e.id), ["ai103"], "ai200 is a draft");
 });
 
 test("an unknown exam id throws a message listing the valid ids", () => {
@@ -483,4 +483,47 @@ test("exam-alignment flags a question type the exam's types list leaves out", ()
   const bad = run(["single", "multi", "rows"]);   // the bank has order questions
   assert.equal(bad.status, 1);
   assert.match(bad.stdout, /type "order" is not in this exam's types/);
+});
+
+/* ---------- Task 14: draft AI-200 scaffold ---------- */
+
+test("validateExamConfig: an exam id is lower-case letters and digits only", () => {
+  for (const id of ["my-exam", "My", "a_b", "a b"]) assert.match(validateExamConfig({ ...ai103, id }, []).join(" "), /id "[^"]*" must be/, id);
+  assert.deepEqual(validateExamConfig({ ...ai103, id: "ai103" }, []), []);
+  assert.equal(validateExamConfig({ ...ai103, questionCountNote: 5 }, []).filter(e => /questionCountNote/.test(e)).length, 1);
+});
+
+test("the Worker's literal prefix list includes AI200", async () => {
+  const { EXAM_PREFIXES, REDIRECT_BASES } = await import("./worker.mjs");
+  assert.ok(EXAM_PREFIXES.includes("AI200"));
+  assert.ok(!REDIRECT_BASES.includes("/ai200/"), "a draft exam is not redirected");
+});
+
+test("the draft ai200 exam is unpublished, unconfirmed, and ai103's worker has no rule for its base", async () => {
+  const { renderSw } = await import("./pwa.mjs");
+  const e = loadExam("ai200");
+  assert.equal(e.draft, true);
+  assert.equal(e.questionCountNote, "unconfirmed");
+  assert.equal(e.siteDir, path.join(ENGINE_ROOT, ".draft", "ai200"));
+  const sw = renderSw(loadExam("ai103"), publishedExams());
+  assert.doesNotMatch(sw, /ai200/);
+  assert.doesNotMatch(sw, /some\(/);
+});
+
+test("building the draft ai200 writes only under .draft/ai200 and never touches site/", () => {
+  const draft = path.join(ENGINE_ROOT, ".draft", "ai200"), gen = path.join(ENGINE_ROOT, "exams", "ai200", "generated");
+  const list = dir => existsSync(dir) ? readdirSync(dir, { recursive: true }).sort() : [];
+  const before = list(path.join(ENGINE_ROOT, "site"));
+  rmSync(draft, { recursive: true, force: true });
+  try {
+    const r = runEngine("build-quiz.mjs", ["--exam", "ai200"]);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    for (const f of ["quiz.html", "sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png"]) assert.ok(existsSync(path.join(draft, f)), f);
+    assert.match(readFileSync(path.join(draft, "sw.js"), "utf8"), /const CACHE = "ai200-v1";/);
+    const m = JSON.parse(readFileSync(path.join(draft, "manifest.webmanifest"), "utf8"));
+    assert.equal(m.scope, "/ai200/");
+    assert.equal(m.start_url, "/ai200/quiz#progress");
+    assert.ok(!existsSync(path.join(ENGINE_ROOT, "site", "ai200")), "no site/ai200");
+    assert.deepEqual(list(path.join(ENGINE_ROOT, "site")), before, "site/ is unchanged");
+  } finally { rmSync(draft, { recursive: true, force: true }); rmSync(gen, { recursive: true, force: true }); }
 });

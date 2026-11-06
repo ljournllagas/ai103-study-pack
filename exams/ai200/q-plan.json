@@ -1,0 +1,74 @@
+[
+  {
+    "id": "D1-01",
+    "domain": "d1",
+    "skill": "Placeholder skill",
+    "type": "single",
+    "stem": "Placeholder question 1 of domain 1: which option is marked correct?",
+    "options": [
+      "Option A (placeholder)",
+      "Option B (placeholder)",
+      "Option C (placeholder)",
+      "Option D (placeholder)"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "PLACEHOLDER — draft scaffold explanation, not study content and not verified against any source.",
+    "source": "https://learn.microsoft.com/placeholder"
+  },
+  {
+    "id": "D1-02",
+    "domain": "d1",
+    "skill": "Placeholder skill",
+    "type": "single",
+    "stem": "Placeholder question 2 of domain 1: which option is marked correct?",
+    "options": [
+      "Option A (placeholder)",
+      "Option B (placeholder)",
+      "Option C (placeholder)",
+      "Option D (placeholder)"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "PLACEHOLDER — draft scaffold explanation, not study content and not verified against any source.",
+    "source": "https://learn.microsoft.com/placeholder"
+  },
+  {
+    "id": "D2-01",
+    "domain": "d2",
+    "skill": "Placeholder skill",
+    "type": "single",
+    "stem": "Placeholder question 1 of domain 2: which option is marked correct?",
+    "options": [
+      "Option A (placeholder)",
+      "Option B (placeholder)",
+      "Option C (placeholder)",
+      "Option D (placeholder)"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "PLACEHOLDER — draft scaffold explanation, not study content and not verified against any source.",
+    "source": "https://learn.microsoft.com/placeholder"
+  },
+  {
+    "id": "D2-02",
+    "domain": "d2",
+    "skill": "Placeholder skill",
+    "type": "single",
+    "stem": "Placeholder question 2 of domain 2: which option is marked correct?",
+    "options": [
+      "Option A (placeholder)",
+      "Option B (placeholder)",
+      "Option C (placeholder)",
+      "Option D (placeholder)"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "PLACEHOLDER — draft scaffold explanation, not study content and not verified against any source.",
+    "source": "https://learn.microsoft.com/placeholder"
+  }
+]
