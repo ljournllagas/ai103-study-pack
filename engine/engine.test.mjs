@@ -9,6 +9,7 @@ import vm from "node:vm";
 import { loadExam, parseExamArg, validateExamConfig, listExamIds, publishedExams, ENGINE_ROOT } from "./exam.mjs";
 import { makeFixtureRoot, runEngine } from "./testkit.mjs";
 import { substitute, tokensFor, TOKENS } from "./substitute.mjs";
+import { validateCode, CODE_LANGS } from "./validate-code.mjs";
 
 const ai103 = JSON.parse(readFileSync(path.join(ENGINE_ROOT, "exams", "ai103", "exam.json"), "utf8"));
 const other = { ...ai103, id: "other", prefix: "OTHER1", urlBase: "/other/" };
@@ -320,4 +321,42 @@ test("a second published exam gets its own scope and cache, ai103 ignores its ba
     assert.deepEqual(await activateDeletes(out.ai103.sw, names), ["ai103-v1"]);
     assert.deepEqual(await activateDeletes(out.ai200.sw, names), ["ai200-v2"]);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+// ---- Task 10: more code languages ----
+const codeErr = (lang, code) => validateCode({ id: "Q9", lang, code });
+const GOOD_CODE = {
+  json: '{"a": [1, 2], "b": "x"}',
+  yaml: 'name: demo\nnote: "a: b"\ndesc: don\'t panic\nitems:\n  - [1, 2]\nrun: |\n  echo "it\'s ("\n# done',
+  kql: '// recent errors\nTraces\n| where Message contains "failed (retry"\n| summarize count() by bin(Timestamp, 1h)',
+  sql: `-- it's a comment\nSELECT "O'Brien" AS name, 'it''s' AS x\nFROM t WHERE (a = 1)`,
+  dockerfile: '# base image\nFROM python:3.12\nENV A="b c"\nRUN pip install "x[y]" \\n  && echo ok\nCMD ["python", "app.py"]',
+};
+const BAD_CODE = {
+  json: "{a: 1}",
+  yaml: "items:\n\t- a",
+  kql: "Traces\n| where (a == 1",
+  sql: "SELECT 'oops FROM t",
+  dockerfile: "",
+};
+
+test("CODE_LANGS is the exact list", () => {
+  assert.deepEqual(CODE_LANGS, ["python", "json", "xml", "yaml", "kql", "sql", "dockerfile"]);
+});
+
+for (const lang of Object.keys(GOOD_CODE)) {
+  test(`validateCode ${lang}: good sample passes, bad sample names the id and language`, () => {
+    assert.deepEqual(codeErr(lang, GOOD_CODE[lang]), []);
+    const errs = codeErr(lang, BAD_CODE[lang]);
+    assert.ok(errs.length >= 1, "bad sample is rejected");
+    assert.ok(errs.every(e => e.startsWith("Q9") && e.includes(lang)), errs.join());
+  });
+}
+
+test("validateCode: more bad shapes for the new languages", () => {
+  assert.match(codeErr("dockerfile", "FROM x\n\tRUN y").join(), /tab/);
+  assert.match(codeErr("yaml", "a: [1, 2").join(), /unbalanced/);
+  assert.match(codeErr("sql", "SELECT (1))").join(), /unbalanced/);
+  assert.match(codeErr("kql", "T | where a == \"x").join(), /unterminated/);
+  assert.match(codeErr("sql", "  ").join(), /non-empty/);
 });
