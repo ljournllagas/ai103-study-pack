@@ -1653,6 +1653,7 @@ function weakHint(days){
   const lead = (ids.length === 2 ? 'Your two weakest: ' : 'Your weakest: ') + named.join(', ') + ', ' + basis + '.';
   if (days === 6) return lead;
   const num = DOMAINS.findIndex(d => d.id === ids[0]) + 1;
+  if (!PART('labs')) return lead;
   const labs = DATA.labs.filter(l => (l.domains.match(/\d+/g) || []).map(Number).includes(num));
   return lead + (labs.length
     ? ' Labs that cover it: ' + labs.map(l => 'Lab ' + l.n + (saved.labs[l.id] ? ' ✓' : '')).join(', ') + '.'

@@ -5431,6 +5431,41 @@ test("with the parts off the coach prompt and the final-week plan mention no lab
   }
 });
 
+// The four switches are independent: one fixture page per mixed case.
+const mixedPage = parts => {
+  const root = makeFixtureRoot("x", { parts: { caseStudies: true, conflicts: true, labs: true, finalWeek: true, ...parts } });
+  const r = runEngine("build-quiz.mjs", ["--exam", "x"], root);
+  test.after(() => rmSync(root, { recursive: true, force: true }));
+  return { r, page: path.join(root, "site", "quiz.html") };
+};
+const labsOff = mixedPage({ labs: false }), weekOff = mixedPage({ finalWeek: false });
+
+test("labs off with the final-week plan on: the plan and its hint mention no lab", () => {
+  assert.equal(labsOff.r.status, 0, labsOff.r.stderr);
+  const app = load({}, { page: labsOff.page });
+  app.run("saved.exams = [{ at: Date.now(), answered: 5, correct: 2, total: 5, domains: { [DOMAINS[0].id]: [1, 5] } }]");   // a weakest domain, so the hint reaches its lab sentence
+  for (const d of [6, 5, 3]) {
+    app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(d))} }`);
+    const panel = app.run("planPanel()");
+    assert.match(panel, /final week plan/, "the plan itself stays, day " + d);
+    if (d < 7 && d > 4) assert.match(panel, /weakest/i, "the hint is shown, day " + d);
+    assert.doesNotMatch(app.run(`weakHint(${d})`), /\blabs?\b/i, "day " + d);   // the plan row is the exam's own text (ai103's here), so only the hint is checked
+    assert.doesNotMatch(panel, /No lab|Labs that cover/, "day " + d);
+  }
+});
+
+test("final-week plan off with labs on: no plan row or hint, labs stay", () => {
+  assert.equal(weekOff.r.status, 0, weekOff.r.stderr);
+  const app = load({}, { page: weekOff.page });
+  app.run(`saved.plan = { examDate: ${JSON.stringify(dayKey(5))} }`);
+  assert.doesNotMatch(app.run("planPanel()"), /final week plan|Labs that cover|Your weakest/);
+  assert.match(app.run("labsPanel()"), /Hands-on labs/);
+});
+
+test("the all-off page description does not advertise case studies", () => {
+  assert.doesNotMatch(offHtml.match(/<meta name="description"[^>]*>/)[0], /case studies/i);
+});
+
 test("with every part on the default page keeps case studies, labs, source traps and the final-week plan", () => {
   assert.match(html, /data-mode="case"/);
   const app = load();
