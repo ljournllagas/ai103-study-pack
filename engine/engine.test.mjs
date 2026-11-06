@@ -364,6 +364,21 @@ test("a second published exam gets its own scope and cache, ai103 ignores its ba
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test("a published exam ignores a sibling base but never an ancestor base", async () => {
+  const { renderSw } = await import("./pwa.mjs");
+  const ai200 = { id: "ai200", urlBase: "/ai200/" };
+  const sw = renderSw(ai200, [{ id: "ai103", urlBase: "/" }, ai200, { id: "gh300", urlBase: "/gh300/" }]);
+  assert.ok(sw.includes('["/gh300/"].some(b => url.pathname.startsWith(b))'), "a sibling exam's base is ignored");
+  assert.doesNotMatch(sw, /"\/"/, "the root base is an ancestor: ignoring it would switch this worker off");
+  assert.ok(sw.includes('const PAGE = "/ai200/quiz";'), "the worker still caches its own page");
+});
+
+test("a manifest does not advertise case studies when the exam has none", async () => {
+  const { renderManifestText } = await import("./pwa.mjs");
+  assert.match(renderManifestText(loadExam("ai103")), /case studies/);
+  assert.doesNotMatch(renderManifestText(loadExam("ai200")), /case studies/);
+});
+
 // ---- Task 10: more code languages ----
 const codeErr = (lang, code) => validateCode({ id: "Q9", lang, code });
 const GOOD_CODE = {
