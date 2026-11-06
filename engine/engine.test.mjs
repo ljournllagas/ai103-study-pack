@@ -242,3 +242,31 @@ test("the substituted template for ai103 has no {{ left, and texts is required",
   assert.match(validateExamConfig(noTexts, [noTexts]).join("\n"), /texts/);
   assert.match(validateExamConfig({ ...ai103, texts: { ...ai103.texts, fullTitle: "" } }, []).join("\n"), /texts\.fullTitle/);
 });
+
+test("the Worker's literal prefix and redirect lists match the exam.json files", async () => {
+  const { EXAM_PREFIXES, REDIRECT_BASES } = await import("./worker.mjs");
+  const all = listExamIds().map(id => loadExam(id));
+  assert.deepEqual([...EXAM_PREFIXES], all.map(e => e.prefix).sort());
+  assert.deepEqual([...REDIRECT_BASES], publishedExams().filter(e => e.urlBase !== "/").map(e => e.urlBase).sort());
+});
+
+test("the Worker accepts only known prefixes, keeps the payload shape, and redirects each published base", async () => {
+  const { default: worker, REDIRECT_BASES } = await import("./worker.mjs");
+  const env = { ASSETS: { fetch: async () => new Response("asset") }, DB: {
+    prepare: sql => ({ bind: () => ({ first: async () => null, all: async () => ({ results: [] }), run: async () => ({ meta: { changes: 1 } }) }) }),
+    batch: async st => st.map(() => ({ meta: { changes: 1 } })) } };
+  const get = code => worker.fetch(new Request("https://x.test/api/progress", { headers: { authorization: "Bearer " + code } }), env);
+  assert.equal((await get("AI103-ABCD-EFGH-JKLM-NPQR")).status, 404, "an AI103 code passes validation");
+  assert.equal((await get("ZZZZ-ABCD-EFGH-JKLM-NPQR")).status, 400, "an unknown prefix is refused");
+  const payload = { v: 1, questions: {}, cases: {}, cards: {}, exams: [] };
+  const put = await worker.fetch(new Request("https://x.test/api/progress", { method: "PUT", headers: { authorization: "Bearer AI103-ABCD-EFGH-JKLM-NPQR" }, body: JSON.stringify(payload) }), env);
+  assert.equal(put.status, 200, "a payload with no exam field is accepted");
+  // no non-root exam is published yet: exercise the redirect with a temporary entry
+  REDIRECT_BASES.push("/other/");
+  try {
+    const r = await worker.fetch(new Request("https://x.test/other/?a=1"), env);
+    assert.equal(r.status, 302);
+    assert.equal(r.headers.get("location"), "https://x.test/other/quiz?a=1");
+  } finally { REDIRECT_BASES.pop(); }
+  assert.equal((await worker.fetch(new Request("https://x.test/other/"), env)).status, 200, "an unlisted base falls through to assets");
+});

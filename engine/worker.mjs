@@ -1,4 +1,8 @@
-const CODE_RE = /^AI103(-[A-Z0-9]{4}){4}$/;
+// The Worker deploys without exams/, so these are literals; engine.test.mjs checks them against every exam.json.
+export const EXAM_PREFIXES = ["AI103"];
+// urlBase of every published non-root exam; the root exam's "/" is handled below.
+export const REDIRECT_BASES = [];
+const CODE_RE = new RegExp(`^(${EXAM_PREFIXES.join("|")})(-[A-Z0-9]{4}){4}$`);
 // A full record with every note maxed out and escape-heavy is ~333 KB at 254 questions (see app.test.mjs).
 // shortcut: counts UTF-16 units; D1 rejects rows over 2,000,000 bytes (3 bytes/unit worst case), so do not raise this past ~650K.
 const MAX_PAYLOAD = 640 * 1024;
@@ -195,8 +199,8 @@ export default {
   async fetch(request, env){
     const url = new URL(request.url);
     // Static assets have no index.html; the asset layer serves quiz.html at /quiz.
-    if (url.pathname === "/"){
-      return Response.redirect(new URL("/quiz" + url.search, url).toString(), 302);
+    if (url.pathname === "/" || REDIRECT_BASES.includes(url.pathname)){
+      return Response.redirect(new URL(url.pathname + "quiz" + url.search, url).toString(), 302);
     }
     if (url.pathname === "/api/health"){
       return json({ ok: true, database: !!env.DB });
