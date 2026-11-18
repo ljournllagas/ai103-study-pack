@@ -1147,25 +1147,29 @@ async function authLogin(){
 }
 async function authRegister(){
   if (authBusy) return;
-  authUser = String(($('#authUser') || {}).value || '').trim();
+  const user = String(($('#authNewUser') || {}).value || '').trim();
   const pass = String(($('#authNewPass') || {}).value || '');
   const secret = String(($('#authSecret') || {}).value || '');
-  if (!authUser || !pass || !secret){
+  authUser = user;
+  if (!user || !pass || !secret){
     S.status = 'Enter a username, a password and the setup secret.';
     S.statusKind = 'bad';
+    pendingFocus = !user ? '#authNewUser' : !pass ? '#authNewPass' : '#authSecret';
     render();
     announce(S.status);
     return;
   }
   authBusy = true;
   try {
-    const data = await authRequest('POST', '/api/auth/register', { username: authUser, password: pass, secret });
+    const data = await authRequest('POST', '/api/auth/register', { username: user, password: pass, secret });
     authSignedIn(data.username, true);
     S.status = 'Account created. This device is the starting copy; sign in elsewhere and pull it.';
     S.statusKind = '';
   } catch (e) {
     authFailed(e, 'Could not create the account');
-    pendingFocus = '#authNewPass';
+    pendingFocus = e.message === 'bad_secret' || e.message === 'registration_closed' ? '#authSecret'
+      : e.message === 'username_taken' || e.message === 'bad_username' ? '#authNewUser'
+      : '#authNewPass';
     authBusy = false;
     render();
     announce(S.status);
@@ -3569,12 +3573,16 @@ function cloudPanel(){
     <details class="mt-3">
       <summary class="small">Create an account</summary>
       <label class="block mt-2">
-        <span class="fieldlabel">Setup secret</span>
-        <input class="field" id="authSecret" type="password" autocomplete="off" />
+        <span class="fieldlabel">Username</span>
+        <input class="field" id="authNewUser" type="text" autocomplete="username" spellcheck="false" value="${esc(authUser)}" />
       </label>
       <label class="block mt-2">
         <span class="fieldlabel">Password (10+ characters)</span>
         <input class="field" id="authNewPass" type="password" autocomplete="new-password" />
+      </label>
+      <label class="block mt-2">
+        <span class="fieldlabel">Setup secret</span>
+        <input class="field" id="authSecret" type="password" autocomplete="off" />
       </label>
       <div class="row mt-2"><button class="btn sm" type="button" data-act="auth-register">Create account</button></div>
       <p class="tiny muted m-0 mt-2">The account starts from this device's progress. There is no password reset: a device that is still signed in can export it.</p>

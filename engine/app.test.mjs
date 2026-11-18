@@ -3059,6 +3059,37 @@ test("a signed-in device shows its username in the top bar", () => {
   assert.equal(app.el("#accountBtn").textContent, "ana");
 });
 
+test("creating an account uses the username typed inside the create form", async () => {
+  const bodies = [];
+  const fetchStub = async (url, init = {}) => {
+    if (url.endsWith("/api/auth/register")){
+      bodies.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({ username: "bea" }), { status: 200 });
+    }
+    if (url.endsWith("/api/progress")) return new Response(JSON.stringify({ updatedAt: 700 }), { status: 200 });
+    return new Response("{}", { status: 200 });
+  };
+  const app = load({}, { fetch: fetchStub });
+  app.el("#authUser").value = "not-this-one";   // the sign-in field above the disclosure must be ignored
+  app.el("#authNewUser").value = "bea";
+  app.el("#authNewPass").value = "a throwaway phrase";
+  app.el("#authSecret").value = "open sesame";
+  await app.run("authRegister()");
+
+  assert.equal(bodies[0].username, "bea");
+  assert.equal(app.run("cloud.account"), "bea");
+});
+
+test("creating an account without a username points at the create form's own field", async () => {
+  const app = load({}, { fetch: async () => { throw new Error("no request expected"); } });
+  app.el("#authNewPass").value = "a throwaway phrase";
+  app.el("#authSecret").value = "open sesame";
+  await app.run("authRegister()");
+
+  assert.match(app.run("S.status"), /Enter a username, a password and the setup secret/);
+  assert.equal(app.el("#authNewUser").focused, true);
+});
+
 test("a conflict offers Keep this device, survives a reload, and pauses autosave", async () => {
   const code = "AI103-KEEP-KEEP-KEEP-KEEP";
   const calls = [];
