@@ -2253,10 +2253,15 @@ test("the Cloudflare config serves site as assets and the worker sends / to /qui
 function fakeD1(){
   const rows = new Map();
   const history = [];
+  const accounts = new Map();   // username -> { id, username, password_hash, code }
+  const sessions = new Map();   // token hash -> { account_id, expires_at }
+  const ownedCodes = () => new Set([...accounts.values()].map(a => a.code));
   let nextId = 1;
   return {
     rows,
     history,
+    accounts,
+    sessions,
     async batch(statements){
       const out = [];
       for (const statement of statements) out.push(await statement.run());
@@ -2267,6 +2272,17 @@ function fakeD1(){
       return {
         bind(...a){ args = a; return this; },
         async first(){
+          if (sql.includes("FROM sessions")){
+            const [hash, now] = args;
+            const s = sessions.get(hash);
+            if (!s || s.expires_at <= now) return null;
+            const a = [...accounts.values()].find(x => x.id === s.account_id);
+            return a ? { id: a.id, username: a.username, password_hash: a.password_hash, code: a.code, expires_at: s.expires_at } : null;
+          }
+          if (sql.includes("FROM accounts")){
+            const a = accounts.get(args[0]);
+            return a ? { id: a.id, password_hash: a.password_hash } : null;
+          }
           if (sql.includes("FROM progress_history")){
             const h = history.find(x => x.id === args[0] && x.code === args[1]);
             return h ? { payload: h.payload, updated_at: h.updatedAt } : null;
@@ -2286,17 +2302,55 @@ function fakeD1(){
           };
         },
         async run(){
+          if (sql.includes("INTO accounts")){
+            const [username, hash, code, at] = args;
+            if (accounts.has(username)) throw new Error("unique");
+            accounts.set(username, { id: nextId++, username, password_hash: hash, code, created_at: at });
+            return { meta: { changes: 1 } };
+          }
+          if (sql.includes("UPDATE accounts")){
+            const [hash, id] = args;
+            for (const a of accounts.values()) if (a.id === id) a.password_hash = hash;
+            return { meta: { changes: 1 } };
+          }
+          if (sql.includes("UPDATE sessions")){
+            const [expiresAt, hash] = args;
+            const s = sessions.get(hash);
+            if (s) s.expires_at = expiresAt;
+            return { meta: { changes: s ? 1 : 0 } };
+          }
+          if (sql.includes("INTO sessions")){
+            const [hash, accountId, expiresAt] = args;
+            sessions.set(hash, { account_id: accountId, expires_at: expiresAt });
+            return { meta: { changes: 1 } };
+          }
+          if (sql.includes("DELETE FROM sessions")){
+            if (sql.includes("account_id")){
+              const [id, keep] = args;
+              for (const [hash, s] of sessions) if (s.account_id === id && hash !== keep) sessions.delete(hash);
+              return { meta: { changes: 1 } };
+            }
+            if (sql.includes("token_hash = ?")){
+              sessions.delete(args[0]);
+              return { meta: { changes: 1 } };
+            }
+            const [now] = args;
+            for (const [hash, s] of sessions) if (s.expires_at <= now) sessions.delete(hash);
+            return { meta: { changes: 1 } };
+          }
           if (sql.includes("WHERE code IN")){
             const [cutoff, keep] = args;
+            const owned = ownedCodes();
             for (let i = history.length - 1; i >= 0; i--){
               const row = rows.get(history[i].code);
-              if (row && row.updatedAt < cutoff && history[i].code !== keep) history.splice(i, 1);
+              if (row && row.updatedAt < cutoff && history[i].code !== keep && !owned.has(history[i].code)) history.splice(i, 1);
             }
             return { meta: { changes: 0 } };
           }
           if (sql.startsWith("DELETE FROM progress WHERE")){
             const [cutoff, keep] = args;
-            for (const [c, row] of rows) if (row.updatedAt < cutoff && c !== keep) rows.delete(c);
+            const owned = ownedCodes();
+            for (const [c, row] of rows) if (row.updatedAt < cutoff && c !== keep && !owned.has(c)) rows.delete(c);
             return { meta: { changes: 0 } };
           }
           if (sql.includes("INSERT INTO progress_history")){
@@ -2762,6 +2816,231 @@ test("writes over the per-IP limit get 429 and touch nothing", async () => {
 
   const get = await worker.fetch(new Request(url, { headers }), env);
   assert.equal(get.status, 404, "reads are not limited");
+});
+
+/* ---------- accounts: registration, sessions and the account's own progress ---------- */
+
+const AUTH_ENV = () => ({
+  DB: fakeD1(),
+  ASSETS: { fetch: async () => new Response("asset") },
+  REGISTRATION_SECRET: "open sesame"
+});
+const authPost = (env, action, body, extra = {}) => worker.fetch(new Request("https://study.example/api/auth/" + action, {
+  method: "POST",
+  headers: { "content-type": "application/json", ...extra },
+  body: JSON.stringify(body)
+}), env);
+const cookieOf = res => (res.headers.get("set-cookie") || "").split(";")[0];
+const me = (env, cookie) => worker.fetch(new Request("https://study.example/api/auth/me", { headers: { cookie } }), env);
+const progressWith = (env, cookie) => worker.fetch(new Request("https://study.example/api/progress", { headers: { cookie } }), env);
+const ACCOUNT_PAYLOAD = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: { day: 1 }, labs: {} };
+
+test("registering signs the device in and its progress lives under the account's code", async () => {
+  const env = AUTH_ENV();
+  const res = await authPost(env, "register", { username: "Ana", password: "correct horse", secret: "open sesame" });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { username: "ana" }, "the name is stored lowercased");
+  assert.match(res.headers.get("set-cookie"), /HttpOnly/);
+  assert.match(res.headers.get("set-cookie"), /Secure/, "https marks the cookie Secure");
+  const cookie = cookieOf(res);
+
+  const dev = await worker.fetch(new Request("http://localhost:8787/api/auth/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "ana", password: "correct horse" })
+  }), env);
+  assert.doesNotMatch(dev.headers.get("set-cookie"), /Secure/, "http keeps the cookie usable under wrangler dev");
+
+  assert.deepEqual(await (await me(env, cookie)).json(), { username: "ana" });
+
+  const put = await worker.fetch(new Request("https://study.example/api/progress", {
+    method: "PUT", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(ACCOUNT_PAYLOAD)
+  }), env);
+  assert.equal(put.status, 200, "a session cookie alone is an identity");
+  assert.ok(env.DB.rows.has(env.DB.accounts.get("ana").code), "stored under the account's own code");
+  const who = await (await me(env, cookie)).json();
+  assert.deepEqual(Object.keys(who), ["username"], "the account's code never reaches the client");
+  assert.deepEqual((await (await progressWith(env, cookie)).json()).payload.plan, { day: 1 });
+});
+
+test("registration needs the setup secret, a sane name and password, and a worker that has a secret", async () => {
+  const env = AUTH_ENV();
+  const secret = await authPost(env, "register", { username: "ana", password: "correct horse", secret: "nope" });
+  assert.equal(secret.status, 403);
+  assert.equal((await secret.json()).error, "bad_secret");
+  assert.equal(env.DB.accounts.size, 0, "a bad secret creates nothing");
+
+  const shut = await authPost({ ...AUTH_ENV(), REGISTRATION_SECRET: "" }, "register", { username: "ana", password: "correct horse", secret: "" });
+  assert.equal(shut.status, 403);
+  assert.equal((await shut.json()).error, "registration_closed", "no configured secret fails closed");
+
+  assert.equal((await authPost(env, "register", { username: "a", password: "correct horse", secret: "open sesame" })).status, 400);
+  assert.equal((await authPost(env, "register", { username: "ana", password: "short", secret: "open sesame" })).status, 400);
+
+  assert.equal((await authPost(env, "register", { username: "ana", password: "correct horse", secret: "open sesame" })).status, 200);
+  const again = await authPost(env, "register", { username: "ANA", password: "another phrase", secret: "open sesame" });
+  assert.equal(again.status, 409);
+  assert.equal((await again.json()).error, "username_taken", "names collide regardless of case");
+});
+
+test("a wrong password and an unknown user answer the same, and sign-in attempts are limited", async () => {
+  const env = AUTH_ENV();
+  await authPost(env, "register", { username: "ana", password: "correct horse", secret: "open sesame" });
+
+  const wrong = await authPost(env, "login", { username: "ana", password: "wrong horse" });
+  const unknown = await authPost(env, "login", { username: "nobody", password: "wrong horse" });
+  assert.equal(wrong.status, 401);
+  assert.equal(unknown.status, 401);
+  assert.deepEqual(await wrong.json(), await unknown.json(), "the body does not reveal which names exist");
+
+  const ok = await authPost(env, "login", { username: "ANA", password: "correct horse" });
+  assert.equal(ok.status, 200);
+  assert.match(cookieOf(ok), /^ai103_session=[a-f0-9]{64}$/, "32 random bytes, hex");
+
+  const keys = [];
+  const limited = { ...env, WRITE_LIMIT: { limit: async ({ key }) => { keys.push(key); return { success: false }; } } };
+  const res = await authPost(limited, "login", { username: "ana", password: "correct horse" }, { "cf-connecting-ip": "203.0.113.9" });
+  assert.equal(res.status, 429);
+  assert.deepEqual(keys, ["auth:203.0.113.9"], "sign-in has its own limiter key");
+});
+
+test("an expired session fails closed and a sign-out ends only that device", async () => {
+  const env = AUTH_ENV();
+  const first = await authPost(env, "register", { username: "ana", password: "correct horse", secret: "open sesame" });
+  const second = await authPost(env, "login", { username: "ana", password: "correct horse" });
+  const a = cookieOf(first), b = cookieOf(second);
+  assert.equal((await me(env, b)).status, 200, "two devices hold two sessions");
+
+  const out = await worker.fetch(new Request("https://study.example/api/auth/logout", { method: "POST", headers: { cookie: b } }), env);
+  assert.equal(out.status, 200);
+  assert.match(out.headers.get("set-cookie"), /Max-Age=0/);
+  assert.equal((await me(env, b)).status, 401, "the signed-out device is out");
+  assert.equal((await me(env, a)).status, 200, "the other device is still in");
+
+  for (const s of env.DB.sessions.values()) s.expires_at = Date.now() - 1;
+  assert.equal((await me(env, a)).status, 401, "an expired session is refused");
+  assert.equal((await progressWith(env, a)).status, 400, "and sync stops with it");
+});
+
+test("a session past halfway is extended on the next check, a fresh one is left alone", async () => {
+  const env = AUTH_ENV();
+  const cookie = cookieOf(await authPost(env, "register", { username: "ana", password: "correct horse", secret: "open sesame" }));
+  const [hash] = [...env.DB.sessions.keys()];
+  const soon = Date.now() + 1000;
+  env.DB.sessions.get(hash).expires_at = soon;
+
+  const res = await me(env, cookie);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("set-cookie") || "", /Max-Age=15552000/, "the cookie is reissued for another 180 days");
+  assert.ok(env.DB.sessions.get(hash).expires_at > soon, "the stored expiry moved with it");
+
+  const fresh = await me(env, cookie);
+  assert.equal(fresh.status, 200);
+  assert.equal(fresh.headers.get("set-cookie"), null, "a session past halfway costs no second write");
+});
+
+test("changing the password re-hashes it and signs the other devices out", async () => {
+  const env = AUTH_ENV();
+  const first = await authPost(env, "register", { username: "ana", password: "correct horse", secret: "open sesame" });
+  const second = await authPost(env, "login", { username: "ana", password: "correct horse" });
+  const a = cookieOf(first), b = cookieOf(second);
+  const before = env.DB.accounts.get("ana").password_hash;
+  assert.match(before, /^pbkdf2\$sha256\$100000\$/, "the stored form names the algorithm and cost");
+
+  const wrong = await authPost(env, "password", { current: "nope", next: "brand new phrase" }, { cookie: a });
+  assert.equal(wrong.status, 401);
+
+  const ok = await authPost(env, "password", { current: "correct horse", next: "brand new phrase" }, { cookie: a });
+  assert.equal(ok.status, 200);
+  assert.notEqual(env.DB.accounts.get("ana").password_hash, before, "the hash changed");
+  assert.equal((await authPost(env, "login", { username: "ana", password: "correct horse" })).status, 401, "the old password is gone");
+  assert.equal((await authPost(env, "login", { username: "ana", password: "brand new phrase" })).status, 200);
+  assert.equal((await me(env, b)).status, 401, "the other device must sign in again");
+  assert.equal((await me(env, a)).status, 200, "the device that changed it stays");
+});
+
+test("an account's cloud copy survives the 90-day sweep that clears idle codes", async () => {
+  const env = AUTH_ENV();
+  const cookie = cookieOf(await authPost(env, "register", { username: "ana", password: "correct horse", secret: "open sesame" }));
+  const body = JSON.stringify(ACCOUNT_PAYLOAD);
+  await worker.fetch(new Request("https://study.example/api/progress", {
+    method: "PUT", headers: { cookie, "content-type": "application/json" }, body
+  }), env);
+
+  const code = env.DB.accounts.get("ana").code;
+  const old = Date.now() - 100 * 24 * 60 * 60 * 1000;
+  env.DB.rows.get(code).updatedAt = old;   // the account was idle for a hundred days
+  for (let i = 0; i < 59; i++){
+    env.DB.rows.set("AI103-IDLE-IDLE-IDLE-" + String(i).padStart(4, "0"), { payload: body, updatedAt: old });
+  }
+
+  const fresh = await worker.fetch(new Request("https://study.example/api/progress", {
+    method: "PUT", headers: { authorization: "Bearer AI103-NEWW-NEWW-NEWW-NEWW", "content-type": "application/json" }, body
+  }), env);
+  assert.equal(fresh.status, 200, "the idle slots make room for a new code");
+  assert.ok(env.DB.rows.has(code), "the account's copy is not reclaimable");
+  assert.equal([...env.DB.rows.keys()].filter(k => k.startsWith("AI103-IDLE-")).length, 0, "plain idle codes are gone");
+});
+
+test("signing in switches the device to the account and sends no sync code", async () => {
+  const calls = [];
+  const fetchStub = async (url, init = {}) => {
+    calls.push({ url, method: init.method || "GET", headers: init.headers || {} });
+    if (url.endsWith("/api/auth/login")) return new Response(JSON.stringify({ username: "ana" }), { status: 200 });
+    if (url.endsWith("/api/progress")) return new Response(JSON.stringify({ updatedAt: 900 }), { status: 200 });
+    return new Response("{}", { status: 200 });
+  };
+  const app = load({}, { fetch: fetchStub });
+  app.el("#authUser").value = "ana";
+  app.el("#authPass").value = "correct horse";
+  await app.run("authLogin()");
+
+  assert.equal(app.run("cloud.account"), "ana");
+  assert.equal(app.run("cloud.lastAt"), 900, "the upload returns the account's timestamp");
+  assert.match(app.html(), /Signed in as/);
+  const put = calls.find(c => c.method === "PUT");
+  assert.equal(put.headers.authorization, undefined, "no sync code leaves the browser");
+  assert.equal(JSON.parse(app.store.get("ai103.sync.v1")).account, "ana", "the account survives a reload");
+});
+
+test("signing in with an existing cloud copy offers Keep or Pull instead of replacing it", async () => {
+  const fetchStub = async (url, init = {}) => {
+    if (url.endsWith("/api/auth/login")) return new Response(JSON.stringify({ username: "ana" }), { status: 200 });
+    return new Response(JSON.stringify({ error: "conflict", updatedAt: 500 }), { status: 409 });
+  };
+  const app = load({}, { fetch: fetchStub });
+  app.el("#authUser").value = "ana";
+  app.el("#authPass").value = "correct horse";
+  await app.run("authLogin()");
+
+  assert.equal(app.run("cloud.state"), "conflict");
+  assert.match(app.run("S.status"), /Keep this device or Pull & replace/);
+  assert.match(app.html(), /data-act="cloud-keep"/, "the choice is on screen");
+  assert.equal(await app.run("cloudUpload({ silent: true })"), false, "nothing is replaced until the choice is made");
+});
+
+test("a failed sign-in keeps the username and says why", async () => {
+  const app = load({}, { fetch: async () => new Response(JSON.stringify({ error: "bad_credentials" }), { status: 401 }) });
+  app.el("#authUser").value = "ana";
+  app.el("#authPass").value = "nope";
+  await app.run("authLogin()");
+
+  assert.equal(app.run("S.status"), "Wrong username or password.");
+  assert.equal(app.run("authUser"), "ana");
+  assert.match(app.run("cloudPanel()"), /value="ana"/, "the name survives the re-render");
+  assert.equal(app.run("cloud.account"), "");
+});
+
+test("signing out stops syncing and leaves local progress alone", async () => {
+  const app = load({ "ai103.sync.v1": JSON.stringify({ account: "ana", lastAt: 900 }) }, { fetch: async () => new Response("{}", { status: 200 }) });
+  const before = app.run("JSON.stringify(saved)");
+  await app.run("authSignOut()");
+
+  assert.equal(app.run("cloud.account"), "");
+  assert.equal(app.run("cloud.lastAt"), 0);
+  assert.equal(app.run("cloudOn()"), false, "nothing queues an upload any more");
+  assert.equal(app.run("cloudLabel()"), "Cloud sync off");
+  assert.equal(app.run("JSON.stringify(saved)"), before, "progress is untouched");
+  assert.match(app.html(), /data-act="auth-login"/, "the sign-in form is back");
 });
 
 test("a conflict offers Keep this device, survives a reload, and pauses autosave", async () => {

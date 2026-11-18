@@ -668,17 +668,19 @@ function saveProgress(){
 /* ---------- optional cloud sync: Cloudflare D1, the code is the key ---------- */
 const SYNC_RE = /{{syncRe}}/;
 // remoteAt: the cloud copy's updatedAt from the last 409, the base "Keep this device" overwrites.
-let cloud = { code: '', lastAt: 0, state: 'idle', error: '', remoteAt: 0, versions: [], historyState: 'idle' };
+let cloud = { code: '', account: '', lastAt: 0, state: 'idle', error: '', remoteAt: 0, versions: [], historyState: 'idle' };
 let cloudTimer = 0;
 let cloudGen = 0;
 let cloudChain = Promise.resolve();
 let progressRev = 0;
 function applyCloudRaw(raw){
-  const next = { code: '', lastAt: 0, state: 'idle', error: '', remoteAt: 0, versions: [], historyState: 'idle' };
+  const next = { code: '', account: '', lastAt: 0, state: 'idle', error: '', remoteAt: 0, versions: [], historyState: 'idle' };
   if (raw != null && raw !== ''){
     let p;
     try { p = JSON.parse(raw) || {}; } catch (_) { return false; }
     if (typeof p.code === 'string' && SYNC_RE.test(p.code.toUpperCase())) next.code = p.code.toUpperCase();
+    // Display only: the session cookie decides, and authRefresh corrects this when the two disagree.
+    if (typeof p.account === 'string' && p.account.length <= 32) next.account = p.account;
     if (Number.isFinite(p.lastAt)) next.lastAt = p.lastAt;
     // A conflict survives reloads, so the badge cannot claim "Synced" while uploads are refused.
     if (next.code && p.conflict === true && Number.isFinite(p.remoteAt)){
@@ -694,7 +696,7 @@ function applyCloudRaw(raw){
 }
 try { applyCloudRaw(localStorage.getItem(KEY_SYNC)); } catch (_) {}
 function saveCloud(){
-  const rec = { code: cloud.code, lastAt: cloud.lastAt };
+  const rec = { code: cloud.code, account: cloud.account, lastAt: cloud.lastAt };
   if (cloud.state === 'conflict'){ rec.conflict = true; rec.remoteAt = cloud.remoteAt; }
   try { localStorage.setItem(KEY_SYNC, JSON.stringify(rec)); }
   catch (_) { storageOk = false; }
@@ -719,20 +721,23 @@ function makeSyncCode(){
   return out;
 }
 function cloudLabel(){
-  if (!cloud.code) return 'Cloud sync off';
+  if (!cloud.code && !cloud.account) return 'Cloud sync off';
   if (cloud.state === 'saving') return 'Saving to cloud…';
   if (cloud.state === 'conflict') return 'Cloud copy changed elsewhere';
   if (cloud.state === 'error') return 'Cloud sync failed';
   if (cloud.lastAt) return 'Synced ' + new Date(cloud.lastAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   return 'Not uploaded yet';
 }
+/* Signed in or holding a code: either identity makes /api/progress reachable. */
+function cloudOn(){ return !!(cloud.code || cloud.account); }
 function paintCloudStatus(){
   const el = $('#cloudStatus');
   if (el) el.textContent = cloudLabel();
 }
 async function cloudRequest(method, body, { code = cloud.code, baseUpdatedAt = 0, path = '/api/progress', backup = false } = {}){
-  if (!code) throw new Error('no_code');
-  const headers = { authorization: 'Bearer ' + code };
+  const headers = {};
+  // A signed-in device sends no code: the session cookie identifies the account, and the code never reaches this browser.
+  if (code) headers.authorization = 'Bearer ' + code;
   if (method === 'PUT'){
     headers['x-base-updated-at'] = String(baseUpdatedAt || 0);
     headers['content-type'] = 'application/json';
@@ -755,7 +760,7 @@ async function cloudRequest(method, body, { code = cloud.code, baseUpdatedAt = 0
 }
 function cloudUpload(opts = {}){
   const code = cloud.code, gen = cloudGen;
-  if (!code) return Promise.resolve(false);
+  if (!cloudOn()) return Promise.resolve(false);
   return cloudEnqueue(async () => {
     if (cloud.code !== code || cloudGen !== gen) return false;
     return cloudUploadNow(code, gen, opts);
@@ -806,7 +811,7 @@ async function cloudUploadNow(code, gen, { silent = false, payload = saved, base
 }
 function cloudDownload(){
   const code = cloud.code, gen = cloudGen, rev = progressRev;
-  if (!code) return Promise.resolve(false);
+  if (!cloudOn()) return Promise.resolve(false);
   return cloudEnqueue(async () => {
     if (cloud.code !== code || cloudGen !== gen) return false;
     if (progressRev !== rev){
@@ -872,7 +877,7 @@ async function cloudDownloadNow(code, gen, rev){
 }
 function cloudHistory(){
   const code = cloud.code, gen = cloudGen;
-  if (!code) return Promise.resolve(false);
+  if (!cloudOn()) return Promise.resolve(false);
   return cloudEnqueue(async () => {
     if (cloud.code !== code || cloudGen !== gen) return false;
     cloud.historyState = 'loading';
@@ -1007,7 +1012,7 @@ async function cloudDeleteNow(code, gen, id){
 }
 function queueCloudUpload(){
   // Paused in a conflict: every autosave would only 409 until the user picks a side.
-  if (!cloud.code || cloud.state === 'conflict') return;
+  if (!cloudOn() || cloud.state === 'conflict') return;
   clearTimeout(cloudTimer);
   cloudTimer = setTimeout(() => { cloudUpload({ silent: true }); }, 1500);
 }
@@ -1044,6 +1049,192 @@ function cloudForget(){
   S.statusKind = '';
   render();
   announce(S.status);
+}
+/* ---------- accounts: one login for every device ---------- */
+// Kept across re-renders so a failed sign-in keeps the name; the password is never remembered.
+let authUser = '';
+let authBusy = false;
+async function authRequest(method, path, body){
+  // Same-origin: the browser attaches the session cookie by default.
+  const res = await fetch(path, {
+    method,
+    headers: body === undefined ? {} : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  let data = {};
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok){
+    const err = new Error(data.error || ('HTTP ' + res.status));
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+function authFailed(e, fallback){
+  const known = {
+    bad_credentials: 'Wrong username or password.',
+    username_taken: 'That username is taken. Pick another.',
+    bad_username: 'Usernames are 3–32 characters: letters, digits, dots, dashes, underscores.',
+    bad_password: 'Passwords are 10–200 characters.',
+    bad_secret: 'That setup secret is not right.',
+    registration_closed: 'Registration is closed: the worker has no setup secret yet.',
+    signed_out: 'You are signed out. Sign in again.',
+    rate_limited: 'Too many attempts. Wait a minute and try again.',
+    database_unavailable: 'Cloud sync is not configured on this Worker.',
+    database_error: 'The cloud database did not answer. Try again in a moment.'
+  };
+  S.status = known[e.message] || fallback + ' (' + (e.message || 'network') + ').';
+  S.statusKind = 'bad';
+}
+/* Signing in never replaces anything on its own: the next upload inserts, or 409s into the Keep / Pull choice. */
+function authSignedIn(username, fresh){
+  const same = cloud.account === username;
+  cloud.account = username;
+  cloud.code = '';
+  if (fresh || !same) cloud.lastAt = 0;
+  cloud.state = 'idle';
+  cloud.error = '';
+  cloud.remoteAt = 0;
+  cloud.versions = [];
+  cloud.historyState = 'idle';
+  cloudGen++;
+  clearTimeout(cloudTimer);
+  authUser = username;
+  saveCloud();
+}
+async function authLogin(){
+  if (authBusy) return;
+  authUser = String(($('#authUser') || {}).value || '').trim();
+  const pass = String(($('#authPass') || {}).value || '');
+  if (!authUser || !pass){
+    S.status = 'Enter a username and a password.';
+    S.statusKind = 'bad';
+    pendingFocus = authUser ? '#authPass' : '#authUser';
+    render();
+    announce(S.status);
+    return;
+  }
+  authBusy = true;
+  try {
+    const data = await authRequest('POST', '/api/auth/login', { username: authUser, password: pass });
+    authSignedIn(data.username, false);
+    S.status = 'Signed in as ' + data.username + '. This device syncs with the account.';
+    S.statusKind = '';
+  } catch (e) {
+    authFailed(e, 'Sign-in failed');
+    pendingFocus = '#authPass';
+    authBusy = false;
+    render();
+    announce(S.status);
+    return;
+  }
+  authBusy = false;
+  render();
+  // The first upload decides everything: a new row, or the existing copy and the Keep / Pull choice.
+  await cloudUpload({ silent: true });
+  if (cloud.state === 'conflict'){
+    S.status = 'Signed in. Another device already has a cloud copy: choose Keep this device or Pull & replace.';
+  }
+  render();
+  announce(S.status);
+}
+async function authRegister(){
+  if (authBusy) return;
+  authUser = String(($('#authUser') || {}).value || '').trim();
+  const pass = String(($('#authNewPass') || {}).value || '');
+  const secret = String(($('#authSecret') || {}).value || '');
+  if (!authUser || !pass || !secret){
+    S.status = 'Enter a username, a password and the setup secret.';
+    S.statusKind = 'bad';
+    render();
+    announce(S.status);
+    return;
+  }
+  authBusy = true;
+  try {
+    const data = await authRequest('POST', '/api/auth/register', { username: authUser, password: pass, secret });
+    authSignedIn(data.username, true);
+    S.status = 'Account created. This device is the starting copy; sign in elsewhere and pull it.';
+    S.statusKind = '';
+  } catch (e) {
+    authFailed(e, 'Could not create the account');
+    pendingFocus = '#authNewPass';
+    authBusy = false;
+    render();
+    announce(S.status);
+    return;
+  }
+  authBusy = false;
+  render();
+  await cloudUpload({ silent: true });
+  render();
+  announce(S.status);
+}
+async function authSignOut(){
+  authBusy = true;
+  try { await authRequest('POST', '/api/auth/logout'); } catch (_) {}
+  authBusy = false;
+  cloud.account = '';
+  cloud.code = '';
+  cloud.lastAt = 0;
+  cloud.state = 'idle';
+  cloud.error = '';
+  cloud.remoteAt = 0;
+  cloud.versions = [];
+  cloud.historyState = 'idle';
+  cloudGen++;
+  clearTimeout(cloudTimer);
+  saveCloud();
+  S.status = 'Signed out. Progress stays on this device and in the account.';
+  S.statusKind = '';
+  render();
+  announce(S.status);
+}
+async function authPassword(){
+  if (authBusy) return;
+  const current = String(($('#authCurrent') || {}).value || '');
+  const next = String(($('#authNext') || {}).value || '');
+  if (!current || !next){
+    S.status = 'Enter the current password and the new one.';
+    S.statusKind = 'bad';
+    render();
+    announce(S.status);
+    return;
+  }
+  authBusy = true;
+  try {
+    await authRequest('POST', '/api/auth/password', { current, next });
+    S.status = 'Password changed. Every other device has to sign in again.';
+    S.statusKind = '';
+  } catch (e) {
+    authFailed(e, 'Could not change the password');
+    pendingFocus = '#authCurrent';
+  } finally {
+    authBusy = false;
+  }
+  render();
+  announce(S.status);
+}
+/* One GET at boot: a remembered account whose cookie expired becomes the sign-in form again.
+   A network error keeps the account, because offline is the normal state of this app. */
+async function authRefresh(){
+  if (!cloud.account) return;
+  try {
+    const data = await authRequest('GET', '/api/auth/me');
+    if (typeof data.username !== 'string' || !data.username) return;
+    if (data.username === cloud.account) return;
+    cloud.account = data.username;
+    saveCloud();
+    render();
+  } catch (e) {
+    if (e.status !== 401) return;
+    cloud.account = '';
+    cloud.lastAt = 0;
+    cloud.state = 'idle';
+    cloudGen++;
+    saveCloud();
+    render();
+  }
 }
 function fromToday(days){
   const d = new Date();
@@ -3298,45 +3489,94 @@ function backupPanel(){
     </details>
   </div>`;
 }
+function cloudActions(){
+  return `${cloud.state === 'conflict' ? `<p class="status bad my-2 mx-0">Syncing is paused: another device changed the cloud copy. Keep this device to replace the cloud copy, or Pull &amp; replace to drop this device's changes.</p>
+    <div class="row mb-2"><button class="btn sm" type="button" data-act="cloud-keep">Keep this device</button></div>` : ''}
+    <div class="row">
+      <button class="btn sm" type="button" data-act="cloud-upload">Upload this device</button>
+      <button class="btn sm" type="button" data-act="cloud-download">Pull &amp; replace</button>
+      <button class="btn sm ghost" type="button" data-act="cloud-history">${cloud.historyState === 'loading' ? 'Loading backups…' : 'Cloud backups'}</button>
+    </div>
+    ${cloud.versions.length ? `<ul class="rows mt-2">
+      ${cloud.versions.map(v => `<li class="rowcard">
+        <div class="rowcard-main">
+          <div class="small">${esc(new Date(v.updatedAt).toLocaleString())}</div>
+          <div class="rowcard-meta">Backup version ${v.id}</div>
+        </div>
+        <button class="btn sm" type="button" data-act="cloud-restore" data-id="${v.id}">Restore</button>
+        <button class="btn sm ghost" type="button" data-act="cloud-delete" data-id="${v.id}">Delete</button>
+      </li>`).join('')}
+    </ul>` : ''}
+    ${cloud.historyState === 'ready' && !cloud.versions.length ? '<p class="small muted m-0 mt-2">No backups yet. Upload this device to start the history.</p>' : ''}
+    ${cloud.historyState === 'error' ? '<p class="small" style="margin:8px 0 0;color:var(--destructive)">Could not load backups.</p>' : ''}`;
+}
+function syncCodeControls(){
+  return `${cloud.code ? `<div class="row between small my-2 mx-0"><span>Sync code</span><code>${esc(cloud.code)}</code></div>
+    ${cloudActions()}
+    <div class="row">
+      <button class="btn sm" type="button" data-act="cloud-copy">Copy code</button>
+      <button class="btn sm ghost" type="button" data-act="cloud-forget">Forget code</button>
+    </div>`
+  : '<div class="row"><button class="btn sm" type="button" data-act="cloud-new">Create sync code</button></div>'}
+  <label class="block mt-3">
+    <span class="fieldlabel">Use a code from another device</span>
+    <div class="row gap-2">
+      <input class="field" id="cloudCode" type="text" placeholder="{{syncPlaceholder}}" autocomplete="off" spellcheck="false" style="flex:1" />
+      <button class="btn sm" type="button" data-act="cloud-use">Use code</button>
+    </div>
+  </label>
+  <p class="tiny muted m-0 mt-2">The code is the only key: anyone who has it can read or replace this progress.</p>`;
+}
 function cloudPanel(){
-  return `<details class="panel datapanel"${cloud.code ? ' open' : ''}>
+  const on = cloudOn();
+  return `<details class="panel datapanel"${on ? ' open' : ''}>
     <summary>
       <h3>Cloud sync</h3>
-      <span class="badge ${cloud.code ? (cloud.state === 'error' || cloud.state === 'conflict' ? 'bad' : 'good') : ''}" id="cloudStatus">${esc(cloudLabel())}</span>
+      <span class="badge ${on ? (cloud.state === 'error' || cloud.state === 'conflict' ? 'bad' : 'good') : ''}" id="cloudStatus">${esc(cloudLabel())}</span>
     </summary>
-    <p class="datacopy">Optional. Save this device's progress to the app's Cloudflare D1 database, then pull it on another device. The code is the only key: anyone who has it can read or replace this progress.</p>
-    ${cloud.code ? `<div class="row between small my-2 mx-0"><span>Sync code</span><code>${esc(cloud.code)}</code></div>
-      ${cloud.state === 'conflict' ? `<p class="status bad my-2 mx-0">Syncing is paused: another device changed the cloud copy. Keep this device to replace the cloud copy, or Pull &amp; replace to drop this device's changes.</p>
-      <div class="row mb-2"><button class="btn sm" type="button" data-act="cloud-keep">Keep this device</button></div>` : ''}
-      <div class="row">
-        <button class="btn sm" type="button" data-act="cloud-copy">Copy code</button>
-        <button class="btn sm" type="button" data-act="cloud-upload">Upload this device</button>
-        <button class="btn sm" type="button" data-act="cloud-download">Pull &amp; replace</button>
-        <button class="btn sm ghost" type="button" data-act="cloud-forget">Forget code</button>
-      </div>
-      <div class="row mt-2">
-        <button class="btn sm ghost" type="button" data-act="cloud-history">${cloud.historyState === 'loading' ? 'Loading backups…' : 'Cloud backups'}</button>
-      </div>
-      ${cloud.versions.length ? `<ul class="rows mt-2">
-        ${cloud.versions.map(v => `<li class="rowcard">
-          <div class="rowcard-main">
-            <div class="small">${esc(new Date(v.updatedAt).toLocaleString())}</div>
-            <div class="rowcard-meta">Backup version ${v.id}</div>
-          </div>
-          <button class="btn sm" type="button" data-act="cloud-restore" data-id="${v.id}">Restore</button>
-          <button class="btn sm ghost" type="button" data-act="cloud-delete" data-id="${v.id}">Delete</button>
-        </li>`).join('')}
-      </ul>` : ''}
-      ${cloud.historyState === 'ready' && !cloud.versions.length ? '<p class="small muted m-0 mt-2">No backups yet. Upload this device to start the history.</p>' : ''}
-      ${cloud.historyState === 'error' ? '<p class="small" style="margin:8px 0 0;color:var(--destructive)">Could not load backups.</p>' : ''}` : `<div class="row"><button class="btn sm" type="button" data-act="cloud-new">Create sync code</button></div>`}
-    <label class="block mt-3">
-      <span class="fieldlabel">Use a code from another device</span>
-      <div class="row gap-2">
-        <input class="field" id="cloudCode" type="text" placeholder="{{syncPlaceholder}}" autocomplete="off" spellcheck="false" style="flex:1" />
-        <button class="btn sm" type="button" data-act="cloud-use">Use code</button>
-      </div>
+    <p class="datacopy">Optional. Sign in to carry this device's progress to another device: the cloud copy is a backup you can pull anywhere. Without an account, every feature still works and progress stays in this browser.</p>
+    ${cloud.account ? `<div class="row between small my-2 mx-0"><span>Signed in as</span><b>${esc(cloud.account)}</b></div>
+      ${cloudActions()}
+      <div class="row mt-2"><button class="btn sm ghost" type="button" data-act="auth-signout">Sign out</button></div>
+      <details class="mt-2">
+        <summary class="small">Change password</summary>
+        <label class="block mt-2">
+          <span class="fieldlabel">Current password</span>
+          <input class="field" id="authCurrent" type="password" autocomplete="current-password" />
+        </label>
+        <label class="block mt-2">
+          <span class="fieldlabel">New password (10+ characters)</span>
+          <input class="field" id="authNext" type="password" autocomplete="new-password" />
+        </label>
+        <div class="row mt-2"><button class="btn sm" type="button" data-act="auth-password">Save new password</button></div>
+      </details>`
+    : `<label class="block mt-2">
+      <span class="fieldlabel">Username</span>
+      <input class="field" id="authUser" type="text" autocomplete="username" spellcheck="false" value="${esc(authUser)}" />
     </label>
-    <p class="tiny muted m-0 mt-2">Every feature still works without a code; local storage remains the source of truth. Exam snapshots and preferences are never uploaded. A cloud copy not synced for 90 days may be deleted.</p>
+    <label class="block mt-2">
+      <span class="fieldlabel">Password</span>
+      <input class="field" id="authPass" type="password" autocomplete="current-password" />
+    </label>
+    <div class="row mt-2"><button class="btn sm primary" type="button" data-act="auth-login">Sign in</button></div>
+    <details class="mt-3">
+      <summary class="small">Create an account</summary>
+      <label class="block mt-2">
+        <span class="fieldlabel">Setup secret</span>
+        <input class="field" id="authSecret" type="password" autocomplete="off" />
+      </label>
+      <label class="block mt-2">
+        <span class="fieldlabel">Password (10+ characters)</span>
+        <input class="field" id="authNewPass" type="password" autocomplete="new-password" />
+      </label>
+      <div class="row mt-2"><button class="btn sm" type="button" data-act="auth-register">Create account</button></div>
+      <p class="tiny muted m-0 mt-2">The account starts from this device's progress. There is no password reset: a device that is still signed in can export it.</p>
+    </details>
+    <details class="mt-3"${cloud.code ? ' open' : ''}>
+      <summary class="small">Use a sync code instead</summary>
+      ${syncCodeControls()}
+    </details>`}
+    <p class="tiny muted m-0 mt-2">Local storage remains the source of truth. Exam snapshots and preferences are never uploaded. A sync code untouched for 90 days may be deleted; an account's cloud copy is kept.</p>
   </details>`;
 }
 function storageBanner(){
@@ -3350,7 +3590,7 @@ function storageBanner(){
 }
 /* Every page except Progress, whose cloud panel carries the same warning and the buttons. */
 function cloudBanner(){
-  if (!cloud.code || cloud.state !== 'conflict' || S.mode === 'progress') return '';
+  if (!cloudOn() || cloud.state !== 'conflict' || S.mode === 'progress') return '';
   return `<p class="status bad" role="alert">Cloud sync is paused because another device changed the cloud copy. Open Progress, then Cloud sync, to keep this device or pull the cloud copy.</p>`;
 }
 
@@ -5535,6 +5775,10 @@ app.addEventListener('click', async e => {
     practiseIds(shuffle(unseenQuestions()).slice(0, st.q.target - st.q.done).map(q => q.id));
     return;
   }
+  if (act === 'auth-login'){ await authLogin(); return; }
+  if (act === 'auth-register'){ await authRegister(); return; }
+  if (act === 'auth-signout'){ await authSignOut(); return; }
+  if (act === 'auth-password'){ await authPassword(); return; }
   if (act === 'cloud-new'){
     const code = makeSyncCode();
     if (!code){
@@ -5905,6 +6149,8 @@ window.addEventListener('focus', endAway);
   S.mode = 'progress';
   render();
 })();
+// A remembered account is confirmed once: an expired cookie brings the sign-in form back, offline keeps it.
+if (cloud.account) authRefresh();
 if (typeof window !== 'undefined' && typeof location !== 'undefined' && window.addEventListener){
   window.addEventListener('hashchange', () => {
     const m = location.hash.replace(/^#/, '');
