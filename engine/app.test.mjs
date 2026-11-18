@@ -43,6 +43,7 @@ const stubEl = () => ({
   addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); },
   click() { return Promise.all((this.listeners.click ?? []).map(fn => fn({ target: this }))); },
   setAttribute() {}, removeAttribute() {}, focus() { this.focused = true; }, select() {}, setSelectionRange() {},
+  closest() { return this; },
   getBoundingClientRect: () => ({ top: 0, bottom: 0 }), scrollIntoView() {}, close() {}, showModal() {},
 });
 
@@ -3041,6 +3042,21 @@ test("signing out stops syncing and leaves local progress alone", async () => {
   assert.equal(app.run("cloudLabel()"), "Cloud sync off");
   assert.equal(app.run("JSON.stringify(saved)"), before, "progress is untouched");
   assert.match(app.html(), /data-act="auth-login"/, "the sign-in form is back");
+});
+
+test("the top bar carries the account, and its button opens the panel it lives in", async () => {
+  const app = load();
+  const button = app.el("#accountBtn");
+  assert.equal(button.textContent, "Sign in", "a signed-out device offers sign-in from the top bar");
+
+  await button.click();
+  assert.equal(app.run("$('#cloudStatus').closest('details').open"), true, "the cloud panel opens");
+  assert.equal(app.run("$('#authUser').focused"), true, "the username field takes focus");
+});
+
+test("a signed-in device shows its username in the top bar", () => {
+  const app = load({ "ai103.sync.v1": JSON.stringify({ account: "ana", lastAt: 900 }) });
+  assert.equal(app.el("#accountBtn").textContent, "ana");
 });
 
 test("a conflict offers Keep this device, survives a reload, and pauses autosave", async () => {

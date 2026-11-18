@@ -40,6 +40,7 @@ try {
     <div class="prefs">
       <span class="badge warn" id="netChip" hidden>Offline</span>
       <button class="settingsbtn" type="button" id="reloadBtn" hidden>Update ready · Reload</button>
+      <button class="settingsbtn" type="button" id="accountBtn">Sign in</button>
       <button class="settingsbtn" type="button" id="settingsBtn" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.1 1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"></path></svg>
         Settings
@@ -733,6 +734,12 @@ function cloudOn(){ return !!(cloud.code || cloud.account); }
 function paintCloudStatus(){
   const el = $('#cloudStatus');
   if (el) el.textContent = cloudLabel();
+}
+// The top bar is the only place an account is reachable without scrolling to the side column.
+function paintAccount(){
+  const el = $('#accountBtn');
+  if (!el) return;
+  el.textContent = cloud.account ? (cloud.account.length > 14 ? cloud.account.slice(0, 13) + '…' : cloud.account) : 'Sign in';
 }
 async function cloudRequest(method, body, { code = cloud.code, baseUpdatedAt = 0, path = '/api/progress', backup = false } = {}){
   const headers = {};
@@ -3591,7 +3598,7 @@ function storageBanner(){
 /* Every page except Progress, whose cloud panel carries the same warning and the buttons. */
 function cloudBanner(){
   if (!cloudOn() || cloud.state !== 'conflict' || S.mode === 'progress') return '';
-  return `<p class="status bad" role="alert">Cloud sync is paused because another device changed the cloud copy. Open Progress, then Cloud sync, to keep this device or pull the cloud copy.</p>`;
+  return `<p class="status bad" role="alert">Cloud sync is paused because another device changed the cloud copy. Open Home, then Cloud sync, to keep this device or pull the cloud copy.</p>`;
 }
 
 /* ---------- Progress view ---------- */
@@ -5095,6 +5102,7 @@ function docTitle(){
 }
 function render(){
   paintNav();
+  paintAccount();
   document.documentElement.dataset.view = S.mode;
   document.title = docTitle();
   if (typeof location !== 'undefined' && HASH_MODES.has(S.mode) && location.hash !== '#' + S.mode){
@@ -5980,6 +5988,18 @@ $('#settingsBtn').addEventListener('click', () => {
   $('#settingsDlg').showModal();
   paintOffline();
   refreshOfflineWhenReady();
+});
+// Jumps to the account controls in the side column and opens the panel they live in.
+$('#accountBtn').addEventListener('click', () => {
+  if (S.mode !== 'progress') setMode('progress');
+  const status = $('#cloudStatus');
+  const panel = status && status.closest ? status.closest('details') : null;
+  if (panel){
+    panel.open = true;
+    if (panel.scrollIntoView) panel.scrollIntoView({ block: 'center' });
+  }
+  const field = $('#authUser') || $('#authCurrent');
+  if (field && field.focus) field.focus();
 });
 $('#installBtn').addEventListener('click', installApp);
 $('#reloadBtn').addEventListener('click', () => {
