@@ -3027,6 +3027,39 @@ function reviewDetails(items){
     </div>` : ''}
   </details>`).join('');
 }
+/* "Ready to book?": the evidence a careful candidate wants before paying for the sitting. Closed-book,
+   full-draw attempts only (an open-book or weak-spot paper is not a fair sample). The margin over the
+   pass line covers the gap between this bank and the real paper. */
+const BOOK_MARGIN = 10, BOOK_ATTEMPTS = 3, BOOK_SEEN_PCT = 80;
+function bookingCheck(){
+  const fair = saved.exams.filter(e => !e.openBook && !e.focus && e.total > 0 && e.answered > 0);
+  const last = fair.slice(-BOOK_ATTEMPTS);
+  const line = PASS_MARK + BOOK_MARGIN;
+  const pct = e => Math.round(e.correct / e.total * 100);
+  const latest = fair[fair.length - 1];
+  const weak = latest ? DOMAINS.filter(d => latest.domains[d.id] && latest.domains[d.id][0] / latest.domains[d.id][1] * 100 < PASS_MARK) : [];
+  const seen = Math.floor(readiness().reduce((n, d) => n + d.seen, 0) / (QUESTIONS.length || 1) * 100);
+  const sure = sureCount();
+  const checks = [
+    { ok: fair.length >= BOOK_ATTEMPTS, text: `Finish ${BOOK_ATTEMPTS} full closed-book exams`, detail: `${fair.length} done` },
+    { ok: last.length >= BOOK_ATTEMPTS && last.every(e => e.correct / e.total * 100 >= line), text: `Score ${line}%+ on the last ${BOOK_ATTEMPTS}`, detail: last.length ? 'latest: ' + last.map(e => pct(e) + '%').join(', ') : 'none yet' },
+    { ok: !!latest && !weak.length, text: `Every domain at ${PASS_MARK}%+ in the latest exam`, detail: !latest ? 'no exam yet' : weak.length ? 'below: ' + weak.map(d => d.label).join(', ') : 'all clear' },
+    { ok: seen >= BOOK_SEEN_PCT, text: `Seen ${BOOK_SEEN_PCT}%+ of the question bank`, detail: seen + '% seen' },
+    { ok: sure === 0, text: 'No sure-and-wrong questions left', detail: sure + ' left' }
+  ];
+  return { checks, met: checks.filter(c => c.ok).length, ready: checks.every(c => c.ok) };
+}
+function bookingPanel(){
+  const { checks, met, ready } = bookingCheck();
+  return `<div class="panel">
+    <div class="row between">
+      <h2 class="m-0">Ready to book?</h2>
+      <span class="badge ${ready ? 'good' : 'warn'}">${ready ? 'All checks met' : met + ' of ' + checks.length + ' met'}</span>
+    </div>
+    <ul class="rows mt-2">${checks.map(c => `<li class="rowcard"><div class="rowcard-main"><span><span aria-hidden="true">${c.ok ? '✓' : '○'}</span> <span class="sr-only">${c.ok ? 'Met: ' : 'Not met: '}</span>${esc(c.text)}</span><div class="rowcard-meta">${esc(c.detail)}</div></div></li>`).join('')}</ul>
+    <p class="small muted m-0 mt-3">A study checklist, not a predicted score: the real exam draws different questions. Open-book and weak-spot papers are left out.</p>
+  </div>`;
+}
 function weakSkillsPanel(){
   const rows = skillStats();
   if (!rows.length){
@@ -3678,6 +3711,7 @@ function progressView(){
     <div class="layout mt-4.5">
       <div class="maincol">
         ${domainPanel}
+        ${bookingPanel()}
         ${weakSkillsPanel()}
         ${troublePanel()}
         ${forecastPanel()}

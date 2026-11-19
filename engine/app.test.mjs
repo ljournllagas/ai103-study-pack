@@ -5900,3 +5900,49 @@ test("AI-103's payload labs carry no cost or cleanup keys and its tracker shows 
   assert.ok(app.json("DATA.labs").every(l => !("cost" in l) && !("cleanup" in l)));
   assert.doesNotMatch(app.run("labsPanel()"), /Cost: |Cleanup: /);
 });
+
+/* ---- Ready to book? ---- */
+const bookExam = (pct, extra = {}) => ({ at: 1, correct: pct, total: 100, answered: 100, domains: { plan: [pct, 100], genai: [pct, 100] }, missed: [], expiredAway: false, ...extra });
+const bookChecks = app => app.json("bookingCheck()").checks.map(c => c.ok);
+
+test("booking check: a fresh profile meets nothing except the empty sure-and-wrong list", () => {
+  const app = load();
+  assert.deepEqual(bookChecks(app), [false, false, false, false, true]);
+  assert.equal(app.json("bookingCheck().ready"), false);
+  assert.match(app.run("progressView()"), /Ready to book\?[\s\S]*1 of 5 met/);
+});
+
+test("booking check: only closed-book full-draw exams count, and every bar must clear", () => {
+  const app = load();
+  // three strong exams, but two of them are open-book / weak-spot papers: only one is fair
+  app.run(`saved.exams.push(${JSON.stringify(bookExam(90))}, ${JSON.stringify(bookExam(90, { openBook: true }))}, ${JSON.stringify(bookExam(90, { focus: true }))})`);
+  assert.deepEqual(bookChecks(app).slice(0, 2), [false, false]);
+  app.run(`saved.exams.push(${JSON.stringify(bookExam(85))}, ${JSON.stringify(bookExam(80))})`);
+  assert.deepEqual(bookChecks(app).slice(0, 2), [true, true], "80% is exactly pass mark + 10");
+  app.run(`saved.exams.push(${JSON.stringify(bookExam(79))})`);
+  assert.equal(bookChecks(app)[1], false, "one score under the bar fails the last-three check");
+});
+
+test("booking check: a weak domain in the latest exam, unseen questions and sure-and-wrong each block it", () => {
+  const app = load();
+  app.run(`saved.exams.push(${JSON.stringify(bookExam(95, { domains: { plan: [95, 100], genai: [60, 100] } }))})`);
+  assert.equal(bookChecks(app)[2], false);
+  assert.match(app.json("bookingCheck().checks[2].detail"), /Generative AI/);
+  app.run(`saved.exams.push(${JSON.stringify(bookExam(95))})`);
+  assert.equal(bookChecks(app)[2], true);
+  app.run("QUESTIONS.forEach(q => { saved.questions[q.id] = { box: 2, due: 0, attempts: 1, wrongs: 0, lastPicked: [0], lastAnswered: 1, lastCorrect: true, lastGuessed: false, lastSure: true, note: '' }; })");
+  assert.equal(bookChecks(app)[3], true);
+  assert.equal(bookChecks(app)[4], true);
+  app.run("saved.questions[QUESTIONS[0].id].lastCorrect = false");
+  assert.equal(bookChecks(app)[4], false);
+});
+
+test("booking check: all five met reads 'All checks met' with the study-checklist caveat", () => {
+  const app = load();
+  app.run(`saved.exams.push(${JSON.stringify(bookExam(90))}, ${JSON.stringify(bookExam(90))}, ${JSON.stringify(bookExam(90))})`);
+  app.run("QUESTIONS.forEach(q => { saved.questions[q.id] = { box: 2, due: 0, attempts: 1, wrongs: 0, lastPicked: [0], lastAnswered: 1, lastCorrect: true, lastGuessed: false, lastSure: false, note: '' }; })");
+  assert.equal(app.json("bookingCheck().ready"), true);
+  const view = app.run("progressView()");
+  assert.match(view, /All checks met/);
+  assert.match(view, /not a predicted score/);
+});
