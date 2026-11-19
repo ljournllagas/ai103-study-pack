@@ -920,6 +920,12 @@
         "The content filter configuration applied to the model deployment",
         "Aggregate request latency metrics in Azure Monitor"
       ],
+      "why": [
+        null,
+        "Indexer history is about ingestion, not request latency.",
+        "The content filter screens for unsafe content; it does not show where the time in a request is spent.",
+        "Metrics give aggregates and cannot attribute time to a retrieval, tool call or model call."
+      ],
       "answer": [
         0
       ],
@@ -3193,6 +3199,12 @@
         "A summary of the reasoning that the app writes by itself, placed in a developer message at the start of the next request",
         "The full chain of thought as visible text, copied from the message content of the earlier response into the next user message"
       ],
+      "why": [
+        "Reasoning items are passed back with the function output; sending only the call output loses the line of reasoning.",
+        null,
+        "An app-written summary is not the documented approach; pass the reasoning items from the previous response.",
+        "Reasoning tokens never appear in the message content, so there is no visible chain of thought to copy."
+      ],
       "explanation": "When a reasoning model calls functions through the Responses API, pass the reasoning items from the previous response back along with your function output; if several functions were called, send every reasoning, function call and function call output item since the last user message. The simplest approach is to pass all output items with previous_response_id or by copying them into the next input array.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
       "answer": [
@@ -3283,6 +3295,12 @@
         "Developer messages are functionally the same as system messages",
         "Developer messages replace the reasoning effort setting, so no other setting is needed"
       ],
+      "why": [
+        "Developer messages are functionally the same as system messages; they are instructions to the model, not a different level of visibility.",
+        "Developer messages are functionally the same as system messages, so they are not ignored.",
+        null,
+        "Developer messages do not replace the reasoning effort setting; they carry instructions like a system message."
+      ],
       "explanation": "Developer messages, with \"role\": \"developer\", are functionally the same as system messages, so instructions that would go in a system message can go in a developer message for a reasoning model.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
       "answer": [
@@ -3301,6 +3319,12 @@
         "Reasoning tokens are free of charge, so the bill must come from the input tokens that are resent on every turn of a conversation",
         "Reasoning tokens are billed at the input rate, so the bill grows only when the size of the prompt itself grows",
         "Reasoning tokens are billed as output tokens, so a request that thinks longer costs more even if the answer is short"
+      ],
+      "why": [
+        "A shorter answer is not billed at a higher per-token rate; the cost comes from the reasoning tokens.",
+        "Reasoning tokens are billed as output tokens, not free of charge.",
+        "Reasoning tokens are billed as output tokens, not at the input rate.",
+        null
       ],
       "explanation": "Reasoning tokens are billed as output tokens, so a request that thinks longer costs more even if the answer is short. A higher reasoning effort generally produces more reasoning tokens. Reasoning models also resend a growing conversation on every turn, which is why prompt caching is suggested for the repeated input tokens.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
@@ -3321,6 +3345,12 @@
         "Raise reasoning_effort to xhigh, because more reasoning produces the first token sooner",
         "Set max_completion_tokens to a very small value so the model skips the reasoning phase"
       ],
+      "why": [
+        "Developer messages are functionally the same as system messages, so switching the role does not change how the model reasons or how fast it answers.",
+        null,
+        "Higher effort generally means a longer time on the request, not a sooner first token.",
+        "A very small cap does not turn reasoning off; reasoning tokens count against it, so the response can end incomplete before any visible output."
+      ],
       "explanation": "For a faster first visible token in latency-sensitive applications, prompt the model to produce a short preamble before it reasons more deeply. A higher effort generally means a longer time on the request, and a very small cap can end the response as incomplete before any visible output.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
       "answer": [
@@ -3339,6 +3369,12 @@
         "They alternate between two deployments, one for reasoning and one for the visible answer",
         "They reason once at the start of a conversation and reuse that reasoning for every later turn",
         "They can produce visible output before and between periods of reasoning, and reason between tool calls"
+      ],
+      "why": [
+        "Reasoning tokens never appear in the message content, so they are not streamed to a reader.",
+        "Interleaving happens within one model's response; it does not alternate between two deployments.",
+        "Interleaved thinking means reasoning between tool calls, not reasoning once and reusing it for later turns.",
+        null
       ],
       "explanation": "The gpt-5.4 and gpt-5.5 models support interleaved thinking with the Responses API. They can produce visible output before and between periods of reasoning, and they can reason between tool calls. Reasoning tokens never appear in the message content.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
@@ -3384,6 +3420,13 @@
         "Set the scope of the memory search tool to one static value shared by all customers",
         "Set the scope of the memory search tool to {{$userId}}"
       ],
+      "why": [
+        "A TTL of 0 only means memories don't expire; it does not separate customers.",
+        "Automatic identity extraction isn't supported for low-level memory APIs.",
+        null,
+        "A static scope shared by all customers removes per-user isolation.",
+        null
+      ],
       "answer": [
         2,
         4
@@ -3404,6 +3447,13 @@
         "A default_ttl_seconds value of 0 indicates that memories do not expire",
         "The default TTL applies only to memory stores created after TTL support was introduced",
         "Item-level create and update operations are not subject to the store's TTL"
+      ],
+      "why": [
+        "Memories from a direct remember command are still subject to the store's TTL; direct commands don't override it.",
+        null,
+        null,
+        null,
+        "Item-level create, update and delete operations are also subject to the store's TTL."
       ],
       "answer": [
         1,
@@ -3427,6 +3477,13 @@
         "Add each tool to the agent as a function-calling tool so the model can call it directly",
         "Auto-pin the frequently used tools"
       ],
+      "why": [
+        null,
+        null,
+        "Disabling tool search sends every definition with each request, raising cost and hurting selection accuracy.",
+        "Function calling isn't a toolbox tool because it executes client-side; pinning and added context are how a toolbox surfaces tools.",
+        null
+      ],
       "answer": [
         0,
         1,
@@ -3449,6 +3506,13 @@
         "Add the tools to the toolbox as function-calling tools so that the toolbox runs them for each agent",
         "Apply the guardrails at the toolbox level"
       ],
+      "why": [
+        "Redeploying each agent defeats the versioning goal; agents pick up a promoted toolbox version with no code changes.",
+        "Per-agent guardrails defeat the point; the toolbox applies guardrails once at the toolbox level for all agents.",
+        null,
+        "Function calling isn't supported in a toolbox because it runs client-side, so the toolbox cannot run those tools.",
+        null
+      ],
       "answer": [
         2,
         4
@@ -3469,6 +3533,13 @@
         "Skip reviewing the server's tool descriptions because Microsoft tests and verifies every remote MCP server before you can add it",
         "Treat tool descriptions, annotations, and results from the server as untrusted input",
         "Require approval for high-risk operations, such as tools that write data or change resources"
+      ],
+      "why": [
+        null,
+        "Credentials belong in a project connection, not hard-coded in the agent instructions.",
+        "Microsoft doesn't test or verify third-party MCP servers, so you must review their tool descriptions.",
+        null,
+        null
       ],
       "answer": [
         0,
@@ -3491,6 +3562,13 @@
         "Deploy the MCP server on Azure Container Apps with external ingress and restrict callers by IP address",
         "Use a public MCP endpoint with a Basic agent setup, because the Basic setup keeps MCP traffic private",
         "Place the MCP server in the subnet that the agent uses so that no separate subnet is needed"
+      ],
+      "why": [
+        null,
+        null,
+        "External ingress is public; a private MCP server needs internal-only ingress, so an IP allow-list does not make it private.",
+        "Public endpoints work with Basic and Standard setups but are exposed to the internet; Basic does not make MCP traffic private.",
+        "A private MCP server needs its own dedicated MCP subnet, so it cannot share the agent's subnet."
       ],
       "answer": [
         0,
@@ -4648,6 +4726,12 @@
         "A server variable in the servers block that holds the key value",
         "A header parameter declared on every operation, with the key as its default"
       ],
+      "why": [
+        "A bearer scheme is for OAuth-style tokens, not a named API-key header.",
+        null,
+        "Server variables are not credential storage.",
+        "A plain header parameter only tells the model a header exists; it does not inject the key from the connection."
+      ],
       "answer": [
         1
       ],
@@ -4665,6 +4749,12 @@
         "tool_choice set to auto",
         "The tool name added to the request metadata",
         "tool_choice set to none"
+      ],
+      "why": [
+        null,
+        "auto is the default that lets the model skip tools, which is the problem.",
+        "Metadata is free-form annotation and never takes part in tool selection.",
+        "none forbids tool calls."
       ],
       "answer": [
         0
@@ -4684,6 +4774,12 @@
         "The last assistant reply, prepended to the next prompt",
         "A summary of the case written into the system prompt"
       ],
+      "why": [
+        "A bigger context window cannot restore state that nobody kept.",
+        null,
+        "Keeping only the last assistant reply discards the earlier user messages, tool calls and tool outputs.",
+        "A summary in the system prompt loses the detail the case needs."
+      ],
       "answer": [
         1
       ],
@@ -4701,6 +4797,12 @@
         "Computer use for the site, and Code Interpreter for the files",
         "Computer use and File search over the downloaded logs",
         "Grounding with Bing Search for the logs, and Code Interpreter"
+      ],
+      "why": [
+        "File search only retrieves passages from indexed documents, and the Microsoft Fabric tool works over Fabric data, so neither operates a site with no API.",
+        null,
+        "File search only retrieves passages from indexed documents; it cannot compute response-time statistics.",
+        "Bing grounding reaches only public web content, not an internal web application."
       ],
       "answer": [
         1
@@ -9047,6 +9149,12 @@
         "Enable prompt shields to screen the indexed documents before they reach the model",
         "Raise the result limits (top-k for vectors, top-n for text) so more chunks reach the prompt",
         "Raise the minimum score threshold so only the highest-scoring chunks reach the prompt"
+      ],
+      "why": [
+        "Temperature affects sampling and does not enlarge the evidence that reaches the prompt.",
+        "Prompt shields screen for attacks and do not enlarge the evidence that reaches the prompt.",
+        null,
+        "A higher minimum threshold would return fewer chunks, not more."
       ],
       "answer": [
         2

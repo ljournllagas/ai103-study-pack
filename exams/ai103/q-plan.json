@@ -356,6 +356,12 @@
       "The indexer execution history for the search index used by the agent",
       "The content filter configuration applied to the model deployment"
     ],
+    "why": [
+      "Metrics give aggregates and cannot attribute time to a retrieval, tool call or model call.",
+      null,
+      "Indexer history is about ingestion, not request latency.",
+      "The content filter screens for unsafe content; it does not show where the time in a request is spent."
+    ],
     "answer": [
       1
     ],

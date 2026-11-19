@@ -112,6 +112,12 @@
       "A summary of the reasoning that the app writes by itself, placed in a developer message at the start of the next request",
       "The full chain of thought as visible text, copied from the message content of the earlier response into the next user message"
     ],
+    "why": [
+      null,
+      "Reasoning items are passed back with the function output; sending only the call output loses the line of reasoning.",
+      "An app-written summary is not the documented approach; pass the reasoning items from the previous response.",
+      "Reasoning tokens never appear in the message content, so there is no visible chain of thought to copy."
+    ],
     "explanation": "When a reasoning model calls functions through the Responses API, pass the reasoning items from the previous response back along with your function output; if several functions were called, send every reasoning, function call and function call output item since the last user message. The simplest approach is to pass all output items with previous_response_id or by copying them into the next input array.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
     "answer": [
@@ -205,6 +211,12 @@
       "Developer messages replace the reasoning effort setting, so no other setting is needed",
       "Developer messages are visible to the end user in the response, unlike system messages"
     ],
+    "why": [
+      null,
+      "Developer messages are functionally the same as system messages, so they are not ignored.",
+      "Developer messages do not replace the reasoning effort setting; they carry instructions like a system message.",
+      "Developer messages are functionally the same as system messages; they are instructions to the model, not a different level of visibility."
+    ],
     "explanation": "Developer messages, with \"role\": \"developer\", are functionally the same as system messages, so instructions that would go in a system message can go in a developer message for a reasoning model.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
     "answer": [
@@ -223,6 +235,12 @@
       "Reasoning tokens are free of charge, so the bill must come from the input tokens that are resent on every turn of a conversation",
       "Reasoning tokens are billed at the input rate, so the bill grows only when the size of the prompt itself grows",
       "Short answers are billed at a higher per-token rate, so a shorter output always raises the total bill for the request"
+    ],
+    "why": [
+      null,
+      "Reasoning tokens are billed as output tokens, not free of charge.",
+      "Reasoning tokens are billed as output tokens, not at the input rate.",
+      "A shorter answer is not billed at a higher per-token rate; the cost comes from the reasoning tokens."
     ],
     "explanation": "Reasoning tokens are billed as output tokens, so a request that thinks longer costs more even if the answer is short. A higher reasoning effort generally produces more reasoning tokens. Reasoning models also resend a growing conversation on every turn, which is why prompt caching is suggested for the repeated input tokens.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
@@ -243,6 +261,12 @@
       "Raise reasoning_effort to xhigh, because more reasoning produces the first token sooner",
       "Switch to the developer role, because developer messages are processed before system messages"
     ],
+    "why": [
+      null,
+      "A very small cap does not turn reasoning off; reasoning tokens count against it, so the response can end incomplete before any visible output.",
+      "Higher effort generally means a longer time on the request, not a sooner first token.",
+      "Developer messages are functionally the same as system messages, so switching the role does not change how the model reasons or how fast it answers."
+    ],
     "explanation": "For a faster first visible token in latency-sensitive applications, prompt the model to produce a short preamble before it reasons more deeply. A higher effort generally means a longer time on the request, and a very small cap can end the response as incomplete before any visible output.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
     "answer": [
@@ -261,6 +285,12 @@
       "They reason once at the start of a conversation and reuse that reasoning for every later turn",
       "They stream the reasoning tokens to the client in the message content so a person can read them live",
       "They alternate between two deployments, one for reasoning and one for the visible answer"
+    ],
+    "why": [
+      null,
+      "Interleaved thinking means reasoning between tool calls, not reasoning once and reusing it for later turns.",
+      "Reasoning tokens never appear in the message content, so they are not streamed to a reader.",
+      "Interleaving happens within one model's response; it does not alternate between two deployments."
     ],
     "explanation": "The gpt-5.4 and gpt-5.5 models support interleaved thinking with the Responses API. They can produce visible output before and between periods of reasoning, and they can reason between tool calls. Reasoning tokens never appear in the message content.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",

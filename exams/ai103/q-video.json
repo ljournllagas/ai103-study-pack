@@ -29,6 +29,12 @@
       "A server variable in the servers block that holds the key value",
       "A bearer token scheme declared in components and applied globally"
     ],
+    "why": [
+      null,
+      "A plain header parameter only tells the model a header exists; it does not inject the key from the connection.",
+      "Server variables are not credential storage.",
+      "A bearer scheme is for OAuth-style tokens, not a named API-key header."
+    ],
     "answer": [
       0
     ],
@@ -46,6 +52,12 @@
       "tool_choice set to auto",
       "tool_choice set to none",
       "The tool name added to the request metadata"
+    ],
+    "why": [
+      null,
+      "auto is the default that lets the model skip tools, which is the problem.",
+      "none forbids tool calls.",
+      "Metadata is free-form annotation and never takes part in tool selection."
     ],
     "answer": [
       0
@@ -65,6 +77,12 @@
       "A larger context window configured on the deployment",
       "A summary of the case written into the system prompt"
     ],
+    "why": [
+      null,
+      "Keeping only the last assistant reply discards the earlier user messages, tool calls and tool outputs.",
+      "A bigger context window cannot restore state that nobody kept.",
+      "A summary in the system prompt loses the detail the case needs."
+    ],
     "answer": [
       0
     ],
@@ -82,6 +100,12 @@
       "File search to fetch the logs, and Microsoft Fabric to analyse them",
       "Grounding with Bing Search for the logs, and Code Interpreter",
       "Computer use and File search over the downloaded logs"
+    ],
+    "why": [
+      null,
+      "File search only retrieves passages from indexed documents, and the Microsoft Fabric tool works over Fabric data, so neither operates a site with no API.",
+      "Bing grounding reaches only public web content, not an internal web application.",
+      "File search only retrieves passages from indexed documents; it cannot compute response-time statistics."
     ],
     "answer": [
       0
@@ -119,6 +143,12 @@
       "Lower the sampling temperature of the deployment so the model keeps every retrieved clause",
       "Enable prompt shields to screen the indexed documents before they reach the model",
       "Raise the minimum score threshold so only the highest-scoring chunks reach the prompt"
+    ],
+    "why": [
+      null,
+      "Temperature affects sampling and does not enlarge the evidence that reaches the prompt.",
+      "Prompt shields screen for attacks and do not enlarge the evidence that reaches the prompt.",
+      "A higher minimum threshold would return fewer chunks, not more."
     ],
     "answer": [
       0
