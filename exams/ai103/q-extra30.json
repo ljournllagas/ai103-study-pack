@@ -270,6 +270,12 @@
       "Foundry User on the new project once it has been created",
       "Network Contributor on the virtual network used by the project"
     ],
+    "why": [
+      null,
+      "Reader cannot create role assignments, which is where the deployment fails.",
+      "Foundry User on the new project does not allow the deployment to complete role assignments.",
+      "Network Contributor on the virtual network does not allow role assignments to be completed."
+    ],
     "explanation": "The prerequisites for deploying Foundry with Bicep include an active subscription, the Bicep CLI, and access to a role that allows you to complete role assignments, such as Owner.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/create-resource-template",
     "answer": [

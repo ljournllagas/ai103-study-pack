@@ -181,6 +181,12 @@
       "Storage Blob Data Owner",
       "Contributor"
     ],
+    "why": [
+      null,
+      "Storage Blob Data Contributor allows writing and deleting blobs, which the identities must not do.",
+      "Storage Blob Data Owner adds write and permission management beyond reading.",
+      "Contributor is a management-plane role that gives no blob data access through Entra ID, and its list-keys reach is too broad."
+    ],
     "answer": [
       0
     ],
@@ -199,6 +205,12 @@
       "Sign in with a service principal secret stored in GitHub, and fail the workflow below the threshold",
       "Store a client secret in a repository secret, and retry the evaluation until it passes"
     ],
+    "why": [
+      null,
+      "A personal access token is a long-lived credential, and an alert does not block a merge.",
+      "A service principal secret in GitHub is a long-lived credential.",
+      "A stored client secret is a long-lived credential, and retrying until it passes defeats the gate."
+    ],
     "answer": [
       0
     ],
@@ -216,6 +228,12 @@
       "Annotate and block user prompt attacks so each one is stopped at request time",
       "Annotate user prompt attacks only and review the recorded detections later",
       "Annotate and block protected material in the generated output at request time"
+    ],
+    "why": [
+      null,
+      "User prompt attacks cover the prompt the user sends, not content fetched from the web, and blocking is not wanted.",
+      "User prompt attacks cover the user's prompt, not indirect injection in fetched pages.",
+      "Protected material concerns reproduced content in output, not injection attempts in fetched pages."
     ],
     "answer": [
       0

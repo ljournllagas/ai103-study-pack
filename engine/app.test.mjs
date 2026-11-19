@@ -4724,8 +4724,7 @@ test("notes render under wrong options only after feedback (R4)", () => {
   const hostile = app.run(`optionRows({ ...${q}, why: ${q}.why.map(n => n && '<b>&"') }, [${wrong}], { feedback: true })`);
   assert.ok(hostile.includes('<span class="opt-why">&lt;b&gt;&amp;&quot;</span>'), "notes are escaped");
 
-  const plain = app.json("QUESTIONS.find(q => !q.why && q.type === 'single').id");
-  assert.doesNotMatch(app.run(`optionRows(QUESTION_BY_ID.get(${JSON.stringify(plain)}), [0], { feedback: true })`), /opt-why/);
+  assert.doesNotMatch(app.run(`optionRows({ ...${q}, why: undefined }, [0], { feedback: true })`), /opt-why/, "a question without notes renders none");
 });
 
 /* ---------- source-changed badge ---------- */

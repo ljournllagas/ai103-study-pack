@@ -236,7 +236,7 @@ An application intermittently receives HTTP 429 responses from its model deploym
 
 **Answer:** C
 
-429 means the token or request rate limit was exceeded. The documented handling is to respect Retry-After and use exponential backoff with jitter, then raise quota or spread load across deployments if it persists. Tiers and content filters are unrelated to rate limiting.
+429 means the token or request rate limit was exceeded. The documented handling is to respect Retry-After and use exponential backoff, then raise quota or spread load across deployments if it persists. Tiers and content filters are unrelated to rate limiting.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/quotas-limits)
 

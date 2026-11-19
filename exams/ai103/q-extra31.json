@@ -12,6 +12,12 @@
       "Content filtering (scan prompts and responses at four intervention points) and data residency without choosing a deployment type",
       "User sign-in to the Foundry portal (with a role for every person) and storage encryption without customer-managed keys"
     ],
+    "why": [
+      null,
+      "Deployment, quota and billing allocation are not what agent identities are described as serving.",
+      "Content filtering and data residency are handled by guardrails and deployment types, not agent identities.",
+      "Portal sign-in and storage encryption are not what agent identities are for."
+    ],
     "explanation": "An agent identity is a specialized Microsoft Entra ID identity type designed for AI agents. Foundry uses it for management and governance, giving administrators a consistent way to inventory agents, apply policies and audit activity, and for tool authentication, letting an agent authenticate to downstream systems such as Azure Storage without secrets in prompts, code or connection strings.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
     "answer": [
@@ -30,6 +36,12 @@
       "It inherits the project's Contributor role on the resource group, so the denial must come from a firewall rule on the storage account",
       "It receives Reader on the resource group of the project by default, so the denial must come from a missing data-plane role",
       "It receives the permissions of the developer who created the agent, so the denial must come from that developer's own limits"
+    ],
+    "why": [
+      null,
+      "A new agent identity does not inherit the project's Contributor role, and no role is assigned automatically.",
+      "A new agent identity receives no default Reader role; Foundry assigns no RBAC roles automatically.",
+      "An agent identity does not take on the permissions of the developer who created the agent."
     ],
     "explanation": "A newly created agent identity starts without resource permissions. Foundry doesn't automatically assign RBAC roles or other downstream permissions to it; you or your administrator grant the access it needs through the target service's authorization model.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
@@ -50,6 +62,12 @@
       "They are the same object, which is called a blueprint at design time and an identity once the agent runs",
       "The blueprint is a user account for the developer, and the agent identity is that account's managed device"
     ],
+    "why": [
+      null,
+      "The blueprint is the parent object, not a role definition assigned to the identity.",
+      "The blueprint and the agent identity are different objects, not one object at two stages.",
+      "A blueprint is not a developer account, and an agent identity is not a device."
+    ],
     "explanation": "An agent identity blueprint models the agent and is the parent object for its associated agent identities, providing the governing template for them. An agent identity is a special service principal in Microsoft Entra ID, created under a blueprint, that represents an agent instance when it accesses downstream resources.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
     "answer": [
@@ -68,6 +86,12 @@
       "A client secret stored in the project's Key Vault, which the project managed identity reads at run time",
       "A certificate uploaded by the developer, which is stored with the agent's code in the repository",
       "An API key generated per agent, which is embedded in each tool connection string"
+    ],
+    "why": [
+      null,
+      "No client secret is needed, so nothing is stored in Key Vault for this purpose.",
+      "No certificate is needed, and none is stored with the agent's code.",
+      "An API key per agent is not used; a federated identity credential is."
     ],
     "explanation": "Foundry provisions a federated identity credential on the blueprint that trusts a Microsoft-managed first-party application acting in your tenant. Agent Service uses it to create agent identities and request tokens at runtime, so no client secret or certificate is needed, and Foundry projects, agent code and the project managed identity never hold the credential.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
@@ -110,6 +134,12 @@
       "Request a new token whose audience is set to the tool endpoint's URL instead of the resource",
       "Assign a suitable role to the agent blueprint instead of to the agent identity itself"
     ],
+    "why": [
+      null,
+      "A denial after a valid token is an authorization problem, not a transient error that a retry fixes.",
+      "A different audience is not the fix; the token reached the service and the identity lacks a role.",
+      "A role on the blueprint does not authorize the agent identity that makes the call."
+    ],
     "explanation": "Authentication identifies the agent to the downstream service, but authentication to that resource doesn't itself grant access: the service's authorization model decides what the identity can do, and the resource checks the agent identity's RBAC role assignments. The audience identifies the resource that accepts the token, which isn't necessarily the tool endpoint's URL. For Azure RBAC, use the object ID of the agent identity used for the tool call as the assignee.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
     "answer": [
@@ -128,6 +158,12 @@
       "The whole subscription that contains the storage account",
       "The management group above the subscription that contains the storage account",
       "The Foundry project resource that hosts the agent"
+    ],
+    "why": [
+      null,
+      "Subscription-wide access gives far more than reading blobs in one account.",
+      "A management group scope is even broader than the subscription.",
+      "A role on the Foundry project resource does not grant access to the storage account."
     ],
     "explanation": "Apply least privilege to the identity used for each tool call. For Azure RBAC, prefer a resource or resource-group scope over subscription-wide access when it meets the agent's needs. An agent that accesses blobs through application-only authentication needs a suitable Azure RBAC role on the storage resource.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
@@ -148,6 +184,12 @@
       "An application permission in Microsoft Entra ID for the Cosmos DB account",
       "A role assignment on the Cosmos DB account for the agent blueprint instead of the agent identity"
     ],
+    "why": [
+      null,
+      "Assigning the same RBAC role at a higher scope does not provide the data-plane role Cosmos DB needs.",
+      "An Entra application permission is not how Cosmos DB authorizes the identity.",
+      "A role for the blueprint does not authorize the agent identity that makes the queries."
+    ],
     "explanation": "The downstream service determines how it authorizes access. An agent that queries Azure Cosmos DB can need a service-specific data-plane role, which is not an Azure RBAC role assignment. The two mechanisms are separate even though both authorize the agent identity, and a service can require more than one authorization layer.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
     "answer": [
@@ -166,6 +208,12 @@
       "The project managed identity; the agent instance's identity is not available to the hosted-agent code",
       "The developer's identity from the deployment pipeline; both agent identities are blocked from the code",
       "The blueprint's credential; the code reads it from the sandbox to request tokens itself"
+    ],
+    "why": [
+      null,
+      "The project managed identity is not available to hosted-agent code; the agent instance's identity is.",
+      "The agent instance's identity is available to the code through the token service, so it is not blocked, and the pipeline developer's identity is not used.",
+      "The sandbox holds no blueprint credential; code gets tokens through the token service."
     ],
     "explanation": "For hosted agents, the token service lets your code obtain tokens for the current agent instance's identity by default, and the project managed identity isn't available to your hosted-agent code. Each hosted-agent session runs in its own VM-isolated sandbox that contains no blueprint credential, and code gets tokens only through the token service or the tool server.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
@@ -236,6 +284,12 @@
       "The blueprint, because it is the parent of every identity that the project uses",
       "The signed-in user, because project managed identity authentication is always delegated"
     ],
+    "why": [
+      null,
+      "When the connection uses project managed identity authentication, the call is made as that identity, not the agent identity.",
+      "The blueprint does not make the tool call, so it should not receive the access.",
+      "Project managed identity authentication is not described as delegated user access."
+    ],
     "explanation": "When a tool uses agent identity authentication, grant access to the agent identity. Some tool connections instead use project managed identity authentication, and in that case you grant access to the project managed identity. In both cases apply least privilege to the identity used for each tool call.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
     "answer": [
@@ -254,6 +308,12 @@
       "The project managed identity, which Foundry assigns to the Voice Live connection",
       "A separate voice identity that Foundry creates for the Voice Live connection, with its own role assignments",
       "A shared Speech resource key configured on the speech connection and reused for every tool call"
+    ],
+    "why": [
+      null,
+      "The project managed identity is not what authenticates tool calls for voice-based prompt agents.",
+      "Foundry does not create a separate voice identity; the agent identity is used.",
+      "A Speech resource key is not used to authenticate tool calls."
     ],
     "explanation": "The same identity model applies to text-based and voice-based prompt agents. In voice-based scenarios Foundry manages the real-time voice runtime and the WebSocket connection, while the agent identity still authenticates downstream tools and resources.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",

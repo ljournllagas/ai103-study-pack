@@ -167,6 +167,12 @@
         "Success means the run was reset, so the missing documents will be indexed on the next scheduled run",
         "Success is reported only when every document was indexed, so the missing documents were never read from the source"
       ],
+      "why": [
+        "A run whose errors exceed Max failed items is Failed, not Success.",
+        null,
+        "Success does not mean the run was reset.",
+        "Success does not require every document to be indexed; a run can succeed with document errors below Max failed items."
+      ],
       "explanation": "An indexer run can be successful even if individual documents have errors, if the number of errors is less than the indexer's Max failed items setting. Failed means the number of errors exceeded Max failed items and indexing stopped. The Errors and Warnings of the run's execution details list the document-specific problems.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers",
       "answer": [
@@ -185,6 +191,12 @@
         "The indexer's error count was reset, so the next run ignores earlier errors and processes only new documents",
         "The indexer's data source was reset, so the next run recreates the data source connection and the index",
         "The indexer's internal change tracking state was reset, so the next run is a full run that refreshes all documents"
+      ],
+      "why": [
+        "Reset refers to change tracking state, not the schedule.",
+        "Reset means a full run that refreshes all documents, not only new ones.",
+        "Reset does not recreate the data source connection or the index.",
+        null
       ],
       "explanation": "The Reset status means the indexer's internal change tracking state was reset. The indexer then runs in full, refreshing all documents and not just those with newer timestamps.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers",
@@ -205,6 +217,12 @@
         "In Progress is expected, since indexers over millions of documents run for 24 hours and restart almost at once",
         "The indexer has failed once In Progress lasts more than an hour, and it must be reset before it can continue"
       ],
+      "why": [
+        "In Progress shows active execution, not a pending request to the data source.",
+        "In Progress is not limited to the first run, and the schedule is not wrong.",
+        null,
+        "In Progress is not a sign of failure after an hour, and a reset is not required."
+      ],
       "explanation": "In Progress indicates active execution. Indexers that handle millions of source documents can run for 24 hours and then restart almost immediately to pick up where they left off, so the status for high-volume indexers might always say In Progress. Even when an indexer is running, details about ongoing progress and previous runs are available.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers",
       "answer": [
@@ -223,6 +241,12 @@
         "Yes, since any warning means the document was dropped from the index and the run must be repeated after a reset",
         "Not necessarily, since warnings only appear for the first run and are removed from the execution history afterwards",
         "Yes, since warnings are raised only when the skillset is misconfigured, so the skill inputs must be corrected first"
+      ],
+      "why": [
+        null,
+        "A warning does not always mean the document was dropped, and a reset is not required.",
+        "Warnings are not limited to the first run; document-specific warnings are listed in the Errors and Warnings fields of each run's execution details.",
+        "Warnings are not raised only for misconfiguration; image and PDF files with no text cause them."
       ],
       "explanation": "Warnings are common with some types of indexers and don't always indicate a problem. For example, indexers that use Foundry Tools can report warnings when image or PDF files don't contain any text to process. Document-specific problems are listed in the Errors and Warnings fields of a run's execution details.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers",
@@ -243,6 +267,12 @@
         "List Indexers, which returns the execution history of each one of the indexers in the whole search service",
         "Run Indexer, which returns the history of every earlier invocation of the indexer when the indexer is started"
       ],
+      "why": [
+        null,
+        "Get Index Statistics reports index size and counts, not the indexer's status.",
+        "List Indexers returns the definitions of indexers, not their execution history.",
+        "Run Indexer starts a run and does not return the history of earlier invocations."
+      ],
       "explanation": "An indexer can be monitored in the Azure portal, through REST calls or with an Azure SDK. The Get Indexer Status command (GET .../indexers/[name]/status) returns the overall indexer status, the last or in-progress invocation and the history of recent invocations. Azure Monitor metrics also report the documents processed count and the skill execution invocation count.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers",
       "answer": [
@@ -260,6 +290,12 @@
         "Data Zone Standard",
         "Standard deployment",
         "Global Batch"
+      ],
+      "why": [
+        "Global Standard can process prompts and responses in any geography where the model is deployed, so it breaks the EU zone rule.",
+        null,
+        "Standard is geography-based and has lower default quotas than Data Zone Standard.",
+        "Global Batch is discounted asynchronous processing, not an interactive pay-per-token type."
       ],
       "answer": [
         1
@@ -279,6 +315,12 @@
         "Global Batch deployment",
         "Global Provisioned"
       ],
+      "why": [
+        "Global Standard is best-effort and shows greater latency variability at sustained high volume.",
+        "The Developer tier is for fine-tuned model evaluation only and has no SLA.",
+        "Global Batch has no real-time SLA and is not for interactive latency.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -296,6 +338,12 @@
         "Data Zone Standard",
         "Global Batch",
         "Global Provisioned"
+      ],
+      "why": [
+        "Developer is for fine-tune evaluation and is not a production type.",
+        "Data Zone Standard is pay-per-token real-time and costs more than Global Batch.",
+        null,
+        "Global Provisioned is for interactive guaranteed throughput and costs more than a nightly batch needs."
       ],
       "answer": [
         2
@@ -315,6 +363,12 @@
         "Developer deployment type",
         "Global Standard deployment type"
       ],
+      "why": [
+        "Global Provisioned reserves capacity and costs more than a short evaluation needs.",
+        "Global Batch is for asynchronous workloads and not for trying a model interactively.",
+        null,
+        "Global Standard is a production pay-per-token type, not the cheapest option for a few hours of evaluation."
+      ],
       "answer": [
         2
       ],
@@ -333,10 +387,16 @@
         "Honour Retry-After and retry with exponential backoff and jitter",
         "Switch the deployment to the Developer tier"
       ],
+      "why": [
+        "Recreating the deployment does not address a 429; the cause is the token or request rate limit being exceeded, which retry logic or more quota handles.",
+        "The content filter is unrelated to rate limiting, and disabling it does not stop 429 responses.",
+        null,
+        "The Developer tier is for fine-tuned model evaluation and does not address a rate limit."
+      ],
       "answer": [
         2
       ],
-      "explanation": "429 means the token or request rate limit was exceeded. The documented handling is to respect Retry-After and use exponential backoff with jitter, then raise quota or spread load across deployments if it persists. Tiers and content filters are unrelated to rate limiting.",
+      "explanation": "429 means the token or request rate limit was exceeded. The documented handling is to respect Retry-After and use exponential backoff, then raise quota or spread load across deployments if it persists. Tiers and content filters are unrelated to rate limiting.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/quotas-limits"
     },
     {
@@ -350,6 +410,12 @@
         "Contributor",
         "Foundry User",
         "Foundry Owner"
+      ],
+      "why": [
+        "Foundry Account Owner alone has the control plane but cannot build, so it is not enough on its own.",
+        "Contributor does not give the Foundry data-plane permissions needed for fine-tuning.",
+        "Foundry User alone cannot deploy, so it does not cover fine-tuning and deploying.",
+        null
       ],
       "answer": [
         3
@@ -369,6 +435,12 @@
         "Foundry Project Manager",
         "Foundry Agent Consumer"
       ],
+      "why": [
+        "Foundry User can build and develop in the project, which is more than the partner needs.",
+        "Reader has no data-plane access, so it cannot call the agent endpoint.",
+        "Foundry Project Manager can publish, which is more than the partner needs.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -386,6 +458,12 @@
         "Assign Foundry Owner on the Foundry project to every affected user",
         "Assign Reader at the resource group scope",
         "Assign Contributor on the Foundry resource and its resource group"
+      ],
+      "why": [
+        null,
+        "Foundry Owner on the project cannot authorise the quota API and is far more than needed.",
+        "Reader at resource group scope cannot authorise the subscription-level quota API.",
+        "Contributor on the resource and group cannot authorise the subscription-level quota API."
       ],
       "answer": [
         0
@@ -405,6 +483,12 @@
         "It is scoped to Azure ML workspaces and Foundry hubs, not Foundry projects",
         "It cannot be assigned to service principals or managed identities"
       ],
+      "why": [
+        "The page's objection is scope: Azure AI Developer targets Azure ML workspaces and Foundry hubs, not Foundry projects; read-only access is not the issue.",
+        "Authentication method is not the issue; the problem is its scope (ML workspaces and Foundry hubs, not Foundry projects).",
+        null,
+        "Which principal types can hold the role is not the issue; the problem is its scope (ML workspaces and Foundry hubs, not Foundry projects)."
+      ],
       "answer": [
         2
       ],
@@ -422,6 +506,12 @@
         "Enable a managed identity on the App Service and assign it Foundry User on the resource",
         "Enable local authentication on the Foundry resource and use the primary key",
         "Generate a long-lived SAS token for the model endpoint and store it in the app's settings"
+      ],
+      "why": [
+        "Key Vault removes the secret from code, but the key still exists and must be fetched.",
+        null,
+        "Local authentication with the primary key keeps a key in the solution.",
+        "A SAS token is a key-based credential and is long-lived."
       ],
       "answer": [
         1
@@ -785,6 +875,12 @@
         "CORS with an explicit origin allow-list for the app's domain",
         "An IP firewall rule allowing only the app's outbound IP address range"
       ],
+      "why": [
+        "A service endpoint alone does not disable the public endpoint.",
+        null,
+        "CORS is a browser control, not a network boundary.",
+        "An IP allow-list still leaves the resource reachable from the public internet."
+      ],
       "answer": [
         1
       ],
@@ -802,6 +898,12 @@
         "Two Foundry resources in two resource groups",
         "Two Foundry projects in one Foundry resource",
         "Two subscriptions"
+      ],
+      "why": [
+        "Two deployments per team in one project does not separate their agents, evaluations and traces.",
+        "Two resources duplicate the network boundary and the deployments the teams must share.",
+        null,
+        "Two subscriptions duplicate the security boundary and the shared configuration."
       ],
       "answer": [
         2
@@ -821,6 +923,13 @@
         "Model training job",
         "Tool call",
         "User input"
+      ],
+      "why": [
+        "Embedding generation is not a guardrail intervention point.",
+        null,
+        "A model training job is not a guardrail intervention point.",
+        null,
+        null
       ],
       "answer": [
         1,
@@ -842,6 +951,12 @@
         "The model's guardrail applies because agents inherit from their model",
         "Neither applies because the configurations conflict"
       ],
+      "why": [
+        "Guardrails do not combine; the agent's own guardrail fully overrides the model's.",
+        null,
+        "An agent inherits its model's guardrail only when none is assigned to the agent.",
+        "A conflict does not cancel both; the agent's guardrail applies."
+      ],
       "answer": [
         1
       ],
@@ -859,6 +974,12 @@
         "Nothing is blocked",
         "High severity only",
         "Medium and high severity"
+      ],
+      "why": [
+        "Blocking low, medium and high severity is the High level; Low blocks high-severity content only.",
+        "Off blocks nothing, but a Low blocking level still blocks high severity.",
+        null,
+        "Medium and high severity is blocked at the Medium level, not Low."
       ],
       "answer": [
         2
@@ -878,6 +999,12 @@
         "It blocks all agent output, so the agent returns an error to every caller until the control is removed",
         "It is skipped for the agent because spotlighting is model-only, but still applies to models sharing the guardrail"
       ],
+      "why": [
+        "Spotlighting is not converted into a groundedness check; both are model-only and skipped for agents.",
+        "Spotlighting is model-only, so it does not apply to an agent's tool calls.",
+        "The control is skipped for the agent; it does not block all output or return errors.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -895,6 +1022,12 @@
         "Groundedness detection",
         "PII detection",
         "Prompt Shields for user prompt attacks"
+      ],
+      "why": [
+        null,
+        "Groundedness checks whether output is supported by context, not whether code is licensed.",
+        "PII detection finds personal data and does not detect licensed source code.",
+        "Prompt Shields detect attacks in prompts and do not detect reproduced licensed code."
       ],
       "answer": [
         0
@@ -914,6 +1047,12 @@
         "User prompt attacks control",
         "Protected material detection"
       ],
+      "why": [
+        "Violence is a content-harm category and does not detect manipulation instructions.",
+        null,
+        "User prompt attacks cover text the user types, but these instructions come from retrieved emails.",
+        "Protected material detection finds reproduced copyrighted content, not manipulation attempts."
+      ],
       "answer": [
         1
       ],
@@ -931,6 +1070,12 @@
         "The content filter configuration, reviewed for the severity thresholds that were set",
         "The indexer execution history, reviewed for the run that last ingested the documents",
         "Aggregate latency and token-usage metrics charted in Azure Monitor dashboards by deployment"
+      ],
+      "why": [
+        null,
+        "The content filter configuration says nothing about the calls behind a specific answer.",
+        "Indexer history concerns ingestion and says nothing about a specific request.",
+        "Aggregate metrics lose per-call attribution, so they cannot show which calls produced one answer."
       ],
       "answer": [
         0
@@ -975,6 +1120,12 @@
         "Enable semantic caching for repeated questions",
         "Re-run a fixed evaluation dataset on a schedule and compare scores"
       ],
+      "why": [
+        "A larger quota stops throttling and does not measure or restore answer quality.",
+        "CPU and memory utilisation do not measure answer quality.",
+        "Semantic caching reduces repeated calls and does not detect quality decline.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -992,6 +1143,12 @@
         "A weekly quality report emailed to the team and discussed in the sprint review",
         "A post-release user satisfaction survey reviewed at the end of each month",
         "A manual sign-off checklist that a reviewer completes before each release"
+      ],
+      "why": [
+        null,
+        "A weekly report arrives after release and is not an automated gate.",
+        "A monthly survey arrives after release, so it cannot stop a regression before production.",
+        "A manual checklist is not an automated quality gate."
       ],
       "answer": [
         0
@@ -1011,6 +1168,12 @@
         "As one synchronous HTTP request per document, sent as fast as possible",
         "As a large number of requests sent in a single file"
       ],
+      "why": [
+        "Batch is not an interactive chat session.",
+        "Batch does not use a streaming connection that stays open.",
+        "Batch does not take one synchronous request per document; requests go in a single file.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -1028,6 +1191,12 @@
         "All data is processed and stored in the single region where the resource was created",
         "Data at rest stays in the geography, but inference may be processed in any Azure region",
         "Data is processed only within the EU data zone, and never outside the European Union"
+      ],
+      "why": [
+        "Data at rest stays in the geography, but with Global types inference can be processed in other regions.",
+        "Data is not all processed in one region with Global Standard; prompts may be processed in any region where the model is deployed.",
+        null,
+        "Global Standard may process in any region where the model is deployed; only Data Zone types limit processing to a zone (US, EU or APAC), and Standard limits it to the geography."
       ],
       "answer": [
         2
@@ -1047,6 +1216,12 @@
         "Task adherence",
         "Protected material detection"
       ],
+      "why": [
+        null,
+        "User prompt attacks detection looks for attacks in prompts and does not remove a national ID number.",
+        "Task adherence checks whether an agent stays on task and does not handle personal data.",
+        "Protected material detection concerns reproduced copyrighted content, not personal data."
+      ],
       "answer": [
         0
       ],
@@ -1065,6 +1240,12 @@
         "Azure Front Door with caching rules enabled",
         "Azure Application Gateway with path-based routing"
       ],
+      "why": [
+        null,
+        "A second Foundry resource does not aggregate token limits, load balancing or caching.",
+        "Front Door is an edge product without token-limit policies or semantic caching for models.",
+        "Application Gateway provides routing, not AI-specific token limits or semantic caching."
+      ],
       "answer": [
         0
       ],
@@ -1082,6 +1263,12 @@
         "Restrict key use to the corporate network with an IP firewall rule",
         "Rotate the account key every 30 days and store it in Key Vault",
         "Disable local authentication and require Microsoft Entra ID"
+      ],
+      "why": [
+        "Regenerating keys and limiting who lists them leaves key authentication enabled.",
+        "An IP firewall rule still leaves key authentication enabled.",
+        "Rotating keys and storing them in Key Vault leaves key authentication enabled.",
+        null
       ],
       "answer": [
         3
@@ -1269,6 +1456,12 @@
         "Contributor",
         "Storage Blob Data Reader"
       ],
+      "why": [
+        "Storage Blob Data Contributor allows writing and deleting blobs, which the identities must not do.",
+        "Storage Blob Data Owner adds write and permission management beyond reading.",
+        "Contributor is a management-plane role that gives no blob data access through Entra ID, and its list-keys reach is too broad.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -1287,6 +1480,12 @@
         "Store a personal access token in GitHub, and send an alert when the threshold is missed",
         "Sign in with a service principal secret stored in GitHub, and fail the workflow below the threshold"
       ],
+      "why": [
+        "A stored client secret is a long-lived credential, and retrying until it passes defeats the gate.",
+        null,
+        "A personal access token is a long-lived credential, and an alert does not block a merge.",
+        "A service principal secret in GitHub is a long-lived credential."
+      ],
       "answer": [
         1
       ],
@@ -1304,6 +1503,12 @@
         "Annotate user prompt attacks only and review the recorded detections later",
         "Annotate and block protected material in the generated output at request time",
         "Annotate indirect attacks so each detection is recorded without blocking"
+      ],
+      "why": [
+        "User prompt attacks cover the prompt the user sends, not content fetched from the web, and blocking is not wanted.",
+        "User prompt attacks cover the user's prompt, not indirect injection in fetched pages.",
+        "Protected material concerns reproduced content in output, not injection attempts in fetched pages.",
+        null
       ],
       "answer": [
         3
@@ -2486,6 +2691,12 @@
         "Foundry User on the new project once it has been created",
         "Network Contributor on the virtual network used by the project"
       ],
+      "why": [
+        "Reader cannot create role assignments, which is where the deployment fails.",
+        null,
+        "Foundry User on the new project does not allow the deployment to complete role assignments.",
+        "Network Contributor on the virtual network does not allow role assignments to be completed."
+      ],
       "explanation": "The prerequisites for deploying Foundry with Bicep include an active subscription, the Bicep CLI, and access to a role that allows you to complete role assignments, such as Owner.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/create-resource-template",
       "answer": [
@@ -2504,6 +2715,12 @@
         "Model deployment and quota management (assign capacity and limits to each deployment) and billing allocation without tagging every resource",
         "Management and governance (inventory, policies, audit) and tool authentication without secrets in prompts, code or connection strings",
         "User sign-in to the Foundry portal (with a role for every person) and storage encryption without customer-managed keys"
+      ],
+      "why": [
+        "Content filtering and data residency are handled by guardrails and deployment types, not agent identities.",
+        "Deployment, quota and billing allocation are not what agent identities are described as serving.",
+        null,
+        "Portal sign-in and storage encryption are not what agent identities are for."
       ],
       "explanation": "An agent identity is a specialized Microsoft Entra ID identity type designed for AI agents. Foundry uses it for management and governance, giving administrators a consistent way to inventory agents, apply policies and audit activity, and for tool authentication, letting an agent authenticate to downstream systems such as Azure Storage without secrets in prompts, code or connection strings.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
@@ -2524,6 +2741,12 @@
         "It starts without resource permissions and Foundry assigns no RBAC roles automatically, so an administrator must grant access",
         "It receives Reader on the resource group of the project by default, so the denial must come from a missing data-plane role"
       ],
+      "why": [
+        "A new agent identity does not inherit the project's Contributor role, and no role is assigned automatically.",
+        "An agent identity does not take on the permissions of the developer who created the agent.",
+        null,
+        "A new agent identity receives no default Reader role; Foundry assigns no RBAC roles automatically."
+      ],
       "explanation": "A newly created agent identity starts without resource permissions. Foundry doesn't automatically assign RBAC roles or other downstream permissions to it; you or your administrator grant the access it needs through the target service's authorization model.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
       "answer": [
@@ -2543,6 +2766,12 @@
         "They are the same object, which is called a blueprint at design time and an identity once the agent runs",
         "The agent identity is the parent object, and the blueprint is a role definition that is assigned to that identity"
       ],
+      "why": [
+        "A blueprint is not a developer account, and an agent identity is not a device.",
+        null,
+        "The blueprint and the agent identity are different objects, not one object at two stages.",
+        "The blueprint is the parent object, not a role definition assigned to the identity."
+      ],
       "explanation": "An agent identity blueprint models the agent and is the parent object for its associated agent identities, providing the governing template for them. An agent identity is a special service principal in Microsoft Entra ID, created under a blueprint, that represents an agent instance when it accesses downstream resources.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
       "answer": [
@@ -2561,6 +2790,12 @@
         "A certificate uploaded by the developer, which is stored with the agent's code in the repository",
         "A client secret stored in the project's Key Vault, which the project managed identity reads at run time",
         "An API key generated per agent, which is embedded in each tool connection string"
+      ],
+      "why": [
+        null,
+        "No certificate is needed, and none is stored with the agent's code.",
+        "No client secret is needed, so nothing is stored in Key Vault for this purpose.",
+        "An API key per agent is not used; a federated identity credential is."
       ],
       "explanation": "Foundry provisions a federated identity credential on the blueprint that trusts a Microsoft-managed first-party application acting in your tenant. Agent Service uses it to create agent identities and request tokens at runtime, so no client secret or certificate is needed, and Foundry projects, agent code and the project managed identity never hold the credential.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
@@ -2603,6 +2838,12 @@
         "Assign a suitable role to the agent blueprint instead of to the agent identity itself",
         "Assign a suitable role on the resource to the agent identity used for the tool call"
       ],
+      "why": [
+        "A different audience is not the fix; the token reached the service and the identity lacks a role.",
+        "A denial after a valid token is an authorization problem, not a transient error that a retry fixes.",
+        "A role on the blueprint does not authorize the agent identity that makes the call.",
+        null
+      ],
       "explanation": "Authentication identifies the agent to the downstream service, but authentication to that resource doesn't itself grant access: the service's authorization model decides what the identity can do, and the resource checks the agent identity's RBAC role assignments. The audience identifies the resource that accepts the token, which isn't necessarily the tool endpoint's URL. For Azure RBAC, use the object ID of the agent identity used for the tool call as the assignee.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
       "answer": [
@@ -2621,6 +2862,12 @@
         "The Foundry project resource that hosts the agent",
         "The storage account or its resource group, not subscription-wide access",
         "The management group above the subscription that contains the storage account"
+      ],
+      "why": [
+        "Subscription-wide access gives far more than reading blobs in one account.",
+        "A role on the Foundry project resource does not grant access to the storage account.",
+        null,
+        "A management group scope is even broader than the subscription."
       ],
       "explanation": "Apply least privilege to the identity used for each tool call. For Azure RBAC, prefer a resource or resource-group scope over subscription-wide access when it meets the agent's needs. An agent that accesses blobs through application-only authentication needs a suitable Azure RBAC role on the storage resource.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
@@ -2641,6 +2888,12 @@
         "A role assignment on the Cosmos DB account for the agent blueprint instead of the agent identity",
         "An application permission in Microsoft Entra ID for the Cosmos DB account"
       ],
+      "why": [
+        "Assigning the same RBAC role at a higher scope does not provide the data-plane role Cosmos DB needs.",
+        null,
+        "A role for the blueprint does not authorize the agent identity that makes the queries.",
+        "An Entra application permission is not how Cosmos DB authorizes the identity."
+      ],
       "explanation": "The downstream service determines how it authorizes access. An agent that queries Azure Cosmos DB can need a service-specific data-plane role, which is not an Azure RBAC role assignment. The two mechanisms are separate even though both authorize the agent identity, and a service can require more than one authorization layer.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
       "answer": [
@@ -2659,6 +2912,12 @@
         "The developer's identity from the deployment pipeline; both agent identities are blocked from the code",
         "The project managed identity; the agent instance's identity is not available to the hosted-agent code",
         "The current agent instance's identity; the project managed identity is not available to the hosted-agent code"
+      ],
+      "why": [
+        "The sandbox holds no blueprint credential; code gets tokens through the token service.",
+        "The agent instance's identity is available to the code through the token service, so it is not blocked, and the pipeline developer's identity is not used.",
+        "The project managed identity is not available to hosted-agent code; the agent instance's identity is.",
+        null
       ],
       "explanation": "For hosted agents, the token service lets your code obtain tokens for the current agent instance's identity by default, and the project managed identity isn't available to your hosted-agent code. Each hosted-agent session runs in its own VM-isolated sandbox that contains no blueprint credential, and code gets tokens only through the token service or the tool server.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
@@ -2727,6 +2986,12 @@
         "The agent identity, because every tool call is made as the agent regardless of the connection setting",
         "The signed-in user, because project managed identity authentication is always delegated"
       ],
+      "why": [
+        null,
+        "The blueprint does not make the tool call, so it should not receive the access.",
+        "When the connection uses project managed identity authentication, the call is made as that identity, not the agent identity.",
+        "Project managed identity authentication is not described as delegated user access."
+      ],
       "explanation": "When a tool uses agent identity authentication, grant access to the agent identity. Some tool connections instead use project managed identity authentication, and in that case you grant access to the project managed identity. In both cases apply least privilege to the identity used for each tool call.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
       "answer": [
@@ -2745,6 +3010,12 @@
         "A separate voice identity that Foundry creates for the Voice Live connection, with its own role assignments",
         "The project managed identity, which Foundry assigns to the Voice Live connection",
         "A shared Speech resource key configured on the speech connection and reused for every tool call"
+      ],
+      "why": [
+        null,
+        "Foundry does not create a separate voice identity; the agent identity is used.",
+        "The project managed identity is not what authenticates tool calls for voice-based prompt agents.",
+        "A Speech resource key is not used to authenticate tool calls."
       ],
       "explanation": "The same identity model applies to text-based and voice-based prompt agents. In voice-based scenarios Foundry manages the real-time voice runtime and the WebSocket connection, while the agent identity still authenticates downstream tools and resources.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
@@ -2765,6 +3036,13 @@
         "Backend circuit breaker rules on the API Management backends",
         "The llm-token-limit policy with a counter key per application",
         "Semantic caching policies backed by Azure Managed Redis"
+      ],
+      "why": [
+        "Managed identity only authenticates to the model deployments without keys; it does not limit, cache or protect.",
+        "llm-emit-token-metric only emits usage metrics to Azure Monitor and does not cap consumption.",
+        null,
+        null,
+        null
       ],
       "explanation": "A token limit policy enforces a TPM limit or token quota per API consumer by counter key. Semantic caching stores and reuses completions for similar prompts, which reduces backend calls. A backend circuit breaker stops forwarding requests to unresponsive backends. The token metric policy only emits usage metrics to Azure Monitor, and managed identity only authenticates to AI services without keys; neither limits, caches, or stops traffic.",
       "source": "https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities",
@@ -2788,6 +3066,13 @@
         "Treat a top-level status of running as proof that a run is executing right now",
         "Call the Get Indexer Status REST operation and read the execution history"
       ],
+      "why": [
+        null,
+        null,
+        "The portal pages refresh every few minutes, so they don't update the instant a run starts.",
+        "A top-level running status only means the indexer is set up and available, not that a run is executing.",
+        null
+      ],
       "explanation": "Get Indexer Status returns the overall status plus up to the 50 most recent runs. Azure Monitor metrics such as Document processed count can monitor indexer progress and drive alerts. Selecting a run's status in the portal lets you download its detailed logs as CSV. A top-level running status only means the indexer is set up and available, and the portal pages refresh every few minutes, so neither gives live run evidence.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers",
       "answer": [
@@ -2810,6 +3095,13 @@
         "Custom Azure Policy definitions across the organization",
         "Private endpoints for network isolation"
       ],
+      "why": [
+        "Agent capability settings address where agent state is stored, not these requirements.",
+        "RBAC addresses least-privilege access and does not meet these requirements.",
+        null,
+        null,
+        null
+      ],
       "explanation": "Private endpoints keep traffic on the virtual network when public endpoints are banned. Customer-managed keys give you control of the key lifecycle, rotation, and revocation. Custom Azure Policy definitions enforce a baseline such as allowed regions and SKUs across every Foundry resource. RBAC addresses least-privilege access and agent capability settings address where agent state is stored, so neither meets these requirements.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/create-resource-template",
       "answer": [
@@ -2831,6 +3123,13 @@
         "Global training",
         "Data zone training in the EU data zone",
         "Standard training"
+      ],
+      "why": [
+        null,
+        "Data zone training runs within a zone rather than a single region, so it doesn't keep data in the resource's region.",
+        "Global training copies data and weights to the region where training occurs, so there is no residency guarantee.",
+        "Only the US data zone is currently supported, and data zone training runs within a zone, not one region.",
+        null
       ],
       "explanation": "Standard training runs in the current resource's region and guarantees data residency. Developer training uses idle capacity at significant savings, with no SLA or residency guarantees, and jobs can be preempted and resumed later. Global copies data and weights to the region where training occurs, and data zone training runs within a zone rather than a single region; only the US data zone is currently supported.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview",
@@ -9760,6 +10059,12 @@
         "The semantic ranker configuration defined on the index",
         "The indexer execution history for errors and warnings",
         "The query's top parameter and how results are paged"
+      ],
+      "why": [
+        "The embedding field's vector dimensions do not explain documents that never reached the index.",
+        "The semantic ranker affects result ordering and does not explain documents that never reached the index.",
+        null,
+        "top and paging affect what a query returns and do not explain documents missing from the index."
       ],
       "answer": [
         2

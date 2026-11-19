@@ -13,6 +13,13 @@
       "Managed identity authentication to the model deployments",
       "Semantic caching policies backed by Azure Managed Redis"
     ],
+    "why": [
+      null,
+      "llm-emit-token-metric only emits usage metrics to Azure Monitor and does not cap consumption.",
+      null,
+      "Managed identity only authenticates to the model deployments without keys; it does not limit, cache or protect.",
+      null
+    ],
     "explanation": "A token limit policy enforces a TPM limit or token quota per API consumer by counter key. Semantic caching stores and reuses completions for similar prompts, which reduces backend calls. A backend circuit breaker stops forwarding requests to unresponsive backends. The token metric policy only emits usage metrics to Azure Monitor, and managed identity only authenticates to AI services without keys; neither limits, caches, or stops traffic.",
     "source": "https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities",
     "answer": [
@@ -34,6 +41,13 @@
       "Create an Azure Monitor alert on the Document processed count metric",
       "Expect the portal indexer list to update the instant a run starts, without refreshing",
       "In the portal, select the failed run's status and choose Download as CSV"
+    ],
+    "why": [
+      null,
+      "A top-level running status only means the indexer is set up and available, not that a run is executing.",
+      null,
+      "The portal pages refresh every few minutes, so they don't update the instant a run starts.",
+      null
     ],
     "explanation": "Get Indexer Status returns the overall status plus up to the 50 most recent runs. Azure Monitor metrics such as Document processed count can monitor indexer progress and drive alerts. Selecting a run's status in the portal lets you download its detailed logs as CSV. A top-level running status only means the indexer is set up and available, and the portal pages refresh every few minutes, so neither gives live run evidence.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers",
@@ -57,6 +71,13 @@
       "Agent capability settings for agent state in your own resources",
       "Custom Azure Policy definitions across the organization"
     ],
+    "why": [
+      null,
+      "RBAC addresses least-privilege access and does not meet these requirements.",
+      null,
+      "Agent capability settings address where agent state is stored, not these requirements.",
+      null
+    ],
     "explanation": "Private endpoints keep traffic on the virtual network when public endpoints are banned. Customer-managed keys give you control of the key lifecycle, rotation, and revocation. Custom Azure Policy definitions enforce a baseline such as allowed regions and SKUs across every Foundry resource. RBAC addresses least-privilege access and agent capability settings address where agent state is stored, so neither meets these requirements.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/create-resource-template",
     "answer": [
@@ -78,6 +99,13 @@
       "Data zone training in the EU data zone",
       "Developer training",
       "Data zone training in the US data zone"
+    ],
+    "why": [
+      "Global training copies data and weights to the region where training occurs, so there is no residency guarantee.",
+      null,
+      "Only the US data zone is currently supported, and data zone training runs within a zone, not one region.",
+      null,
+      "Data zone training runs within a zone rather than a single region, so it doesn't keep data in the resource's region."
     ],
     "explanation": "Standard training runs in the current resource's region and guarantees data residency. Developer training uses idle capacity at significant savings, with no SLA or residency guarantees, and jobs can be preempted and resumed later. Global copies data and weights to the region where training occurs, and data zone training runs within a zone rather than a single region; only the US data zone is currently supported.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview",

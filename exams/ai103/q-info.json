@@ -107,6 +107,12 @@
       "The query's top parameter and how results are paged",
       "The vector dimensions of the embedding field in the schema"
     ],
+    "why": [
+      "The semantic ranker affects result ordering and does not explain documents that never reached the index.",
+      null,
+      "top and paging affect what a query returns and do not explain documents missing from the index.",
+      "The embedding field's vector dimensions do not explain documents that never reached the index."
+    ],
     "answer": [
       1
     ],
