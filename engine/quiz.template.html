@@ -2611,6 +2611,7 @@ function exportQuestionSet(misses, title, file, what, done){
         '**Correct:** ' + ansStr(q, q.answer) +
         '  ·  **You picked:** ' + (r.lastPicked.length ? ansStr(q, r.lastPicked) : '—'),
         '', q.explanation, '');
+      if (q.type === 'single' || q.type === 'multi') for (const n of pickedWhyNotes(q, r.lastPicked)) lines.push('**Why not ' + n.letter + ':** ' + n.note, '');
       if (r.note) lines.push('**My note:** ' + r.note, '');
       lines.push('[{{sourceLabel}} source](' + q.source + ')', '');
     }
@@ -2806,6 +2807,8 @@ function buildLearnPrompt(q, picked, context, background){
     'OFFICIAL EXPLANATION (from my study pack, sourced from {{sourceLabel}} Learn):',
     q.explanation,
     '',
+    ...(q.type === 'single' || q.type === 'multi' ? pickedWhyNotes(q, picked) : []).flatMap((n, k, all) =>
+      [...(k ? [] : ['STUDY-PACK NOTE ON MY WRONG PICK' + (all.length > 1 ? 'S' : '') + ' (check it, do not just repeat it):']), n.letter + '. ' + n.note, ...(k === all.length - 1 ? [''] : [])]),
     '{{sourceLabelUpper}} SOURCE: ' + q.source,
     '',
     'ANSWER IN THIS EXACT ORDER, using these headings:',
@@ -3006,9 +3009,11 @@ function sourceLink(q){
   return `${link} <span class="badge warn source-changed" title="${esc(title)}">Source changed — re-check</span>`;
 }
 /* The note for each wrong option you picked, so a review says why that choice failed, not only what was right. */
+function pickedWhyNotes(q, picked){
+  return (picked || []).filter(i => !q.answer.includes(i) && q.why?.[i]).map(i => ({ letter: letter(i), note: q.why[i] }));
+}
 function pickedWhy(q, picked){
-  return (picked || []).filter(i => !q.answer.includes(i) && q.why?.[i])
-    .map(i => `<br><span class="small muted">Why not ${letter(i)}: ${esc(q.why[i])}</span>`).join('');
+  return pickedWhyNotes(q, picked).map(n => `<br><span class="small muted">Why not ${n.letter}: ${esc(n.note)}</span>`).join('');
 }
 function reviewDetails(items){
   return items.map(({ q, picked, tag, copy = true }) => `<details>

@@ -4719,6 +4719,23 @@ test("review lists say why each wrong pick failed", () => {
   assert.ok(two.includes("Why not C: &lt;b&gt;&amp;&quot;") && two.includes("Why not D: second"), "letters match and notes are escaped");
 });
 
+test("wrong-pick notes reach the re-learn prompt and the mistakes export", () => {
+  const app = load();
+  const id = app.json("QUESTIONS.find(q => q.why && q.type === 'single').id");
+  const q = `QUESTION_BY_ID.get(${JSON.stringify(id)})`;
+  const wrong = app.json(`${q}.why.findIndex(n => n)`);
+  const right = app.json(`${q}.answer[0]`);
+  const note = app.json(`${q}.why[${wrong}]`);
+  const prompt = app.run(`buildLearnPrompt(${q}, [${wrong}])`);
+  assert.ok(prompt.includes("STUDY-PACK NOTE ON MY WRONG PICK") && prompt.includes(note), "the prompt carries the note");
+  assert.ok(prompt.indexOf(note) > prompt.indexOf("OFFICIAL EXPLANATION") && prompt.indexOf(note) < prompt.indexOf("SOURCE:"), "after the explanation, before the source");
+  assert.doesNotMatch(app.run(`buildLearnPrompt(${q}, [${right}])`), /STUDY-PACK NOTE/, "a right pick adds nothing");
+  assert.doesNotMatch(app.run(`buildLearnPrompt(${q}, [])`), /STUDY-PACK NOTE/, "no pick adds nothing");
+  app.run("download = (name, body) => { globalThis.__out = body; }");
+  app.run(`recordAnswer(${JSON.stringify(id)}, [${wrong}], false); exportMistakes()`);
+  assert.ok(app.run("globalThis.__out").includes(`**Why not ${String.fromCharCode(65 + wrong)}:** ${note}`), "the export carries the note");
+});
+
 test("notes render under wrong options only after feedback (R4)", () => {
   const app = load();
   const id = app.json("QUESTIONS.find(q => q.why && q.type === 'single').id");
