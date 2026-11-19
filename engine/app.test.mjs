@@ -4700,6 +4700,20 @@ test("built notes line up with the built options: wrong options only (R3)", () =
     q.options.forEach((t, i) => assert.equal(q.why[i], s.why[s.options.indexOf(t)], `${q.id} option ${i}`));
   }
 });
+
+test("review lists say why each wrong pick failed", () => {
+  const app = load();
+  const id = app.json("QUESTIONS.find(q => q.why && q.type === 'single').id");
+  const q = `QUESTION_BY_ID.get(${JSON.stringify(id)})`;
+  const wrong = app.json(`${q}.why.findIndex(n => n)`);
+  const right = app.json(`${q}.answer[0]`);
+  const note = app.json(`${q}.why[${wrong}]`);
+  const html = app.run(`reviewDetails([{ q: ${q}, picked: [${wrong}] }])`);
+  assert.ok(html.includes("Why not ") && html.includes(note.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;")), "the picked wrong option's note is shown");
+  assert.doesNotMatch(app.run(`reviewDetails([{ q: ${q}, picked: [${right}] }])`), /Why not/, "a correct pick shows no note");
+  assert.doesNotMatch(app.run(`reviewDetails([{ q: ${q}, picked: [] }])`), /Why not/, "an unanswered question shows no note");
+  assert.doesNotMatch(app.run(`reviewDetails([{ q: { ...${q}, why: undefined }, picked: [${wrong}] }])`), /Why not/, "no notes, none shown");
+});
 
 test("notes render under wrong options only after feedback (R4)", () => {
   const app = load();
