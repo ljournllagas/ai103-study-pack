@@ -11,6 +11,12 @@
       "Batch transcription of the day's recordings once the shift ends",
       "Speech translation of the continuous audio stream"
     ],
+    "why": [
+      null,
+      "Fast transcription is for a short finished file, not for a continuous live stream.",
+      "Batch transcription is asynchronous and cannot give text while the customer is still speaking.",
+      "Speech translation adds a translation step the requirement never asked for."
+    ],
     "answer": [
       0
     ],
@@ -222,6 +228,12 @@
       "The Speech resource endpoint URL",
       "The Microsoft Foundry project ID",
       "The custom endpoint URL"
+    ],
+    "why": [
+      null,
+      "The resource endpoint decides where a request is sent; it is not a project identifier.",
+      "The documentation warns that the custom speech project ID is not the same as the Foundry project ID.",
+      "The custom endpoint URL is an address, not a project identifier."
     ],
     "answer": [
       0

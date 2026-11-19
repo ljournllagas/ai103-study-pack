@@ -12,6 +12,12 @@
       "Set indexAnalyzer to en.microsoft on the existing field, because indexAnalyzer may be changed on a field that already holds data",
       "Run the indexer again with a reset, which re-tokenizes the existing field with whichever analyzer is currently configured"
     ],
+    "why": [
+      null,
+      "An analyzer cannot be assigned to a field that has already been created, so Update Index cannot change it in place.",
+      "indexAnalyzer cannot be changed on a field that holds data.",
+      "Resetting the indexer does not change the analyzer; it is fixed when the field is created."
+    ],
     "explanation": "Assigning an analyzer or indexAnalyzer to a field that has already been physically created isn't allowed, and individual fields can't be rebuilt. For production indexes the rebuild can be deferred by adding a new field with the new analyzer through Update Index, populating it with mergeOrUpload, and switching to it. Obsolete fields can be removed later as part of planned index servicing.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers",
     "answer": [
@@ -30,6 +36,12 @@
       "indexAnalyzer",
       "analyzer",
       "None; every analyzer property requires rebuilding the index"
+    ],
+    "why": [
+      null,
+      "indexAnalyzer cannot be changed on an existing field.",
+      "analyzer cannot be changed on an existing field.",
+      "searchAnalyzer is the exception and can be changed at any time with no impact on the index."
     ],
     "explanation": "Analyzers tokenize terms when a field is created, so assigning an analyzer or indexAnalyzer to a field that already exists isn't allowed. The exception is searchAnalyzer, which can be changed at any time with no impact to the index. Changing how queries are analyzed does not touch the tokens already stored.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers",
@@ -50,6 +62,12 @@
       "A language analyzer must be defined as a custom analyzer first, because it cannot be referenced by name on a field",
       "A language analyzer must be set at the index level, because a field can only choose between standard and keyword"
     ],
+    "why": [
+      null,
+      "indexAnalyzer and searchAnalyzer do not apply to language analyzers; the analyzer property does.",
+      "A language analyzer can be referenced by name on a field, so a custom definition is not needed.",
+      "A field can choose a language analyzer through the analyzer property; it is not set at the index level."
+    ],
     "explanation": "A language analyzer is specified with the analyzer property. The searchAnalyzer and indexAnalyzer properties don't apply to language analyzers; they are a pair that substitutes for the analyzer property, which must then be null, and is used when indexing and queries need different analyzers.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers",
     "answer": [
@@ -69,6 +87,12 @@
       "Delete the semantic configuration first, because the error is raised whenever an index has a semantic ranker attached",
       "Wait until the next scheduled indexer run, because analyzers can only be added to an index while it is being refreshed"
     ],
+    "why": [
+      null,
+      "allowIndexDowntime must be true to add an analyzer; false keeps the update blocked.",
+      "The error is not caused by the semantic configuration, so deleting it does not help.",
+      "Analyzers can be added through Update Index at any time with allowIndexDowntime set to true, not only during a refresh."
+    ],
     "explanation": "Adding analyzers, tokenizers, token filters or character filters to an existing index requires the allowIndexDowntime query parameter set to true in the update request. The operation puts the index offline for at least a few seconds, so indexing and query requests fail, and performance and write availability can be impaired for several minutes, or longer for very large indexes.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers",
     "answer": [
@@ -87,6 +111,12 @@
       "Every query is analyzed at query time with the searchAnalyzer, including fuzzy search and filters, so the capitals are lower-cased",
       "Fuzzy queries are analyzed with the indexAnalyzer instead, so the term is tokenized exactly as the stored documents were",
       "Fuzzy queries are analyzed only when the field also has a semantic configuration, which supplies the normalization step"
+    ],
+    "why": [
+      null,
+      "Fuzzy search and filters skip query-side analysis, so the searchAnalyzer does not lower-case the term.",
+      "Fuzzy queries are not analyzed with the indexAnalyzer either; they skip analysis.",
+      "A semantic configuration does not supply normalization for fuzzy queries."
     ],
     "explanation": "Query types that are not full text search, such as filters or fuzzy search, don't go through the analysis phase on the query side. The parser sends those strings directly to the search engine, using the pattern you provide as the basis for the match, which is why these query forms typically need whole-string tokens preserved at indexing time, sometimes with a custom analyzer.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers",

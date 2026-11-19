@@ -251,6 +251,12 @@
       "Filter by tenant in the prompt after the documents have been retrieved",
       "Use a separate index for each individual user instead of a tenant filter"
     ],
+    "why": [
+      "A post-filter runs after the vector search, so other tenants' documents are already scored and results can be missed.",
+      null,
+      "Filtering in the prompt happens after retrieval and is not a security boundary.",
+      "A separate index per user is a different design, not a query setting; a pre-filter on the tenant field excludes other tenants before scoring."
+    ],
     "answer": [
       1
     ],
@@ -268,6 +274,12 @@
       "Index projections that map parent fields onto each child chunk",
       "A synonym map that links each chunk to its manual's name",
       "A larger vector dimension on the chunk embedding field so more context fits"
+    ],
+    "why": [
+      "A scoring profile changes ranking and does not copy the manual's ID and revision onto each chunk.",
+      null,
+      "A synonym map expands query terms and does not link chunks to their parent.",
+      "A larger vector dimension does not carry parent fields; it only changes the embedding size."
     ],
     "answer": [
       1
@@ -287,6 +299,12 @@
       "Add the field to the semantic configuration as a prioritized content field for ranking",
       "Increase the field's vector dimensions and reindex the existing documents with them"
     ],
+    "why": [
+      "Changing filterable on an existing field needs a rebuild; it cannot be switched on at query time.",
+      null,
+      "A semantic configuration is for ranking and does not make a field filterable.",
+      "Vector dimensions have nothing to do with making a text field filterable."
+    ],
     "answer": [
       1
     ],
@@ -304,6 +322,12 @@
       "A keyword analyzer that keeps the whole value as one token",
       "A language analyzer for English, which stems codes into root forms",
       "The semantic ranker configured on the product code field"
+    ],
+    "why": [
+      "The standard analyzer splits the code at punctuation, so it does not match AB-12/34 as one token.",
+      null,
+      "A language analyzer stems and tokenizes text, which would break up a code.",
+      "The semantic ranker reranks results and is not an analyzer."
     ],
     "answer": [
       1
@@ -323,6 +347,12 @@
       "Resend the same request with a larger client timeout so the result returns inline",
       "Read the extracted fields directly from the body of the 202 response"
     ],
+    "why": [
+      "A 202 is not a failure; it means the analysis was accepted and runs asynchronously.",
+      null,
+      "A larger timeout does not change the asynchronous behavior; the result is fetched by polling.",
+      "The 202 response carries no extracted fields; they come from the polled result."
+    ],
     "answer": [
       1
     ],
@@ -340,6 +370,12 @@
       "imageAction set to generateNormalizedImages in the indexer configuration",
       "parsingMode set to json so each blob is parsed as a JSON document",
       "The OCR skill context set to /document/content instead of the image path"
+    ],
+    "why": [
+      "storageMetadata extracts blob metadata, not the images embedded in PDFs.",
+      null,
+      "parsingMode json parses a blob as JSON and does not generate normalized images.",
+      "The OCR skill context needs the normalized image path; /document/content is the text."
     ],
     "answer": [
       1

@@ -137,6 +137,12 @@
       "Keyword only: the vector is used afterwards to rerank the keyword results",
       "Semantic: any request that includes a vector automatically uses the semantic ranker"
     ],
+    "why": [
+      null,
+      "The search text is a real keyword query running in parallel, not a filter on the vector results.",
+      "The keyword and vector queries run in parallel; the vector is not used afterwards to rerank.",
+      "Semantic ranking is a separate choice that needs queryType and a semantic configuration, so a vector alone does not trigger it."
+    ],
     "answer": [
       0
     ],
@@ -156,6 +162,12 @@
       "Captions can only be returned when answers are also requested in the same query",
       "top must be set to exactly 50 for the semantic ranker to run on the results",
       "A semantic configuration must be named default for the ranker to find it"
+    ],
+    "why": [
+      null,
+      "Captions and answers are independent optional parameters, so captions do not require answers.",
+      "The semantic ranker accepts up to 50 results; top does not have to be exactly 50.",
+      "A semantic configuration can have any name, so it need not be called default."
     ],
     "answer": [
       0
@@ -177,6 +189,12 @@
       "Remove vectorSearchProfile, because it fixes the size at 1536",
       "Nothing: the service truncates longer vectors to fit the field"
     ],
+    "why": [
+      null,
+      "A vector field needs a vector type such as Collection(Edm.Single); Edm.String cannot hold vectors.",
+      "The vector profile is required, and it does not fix the size at 1536; dimensions does.",
+      "The service does not truncate vectors; the dimensions value must match the model output."
+    ],
     "answer": [
       0
     ],
@@ -197,6 +215,12 @@
       "Rename the index field to /document/language so it matches the skill output",
       "Add a knowledge store projection to the skillset so the language is written to the index"
     ],
+    "why": [
+      null,
+      "base64Encode changes a value, not which array is used, so it does not map an enrichment node to the index.",
+      "Renaming the index field to a node path does not map the skill output; outputFieldMappings does.",
+      "A knowledge store is a separate destination and does not write to the index."
+    ],
     "answer": [
       0
     ],
@@ -216,6 +240,12 @@
       "retrievable must be true",
       "searchable must be true",
       "The type must be Edm.String"
+    ],
+    "why": [
+      null,
+      "retrievable only controls whether the field is returned in results, and it can stay false.",
+      "A filter does not need searchable; the field must be filterable.",
+      "The field is already a Collection(Edm.String), which is the type the pattern uses."
     ],
     "answer": [
       0
@@ -262,6 +292,12 @@
       "extract",
       "classify",
       "translate"
+    ],
+    "why": [
+      null,
+      "extract pulls a value out of the content as it appears; the call-center sample uses generate for Summary because the model composes it.",
+      "classify chooses from a fixed set of values, as Sentiment does here, and a summary is free text.",
+      "translate is not a field method."
     ],
     "answer": [
       0
@@ -334,6 +370,12 @@
       "The Python SDK, using a small embedding model that is bundled with the package and runs on the client",
       "The indexer, which runs again for each incoming query and embeds the text before searching",
       "The semantic ranker, which turns the query text into a vector before it reranks the results"
+    ],
+    "why": [
+      null,
+      "No embedding model is bundled with the SDK; a vectorizer calls an embedding model at query time.",
+      "Indexers run at ingestion, not for each query.",
+      "The semantic ranker reranks results and does not embed the query text."
     ],
     "answer": [
       0

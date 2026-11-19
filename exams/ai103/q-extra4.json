@@ -11,6 +11,12 @@
       "Make the parent key field the document key of the index",
       "Switch the Text Split skill to a smaller page length"
     ],
+    "why": [
+      null,
+      "outputFieldMappings maps enrichment nodes to fields and does not stop the parent documents from being indexed.",
+      "Using the parent key as the document key does not remove the extra parent documents.",
+      "A smaller page length changes chunk size and does not remove the parent-level documents."
+    ],
     "answer": [
       0
     ],
@@ -28,6 +34,12 @@
       "Edm.String and used as the document key field for each chunk",
       "Collection(Edm.String), facetable, and holding the parent's ID values",
       "Edm.Int32, sortable, and storing a numeric parent index per chunk"
+    ],
+    "why": [
+      null,
+      "The linking field cannot be the document key; the key identifies each chunk uniquely.",
+      "The linking field must be a string, not a collection, and it must be filterable.",
+      "The linking field must be Edm.String, not a number, and it must be filterable."
     ],
     "answer": [
       0
@@ -47,6 +59,12 @@
       "It is required; without it the indexer rejects the skillset",
       "It converts the index to the two-index pattern"
     ],
+    "why": [
+      null,
+      "A mapping on the parent key does not speed up indexing; it disrupts change tracking.",
+      "The mapping is not required; the guidance is not to create one.",
+      "The mapping does not convert the index to a two-index pattern; it disrupts change tracking and refresh."
+    ],
     "answer": [
       0
     ],
@@ -64,6 +82,12 @@
       "Rename the title field in the index to match the source file name",
       "Enable the semantic ranker with the title field as a prioritized field",
       "Mark the title field as the document key so each chunk inherits it"
+    ],
+    "why": [
+      null,
+      "The indexer does not map by matching names, so renaming the field does not fill it.",
+      "Semantic ranking does not copy parent values into child fields.",
+      "The document key identifies each chunk and does not carry the parent's title."
     ],
     "answer": [
       0

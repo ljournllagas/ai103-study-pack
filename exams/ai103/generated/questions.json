@@ -7509,6 +7509,12 @@
         "A higher temperature with few-shot examples",
         "Fine-tuning a model on redacted examples"
       ],
+      "why": [
+        null,
+        "A prompt is not a dedicated PII service and gives no categories and confidence scores to rely on at this volume.",
+        "Temperature controls randomness and gives no structured PII categories or confidence scores.",
+        "Fine-tuning on redacted examples is not a dedicated PII service and does not return entity categories and scores."
+      ],
       "answer": [
         0
       ],
@@ -7526,6 +7532,12 @@
         "Ask for a comma-separated line with fixed positions and split it in code",
         "Run the prompt three times and merge the outputs by majority vote",
         "Use structured outputs with a strict JSON schema with an enum for the category"
+      ],
+      "why": [
+        "Prompt-only JSON is unreliable, because nothing enforces the shape or the allowed categories.",
+        "A positional comma-separated line is brittle and not schema-enforced.",
+        "Running the prompt three times adds cost and does not guarantee the output shape.",
+        null
       ],
       "answer": [
         3
@@ -7545,6 +7557,12 @@
         "Use Azure Language for sentiment and an LLM prompt with a fixed tone label set for tone",
         "Infer apologetic or urgent tone from the sentiment confidence score thresholds"
       ],
+      "why": [
+        "Key phrases name topics and are not a reliable way to derive tone.",
+        "The sentiment response gives positive, neutral or negative labels with confidence scores, not a tone label such as apologetic or urgent.",
+        null,
+        "A confidence score measures certainty in a sentiment label, not an apologetic or urgent tone."
+      ],
       "answer": [
         2
       ],
@@ -7562,6 +7580,12 @@
         "An LLM prompt per paragraph, with the term list in the prompt",
         "Speech translation applied to audio versions of each document",
         "Azure Translator text translation, called in a loop"
+      ],
+      "why": [
+        null,
+        "A prompt per paragraph does not preserve layout across 400 Word files and leaves terminology to the prompt instead of a glossary.",
+        "Speech translation is for audio, and these are Word documents.",
+        "A loop of text translation calls does not preserve document layout, which document translation does."
       ],
       "answer": [
         0
@@ -7581,6 +7605,12 @@
         "Both processes are asynchronous: each one submits a job that reads from and writes to Blob containers",
         "Only batch translation preserves the original formatting, while single-file translation returns plain text"
       ],
+      "why": [
+        null,
+        "Batch is asynchronous and writes to Blob containers, so not both processes are synchronous.",
+        "Single-file translation is synchronous and needs no Blob containers, so not both processes are asynchronous.",
+        "Both processes preserve document structure; single-file does not return plain text."
+      ],
       "answer": [
         0
       ],
@@ -7598,6 +7628,12 @@
         "Switch to batch transcription for better accuracy",
         "Train a custom speech model first",
         "Add the product names to a phrase list"
+      ],
+      "why": [
+        "A higher sample rate does not teach the recogniser new product names.",
+        "Batch transcription is not a recognition fix and does not suit a real-time call centre.",
+        "A custom speech model needs labelled audio or text, and no training data is available yet.",
+        null
       ],
       "answer": [
         3
@@ -7617,6 +7653,12 @@
         "Translate the audio into English first, then transcribe the translated speech",
         "Switch to a different neural voice for the output audio playback"
       ],
+      "why": [
+        "More phrase-list entries and a higher boost do not supply audio data, so they do not fix noisy recordings.",
+        null,
+        "Translating first adds an unrelated step and does not fix recognition of noisy audio.",
+        "A neural voice is for text to speech output and has no effect on recognition."
+      ],
       "answer": [
         1
       ],
@@ -7634,6 +7676,12 @@
         "SSML with speaking rate, break and style settings",
         "A different neural voice with a calmer, slower timbre",
         "A higher audio sample rate and bitrate for the output"
+      ],
+      "why": [
+        "Custom speech improves recognition, not how text is spoken.",
+        null,
+        "A different voice only changes who reads the text; it does not give control of rate, pauses or style.",
+        "A higher sample rate and bitrate change audio quality, not how a phrase is spoken."
       ],
       "answer": [
         1
@@ -7653,6 +7701,12 @@
         "Batch transcription",
         "Voice Live"
       ],
+      "why": [
+        "Real-time transcription is for live streams and does not suit 8,000 hours of recordings processed asynchronously.",
+        "Fast transcription is for individual files with quick turnaround, not large volumes processed asynchronously.",
+        null,
+        "Voice Live is for live conversation, not for transcribing stored recordings."
+      ],
       "answer": [
         2
       ],
@@ -7670,6 +7724,12 @@
         "A custom neural voice trained on the agent's recordings",
         "Voice Live with turn detection and barge-in support",
         "Batch transcription with speaker diarization and timestamps"
+      ],
+      "why": [
+        "Document translation handles files and does not respond to a live caller.",
+        "A custom neural voice changes how the agent sounds and gives no turn detection or barge-in.",
+        null,
+        "Batch transcription is asynchronous and cannot support a live call."
       ],
       "answer": [
         2
@@ -7689,6 +7749,12 @@
         "Text translation applied directly to the audio file bytes",
         "Text to speech with a French neural voice on the audio file"
       ],
+      "why": [
+        null,
+        "Batch transcription followed by a separate LLM call takes two steps, not a single operation.",
+        "Text translation takes text, not audio bytes.",
+        "Text to speech produces audio and gives no French text."
+      ],
       "answer": [
         0
       ],
@@ -7706,6 +7772,12 @@
         "Custom voice is open to any subscription once the team uploads the spokesperson's speech samples",
         "Custom voice is limited access, so the team must apply for approval through an intake form",
         "SSML pitch, rate and intonation settings can turn a standard voice into a unique voice identity"
+      ],
+      "why": [
+        "Custom voice is limited access, so there is an eligibility check and an intake form.",
+        "Custom voice is not open to any subscription; access is limited and approval is required.",
+        null,
+        "SSML can adjust pitch, rate and intonation, but it cannot create a unique voice identity."
       ],
       "answer": [
         2
@@ -7869,6 +7941,12 @@
         "Fast transcription of each recorded segment as it is saved",
         "Speech translation of the continuous audio stream"
       ],
+      "why": [
+        null,
+        "Batch transcription is asynchronous and cannot give text while the customer is still speaking.",
+        "Fast transcription is for a short finished file, not for a continuous live stream.",
+        "Speech translation adds a translation step the requirement never asked for."
+      ],
       "answer": [
         0
       ],
@@ -7886,6 +7964,12 @@
         "The custom speech project ID",
         "The Microsoft Foundry project ID",
         "The Speech resource endpoint URL"
+      ],
+      "why": [
+        "The custom endpoint URL is an address, not a project identifier.",
+        null,
+        "The documentation warns that the custom speech project ID is not the same as the Foundry project ID.",
+        "The resource endpoint decides where a request is sent; it is not a project identifier."
       ],
       "answer": [
         1
@@ -8809,6 +8893,13 @@
         "Check the job status about every 10 minutes",
         "Distribute the submissions across several hours instead of sending them within a few minutes"
       ],
+      "why": [
+        "A higher request rate does not speed anything up, because jobs are processed one at a time per region.",
+        null,
+        "Each region processes jobs one at a time, so polling every few seconds adds load and brings completion no sooner.",
+        null,
+        null
+      ],
       "answer": [
         1,
         3,
@@ -8831,6 +8922,13 @@
         "Upload the surnames as a training dataset and train a custom speech model",
         "Add the surnames to a phrase list on the recognizer before starting recognition"
       ],
+      "why": [
+        "A weight of 0.0 disables the phrase list instead of giving it the most influence.",
+        "Batch transcription does not support phrase lists, and this app uses real-time transcription.",
+        null,
+        "Uploading a training dataset means training a custom model, which the app must avoid.",
+        null
+      ],
       "answer": [
         2,
         4
@@ -8851,6 +8949,13 @@
         "Send the glossary together with the document in the same request",
         "Submit a batch translation request and monitor the job until it finishes",
         "Create the Translator resource with a custom domain endpoint"
+      ],
+      "why": [
+        "Source and target containers with SAS tokens belong to the asynchronous batch process, not the synchronous one.",
+        null,
+        null,
+        "A batch request and job monitoring belong to the asynchronous process, which uses Blob Storage.",
+        null
       ],
       "answer": [
         1,
@@ -9062,6 +9167,12 @@
         "Semantic: any request that includes a vector automatically uses the semantic ranker",
         "Vector only: the search text is used as a filter on the vector results"
       ],
+      "why": [
+        "The keyword and vector queries run in parallel; the vector is not used afterwards to rerank.",
+        null,
+        "Semantic ranking is a separate choice that needs queryType and a semantic configuration, so a vector alone does not trigger it.",
+        "The search text is a real keyword query running in parallel, not a filter on the vector results."
+      ],
       "answer": [
         1
       ],
@@ -9081,6 +9192,12 @@
         "Captions can only be returned when answers are also requested in the same query",
         "A semantic configuration must be named default for the ranker to find it",
         "top must be set to exactly 50 for the semantic ranker to run on the results"
+      ],
+      "why": [
+        null,
+        "Captions and answers are independent optional parameters, so captions do not require answers.",
+        "A semantic configuration can have any name, so it need not be called default.",
+        "The semantic ranker accepts up to 50 results; top does not have to be exactly 50."
       ],
       "answer": [
         0
@@ -9102,6 +9219,12 @@
         "Set dimensions to 3072 to match what the embedding model generates",
         "Remove vectorSearchProfile, because it fixes the size at 1536"
       ],
+      "why": [
+        "A vector field needs a vector type such as Collection(Edm.Single); Edm.String cannot hold vectors.",
+        "The service does not truncate vectors; the dimensions value must match the model output.",
+        null,
+        "The vector profile is required, and it does not fix the size at 1536; dimensions does."
+      ],
       "answer": [
         2
       ],
@@ -9121,6 +9244,12 @@
         "Add a base64Encode mapping function to the entry in fieldMappings",
         "Add a knowledge store projection to the skillset so the language is written to the index",
         "Move the mapping to outputFieldMappings, which maps enrichment nodes to index fields"
+      ],
+      "why": [
+        "Renaming the index field to a node path does not map the skill output; outputFieldMappings does.",
+        "base64Encode changes a value, not which array is used, so it does not map an enrichment node to the index.",
+        "A knowledge store is a separate destination and does not write to the index.",
+        null
       ],
       "answer": [
         3
@@ -9142,6 +9271,12 @@
         "retrievable must be true",
         "searchable must be true"
       ],
+      "why": [
+        null,
+        "The field is already a Collection(Edm.String), which is the type the pattern uses.",
+        "retrievable only controls whether the field is returned in results, and it can stay false.",
+        "A filter does not need searchable; the field must be filterable."
+      ],
       "answer": [
         0
       ],
@@ -9162,6 +9297,12 @@
         "extract",
         "classify"
       ],
+      "why": [
+        "translate is not a field method.",
+        null,
+        "extract pulls a value out of the content as it appears; the call-center sample uses generate for Summary because the model composes it.",
+        "classify chooses from a fixed set of values, as Sentiment does here, and a summary is free text."
+      ],
       "answer": [
         1
       ],
@@ -9181,6 +9322,12 @@
         "The semantic ranker, which turns the query text into a vector before it reranks the results",
         "An index vectorizer assigned to the field through a vector profile, calling an embedding model at query time",
         "The indexer, which runs again for each incoming query and embeds the text before searching"
+      ],
+      "why": [
+        "No embedding model is bundled with the SDK; a vectorizer calls an embedding model at query time.",
+        "The semantic ranker reranks results and does not embed the query text.",
+        null,
+        "Indexers run at ingestion, not for each query."
       ],
       "answer": [
         2
@@ -9453,6 +9600,12 @@
         "Use a separate index for each individual user instead of a tenant filter",
         "Pre-filter on the tenant field so only permitted documents are searched"
       ],
+      "why": [
+        "A post-filter runs after the vector search, so other tenants' documents are already scored and results can be missed.",
+        "Filtering in the prompt happens after retrieval and is not a security boundary.",
+        "A separate index per user is a different design, not a query setting; a pre-filter on the tenant field excludes other tenants before scoring.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -9470,6 +9623,12 @@
         "A synonym map that links each chunk to its manual's name",
         "A larger vector dimension on the chunk embedding field so more context fits",
         "A scoring profile that boosts chunks from newer revisions"
+      ],
+      "why": [
+        null,
+        "A synonym map expands query terms and does not link chunks to their parent.",
+        "A larger vector dimension does not carry parent fields; it only changes the embedding size.",
+        "A scoring profile changes ranking and does not copy the manual's ID and revision onto each chunk."
       ],
       "answer": [
         0
@@ -9489,6 +9648,12 @@
         "Add the field to the semantic configuration as a prioritized content field for ranking",
         "Increase the field's vector dimensions and reindex the existing documents with them"
       ],
+      "why": [
+        "Changing filterable on an existing field needs a rebuild; it cannot be switched on at query time.",
+        null,
+        "A semantic configuration is for ranking and does not make a field filterable.",
+        "Vector dimensions have nothing to do with making a text field filterable."
+      ],
       "answer": [
         1
       ],
@@ -9506,6 +9671,12 @@
         "A language analyzer for English, which stems codes into root forms",
         "The standard analyzer, which is the default for searchable string fields",
         "The semantic ranker configured on the product code field"
+      ],
+      "why": [
+        null,
+        "A language analyzer stems and tokenizes text, which would break up a code.",
+        "The standard analyzer splits the code at punctuation, so it does not match AB-12/34 as one token.",
+        "The semantic ranker reranks results and is not an analyzer."
       ],
       "answer": [
         0
@@ -9525,6 +9696,12 @@
         "Resend the same request with a larger client timeout so the result returns inline",
         "Read the extracted fields directly from the body of the 202 response"
       ],
+      "why": [
+        null,
+        "A 202 is not a failure; it means the analysis was accepted and runs asynchronously.",
+        "A larger timeout does not change the asynchronous behavior; the result is fetched by polling.",
+        "The 202 response carries no extracted fields; they come from the polled result."
+      ],
       "answer": [
         0
       ],
@@ -9542,6 +9719,12 @@
         "dataToExtract set to storageMetadata in the indexer configuration",
         "parsingMode set to json so each blob is parsed as a JSON document",
         "imageAction set to generateNormalizedImages in the indexer configuration"
+      ],
+      "why": [
+        "The OCR skill context needs the normalized image path; /document/content is the text.",
+        "storageMetadata extracts blob metadata, not the images embedded in PDFs.",
+        "parsingMode json parses a blob as JSON and does not generate normalized images.",
+        null
       ],
       "answer": [
         3
@@ -9561,6 +9744,12 @@
         "Results are returned as plain text without any citations or source references",
         "Vector search is replaced by keyword search on every knowledge source"
       ],
+      "why": [
+        null,
+        "Minimal effort skips LLM query planning; it does not turn off the semantic ranker.",
+        "The page describes no change to citations or source references at minimal effort.",
+        "The page describes no switch from vector to keyword search at minimal effort."
+      ],
       "answer": [
         0
       ],
@@ -9578,6 +9767,12 @@
         "jsonArrayToStringCollection",
         "base64Decode",
         "base64Encode"
+      ],
+      "why": [
+        "extractTokenAtPosition splits a token and does not encode the key.",
+        "jsonArrayToStringCollection converts an array and does not encode the key.",
+        "base64Decode reverses an encoded string, so it does not make an unsafe key URL-safe.",
+        null
       ],
       "answer": [
         3
@@ -9622,6 +9817,12 @@
         "Add an outputFieldMappings entry for the chunk field",
         "Make the parent key field the document key of the index"
       ],
+      "why": [
+        null,
+        "A smaller page length changes chunk size and does not remove the parent-level documents.",
+        "outputFieldMappings maps enrichment nodes to fields and does not stop the parent documents from being indexed.",
+        "Using the parent key as the document key does not remove the extra parent documents."
+      ],
       "answer": [
         0
       ],
@@ -9639,6 +9840,12 @@
         "Edm.Int32, sortable, and storing a numeric parent index per chunk",
         "Edm.String and used as the document key field for each chunk",
         "Collection(Edm.String), facetable, and holding the parent's ID values"
+      ],
+      "why": [
+        null,
+        "The linking field must be Edm.String, not a number, and it must be filterable.",
+        "The linking field cannot be the document key; the key identifies each chunk uniquely.",
+        "The linking field must be a string, not a collection, and it must be filterable."
       ],
       "answer": [
         0
@@ -9658,6 +9865,12 @@
         "It converts the index to the two-index pattern",
         "It disrupts change tracking and synchronized data refresh"
       ],
+      "why": [
+        "A mapping on the parent key does not speed up indexing; it disrupts change tracking.",
+        "The mapping is not required; the guidance is not to create one.",
+        "The mapping does not convert the index to a two-index pattern; it disrupts change tracking and refresh.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -9675,6 +9888,12 @@
         "Add a selector mapping from /document/title to the title field",
         "Mark the title field as the document key so each chunk inherits it",
         "Enable the semantic ranker with the title field as a prioritized field"
+      ],
+      "why": [
+        "The indexer does not map by matching names, so renaming the field does not fill it.",
+        null,
+        "The document key identifies each chunk and does not carry the parent's title.",
+        "Semantic ranking does not copy parent values into child fields."
       ],
       "answer": [
         1
@@ -9694,6 +9913,12 @@
         "prebuilt-read",
         "prebuilt-invoice"
       ],
+      "why": [
+        "A custom classifier only labels the document type; it does not extract text and structure.",
+        null,
+        "prebuilt-read extracts lines, words, languages and handwriting, but not tables, selection marks or section structure.",
+        "prebuilt-invoice is a domain-specific model, and no business fields are needed here."
+      ],
       "answer": [
         1
       ],
@@ -9711,6 +9936,12 @@
         "One sample per class, with no minimum number of classes",
         "At least two distinct classes and five samples per class",
         "A single class with one sample, as the model only needs one example"
+      ],
+      "why": [
+        "Ten classes and a hundred samples each is far above the minimum of two classes and five samples.",
+        "At least five samples per class are needed, and at least two classes.",
+        null,
+        "Classification training needs at least two classes, so a single class is not enough."
       ],
       "answer": [
         2
@@ -9730,6 +9961,12 @@
         "200",
         "10"
       ],
+      "why": [
+        "The current limit is 200, not 1,000.",
+        "The current limit is 200, not 50.",
+        null,
+        "The current limit is 200, not 10."
+      ],
       "answer": [
         2
       ],
@@ -9747,6 +9984,12 @@
         "The document failed OCR and must be resubmitted",
         "A signature was found, but it does not match the signer named in the contract",
         "The field was not labeled in the training data"
+      ],
+      "why": [
+        null,
+        "Unsigned is a signature result; it does not indicate an OCR failure.",
+        "Signature detection checks for presence, not identity, so it cannot match a signer.",
+        "Unsigned means no signature was found in the field, not that the field was unlabeled in training."
       ],
       "answer": [
         0
@@ -9766,6 +10009,12 @@
         "The read model with the searchablePDF add-on capability",
         "A custom neural model with the formulas add-on capability"
       ],
+      "why": [
+        "ocrHighResolution improves OCR on small text, and searchablePDF is available only for the read model.",
+        "queryFields extracts extra fields, and searchable PDF output is for the read model alone.",
+        null,
+        "formulas extracts math expressions, and searchablePDF is available only for the read model."
+      ],
       "answer": [
         2
       ],
@@ -9783,6 +10032,12 @@
         "The layout model has a two-page limit; switch to the read model",
         "The PDF is password-locked; the service silently skips later pages",
         "The free tier processes only the first two pages; move to a paid (S0) resource"
+      ],
+      "why": [
+        "Text height does not explain the cut-off at exactly two pages; the free tier does.",
+        "The two-page limit comes from the free tier, not the layout model.",
+        "A password-locked PDF must be unlocked before submission; the service does not partly process it.",
+        null
       ],
       "answer": [
         3
@@ -9802,6 +10057,12 @@
         "Drops every second dimension of each embedding vector, halving the index at the cost of half the dimensions",
         "Stores each value as an 8-bit integer (int8), reducing the vector index size about fourfold"
       ],
+      "why": [
+        "Float16 is not what scalar quantization uses, and int8 gives about a fourfold reduction, not about 10 percent.",
+        "A single bit per value, up to 28 times smaller, describes binary quantization, not scalar.",
+        "Scalar quantization narrows each value; it does not drop dimensions.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -9819,6 +10080,12 @@
         "HNSW",
         "A keyword-only index with no vector field",
         "Exhaustive KNN"
+      ],
+      "why": [
+        "Rescoring needs an HNSW graph; a flat index without a graph does not allow it.",
+        null,
+        "A keyword-only index has no vector field to quantize or rescore.",
+        "Exhaustive KNN scans every vector, so rescoring and oversampling are not supported."
       ],
       "answer": [
         1
@@ -9838,6 +10105,12 @@
         "100 candidates are reranked, and all 100 are returned",
         "100 candidates are reranked, and the top 5 are returned"
       ],
+      "why": [
+        "The candidate count is k times oversampling, so it is 100, not 20.",
+        "The candidate count is 100, and only the top k are returned, not 100.",
+        "Only the top k reranked results are returned, so 100 results do not come back.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -9856,6 +10129,12 @@
         "Set a quantization parameter in each query request, so stored vectors are compressed at query time with no index change",
         "Add a compression configuration to the existing vector profile and the existing field is compressed in place"
       ],
+      "why": [
+        null,
+        "The field type stays float32 or float16, so changing it to int8 does not compress in place.",
+        "Quantization cannot be set at query time; only oversampling can.",
+        "An existing profile and field are not compressed in place; a new profile and a new field are needed."
+      ],
       "answer": [
         0
       ],
@@ -9873,6 +10152,12 @@
         "Test the quality of binary quantization or try scalar, since binary is best above 1024 dimensions",
         "Enable binary quantization directly, since it gives the largest storage saving at any dimension count",
         "Skip quantization, since neither scalar nor binary works on embeddings below 1024 dimensions"
+      ],
+      "why": [
+        "Padding vectors with zeros is not what Microsoft recommends; for smaller dimensions it advises testing binary quality or trying scalar.",
+        null,
+        "Binary quantization is best above 1024 dimensions, so it is not the largest saving at any dimension count.",
+        "Scalar quantization works below 1024 dimensions, so skipping quantization is not required."
       ],
       "answer": [
         1
@@ -9893,6 +10178,12 @@
         "Return the activity log with every response",
         "Lower the retrieval reasoning effort on the knowledge base"
       ],
+      "why": [
+        "The semantic ranker is already applied to each subquery and does not reduce planning tokens.",
+        "More knowledge sources increase fan-out and token volume; fewer reduces them.",
+        "The activity log helps review what was issued and does not reduce usage.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -9911,6 +10202,12 @@
         "A knowledge base and at least one knowledge source",
         "A knowledge base, an indexer and a skillset",
         "A Foundry agent and an MCP server"
+      ],
+      "why": [
+        "A search index is needed only for indexed knowledge sources, and an LLM powers optional stages.",
+        null,
+        "An indexer and a skillset are optional and depend on the knowledge source.",
+        "A Foundry agent and an MCP server are optional additions, not requirements."
       ],
       "answer": [
         1
@@ -9931,6 +10228,12 @@
         "A search index with a semantic configuration, which stores the searchable text and vectors",
         "A remote knowledge source"
       ],
+      "why": [
+        "An indexed knowledge source is backed by a search index on your service, so it stores a copy of the content.",
+        "A knowledge base orchestrates the pipeline and is not a content source.",
+        "A search index stores searchable text and vectors, which is the copy the team wants to avoid.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -9950,6 +10253,12 @@
         "Microsoft Foundry, as part of the agent's hosting charge",
         "Azure AI Search, per query at a flat uniform cost regardless of tokens used"
       ],
+      "why": [
+        "Azure AI Search's free allowance covers its own retrieval tokens only; planning-model tokens are billed pay-as-you-go by Azure OpenAI.",
+        null,
+        "Planning tokens are billed by Azure OpenAI, not as part of an agent hosting charge.",
+        "Azure AI Search does not bill LLM planning tokens, and billing is not a flat per-query cost."
+      ],
       "answer": [
         1
       ],
@@ -9968,6 +10277,12 @@
         "A fully generated answer with citations, produced by the knowledge base on every call",
         "Only the activity log, with the content fetched in a second call",
         "The merged content, the source references and the activity log, always"
+      ],
+      "why": [
+        null,
+        "The knowledge base returns grounding data and does not generate a full answer on every call.",
+        "The merged content is always returned, so the response is not only the activity log.",
+        "Source references and the activity log are optional, so they are not always returned."
       ],
       "answer": [
         0
@@ -10132,6 +10447,12 @@
         "Run the indexer again with a reset, which re-tokenizes the existing field with whichever analyzer is currently configured",
         "Create a new field with the new analyzer, populate it with mergeOrUpload, and use it in place of the old field until a planned cleanup"
       ],
+      "why": [
+        "indexAnalyzer cannot be changed on a field that holds data.",
+        "An analyzer cannot be assigned to a field that has already been created, so Update Index cannot change it in place.",
+        "Resetting the indexer does not change the analyzer; it is fixed when the field is created.",
+        null
+      ],
       "explanation": "Assigning an analyzer or indexAnalyzer to a field that has already been physically created isn't allowed, and individual fields can't be rebuilt. For production indexes the rebuild can be deferred by adding a new field with the new analyzer through Update Index, populating it with mergeOrUpload, and switching to it. Obsolete fields can be removed later as part of planned index servicing.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers",
       "answer": [
@@ -10150,6 +10471,12 @@
         "indexAnalyzer",
         "searchAnalyzer",
         "analyzer"
+      ],
+      "why": [
+        "searchAnalyzer is the exception and can be changed at any time with no impact on the index.",
+        "indexAnalyzer cannot be changed on an existing field.",
+        null,
+        "analyzer cannot be changed on an existing field."
       ],
       "explanation": "Analyzers tokenize terms when a field is created, so assigning an analyzer or indexAnalyzer to a field that already exists isn't allowed. The exception is searchAnalyzer, which can be changed at any time with no impact to the index. Changing how queries are analyzed does not touch the tokens already stored.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers",
@@ -10170,6 +10497,12 @@
         "A language analyzer must be set on both indexAnalyzer and searchAnalyzer, because the analyzer property is only for the built-in analyzers",
         "A language analyzer must be set at the index level, because a field can only choose between standard and keyword"
       ],
+      "why": [
+        null,
+        "A language analyzer can be referenced by name on a field, so a custom definition is not needed.",
+        "indexAnalyzer and searchAnalyzer do not apply to language analyzers; the analyzer property does.",
+        "A field can choose a language analyzer through the analyzer property; it is not set at the index level."
+      ],
       "explanation": "A language analyzer is specified with the analyzer property. The searchAnalyzer and indexAnalyzer properties don't apply to language analyzers; they are a pair that substitutes for the analyzer property, which must then be null, and is used when indexing and queries need different analyzers.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers",
       "answer": [
@@ -10189,6 +10522,12 @@
         "Wait until the next scheduled indexer run, because analyzers can only be added to an index while it is being refreshed",
         "Delete the semantic configuration first, because the error is raised whenever an index has a semantic ranker attached"
       ],
+      "why": [
+        "allowIndexDowntime must be true to add an analyzer; false keeps the update blocked.",
+        null,
+        "Analyzers can be added through Update Index at any time with allowIndexDowntime set to true, not only during a refresh.",
+        "The error is not caused by the semantic configuration, so deleting it does not help."
+      ],
       "explanation": "Adding analyzers, tokenizers, token filters or character filters to an existing index requires the allowIndexDowntime query parameter set to true in the update request. The operation puts the index offline for at least a few seconds, so indexing and query requests fail, and performance and write availability can be impaired for several minutes, or longer for very large indexes.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers",
       "answer": [
@@ -10207,6 +10546,12 @@
         "Every query is analyzed at query time with the searchAnalyzer, including fuzzy search and filters, so the capitals are lower-cased",
         "Fuzzy queries are analyzed only when the field also has a semantic configuration, which supplies the normalization step",
         "Fuzzy search and filters are not full text search, so their strings skip query-side analysis and the engine matches the pattern as given"
+      ],
+      "why": [
+        "Fuzzy queries are not analyzed with the indexAnalyzer either; they skip analysis.",
+        "Fuzzy search and filters skip query-side analysis, so the searchAnalyzer does not lower-case the term.",
+        "A semantic configuration does not supply normalization for fuzzy queries.",
+        null
       ],
       "explanation": "Query types that are not full text search, such as filters or fuzzy search, don't go through the analysis phase on the query side. The parser sends those strings directly to the search engine, using the pattern you provide as the basis for the match, which is why these query forms typically need whole-string tokens preserved at indexing time, sometimes with a custom analyzer.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers",
