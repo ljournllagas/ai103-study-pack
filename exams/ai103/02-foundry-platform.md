@@ -218,7 +218,7 @@ Key facts the exam tests:
 |---|---|
 | No public internet | **Private endpoint** on the Foundry resource + **disable public network access** |
 | Agent must reach a private data source | **VNet integration / BYO VNet** for agents (hosted agents run in a VM-isolated sandbox connected to your VNet) |
-| Outbound control for a hosted agent | **network egress controls** in the agent's guardrail (preview) |
+| Outbound control for a hosted agent | **network egress controls** in the agent's guardrail |
 | Data must not leave a zone | Data Zone deployment **and** resources in that zone |
 
 > "Standard agent setup" (bring your own Cosmos DB / Storage / Search) is the answer when the requirement is *your* storage for threads, files, and vectors — for compliance, residency, or private networking. The default ("basic") setup uses Microsoft-managed storage.

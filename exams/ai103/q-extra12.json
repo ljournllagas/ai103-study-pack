@@ -102,7 +102,7 @@
     "late": true,
     "stem": "A team wants a hosted agent to make outbound connections only to destinations it has approved. Which control addresses this?",
     "options": [
-      "Network egress controls (preview), set in the same guardrail, for hosted agents only",
+      "Network egress controls, set in the same guardrail (RAI policy) that is assigned to the hosted agent",
       "The Hate and Violence controls set to block at the output intervention point",
       "A prompt-attack control set to annotate and block at the user input point",
       "The blocking level set to High on every content safety control in the guardrail"
@@ -110,7 +110,7 @@
     "answer": [
       0
     ],
-    "explanation": "Besides content safety controls, hosted agents support network egress controls in preview, which govern the outbound connections an agent makes so it reaches only the destinations you allow. They are configured in the same guardrail (RAI policy) and apply only to hosted agents.",
+    "explanation": "Besides content safety controls, hosted agents support network egress controls, which govern the outbound connections an agent makes so it reaches only the destinations you allow. They are configured in the same guardrail (RAI policy) and don't affect model deployments or other prompt agents. Content safety controls scan content for risks; none of them limits where an agent connects.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
   }
 ]

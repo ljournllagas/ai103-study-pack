@@ -167,7 +167,7 @@ Note: **function calling, Bing grounding, computer use, image generation, ShareP
 - **File search:** limits are **10,000 files per vector store**, **512 MB** and **5,000,000 tokens** per file. Vector stores made through a conversation or message attachment **expire seven days after last use** and runs then fail (recreate and reattach). The **standard agent setup** keeps files in your storage and ingests them with your Azure AI Search. Uploading needs **Storage Blob Data Contributor** on the project's storage; creating and running agents needs **Foundry User** (renamed from Azure AI User). No citations? The model skipped the tool; force it with `tool_choice="required"`.
 - **Code Interpreter:** one session per conversation (concurrent conversations get separate sessions), active **one hour** by default with a **30-minute idle timeout**, isolated by a Hyper-V boundary; the sandbox **does not inherit your agent subnet** and its sessions make **no outbound requests**.
 - **Both** carry charges **beyond token fees**, and **neither supports user isolation when used through a toolbox in a hosted agent**.
-- **Computer use:** needs the `computer-use-preview` model and tool; on pending safety checks **pause, have a person review, then send `acknowledged_safety_checks`**; send a fresh screenshot after every action.
+- **Computer use:** is **generally available** as the `computer` tool on a computer-use model deployment (the `computer-use-preview` tool is the legacy path); on pending safety checks **pause, have a person review, then send `acknowledged_safety_checks`**; send a fresh screenshot after every action.
 - **A2A:** 401/403 means the connection's authentication type does not match the endpoint; if the remote agent is never called, the prompt does not require it or a conflicting tool choice is set.
 
 ### Foundry workflows (the visual designer, preview)
@@ -211,7 +211,7 @@ Handoff vs agent-as-tool is the classic discrimination:
 | **Guardrails** | harmful output, injection, PII leak | controls at user input, tool call, tool response, output |
 | **Task adherence check** | agent drifting from its instructions | Task Adherence evaluator / guardrail control |
 | **Kill switch / fallback to human** | agent stuck or wrong | escalation path, circuit breaker |
-| **Network egress control** (hosted agents, preview) | data exfiltration via outbound calls | egress allow-list in the guardrail |
+| **Network egress control** (hosted agents) | data exfiltration via outbound calls | egress allow-list in the guardrail |
 
 **Semiautonomous** = the agent proposes, a human disposes. **Autonomous** = the agent acts within limits. Any question about money, deletion, legal commitments, or external communication should resolve to **human approval**.
 

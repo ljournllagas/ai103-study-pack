@@ -12,7 +12,7 @@
       "The subqueries run against the knowledge sources and each is semantically reranked",
       "The results are combined into one merged response"
     ],
-    "explanation": "The documented flow is workflow initiation, query planning, query execution, then result synthesis. Planning is the step that is skipped at minimal reasoning effort; execution runs the subqueries together and reranks each one; synthesis always returns the merged content.",
+    "explanation": "The documented flow is workflow initiation, query planning, query execution, then result synthesis. Planning is the step that is skipped at minimal reasoning effort; execution runs the subqueries together and reranks each one; synthesis combines the retained results into the response.",
     "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
   },
   {

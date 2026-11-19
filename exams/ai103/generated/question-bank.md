@@ -797,7 +797,7 @@ A newly created agent identity starts without resource permissions, and the down
 
 ### PLAN-31 · Preview status
 
-A design depends on a voice-based agent, which is in preview, while the customer contract requires a production SLA. What is the soundest release position?
+A design depends on long-running MCP operations, which are in preview, while the customer contract requires a production SLA. What is the soundest release position?
 
 - **A.** Ship it, because preview features are usually stable enough to meet a production SLA
 - **B.** Ship it and add detailed logging and alerting so any outage can be shown to the customer
@@ -806,9 +806,9 @@ A design depends on a voice-based agent, which is in preview, while the customer
 
 **Answer:** C
 
-Preview capabilities are provided without a service-level agreement and aren't recommended for production workloads until you review their support, security, compliance, and availability requirements. Keep the feature off the SLA path or accept the risk explicitly. Logging, alerting or a load test does not create an SLA.
+Preview features, including long-running MCP operations, are provided without a service-level agreement and aren't recommended for production workloads, and their behavior can change. Keep the feature off the SLA path or accept the risk explicitly. Logging, alerting or a load test does not create an SLA.
 
-[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/overview)
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol)
 
 ### PLAN-33 · Azure AI Search roles
 
@@ -1086,12 +1086,12 @@ A team wants a hosted agent to make outbound connections only to destinations it
 
 - **A.** A prompt-attack control set to annotate and block at the user input point
 - **B.** The Hate and Violence controls set to block at the output intervention point
-- **C.** Network egress controls (preview), set in the same guardrail, for hosted agents only
+- **C.** Network egress controls, set in the same guardrail (RAI policy) that is assigned to the hosted agent
 - **D.** The blocking level set to High on every content safety control in the guardrail
 
 **Answer:** C
 
-Besides content safety controls, hosted agents support network egress controls in preview, which govern the outbound connections an agent makes so it reaches only the destinations you allow. They are configured in the same guardrail (RAI policy) and apply only to hosted agents.
+Besides content safety controls, hosted agents support network egress controls, which govern the outbound connections an agent makes so it reaches only the destinations you allow. They are configured in the same guardrail (RAI policy) and don't affect model deployments or other prompt agents. Content safety controls scan content for risks; none of them limits where an agent connects.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview)
 
@@ -1147,18 +1147,18 @@ An agent is checked against the guardrail it is assigned, which fully overrides 
 
 ### PLAN-56 · Continuous evaluation
 
-A team wants evaluators to score a sample of production agent traffic as it happens, not at fixed times. Which approach does Foundry offer for that?
+A team wants evaluators to score production agent responses as they complete, not at fixed times. Which approach does Foundry offer for that?
 
 - **A.** Scheduled evaluation, which runs on a fixed schedule such as nightly
-- **B.** Continuous evaluation, which samples live traffic as it occurs
+- **B.** Continuous evaluation, which evaluates agent responses as they complete
 - **C.** A red team scan, which runs adversarial tests against the agent
 - **D.** An alert rule that fires on latency and token usage thresholds
 
 **Answer:** B
 
-Foundry separates two kinds of recurring evaluation: scheduled evaluation runs on a fixed schedule, while continuous evaluation samples live traffic as it occurs. Red team scans probe for risks such as data leakage, and alerts detect anomalies; neither scores production answers with evaluators.
+Foundry separates two kinds of recurring evaluation: scheduled evaluation runs on a fixed schedule, while continuous evaluation evaluates agent responses as they complete. Red team scans probe for risks such as data leakage, and alerts detect anomalies; neither scores production answers with evaluators.
 
-[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation)
 
 ### PLAN-57 · Continuous evaluation
 
@@ -1173,7 +1173,7 @@ A busy agent's continuous evaluation rule is enabled, yet many evaluation runs a
 
 Skipped evaluation runs mean the hourly run limit was reached. Increase max_hourly_runs in the evaluation rule or wait for the next hour; the default limit is 100 runs per hour. The Foundry User role is the fix when continuous evaluation results do not appear, which is a different symptom.
 
-[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation)
 
 ### PLAN-58 · Continuous evaluation
 
@@ -1207,18 +1207,18 @@ For log access, assign the Log Analytics Reader role, and if the tables are prot
 
 ### PLAN-60 · Continuous evaluation
 
-A custom agent runs outside Foundry and has been onboarded for monitoring. What must the agent do for Foundry continuous evaluation features to work on it?
+An agent runs outside Foundry. The team registers it as an external agent so Foundry can show its traces and run trace-based evaluations on them. What must the agent do first?
 
-- **A.** Send telemetry to the project's Application Insights instance, following OpenTelemetry generative AI conventions
+- **A.** Emit OpenTelemetry spans, with the agent ID on the top-level invoke_agent span, to the Application Insights resource connected to the project
 - **B.** Export its raw traces to a storage account in the Foundry project once a day for batch evaluation
 - **C.** Be redeployed as a hosted agent in the same Foundry project so that the platform can instrument it
 - **D.** Call the Foundry evaluators directly from its own code on every response and upload the scores to the project
 
 **Answer:** A
 
-Foundry can monitor agents that run elsewhere. The agent is instrumented to follow the OpenTelemetry semantic conventions for generative AI and configured to send telemetry to the same Application Insights instance as the Foundry project, which is what enables the continuous evaluation features.
+Foundry only stores registration metadata for an external agent; it does not host, proxy or invoke it. Before registering, the agent is configured to export OpenTelemetry spans to the Application Insights resource connected to the project, and the top-level invoke_agent span carries the gen_ai.agent.id attribute so Foundry can match traces to the registration. Continuous evaluation runs when Foundry agent responses complete, so it does not apply to external agents; use a scheduled trace evaluation instead.
 
-[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/register-external-agent)
 
 ### PLAN-61 · Network isolation
 
@@ -2241,7 +2241,7 @@ The response from an agent with the computer use tool contains no computer_call,
 
 **Answer:** C
 
-If the agent doesn't act, confirm that it has the computer-use tool, that the deployment is the computer-use-preview model, and that the prompt requires a UI action such as typing, clicking or taking a screenshot. If the loop stops early at the iteration limit, increase the limit and make sure the code runs the requested action and sends a new screenshot after each turn.
+If the agent doesn't act, check the response status, confirm that the agent has the computer use tool, that the deployment supports it, and that the prompt requires a UI action such as typing, clicking or taking a screenshot. If the loop reaches its limit, report the task as incomplete and look at stale screenshots and failed actions before raising the limit.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use)
 
@@ -3277,13 +3277,13 @@ The conversation identifier is the whole answer: Foundry keeps conversation stat
 An agent must download diagnostic logs from an internal web application that exposes no API, then compute response-time statistics from the downloaded files to find slow endpoints. Which pair of tools covers both steps?
 
 - **A.** File search to fetch the logs, and Microsoft Fabric to analyse them
-- **B.** Computer use (preview) for the site, and Code Interpreter for the files
+- **B.** Computer use for the site, and Code Interpreter for the files
 - **C.** Computer use and File search over the downloaded logs
 - **D.** Grounding with Bing Search for the logs, and Code Interpreter
 
 **Answer:** B
 
-Computer use (preview) lets the model propose clicks and typing from screenshots so the agent can operate a web application that has no API, including the sign-in and download. Code Interpreter then runs Python over the saved files to compute timings. File search only retrieves passages from indexed documents, the Microsoft Fabric tool works over Fabric data, and Bing grounding reaches only public web content.
+Computer use lets the model propose clicks and typing from screenshots so the agent can operate a web application that has no API, including the sign-in and download. Code Interpreter then runs Python over the saved files to compute timings. File search only retrieves passages from indexed documents, the Microsoft Fabric tool works over Fabric data, and Bing grounding reaches only public web content.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use)
 
@@ -6250,7 +6250,7 @@ Users ask questions that contain several asks at once and depend on earlier turn
 
 **Answer:** B
 
-Agentic retrieval is a multi-query pipeline for complex questions in chat and copilot apps. It can use LLM-based query planning (preview) with chat history to break a query into focused subqueries, runs them in parallel with semantic reranking, and merges the results. It adds latency compared with a single-query pipeline.
+Agentic retrieval is a multi-query pipeline for complex questions in chat and copilot apps. It can use LLM-based query planning with chat history to break a query into focused subqueries, runs them in parallel with semantic reranking, and merges the results. It adds latency compared with a single-query pipeline.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
 
@@ -6406,7 +6406,7 @@ The OCR skill works with the /document/normalized_images field, which the Azure 
 
 ### INFO-21 · Agentic retrieval
 
-An agentic retrieval knowledge base is configured with retrieval reasoning effort set to minimal. What changes compared with the default?
+An agentic retrieval knowledge base is configured with retrieval reasoning effort set to minimal. What changes compared with low or medium effort?
 
 - **A.** LLM query planning is skipped and the query goes straight to the knowledge sources
 - **B.** The semantic ranker is disabled for every knowledge source in the knowledge base
@@ -6415,7 +6415,7 @@ An agentic retrieval knowledge base is configured with retrieval reasoning effor
 
 **Answer:** A
 
-Retrieval reasoning effort controls whether LLM-based query planning (preview) runs. At minimal effort the planning step is skipped and queries are issued directly to knowledge sources; at low and medium effort the knowledge base sends the query and conversation history to an LLM, and low is the default. The page describes no change to reranking, source references or query types at minimal effort.
+Retrieval reasoning effort controls whether LLM-based query planning runs. At minimal effort the model-based planning step is bypassed and the knowledge sources are searched directly; at low and medium effort a configured LLM plans the queries and selects sources. The page says to set the effort explicitly rather than assume a default. It describes no change to reranking, source references or query types at minimal effort.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
 
@@ -6791,7 +6791,7 @@ _Put these in order._
 
 **Answer:** A → D → B → C
 
-The documented flow is workflow initiation, query planning, query execution, then result synthesis. Planning is the step that is skipped at minimal reasoning effort; execution runs the subqueries together and reranks each one; synthesis always returns the merged content.
+The documented flow is workflow initiation, query planning, query execution, then result synthesis. Planning is the step that is skipped at minimal reasoning effort; execution runs the subqueries together and reranks each one; synthesis combines the retained results into the response.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
 

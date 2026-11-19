@@ -58,7 +58,7 @@
     "domain": "plan",
     "skill": "Preview status",
     "type": "single",
-    "stem": "A design depends on a voice-based agent, which is in preview, while the customer contract requires a production SLA. What is the soundest release position?",
+    "stem": "A design depends on long-running MCP operations, which are in preview, while the customer contract requires a production SLA. What is the soundest release position?",
     "options": [
       "Ship it, because preview features are usually stable enough to meet a production SLA",
       "Keep it off the SLA-bound path: use a GA alternative or accept the risk explicitly",
@@ -68,8 +68,8 @@
     "answer": [
       1
     ],
-    "explanation": "Preview capabilities are provided without a service-level agreement and aren't recommended for production workloads until you review their support, security, compliance, and availability requirements. Keep the feature off the SLA path or accept the risk explicitly. Logging, alerting or a load test does not create an SLA.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
+    "explanation": "Preview features, including long-running MCP operations, are provided without a service-level agreement and aren't recommended for production workloads, and their behavior can change. Keep the feature off the SLA path or accept the risk explicitly. Logging, alerting or a load test does not create an SLA.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol"
   },
   {
     "id": "PLAN-33",

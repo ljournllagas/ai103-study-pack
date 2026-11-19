@@ -78,7 +78,7 @@
     "type": "single",
     "stem": "An agent must download diagnostic logs from an internal web application that exposes no API, then compute response-time statistics from the downloaded files to find slow endpoints. Which pair of tools covers both steps?",
     "options": [
-      "Computer use (preview) for the site, and Code Interpreter for the files",
+      "Computer use for the site, and Code Interpreter for the files",
       "File search to fetch the logs, and Microsoft Fabric to analyse them",
       "Grounding with Bing Search for the logs, and Code Interpreter",
       "Computer use and File search over the downloaded logs"
@@ -86,7 +86,7 @@
     "answer": [
       0
     ],
-    "explanation": "Computer use (preview) lets the model propose clicks and typing from screenshots so the agent can operate a web application that has no API, including the sign-in and download. Code Interpreter then runs Python over the saved files to compute timings. File search only retrieves passages from indexed documents, the Microsoft Fabric tool works over Fabric data, and Bing grounding reaches only public web content.",
+    "explanation": "Computer use lets the model propose clicks and typing from screenshots so the agent can operate a web application that has no API, including the sign-in and download. Code Interpreter then runs Python over the saved files to compute timings. File search only retrieves passages from indexed documents, the Microsoft Fabric tool works over Fabric data, and Bing grounding reaches only public web content.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use"
   },
   {

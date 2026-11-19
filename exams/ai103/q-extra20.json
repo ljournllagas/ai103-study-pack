@@ -5,9 +5,9 @@
     "skill": "Continuous evaluation",
     "type": "single",
     "late": true,
-    "stem": "A team wants evaluators to score a sample of production agent traffic as it happens, not at fixed times. Which approach does Foundry offer for that?",
+    "stem": "A team wants evaluators to score production agent responses as they complete, not at fixed times. Which approach does Foundry offer for that?",
     "options": [
-      "Continuous evaluation, which samples live traffic as it occurs",
+      "Continuous evaluation, which evaluates agent responses as they complete",
       "Scheduled evaluation, which runs on a fixed schedule such as nightly",
       "A red team scan, which runs adversarial tests against the agent",
       "An alert rule that fires on latency and token usage thresholds"
@@ -15,8 +15,8 @@
     "answer": [
       0
     ],
-    "explanation": "Foundry separates two kinds of recurring evaluation: scheduled evaluation runs on a fixed schedule, while continuous evaluation samples live traffic as it occurs. Red team scans probe for risks such as data leakage, and alerts detect anomalies; neither scores production answers with evaluators.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard"
+    "explanation": "Foundry separates two kinds of recurring evaluation: scheduled evaluation runs on a fixed schedule, while continuous evaluation evaluates agent responses as they complete. Red team scans probe for risks such as data leakage, and alerts detect anomalies; neither scores production answers with evaluators.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation"
   },
   {
     "id": "PLAN-57",
@@ -35,7 +35,7 @@
       0
     ],
     "explanation": "Skipped evaluation runs mean the hourly run limit was reached. Increase max_hourly_runs in the evaluation rule or wait for the next hour; the default limit is 100 runs per hour. The Foundry User role is the fix when continuous evaluation results do not appear, which is a different symptom.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard"
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation"
   },
   {
     "id": "PLAN-58",
@@ -81,9 +81,9 @@
     "skill": "Continuous evaluation",
     "type": "single",
     "late": true,
-    "stem": "A custom agent runs outside Foundry and has been onboarded for monitoring. What must the agent do for Foundry continuous evaluation features to work on it?",
+    "stem": "An agent runs outside Foundry. The team registers it as an external agent so Foundry can show its traces and run trace-based evaluations on them. What must the agent do first?",
     "options": [
-      "Send telemetry to the project's Application Insights instance, following OpenTelemetry generative AI conventions",
+      "Emit OpenTelemetry spans, with the agent ID on the top-level invoke_agent span, to the Application Insights resource connected to the project",
       "Export its raw traces to a storage account in the Foundry project once a day for batch evaluation",
       "Call the Foundry evaluators directly from its own code on every response and upload the scores to the project",
       "Be redeployed as a hosted agent in the same Foundry project so that the platform can instrument it"
@@ -91,7 +91,7 @@
     "answer": [
       0
     ],
-    "explanation": "Foundry can monitor agents that run elsewhere. The agent is instrumented to follow the OpenTelemetry semantic conventions for generative AI and configured to send telemetry to the same Application Insights instance as the Foundry project, which is what enables the continuous evaluation features.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard"
+    "explanation": "Foundry only stores registration metadata for an external agent; it does not host, proxy or invoke it. Before registering, the agent is configured to export OpenTelemetry spans to the Application Insights resource connected to the project, and the top-level invoke_agent span carries the gen_ai.agent.id attribute so Foundry can match traces to the registration. Continuous evaluation runs when Foundry agent responses complete, so it does not apply to external agents; use a scheduled trace evaluation instead.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/register-external-agent"
   }
 ]

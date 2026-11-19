@@ -177,7 +177,7 @@
     "answer": [
       1
     ],
-    "explanation": "Agentic retrieval is a multi-query pipeline for complex questions in chat and copilot apps. It can use LLM-based query planning (preview) with chat history to break a query into focused subqueries, runs them in parallel with semantic reranking, and merges the results. It adds latency compared with a single-query pipeline.",
+    "explanation": "Agentic retrieval is a multi-query pipeline for complex questions in chat and copilot apps. It can use LLM-based query planning with chat history to break a query into focused subqueries, runs them in parallel with semantic reranking, and merges the results. It adds latency compared with a single-query pipeline.",
     "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
   },
   {

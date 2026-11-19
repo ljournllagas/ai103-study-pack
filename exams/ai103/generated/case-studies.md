@@ -303,7 +303,7 @@ Which approach satisfies R2?
 
 **Answer:** D
 
-Agentic retrieval (LLM-based query planning is preview) uses the conversation history and an LLM to break a complex query into focused subqueries, and it can return source references and an activity log alongside the merged content. A last-message keyword query ignores earlier turns, the semantic ranker only reorders results of a query it is given, and an indexer schedule does not hold conversation state.
+Agentic retrieval (at low and medium reasoning effort) uses the conversation history and an LLM to break a complex query into focused subqueries, and it can return source references and an activity log alongside the merged content. A last-message keyword query ignores earlier turns, the semantic ranker only reorders results of a query it is given, and an indexer schedule does not hold conversation state.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
 
@@ -341,16 +341,16 @@ Indexers can run on a recurring schedule as often as every five minutes, and cha
 
 Which configuration satisfies R5?
 
-- **A.** A continuous evaluation rule on the agent that samples live traffic, with max_hourly_runs set to the chosen cap
+- **A.** A continuous evaluation rule on the agent that evaluates responses as they complete, with max_hourly_runs set to the chosen cap
 - **B.** A red team scan on the agent that runs adversarial tests on a schedule and reports the failed scans
 - **C.** A scheduled evaluation on the agent that runs once a day at a fixed time against a fixed set of test prompts
 - **D.** An alert on the agent's latency and token usage that notifies operations when either value looks unusual
 
 **Answer:** A
 
-Continuous evaluation samples live traffic as it occurs, and the evaluation rule's max_hourly_runs setting caps the runs per hour (100 by default). A scheduled evaluation runs on a fixed schedule, a red team scan probes for security risks, and an alert detects anomalies without scoring answers with evaluators.
+Continuous evaluation evaluates agent responses as they complete, and the evaluation rule's max_hourly_runs setting caps the runs per hour (100 by default). A scheduled evaluation runs on a fixed schedule, a red team scan probes for security risks, and an alert detects anomalies without scoring answers with evaluators.
 
-[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation)
 
 ## Wingtip Studio
 

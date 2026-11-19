@@ -227,7 +227,7 @@
       "The vector store has expired after seven days, the storage account is private, or the prompt does not name a specific file",
       "The browser has no plug-in installed on the host, the deployment is in a different region, or the project has no connections defined"
     ],
-    "explanation": "If the agent doesn't act, confirm that it has the computer-use tool, that the deployment is the computer-use-preview model, and that the prompt requires a UI action such as typing, clicking or taking a screenshot. If the loop stops early at the iteration limit, increase the limit and make sure the code runs the requested action and sends a new screenshot after each turn.",
+    "explanation": "If the agent doesn't act, check the response status, confirm that the agent has the computer use tool, that the deployment supports it, and that the prompt requires a UI action such as typing, clicking or taking a screenshot. If the loop reaches its limit, report the task as incomplete and look at stale screenshots and failed actions before raising the limit.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use",
     "answer": [
       0

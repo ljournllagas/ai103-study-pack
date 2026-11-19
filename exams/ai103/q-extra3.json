@@ -4,7 +4,7 @@
     "domain": "info",
     "skill": "Agentic retrieval",
     "type": "single",
-    "stem": "An agentic retrieval knowledge base is configured with retrieval reasoning effort set to minimal. What changes compared with the default?",
+    "stem": "An agentic retrieval knowledge base is configured with retrieval reasoning effort set to minimal. What changes compared with low or medium effort?",
     "options": [
       "LLM query planning is skipped and the query goes straight to the knowledge sources",
       "The semantic ranker is disabled for every knowledge source in the knowledge base",
@@ -14,7 +14,7 @@
     "answer": [
       0
     ],
-    "explanation": "Retrieval reasoning effort controls whether LLM-based query planning (preview) runs. At minimal effort the planning step is skipped and queries are issued directly to knowledge sources; at low and medium effort the knowledge base sends the query and conversation history to an LLM, and low is the default. The page describes no change to reranking, source references or query types at minimal effort.",
+    "explanation": "Retrieval reasoning effort controls whether LLM-based query planning runs. At minimal effort the model-based planning step is bypassed and the knowledge sources are searched directly; at low and medium effort a configured LLM plans the queries and selects sources. The page says to set the effort explicitly rather than assume a default. It describes no change to reranking, source references or query types at minimal effort.",
     "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
   },
   {

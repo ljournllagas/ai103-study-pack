@@ -992,3 +992,19 @@ Single and multiple-choice questions may now carry `why`: one line per wrong opt
 - **Explanations:** the same wording in two explanations, GEN-01 and GEN-25, was corrected. No answer changed.
 - **Cross-question hints:** about a dozen notes state a fact that another question in the file tests, for example that MCP is for tools and A2A is for agent-to-agent. Each fact is already stated in that other question's explanation, and a note only shows after you answer its own question, so they were kept.
 - **Build checks:** the build validates every `why` with `option-notes.mjs`. A built-options diff against `main` shows 0 of 475 questions with a moved option or answer. `node audit.mjs` prints coverage per domain: plan 2/103, genai 30/114, the other domains and the case studies 0.
+
+## 39. Content-drift audit against live Learn pages (2026-11-19)
+
+Trigger: `page-dates.mjs` reported 37 cited Learn pages updated after the bank was written (192 questions). Every question citing a changed page was re-read against the live page text.
+
+- **Outdated or wrong, fixed (no option index moved):**
+  - PLAN-56, PLAN-57, CS4-Q5: continuous evaluation now "evaluates agent responses as they complete", not on a sampled schedule; stems, options and sources updated to the continuous-scheduled-evaluation page.
+  - PLAN-60: rewritten for external agents (registration stores metadata only; spans go to the connected Application Insights; continuous evaluation does not apply to external agents).
+  - PLAN-53, GEN-47, GEN-108, INFO-10: network egress controls and computer use are GA, so "(preview)" was removed and troubleshooting wording updated.
+  - PLAN-31: premise changed to long-running MCP operations (preview).
+  - INFO-21 and CS4-Q2: the page no longer states a reasoning-effort default; stems and explanations now say to set effort explicitly.
+  - INFO-46: agentic retrieval synthesis wording.
+- **Quotes:** 19 evidence quotes in `source-evidence.json` were stale and replaced; `verify-sources.mjs` passes for all 475.
+- **Checked and unchanged:** reasoning, hosted agents, guardrails, private link, evaluators, RBAC, fine-tuning, MCP, OpenAPI tool, runtime components, SDK overview, hybrid search, indexer field mappings, analyzers, index projections, indexer monitoring, the GitHub evaluation action, custom speech lifecycle, Translator known issues.
+- **AI-103 scope:** all 475 items cite learn.microsoft.com, sit in the five AI-103 domains, and contain no reference to another exam code. `exams/ai200/` is a separate exam folder with its own bank and is not part of the AI-103 build.
+- **Re-baseline:** `page-changes.json` was re-baselined after this review, so the "re-check" badges are cleared.

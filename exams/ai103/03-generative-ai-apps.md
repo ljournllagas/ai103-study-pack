@@ -305,11 +305,11 @@ Deterministic work belongs in code: tax tables, discount rules, eligibility chec
 
 **Monitoring a deployed agent (the Monitor tab):**
 
-- **Scheduled evaluation** runs on a fixed schedule; **continuous evaluation** samples **live traffic** as it occurs. Red team scans (adversarial tests) and alerts (latency, token use, evaluation scores) are separate settings, and recurring evaluations, red team scans and alerts are preview features.
+- **Scheduled evaluation** runs on a fixed schedule; **continuous evaluation** evaluates agent responses **as they complete**. Red team scans (adversarial tests) and alerts (latency, token use, evaluation scores) are separate settings, and scheduled red teaming runs and evaluation alerts are preview features.
 - A continuous evaluation rule is capped by **`max_hourly_runs`**; the default is **100 runs per hour**. Runs skipped with an hourly-limit message are fixed by raising it or waiting for the next hour.
 - Monitoring data lives in the connected **Application Insights** resource, so **retention and billing follow that resource**. Log-based views also need the Log Analytics workspace.
 - Roles: **Log Analytics Reader** for log access, plus **Privileged Monitoring Data Reader** if the tables are protected; the **project managed identity needs Foundry User** for continuous evaluation rules.
-- An agent running **outside Foundry** can be monitored too: onboard it, follow the OpenTelemetry generative AI semantic conventions, and send telemetry to the **same Application Insights instance** as the project.
+- An agent running **outside Foundry** can be monitored too: register it as an **external agent**, emit OpenTelemetry spans (with `gen_ai.agent.id` on the top-level `invoke_agent` span) to the **Application Insights instance connected to the project**, then run trace-based evaluations. Continuous evaluation does not apply to external agents; use a **scheduled trace evaluation**.
 
 ---
 
