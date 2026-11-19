@@ -15,6 +15,13 @@
       "A prompt that depicts a named public figure giving a speech",
       "A text-only prompt that describes an invented animated scene"
     ],
+    "why": [
+      "A WEBP reference image is an accepted type, so it does not need blocking.",
+      null,
+      "French prompts are supported, so a product-demo prompt in French does not need blocking.",
+      null,
+      "A text-only prompt is a standard input mode, so it does not need blocking."
+    ],
     "answer": [
       1,
       3
@@ -36,6 +43,13 @@
       "Supply a 30-second source clip as the video input for each job",
       "Download each finished video within 24 hours of creating its job"
     ],
+    "why": [
+      "Multiple variants are disabled at 1080p, so four variants per 1920x1080 job is not allowed.",
+      null,
+      "A job accepts at most two input images, so three references breaks the limit.",
+      "A video input can be at most five seconds long, so a 30-second clip breaks the limit.",
+      null
+    ],
     "answer": [
       1,
       4
@@ -56,6 +70,13 @@
       "4096x2048",
       "1536x864",
       "1000x500"
+    ],
+    "why": [
+      "1920x1080 fails because 1080 isn't a multiple of 16.",
+      null,
+      "4096x2048 exceeds the 3,840-pixel long-edge limit.",
+      null,
+      "1000x500 isn't built from multiples of 16."
     ],
     "answer": [
       1,

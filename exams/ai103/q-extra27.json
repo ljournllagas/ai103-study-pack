@@ -12,6 +12,12 @@
       "Run both versions side by side in production, because the service reroutes every v3.0 request to the new schema automatically",
       "Wait for the next release, because 2026-06-06 is a preview that cannot be used for production translation workloads"
     ],
+    "why": [
+      null,
+      "2026-06-06 includes breaking changes and a revised schema, so changing only api-version is not enough.",
+      "2026-06-06 changes the request and response schema, so v3.0 payloads must be migrated, not rerouted.",
+      "2026-06-06 is generally available, not a preview, so waiting is unnecessary."
+    ],
     "explanation": "The 2026-06-06 release is generally available and includes breaking changes compared with v3.0: the request and response JSON schema is revised (the request array uses inputs and the response array uses value). Applications must be tested, with payload shape, response parsing and production quality validated, before production workloads are migrated.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview",
     "answer": [
@@ -30,6 +36,12 @@
       "Standard neural machine translation, which exposes the tone and gender controls as request parameters",
       "Document translation with a glossary, which holds a tone setting for each target language",
       "The Languages operation, which returns the tone variants available for each language pair"
+    ],
+    "why": [
+      null,
+      "Standard NMT does not expose tone and gender controls; LLM-based translation does.",
+      "Tone variants come from LLM-based translation, not from a glossary in document translation.",
+      "The Languages operation only lists supported languages and does not return tone variants."
     ],
     "explanation": "From the 2026-06-06 version, a request can select standard NMT or an LLM deployment. LLM-based translation supports tone variants (formal, informal, neutral) and gender-specific output controls. The Languages operation only lists supported languages, and it needs no authentication.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview",
@@ -50,6 +62,12 @@
       "A Document Intelligence resource linked to the Translator resource, because it hosts the language model",
       "Nothing extra, because every Translator resource includes an LLM that is billed per character like NMT"
     ],
+    "why": [
+      null,
+      "A geography endpoint region is not the requirement; a Foundry resource is.",
+      "A Document Intelligence resource does not host the language model for Translator.",
+      "LLM translation needs a Foundry resource and is billed by tokens, not per character like NMT."
+    ],
     "explanation": "Using LLM-based translation requires a Microsoft Foundry resource, and setup guidance is on the Create Translator resources page. A Translator resource alone, a geography endpoint region or a Document Intelligence resource is not what the page names as the requirement, and LLM translation is billed by processed input and output tokens rather than by source-text characters.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview",
     "answer": [
@@ -68,6 +86,12 @@
       "A training set of at least one thousand sentence pairs, which is used to fine-tune the LLM before each request",
       "A single glossary file that replaces the model's vocabulary, which is applied to the output after translation",
       "A tone setting that is stored for the resource, which applies to every later request without a reference"
+    ],
+    "why": [
+      null,
+      "Adaptive custom translation does not fine-tune the LLM on a thousand-pair training set; it takes up to five reference translations.",
+      "A glossary file does not replace the model's vocabulary; references influence style and terminology.",
+      "Adaptive custom translation uses reference translations or an index ID, not a stored tone setting."
     ],
     "explanation": "Adaptive custom translation lets you provide up to five reference translations, or an adaptive dataset index ID, to influence the style and terminology of LLM output.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview",
@@ -88,6 +112,12 @@
       "Both are billed by source-text characters; send everything to the LLM because the quality is higher at the same price",
       "Both are billed by the hour of deployment; send everything to NMT because it needs no deployment of its own"
     ],
+    "why": [
+      null,
+      "NMT is billed by characters, not per request, and LLM is billed by tokens, not per document.",
+      "NMT and LLM are not billed the same way, so sending everything to the LLM is not the same price.",
+      "Neither model is billed by the hour of deployment here; they bill by characters and tokens."
+    ],
     "explanation": "NMT translation is billed by source-text characters, while LLM translation is billed by processed input and output tokens. With several traffic tiers, reserve the LLM for scenarios that need adaptive behaviour, tone control or richer contextual handling, and keep high-volume baseline traffic on NMT where it meets the requirements.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview",
     "answer": [
@@ -106,6 +136,12 @@
       "An LLM request is limited to 1,000 array elements of 50,000 characters, so the strings must be longer to be accepted",
       "An LLM request is limited to 400 array elements, so the job must be moved to the NMT model to exceed the limit",
       "An LLM request has no array limit, so the rejection must come from the 429 rate limit and a retry will succeed"
+    ],
+    "why": [
+      null,
+      "The 1,000-element, 50,000-character limits are for the standard path, not the LLM path.",
+      "The LLM limit is 50 elements, so moving to NMT is not the documented fix; split the batch.",
+      "The LLM path does have an array limit, so a rate-limit retry will not fix the rejection."
     ],
     "explanation": "The Translate operation allows up to 1,000 array elements of up to 50,000 characters each, but the LLM path is much smaller: 50 elements of 5,000 characters. Throughput and payload sizing differ between NMT and LLM, so both paths should be baselined for latency and cost before traffic is scaled.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview",
@@ -227,6 +263,12 @@
       "The Microsoft Foundry portal, because it runs translation locally on the user's workstation",
       "The geography endpoint, because it keeps requests inside a region without any network call",
       "A client library with a resource key, because SDKs cache the translation models for offline use"
+    ],
+    "why": [
+      null,
+      "The Foundry portal manages projects, models and resources; it does not run translation locally.",
+      "A geography endpoint still makes a network call to the cloud, so it does not work disconnected.",
+      "Client libraries call the cloud service and do not cache translation models for offline use."
     ],
     "explanation": "The development options are the Foundry portal (to manage projects, models and resources), the REST API, client libraries (SDKs) and a Docker container. The Translator container is for supported disconnected or controlled scenarios. Endpoint choice (global, geography or resource-specific) decides where NMT requests are processed.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview",

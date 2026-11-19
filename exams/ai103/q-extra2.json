@@ -11,6 +11,12 @@
       "Pass the base64 string to an image hosting API to get a download link",
       "Save the base64 string as a text file with a .png extension"
     ],
+    "why": [
+      null,
+      "GPT-image-1 models have no URL option, so requesting a URL does not work.",
+      "No hosting API is needed; decode the base64 string and write the bytes yourself.",
+      "The raw base64 string is not a valid image file, whatever the extension."
+    ],
     "answer": [
       0
     ],
@@ -28,6 +34,12 @@
       "A PNG matching the source image's dimensions, with the editable region transparent",
       "A JPEG at half the dimensions of the source image, with the editable region in white",
       "A text file listing the pixel coordinates of every region that should be replaced"
+    ],
+    "why": [
+      "The mask must match the input image's size and format; the service does not rescale or convert it.",
+      null,
+      "A mask must be a PNG with the same dimensions as the input image and a transparent edit region; a half-size JPEG fails both rules.",
+      "Coordinates are not a mask; the mask is a PNG image."
     ],
     "answer": [
       1
@@ -47,6 +59,12 @@
       "quality set to high with an opaque background, saved as a PNG file",
       "n set to 10 so that several variants are returned, in the default format"
     ],
+    "why": [
+      null,
+      "JPEG has no alpha channel, so an opaque background cannot give a cut-out.",
+      "Quality does not affect transparency; the background must be set to transparent.",
+      "The image count does not affect transparency; background must be set to transparent, which this option never sets."
+    ],
     "answer": [
       0
     ],
@@ -64,6 +82,12 @@
       "A video analyzer with segmentation enabled that returns timestamped segments",
       "A thumbnail of the first frame plus one text caption describing the whole clip",
       "An audio-only transcription of the spoken claims, returned as untimed plain text"
+    ],
+    "why": [
+      "One document per video with a single summary cannot localise an interval.",
+      null,
+      "A thumbnail and one caption cannot localise the interval.",
+      "Untimed text cannot localise the interval, and audio alone misses on-screen text and imagery."
     ],
     "answer": [
       1
@@ -83,6 +107,12 @@
       "As a local file path on the developer's laptop that the service reads",
       "As a detailed text description of the image's contents"
     ],
+    "why": [
+      "The image is not publicly reachable, so the service cannot fetch it from a URL.",
+      null,
+      "A local path is not reachable by the service.",
+      "A description is not the image, so the model cannot analyse the picture itself."
+    ],
     "answer": [
       1
     ],
@@ -100,6 +130,12 @@
       "Split the sentence into single-language segments, each translated with its own source language",
       "Retry the same request unchanged, because incomplete output is a transient service condition",
       "Convert the sentence to speech with text to speech first and translate the resulting audio"
+    ],
+    "why": [
+      "Resending the same mixed-language sentence leaves the problem in place; auto-detect does not fix mixed input.",
+      null,
+      "Retrying unchanged does not help; the API doesn't support mixed-language sentences, so the problem persists.",
+      "Text to speech is not a documented workaround for mixed-language input."
     ],
     "answer": [
       1
@@ -119,6 +155,12 @@
       "Speech translation",
       "Text to speech"
     ],
+    "why": [
+      "Document translation preserves file structure, which is unnecessary here, and its batch process adds storage round-trips.",
+      null,
+      "Speech translation is for audio, and no audio is involved.",
+      "Text to speech produces audio and translates nothing."
+    ],
     "answer": [
       1
     ],
@@ -136,6 +178,12 @@
       "The service-redacted text plus non-sensitive metadata such as timestamps",
       "Only the call duration and the final outcome code, with no other detail recorded",
       "Nothing at all; disable telemetry entirely so that no call data is ever stored"
+    ],
+    "why": [
+      "Storing the raw transcript retains the personal data first, which is what the team wants to avoid.",
+      null,
+      "A duration and outcome code leave too little detail to investigate a call.",
+      "Disabling telemetry leaves nothing to investigate the call with."
     ],
     "answer": [
       1
@@ -155,6 +203,12 @@
       "Real-time transcription with interim results",
       "Text to speech with SSML"
     ],
+    "why": [
+      "Fast transcription is synchronous per file, not an asynchronous batch, and a phrase list does not label speakers.",
+      null,
+      "Real-time transcription is for live streams and does not suit asynchronous recordings.",
+      "Text to speech goes in the opposite direction, from text to audio."
+    ],
     "answer": [
       1
     ],
@@ -172,6 +226,12 @@
       "Batch transcription requests for the expired model fail with a 4xx error",
       "The job falls back to the most recent base model and still returns results",
       "The model is renewed automatically for another year"
+    ],
+    "why": [
+      "The job does not switch silently to the newest custom model; a request naming an expired model fails with a 4xx.",
+      null,
+      "Falling back to the base model is what a custom endpoint does; batch requests naming an expired model fail instead.",
+      "Custom models are not renewed automatically after the expiration date."
     ],
     "answer": [
       1

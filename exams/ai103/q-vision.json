@@ -11,6 +11,12 @@
       "The area matching the prompt keywords",
       "The entire image at low strength"
     ],
+    "why": [
+      "The opaque area is left as it is; the fully transparent pixels mark what is edited.",
+      null,
+      "The mask marks the edit region by transparency, not by matching prompt keywords.",
+      "The mask limits the edit to its transparent area; it is not a low-strength change to the whole image."
+    ],
     "answer": [
       1
     ],
@@ -28,6 +34,12 @@
       "Set input_fidelity to high",
       "Use a transparent background",
       "Raise the quality to high only"
+    ],
+    "why": [
+      "The number of images does not control how closely the edit matches the input; input_fidelity does.",
+      null,
+      "A transparent background changes the output background, not how closely the edit matches the input.",
+      "Quality does not control matching the input image's features; input_fidelity does."
     ],
     "answer": [
       1
@@ -47,6 +59,12 @@
       "The model is unavailable in the region, so a placeholder identifier was returned",
       "The prompt was rejected by the content filter and the identifier names the violation"
     ],
+    "why": [
+      "The identifier is not an error code; it means the job was created.",
+      null,
+      "An identifier means the job was created, not that the region lacks the model.",
+      "A content-policy failure shows as an error or a failed status with a failure_reason, not as an identifier."
+    ],
     "answer": [
       1
     ],
@@ -64,6 +82,12 @@
       "The safety system blocked the prompt or the output, so the prompt or policy must change",
       "The deployment's tokens-per-minute quota is exhausted and must be raised in the portal",
       "The model version is retired and the deployment must be upgraded to a newer one"
+    ],
+    "why": [
+      "A contentFilter result is a safety rejection, not throttling, so an immediate retry will not help.",
+      null,
+      "Quota exhaustion is not what a contentFilter error means.",
+      "A retired model version is not what a contentFilter error means."
     ],
     "answer": [
       1
@@ -83,6 +107,12 @@
       "detail high with a lower max_tokens value",
       "detail auto with a larger context window"
     ],
+    "why": [
+      "High detail costs more and is for fine detail such as small text; a presence question doesn't need it.",
+      null,
+      "High detail still costs more per image, and a lower max_tokens does not change that.",
+      "Auto may choose high detail, and a larger context window does not cut cost or latency."
+    ],
     "answer": [
       1
     ],
@@ -100,6 +130,12 @@
       "From highest to lowest confidence",
       "In random order, so the app must sort them first",
       "Grouped by visual feature, one list per feature"
+    ],
+    "why": [
+      "Captions are not ordered by length; they are ordered from highest to lowest confidence.",
+      null,
+      "The order is not random; the list runs from highest to lowest confidence.",
+      "The service returns one list of descriptions ordered by confidence, not lists grouped by feature."
     ],
     "answer": [
       1
@@ -119,6 +155,12 @@
       "The content filter policy applied to each request",
       "The image file name and the image file format"
     ],
+    "why": [
+      "The same model is used for both descriptions, so the deployment need not differ.",
+      null,
+      "The content filter policy does not control the length or detail of a description.",
+      "The file name and format do not control how long the description is."
+    ],
     "answer": [
       1
     ],
@@ -136,6 +178,12 @@
       "Answer only from what is visible and say when it cannot be determined",
       "Return an empty string and log the request as a failed call",
       "Describe the whole image instead of answering the question asked"
+    ],
+    "why": [
+      "Guessing is ungrounded; visual question answering must rest on visual evidence.",
+      null,
+      "An empty string and a failure log help no one; the model should say it cannot be determined.",
+      "Describing the whole image does not answer the question asked."
     ],
     "answer": [
       1
@@ -174,6 +222,12 @@
       "The prebuilt read analyzer with the output mapped to the custom schema",
       "A Document Intelligence custom template model trained on a fixed layout"
     ],
+    "why": [
+      "A single prebuilt OCR pass reads text and cannot reason across sections, calculate totals or validate them.",
+      null,
+      "The prebuilt read analyzer extracts text and cannot derive totals or validate across sections.",
+      "A Document Intelligence template needs a fixed layout, and contracts need reasoning across sections."
+    ],
     "answer": [
       1
     ],
@@ -191,6 +245,12 @@
       "Only the input prompts, because model output is already safe",
       "Both the input prompts and the output completions",
       "Neither, as long as the system prompt tells the model to refuse harmful requests"
+    ],
+    "why": [
+      "Prompts are filtered too, not just completions.",
+      "Model output is not assumed safe; completions are also filtered.",
+      null,
+      "A system prompt is an instruction, not one of the classification-based filters."
     ],
     "answer": [
       2
@@ -210,6 +270,12 @@
       "It takes effect on both, at a lower blocking level on the agent",
       "The guardrail can't be assigned to an agent while it holds that control"
     ],
+    "why": [
+      "The control is not enforced on the agent; it takes effect on the model deployment.",
+      null,
+      "The control does not take effect on the agent at any level; no lower blocking level is applied.",
+      "The guardrail is not rejected; it applies to models, and the preview control just doesn't take effect for the agent."
+    ],
     "answer": [
       1
     ],
@@ -227,6 +293,12 @@
       "An object-detection model that returns bounding boxes and confidence",
       "Increase image detail to high and ask the chat model again",
       "Send the image with a higher max_output_tokens value so more is returned"
+    ],
+    "why": [
+      "A prose description is not described as returning pixel coordinates.",
+      null,
+      "A higher image detail level is not described as returning coordinates.",
+      "A larger output token limit does not make the model return coordinates."
     ],
     "answer": [
       1

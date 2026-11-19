@@ -47,6 +47,12 @@
       "Batch transcription of the call audio, followed by translation of the transcript",
       "Text to speech only, driven by a pre-written script for every possible reply"
     ],
+    "why": [
+      "Chaining speech to text, dialog management and text to speech adds engineering complexity and perceived latency.",
+      null,
+      "Batch transcription plus translation is not an interactive speech-to-speech solution.",
+      "Scripted text to speech cannot answer open replies and is not interactive speech-to-speech."
+    ],
     "answer": [
       1
     ],

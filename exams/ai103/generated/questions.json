@@ -6118,6 +6118,12 @@
         "At most 16 input images can be supplied in one edit request",
         "Input images must be smaller than 5 MB each"
       ],
+      "why": [
+        "The limit is 16 input images, not 4.",
+        "PNG is allowed alongside JPG, so the format is not what the request violates.",
+        null,
+        "The size limit is 50 MB per image, not 5 MB."
+      ],
       "answer": [
         2
       ],
@@ -6156,6 +6162,12 @@
         "The opaque area",
         "The transparent area"
       ],
+      "why": [
+        "The mask marks the edit region by transparency, not by matching prompt keywords.",
+        "The mask limits the edit to its transparent area; it is not a low-strength change to the whole image.",
+        "The opaque area is left as it is; the fully transparent pixels mark what is edited.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -6173,6 +6185,12 @@
         "Use a transparent background",
         "Set input_fidelity to high",
         "Raise the quality to high only"
+      ],
+      "why": [
+        "The number of images does not control how closely the edit matches the input; input_fidelity does.",
+        "A transparent background changes the output background, not how closely the edit matches the input.",
+        null,
+        "Quality does not control matching the input image's features; input_fidelity does."
       ],
       "answer": [
         2
@@ -6192,6 +6210,12 @@
         "Video generation is an asynchronous job; you must poll for status and then download",
         "The request failed silently and the identifier is just an error code"
       ],
+      "why": [
+        "A content-policy failure shows as an error or a failed status with a failure_reason, not as an identifier.",
+        "An identifier means the job was created, not that the region lacks the model.",
+        null,
+        "The identifier is not an error code; it means the job was created."
+      ],
       "answer": [
         2
       ],
@@ -6209,6 +6233,12 @@
         "The deployment's tokens-per-minute quota is exhausted and must be raised in the portal",
         "The safety system blocked the prompt or the output, so the prompt or policy must change",
         "The model version is retired and the deployment must be upgraded to a newer one"
+      ],
+      "why": [
+        "A contentFilter result is a safety rejection, not throttling, so an immediate retry will not help.",
+        "Quota exhaustion is not what a contentFilter error means.",
+        null,
+        "A retired model version is not what a contentFilter error means."
       ],
       "answer": [
         2
@@ -6228,6 +6258,12 @@
         "detail auto with a larger context window",
         "detail low"
       ],
+      "why": [
+        "High detail still costs more per image, and a lower max_tokens does not change that.",
+        "High detail costs more and is for fine detail such as small text; a presence question doesn't need it.",
+        "Auto may choose high detail, and a larger context window does not cut cost or latency.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -6245,6 +6281,12 @@
         "In random order, so the app must sort them first",
         "Grouped by visual feature, one list per feature",
         "From highest to lowest confidence"
+      ],
+      "why": [
+        "Captions are not ordered by length; they are ordered from highest to lowest confidence.",
+        "The order is not random; the list runs from highest to lowest confidence.",
+        "The service returns one list of descriptions ordered by confidence, not lists grouped by feature.",
+        null
       ],
       "answer": [
         3
@@ -6264,6 +6306,12 @@
         "The content filter policy applied to each request",
         "The image file name and the image file format"
       ],
+      "why": [
+        null,
+        "The same model is used for both descriptions, so the deployment need not differ.",
+        "The content filter policy does not control the length or detail of a description.",
+        "The file name and format do not control how long the description is."
+      ],
       "answer": [
         0
       ],
@@ -6281,6 +6329,12 @@
         "Guess the most likely answer based on typical photos of this kind",
         "Answer only from what is visible and say when it cannot be determined",
         "Return an empty string and log the request as a failed call"
+      ],
+      "why": [
+        "Describing the whole image does not answer the question asked.",
+        "Guessing is ungrounded; visual question answering must rest on visual evidence.",
+        null,
+        "An empty string and a failure log help no one; the model should say it cannot be determined."
       ],
       "answer": [
         2
@@ -6319,6 +6373,12 @@
         "The prebuilt read analyzer with the output mapped to the custom schema",
         "A Document Intelligence custom template model trained on a fixed layout"
       ],
+      "why": [
+        "A single prebuilt OCR pass reads text and cannot reason across sections, calculate totals or validate them.",
+        null,
+        "The prebuilt read analyzer extracts text and cannot derive totals or validate across sections.",
+        "A Document Intelligence template needs a fixed layout, and contracts need reasoning across sections."
+      ],
       "answer": [
         1
       ],
@@ -6336,6 +6396,12 @@
         "Only the input prompts, because model output is already safe",
         "Both the input prompts and the output completions",
         "Neither, as long as the system prompt tells the model to refuse harmful requests"
+      ],
+      "why": [
+        "Prompts are filtered too, not just completions.",
+        "Model output is not assumed safe; completions are also filtered.",
+        null,
+        "A system prompt is an instruction, not one of the classification-based filters."
       ],
       "answer": [
         2
@@ -6355,6 +6421,12 @@
         "It is enforced on the agent but skipped on the model deployment",
         "It takes effect on both, at a lower blocking level on the agent"
       ],
+      "why": [
+        "The guardrail is not rejected; it applies to models, and the preview control just doesn't take effect for the agent.",
+        null,
+        "The control is not enforced on the agent; it takes effect on the model deployment.",
+        "The control does not take effect on the agent at any level; no lower blocking level is applied."
+      ],
       "answer": [
         1
       ],
@@ -6372,6 +6444,12 @@
         "Send the image with a higher max_output_tokens value so more is returned",
         "An object-detection model that returns bounding boxes and confidence",
         "Ask a chat model to describe in words where the pallets and forklifts are located"
+      ],
+      "why": [
+        "A higher image detail level is not described as returning coordinates.",
+        "A larger output token limit does not make the model return coordinates.",
+        null,
+        "A prose description is not described as returning pixel coordinates."
       ],
       "answer": [
         2
@@ -6391,6 +6469,12 @@
         "Save the base64 string as a text file with a .png extension",
         "Decode the base64 string and write the bytes to a file or blob"
       ],
+      "why": [
+        "No hosting API is needed; decode the base64 string and write the bytes yourself.",
+        "GPT-image-1 models have no URL option, so requesting a URL does not work.",
+        "The raw base64 string is not a valid image file, whatever the extension.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -6408,6 +6492,12 @@
         "A JPEG at half the dimensions of the source image, with the editable region in white",
         "Any size and format; the service rescales and converts the mask automatically",
         "A text file listing the pixel coordinates of every region that should be replaced"
+      ],
+      "why": [
+        null,
+        "A mask must be a PNG with the same dimensions as the input image and a transparent edit region; a half-size JPEG fails both rules.",
+        "The mask must match the input image's size and format; the service does not rescale or convert it.",
+        "Coordinates are not a mask; the mask is a PNG image."
       ],
       "answer": [
         0
@@ -6427,6 +6517,12 @@
         "background set to opaque, with JPEG output at the highest quality setting",
         "quality set to high with an opaque background, saved as a PNG file"
       ],
+      "why": [
+        "The image count does not affect transparency; background must be set to transparent, which this option never sets.",
+        null,
+        "JPEG has no alpha channel, so an opaque background cannot give a cut-out.",
+        "Quality does not affect transparency; the background must be set to transparent."
+      ],
       "answer": [
         1
       ],
@@ -6445,6 +6541,12 @@
         "An audio-only transcription of the spoken claims, returned as untimed plain text",
         "One document per video, holding the full transcript and a single summary field"
       ],
+      "why": [
+        null,
+        "A thumbnail and one caption cannot localise the interval.",
+        "Untimed text cannot localise the interval, and audio alone misses on-screen text and imagery.",
+        "One document per video with a single summary cannot localise an interval."
+      ],
       "answer": [
         0
       ],
@@ -6462,6 +6564,12 @@
         "As a local file path on the developer's laptop that the service reads",
         "As a public URL that the service fetches when it processes the request",
         "As a detailed text description of the image's contents"
+      ],
+      "why": [
+        null,
+        "A local path is not reachable by the service.",
+        "The image is not publicly reachable, so the service cannot fetch it from a URL.",
+        "A description is not the image, so the model cannot analyse the picture itself."
       ],
       "answer": [
         0
@@ -6501,6 +6609,12 @@
         "It always uses low detail, to save tokens on every image regardless of size",
         "It rejects the request with an error until the detail parameter is set"
       ],
+      "why": [
+        "High detail is not forced; the default auto decides between low and high.",
+        null,
+        "Low detail is not the default; auto is, and the model decides based on image size.",
+        "The detail parameter is optional, so the request is not rejected without it."
+      ],
       "answer": [
         1
       ],
@@ -6519,6 +6633,12 @@
         "It limits each request to a single image, so multi-image prompts are rejected",
         "It can reduce the accuracy of object and text recognition in the image",
         "It makes the model ignore the system message and follow only the user prompt"
+      ],
+      "why": [
+        "Low detail has no effect on streaming; it changes resolution and token use.",
+        "Low detail does not limit a request to a single image.",
+        null,
+        "Low detail does not affect the system message; it lowers the image resolution processed."
       ],
       "answer": [
         2
@@ -6539,6 +6659,12 @@
         "The model deployment must be moved into the same virtual network as the storage account, with a private endpoint of its own",
         "Private endpoints are supported only for PNG images, so a blob in any other format is never fetched"
       ],
+      "why": [
+        null,
+        "The detail setting does not control the network fetch; image URLs must be publicly accessible.",
+        "The fetch happens from Microsoft's managed infrastructure, so moving the deployment into the virtual network does not help.",
+        "The restriction is not about image format; private-endpoint URLs are not supported at all."
+      ],
       "answer": [
         0
       ],
@@ -6557,6 +6683,12 @@
         "There is no image-count limit; only each image's size is limited",
         "A request is limited to 100 images, so no change is needed for 14 photos",
         "A request is limited to 10 images, so split the photos across several requests"
+      ],
+      "why": [
+        "The limit is 10 images per request, not 1.",
+        "There is an image-count limit of 10 per request, in addition to the size limit.",
+        "The limit is 10 images per request, not 100, so 14 photos need splitting.",
+        null
       ],
       "answer": [
         3
@@ -6577,6 +6709,12 @@
         "Nothing; GIF is not a supported format",
         "Only the first frame of the GIF"
       ],
+      "why": [
+        "The first frame, not the middle one, is what the model analyses.",
+        "A GIF is analysed on its first frame only, not every frame.",
+        "GIF is a supported format, though only the first frame is analysed.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -6595,6 +6733,12 @@
         "Switch the image to a base64 data URL so the model returns a longer description",
         "Set the image detail to low so fewer tokens are spent reading each image",
         "Lower the number of images in the request so more room remains for the answer"
+      ],
+      "why": [
+        null,
+        "Image encoding does not change the output limit; the answer is cut off by max_tokens.",
+        "Low detail changes how images are read, not how much room the answer has; the cut-off comes from the max_tokens limit.",
+        "The number of images does not set the output limit; max_tokens does."
       ],
       "answer": [
         0
@@ -6615,6 +6759,12 @@
         "Remix, using the existing generated video as the source",
         "A reference image attached to a new job, which edits the original clip in place"
       ],
+      "why": [
+        "Text-to-video produces a new clip, so it does not keep the existing frames.",
+        "Image-to-video animates a still or uses it as a starting frame, so it does not edit the clip you already have.",
+        null,
+        "A reference image goes into a new job and does not edit the original clip in place; remix does."
+      ],
       "answer": [
         2
       ],
@@ -6633,6 +6783,12 @@
         "A still image plus a text prompt, which animates the image or uses it as a starting frame",
         "A text prompt alone, which generates a brand-new clip without using the existing footage",
         "A video plus a text prompt that describes the modification"
+      ],
+      "why": [
+        "Two text prompts do not supply the existing footage; the input table pairs a video with a prompt.",
+        "An image plus a prompt animates a still or sets the starting frame, so it ignores the existing footage.",
+        "A text prompt alone creates a new clip without the existing footage.",
+        null
       ],
       "answer": [
         3
@@ -6653,6 +6809,12 @@
         "Raise the polling timeout and poll again, because failed means the job was checked too early",
         "Assign the Cognitive Services User role again, because failed means the access token expired"
       ],
+      "why": [
+        "A failed job is not a rate-limit symptom; a rate limit shows as a 429.",
+        null,
+        "A failed job is not a polling-timeout symptom; read failure_reason instead.",
+        "A failed job is not a role-assignment symptom; a missing role assignment shows as 403 Forbidden."
+      ],
       "answer": [
         1
       ],
@@ -6671,6 +6833,12 @@
         "Image inputs are accepted only on deployments that use the Global Batch deployment type",
         "Input images that contain human faces are currently rejected by the Sora 2 API",
         "Reference photos need the caller to hold the Foundry Owner role before the API accepts them"
+      ],
+      "why": [
+        "Image size is not what rejects a photo of a face.",
+        "Deployment type is not what rejects a photo of a face.",
+        null,
+        "The caller's role is not what rejects a photo of a face; the API rejects human faces in input images."
       ],
       "answer": [
         2
@@ -6691,6 +6859,12 @@
         "Generation stops at one minute, so the polling loop should resubmit the same request every minute",
         "Videos can take up to 5 minutes, so increase the polling timeout or check the job status manually"
       ],
+      "why": [
+        "A polling timeout does not mean the content filter held the job; filtering shows up as a failed job.",
+        "A polling timeout does not mean quota ran out; a rate limit appears as a 429.",
+        "Generation typically takes 1 to 5 minutes, so it does not stop at one minute and resubmitting is wrong.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -6709,6 +6883,12 @@
         "Field extraction captures transcripts and shots first; content extraction then uses a generative model for custom fields and segmentation",
         "Both stages run the generative model, with the first stage working on frames and the second stage working on the audio track",
         "Segmentation runs first without a model, and transcription and field extraction then share a single generative pass"
+      ],
+      "why": [
+        null,
+        "Field extraction does not come first; content extraction captures transcripts and shots first.",
+        "Only field extraction uses a generative model; content extraction captures metadata such as transcripts and shots.",
+        "Segmentation is part of field extraction, which runs after content extraction, not before."
       ],
       "explanation": "The service works in two stages. Content extraction captures foundational metadata such as transcripts and shots, giving later steps a backbone to reason over. Field extraction then uses a generative model to produce custom fields and perform segmentation, which is where prompts become structured data.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
@@ -6729,6 +6909,12 @@
         "Set enableSegment to true with one content category per second of footage, so that every moment is checked",
         "Leave enableSegment unset and run a separate analyzer on each frame, because a video analyzer cannot summarize a whole clip"
       ],
+      "why": [
+        "Segments created only around the violation would miss a full-length summary and issues elsewhere in the clip.",
+        null,
+        "One content category per second is not how enableSegment works; it slices a video into pieces rather than checking each second.",
+        "A video analyzer can summarise a whole clip; set enableSegment to false so the whole video is one segment."
+      ],
       "explanation": "With enableSegment set to false, the service treats the entire video file as a single segment and extracts metadata across its full duration. The documented use cases are compliance checks that look for brand-safety issues anywhere in an ad and full-length descriptive summaries. Custom segmentation (true) is for slicing a video into pieces that you describe in natural language.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
       "answer": [
@@ -6748,6 +6934,12 @@
         "enableSegment set to true, with a contentCategories entry whose description says in natural language how to split the stories",
         "enableSegment left out, with a fieldSchema that has a classify field marking each frame as story or non-story"
       ],
+      "why": [
+        "enableSegment false treats the whole video as one segment, so it cannot split stories.",
+        "Video supports only one contentCategories object in this version, so a separate entry per kind is not possible.",
+        null,
+        "Segmentation is configured with enableSegment true, not a per-frame classify field."
+      ],
       "explanation": "Custom segmentation uses enableSegment: true. You describe the logic in natural language in contentCategories, for example segmenting a broadcast by each distinct news story and ignoring ads or promotion. In this version, video supports only one contentCategories object, so a separate entry per segment type is not possible.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
       "answer": [
@@ -6766,6 +6958,12 @@
         "Segmentation is free, so the tokens must come from the transcript, which is billed per generated word",
         "Segmentation runs on the speech model, so the tokens are speech tokens that are metered separately",
         "Setting segmentation uses the generative model and consumes tokens even when no fields are defined"
+      ],
+      "why": [
+        "Segmentation consumes tokens even when no fields are defined, so no hidden default field is needed.",
+        "Segmentation uses the generative model and consumes tokens, so the charges are not a per-word transcript fee.",
+        "Segmentation uses the generative model, not the speech model, so these are not separately metered speech tokens.",
+        null
       ],
       "explanation": "Setting segmentation uses the generative model, consuming tokens even if no fields are defined.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
@@ -6829,6 +7027,12 @@
         "As a list of key-frame thumbnails in the Markdown output, returned by default for every analyzed video",
         "As WebVTT cues in the transcript, returned only when diarization is also enabled for the analyzer"
       ],
+      "why": [
+        "Segment times from enableSegment are a different, model-driven way of slicing the video, not shot detection.",
+        null,
+        "Shot boundaries come back as millisecond timestamps in cameraShotTimesMs, not as thumbnails in the Markdown.",
+        "Shot times are not WebVTT cues, and diarization has nothing to do with returning them."
+      ],
       "explanation": "Shot detection identifies segments aligned with shot boundaries, allowing precise editing and repackaging. The output is a list of timestamps in milliseconds in cameraShotTimesMs, and it is only returned when returnDetails is set to true. Segmentation with enableSegment is a different, model-driven way of slicing the video.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
       "answer": [
@@ -6848,6 +7052,12 @@
         "Configure the locale explicitly, because unsupported locales otherwise produce a result based on the closest supported locale",
         "Leave the locale on auto, because the service always detects an unsupported language and switches to a matching model"
       ],
+      "why": [
+        "Diarization separates speakers and does not repair a transcript made with the wrong locale.",
+        "Dropping the audio loses the spoken content; the documented fix is to configure the locale.",
+        null,
+        "Unsupported locales produce a result based on the closest supported locale, so the service does not switch to a matching model."
+      ],
       "explanation": "When multilingual transcription is used, files with unsupported locales produce a result based on the closest supported locale, which is likely incorrect. To avoid transcription quality issues, configure locales when you are not using a locale supported for multilingual transcription.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
       "answer": [
@@ -6866,6 +7076,12 @@
         "A single JSON blob of raw frame embeddings, which must be chunked and captioned before it can be indexed",
         "A set of video clips cut at each shot, which the agent must transcribe with a speech model before indexing",
         "Markdown with an inline WebVTT transcript, key-frame thumbnails and segment descriptions, ready for a vector store"
+      ],
+      "why": [
+        "The output covers the visuals too, so a second image-analysis pass and a transcript-only result are not needed.",
+        "The pre-built analyzer gives Markdown with transcript and key frames, not a blob of raw frame embeddings to chunk and caption.",
+        "The output is Markdown with an inline WebVTT transcript, so no clips need separate speech transcription.",
+        null
       ],
       "explanation": "The pre-built video analyzer outputs RAG-ready content: in Markdown it gives an inline transcript in standard WEBVTT format and ordered key-frame thumbnails, and the output can drop straight into a vector store for an agent or RAG workflow with no post-processing.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
@@ -6889,6 +7105,13 @@
         "A reference image saved as a WEBP file",
         "A product-demo prompt written in French"
       ],
+      "why": [
+        "A text-only prompt is a standard input mode, so it does not need blocking.",
+        null,
+        null,
+        "A WEBP reference image is an accepted type, so it does not need blocking.",
+        "French prompts are supported, so a product-demo prompt in French does not need blocking."
+      ],
       "answer": [
         1,
         2
@@ -6910,6 +7133,13 @@
         "Request four variants for each 1920x1080 job to compare takes",
         "Run no more than two video creation jobs at the same time"
       ],
+      "why": [
+        "A video input can be at most five seconds long, so a 30-second clip breaks the limit.",
+        "A job accepts at most two input images, so three references breaks the limit.",
+        null,
+        "Multiple variants are disabled at 1080p, so four variants per 1920x1080 job is not allowed.",
+        null
+      ],
       "answer": [
         2,
         4
@@ -6930,6 +7160,13 @@
         "1920x1080",
         "4096x2048",
         "1536x864"
+      ],
+      "why": [
+        "1000x500 isn't built from multiples of 16.",
+        null,
+        "1920x1080 fails because 1080 isn't a multiple of 16.",
+        "4096x2048 exceeds the 3,840-pixel long-edge limit.",
+        null
       ],
       "answer": [
         1,
@@ -7222,6 +7459,12 @@
         "A custom speech model is needed to transcribe any recording longer than 15 seconds",
         "result.text holds only the first line of speech, so read result.lines to get the rest"
       ],
+      "why": [
+        "The limit comes from the recognition mode, not the file format; converting to MP3 changes nothing.",
+        null,
+        "A custom speech model does not lift the single-shot limit; the limit comes from the recognition mode.",
+        "result.text is not limited to the first line; the single-shot mode stops after one utterance or 15 seconds."
+      ],
       "answer": [
         1
       ],
@@ -7241,6 +7484,12 @@
         "phoneme, with an alphabet attribute",
         "break, with a time attribute",
         "prosody, with a rate attribute"
+      ],
+      "why": [
+        "lang switches the language, not the speed.",
+        "phoneme sets pronunciation, not speed.",
+        "break inserts a pause without changing the speaking rate.",
+        null
       ],
       "answer": [
         3
@@ -7476,6 +7725,12 @@
         "Convert the sentence to speech with text to speech first and translate the resulting audio",
         "Split the sentence into single-language segments, each translated with its own source language"
       ],
+      "why": [
+        "Retrying unchanged does not help; the API doesn't support mixed-language sentences, so the problem persists.",
+        "Resending the same mixed-language sentence leaves the problem in place; auto-detect does not fix mixed input.",
+        "Text to speech is not a documented workaround for mixed-language input.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -7493,6 +7748,12 @@
         "Translator document translation",
         "Text to speech",
         "Translator text translation"
+      ],
+      "why": [
+        "Speech translation is for audio, and no audio is involved.",
+        "Document translation preserves file structure, which is unnecessary here, and its batch process adds storage round-trips.",
+        "Text to speech produces audio and translates nothing.",
+        null
       ],
       "answer": [
         3
@@ -7512,6 +7773,12 @@
         "Only the call duration and the final outcome code, with no other detail recorded",
         "The raw transcript, with PII detection run later as a batch job on the stored copy"
       ],
+      "why": [
+        "Disabling telemetry leaves nothing to investigate the call with.",
+        null,
+        "A duration and outcome code leave too little detail to investigate a call.",
+        "Storing the raw transcript retains the personal data first, which is what the team wants to avoid."
+      ],
       "answer": [
         1
       ],
@@ -7529,6 +7796,12 @@
         "Text to speech with SSML",
         "Fast transcription with phrase list",
         "Batch transcription with speaker diarization"
+      ],
+      "why": [
+        "Real-time transcription is for live streams and does not suit asynchronous recordings.",
+        "Text to speech goes in the opposite direction, from text to audio.",
+        "Fast transcription is synchronous per file, not an asynchronous batch, and a phrase list does not label speakers.",
+        null
       ],
       "answer": [
         3
@@ -7548,6 +7821,12 @@
         "The model is renewed automatically for another year",
         "The job silently switches to the newest custom model"
       ],
+      "why": [
+        null,
+        "Falling back to the base model is what a custom endpoint does; batch requests naming an expired model fail instead.",
+        "Custom models are not renewed automatically after the expiration date.",
+        "The job does not switch silently to the newest custom model; a request naming an expired model fails with a 4xx."
+      ],
       "answer": [
         0
       ],
@@ -7565,6 +7844,12 @@
         "One integrated speech-to-speech API, such as the Voice Live API",
         "Text to speech only, driven by a pre-written script for every possible reply",
         "Cascaded: speech to text, then dialog management, then text to speech"
+      ],
+      "why": [
+        "Batch transcription plus translation is not an interactive speech-to-speech solution.",
+        null,
+        "Scripted text to speech cannot answer open replies and is not interactive speech-to-speech.",
+        "Chaining speech to text, dialog management and text to speech adds engineering complexity and perceived latency."
       ],
       "answer": [
         1
@@ -7621,6 +7906,12 @@
         "Noise suppression, which removes background sound from the caller's audio before recognition",
         "A phrase list, which improves recognition of the retailer's product names during the conversation"
       ],
+      "why": [
+        null,
+        "A custom speech model adapts recognition; it does not render a visual character.",
+        "Noise suppression cleans the input audio; it does not render a visual character.",
+        "A phrase list improves recognition of terms; it does not render a visual character."
+      ],
       "answer": [
         0
       ],
@@ -7639,6 +7930,12 @@
         "Over WebSockets, with events largely compatible with the Azure OpenAI Realtime API",
         "Server-sent events from a REST endpoint, with audio returned as event data",
         "An SDK-only protocol that is not available to backend or middle-tier server code"
+      ],
+      "why": [
+        "A per-utterance REST call is not how the page says the service connects; it uses WebSocket events.",
+        null,
+        "Server-sent events are not how the page says the service connects.",
+        "The service is reachable from backend and middle-tier code over WebSockets, so it is not SDK-only."
       ],
       "answer": [
         1
@@ -7659,6 +7956,12 @@
         "Whether the agent shows a standard or customizable avatar to callers",
         "The tier follows from the generative AI model the agent uses"
       ],
+      "why": [
+        "Speech to text locales do not set the tier; the generative AI model does.",
+        "You do not select a tier when creating the resource; the tier follows from the model you choose.",
+        "The avatar type does not set the tier; the generative AI model does.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -7677,6 +7980,12 @@
         "Noise suppression",
         "Echo cancellation",
         "A phrase list"
+      ],
+      "why": [
+        "End-of-turn detection allows natural pauses and does not stop the agent hearing itself.",
+        "Noise suppression reduces environmental noise, not the agent hearing its own responses.",
+        null,
+        "A phrase list customises recognition of specific terms and does not stop the agent hearing itself."
       ],
       "answer": [
         2
@@ -7697,6 +8006,12 @@
         "Avatar integration with video output",
         "Custom voice for brand-aligned speech"
       ],
+      "why": [
+        "Echo cancellation stops the agent hearing itself, not answering too early.",
+        null,
+        "An avatar adds visuals and does not affect when the agent starts answering.",
+        "A custom voice changes how the agent sounds, not when it decides the caller has finished."
+      ],
       "answer": [
         1
       ],
@@ -7715,6 +8030,12 @@
         "A phrase list for both the audio input and the audio output, covering recognition and the brand voice",
         "A custom speech model for the audio output, and a custom voice for the audio input",
         "A custom voice for the audio input, and a phrase list for the audio output"
+      ],
+      "why": [
+        null,
+        "Each customisation applies to one side only; a phrase list covers recognition of input, not the brand voice.",
+        "A custom speech model customises the input, and a custom voice customises the output, so this is reversed.",
+        "A custom voice applies to the audio output, and a phrase list applies to the input, so this pairing is reversed."
       ],
       "answer": [
         0
@@ -7735,6 +8056,12 @@
         "Custom voice is billed only on the Standard tier, not on the Pro or Lite tiers",
         "Custom voice training and hosting are charged separately from the Voice Live rate"
       ],
+      "why": [
+        "Custom voice is not bundled; training and hosting are charged separately from the Voice Live rate.",
+        "Custom voice does not replace the Voice Live rate; both are charged.",
+        "Custom voice charges are not tied to one tier; they are separate from the Voice Live rate.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -7753,6 +8080,12 @@
         "Without a language, extraction defaults to English, so set the language of each document",
         "The request is rejected with a validation error until a language is supplied",
         "Unspecified language defaults to the language of the Azure region hosting the resource"
+      ],
+      "why": [
+        "The service does not detect the language itself here; without a language set, extraction defaults to English.",
+        null,
+        "The request is not rejected; it runs with English by default, which is why entities are missed.",
+        "Unspecified language defaults to English, not the language of the hosting region."
       ],
       "answer": [
         1
@@ -7773,6 +8106,12 @@
         "Yes: results are kept for 7 days so that they can be retrieved later by job ID",
         "No: the synchronous feature is stateless, so no data is stored in your account"
       ],
+      "why": [
+        "Synchronous use is stateless, so no data is stored in your account.",
+        "Synchronous use is stateless, so no data is stored in your account; the 24-hour retention applies only to asynchronous use.",
+        "The 24-hour retrieval applies to asynchronous use, not the synchronous feature.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -7791,6 +8130,12 @@
         "7 days, after which the job is archived and can be restored on request",
         "Until the job is deleted by the team, with no automatic expiry",
         "One hour from the request being ingested, and then the job must be resubmitted"
+      ],
+      "why": [
+        null,
+        "Asynchronous results are available for 24 hours from ingestion, not 7 days.",
+        "Results are not kept until you delete the job; they are purged after 24 hours.",
+        "Results stay available for 24 hours, not one hour, so there is no need to resubmit."
       ],
       "answer": [
         0
@@ -7811,6 +8156,12 @@
         "The piiCategories parameter, listing the categories to return",
         "The confidence score threshold applied to each returned entity"
       ],
+      "why": [
+        "The language parameter sets the document language and does not select categories.",
+        "modelVersion pins the model; it does not choose which categories are returned.",
+        null,
+        "A confidence threshold filters returned entities; it does not choose categories or enable non-default ones."
+      ],
       "answer": [
         2
       ],
@@ -7829,6 +8180,12 @@
         "valueExclusionPolicy, so that chosen terms are not detected and redacted",
         "A custom regular expression for each of the three terms",
         "Disabling PII detection for every document that mentions a suspect"
+      ],
+      "why": [
+        "entitySynonyms helps the service recognise unfamiliar domain terms, which is the opposite need.",
+        null,
+        "A regular expression adds detection, whereas the team wants these terms left unredacted.",
+        "Disabling detection for those documents would stop redacting personal identifiers in them too."
       ],
       "answer": [
         1
@@ -7927,6 +8284,12 @@
         "Wait for the next release, because 2026-06-06 is a preview that cannot be used for production translation workloads",
         "Change only the api-version value, because 2026-06-06 keeps the v3.0 request and response schema and only adds new options"
       ],
+      "why": [
+        "2026-06-06 changes the request and response schema, so v3.0 payloads must be migrated, not rerouted.",
+        null,
+        "2026-06-06 is generally available, not a preview, so waiting is unnecessary.",
+        "2026-06-06 includes breaking changes and a revised schema, so changing only api-version is not enough."
+      ],
       "explanation": "The 2026-06-06 release is generally available and includes breaking changes compared with v3.0: the request and response JSON schema is revised (the request array uses inputs and the response array uses value). Applications must be tested, with payload shape, response parsing and production quality validated, before production workloads are migrated.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview",
       "answer": [
@@ -7945,6 +8308,12 @@
         "Document translation with a glossary, which holds a tone setting for each target language",
         "The Languages operation, which returns the tone variants available for each language pair",
         "LLM-based translation, selected as the model instead of standard neural machine translation"
+      ],
+      "why": [
+        "Standard NMT does not expose tone and gender controls; LLM-based translation does.",
+        "Tone variants come from LLM-based translation, not from a glossary in document translation.",
+        "The Languages operation only lists supported languages and does not return tone variants.",
+        null
       ],
       "explanation": "From the 2026-06-06 version, a request can select standard NMT or an LLM deployment. LLM-based translation supports tone variants (formal, informal, neutral) and gender-specific output controls. The Languages operation only lists supported languages, and it needs no authentication.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview",
@@ -7965,6 +8334,12 @@
         "A Microsoft Foundry resource, set up as described in the guidance on creating Translator resources",
         "A Translator resource created in a geography endpoint region, because LLM requests are only accepted there"
       ],
+      "why": [
+        "LLM translation needs a Foundry resource and is billed by tokens, not per character like NMT.",
+        "A Document Intelligence resource does not host the language model for Translator.",
+        null,
+        "A geography endpoint region is not the requirement; a Foundry resource is."
+      ],
       "explanation": "Using LLM-based translation requires a Microsoft Foundry resource, and setup guidance is on the Create Translator resources page. A Translator resource alone, a geography endpoint region or a Document Intelligence resource is not what the page names as the requirement, and LLM translation is billed by processed input and output tokens rather than by source-text characters.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview",
       "answer": [
@@ -7983,6 +8358,12 @@
         "A training set of at least one thousand sentence pairs, which is used to fine-tune the LLM before each request",
         "A tone setting that is stored for the resource, which applies to every later request without a reference",
         "A single glossary file that replaces the model's vocabulary, which is applied to the output after translation"
+      ],
+      "why": [
+        null,
+        "Adaptive custom translation does not fine-tune the LLM on a thousand-pair training set; it takes up to five reference translations.",
+        "Adaptive custom translation uses reference translations or an index ID, not a stored tone setting.",
+        "A glossary file does not replace the model's vocabulary; references influence style and terminology."
       ],
       "explanation": "Adaptive custom translation lets you provide up to five reference translations, or an adaptive dataset index ID, to influence the style and terminology of LLM output.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview",
@@ -8003,6 +8384,12 @@
         "Both are billed by the hour of deployment; send everything to NMT because it needs no deployment of its own",
         "Both are billed by source-text characters; send everything to the LLM because the quality is higher at the same price"
       ],
+      "why": [
+        "NMT is billed by characters, not per request, and LLM is billed by tokens, not per document.",
+        null,
+        "Neither model is billed by the hour of deployment here; they bill by characters and tokens.",
+        "NMT and LLM are not billed the same way, so sending everything to the LLM is not the same price."
+      ],
       "explanation": "NMT translation is billed by source-text characters, while LLM translation is billed by processed input and output tokens. With several traffic tiers, reserve the LLM for scenarios that need adaptive behaviour, tone control or richer contextual handling, and keep high-volume baseline traffic on NMT where it meets the requirements.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview",
       "answer": [
@@ -8021,6 +8408,12 @@
         "An LLM request is limited to 400 array elements, so the job must be moved to the NMT model to exceed the limit",
         "An LLM request is limited to 1,000 array elements of 50,000 characters, so the strings must be longer to be accepted",
         "An LLM request is limited to 50 array elements of 5,000 characters, so split the batch into requests of at most 50 strings"
+      ],
+      "why": [
+        "The LLM path does have an array limit, so a rate-limit retry will not fix the rejection.",
+        "The LLM limit is 50 elements, so moving to NMT is not the documented fix; split the batch.",
+        "The 1,000-element, 50,000-character limits are for the standard path, not the LLM path.",
+        null
       ],
       "explanation": "The Translate operation allows up to 1,000 array elements of up to 50,000 characters each, but the LLM path is much smaller: 50 elements of 5,000 characters. Throughput and payload sizing differ between NMT and LLM, so both paths should be baselined for latency and cost before traffic is scaled.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview",
@@ -8140,6 +8533,12 @@
         "The Microsoft Foundry portal, because it runs translation locally on the user's workstation",
         "A client library with a resource key, because SDKs cache the translation models for offline use"
       ],
+      "why": [
+        null,
+        "A geography endpoint still makes a network call to the cloud, so it does not work disconnected.",
+        "The Foundry portal manages projects, models and resources; it does not run translation locally.",
+        "Client libraries call the cloud service and do not cache translation models for offline use."
+      ],
       "explanation": "The development options are the Foundry portal (to manage projects, models and resources), the REST API, client libraries (SDKs) and a Docker container. The Translator container is for supported disconnected or controlled scenarios. Endpoint choice (global, geography or resource-specific) decides where NMT requests are processed.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview",
       "answer": [
@@ -8158,6 +8557,12 @@
         "A voice attribute on the speak element is enough, because the voice element is only for multi-speaker documents",
         "At least one voice element must be specified within each SSML speak element",
         "The document must start with a prosody element, because the voice is taken from its pitch setting"
+      ],
+      "why": [
+        "The voice is not chosen from the language of the first sentence; a voice element is required.",
+        "The voice is set with a voice element, not an attribute on speak.",
+        null,
+        "A prosody element does not choose the voice; its pitch setting changes the sound only."
       ],
       "explanation": "SSML lets you specify the text to speech voice, language, name, style and role. At least one voice element must be specified within each SSML speak element; several voice elements can be used in one document, and the same voice can be reused with different settings.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice",
@@ -8178,6 +8583,12 @@
         "mstts:viseme, placed inside the voice element that holds the text",
         "break, placed at the start of the speak element with the duration of the music"
       ],
+      "why": [
+        null,
+        "audio inserts a prerecorded clip at that point; it does not mix a looping track under the speech. mstts:backgroundaudio does that.",
+        "mstts:viseme requests lip-sync output; it does not add background music.",
+        "A break inserts a pause and does not play music under the speech."
+      ],
       "explanation": "The mstts:backgroundaudio element adds background audio to an SSML document or mixes an audio file with text to speech: it can loop an audio file in the background, fade in at the start of the speech and fade out at the end. The element should be put in front of all voice elements.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice",
       "answer": [
@@ -8196,6 +8607,12 @@
         "It applies the style to the voice's closest sibling voice that does support it",
         "It picks the closest supported style for the voice, such as the cheerful style",
         "It ignores the entire mstts:express-as element and uses the default neutral speech"
+      ],
+      "why": [
+        "An invalid style does not cause an error; the element is ignored and neutral speech is used.",
+        "The service does not apply the style to another voice; it ignores the element.",
+        "The service does not pick a closest style; it falls back to neutral.",
+        null
       ],
       "explanation": "By default, neural voices have a neutral speaking style. If the style value of mstts:express-as is missing or invalid, the entire mstts:express-as element is ignored and the service uses the default neutral speech, so the audio is produced without the style rather than failing.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice",
@@ -8264,6 +8681,12 @@
         "It must be hosted on any reachable endpoint, because the service only checks that the file is a valid audio file",
         "It must be uploaded to the Speech resource's own storage, because SSML cannot reference external URLs"
       ],
+      "why": [
+        null,
+        "The audio element takes a URL, not a base64 string.",
+        "The file must be on an HTTPS endpoint with a valid, trusted certificate, not any reachable endpoint.",
+        "SSML can reference external HTTPS URLs; it does not need Speech resource storage."
+      ],
       "explanation": "Audio included in an SSML document must be a valid audio file hosted on an internet-accessible HTTPS endpoint, and the domain hosting the file must present a valid, trusted TLS/SSL certificate. The audio must also not contain any customer-specific or other sensitive information.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice",
       "answer": [
@@ -8282,6 +8705,12 @@
         "The request is outside 0.5 to 2 times the original, so the duration is set to the maximum multiple, 20 seconds",
         "The audio is generated at 10 seconds, because a duration setting is ignored without a rate setting",
         "The request fails with an error, because the requested duration must equal the original duration"
+      ],
+      "why": [
+        "The duration is capped at the 0.5 to 2 times boundary, so 30 seconds is not honoured for a 10-second original.",
+        null,
+        "The duration setting works without a rate setting; an out-of-range value is clamped.",
+        "An out-of-range duration is clamped to the limit, not rejected with an error."
       ],
       "explanation": "The requested duration can be in seconds or milliseconds, up to a maximum of 300 seconds, and should be within 0.5 to 2 times the original audio without any other rate settings; a request for 30 s needs an original of 15 to 60 s. If you set a value outside these boundaries, the duration is set according to the respective minimum or maximum multiple, here twice 10 s, or 20 s.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice",
@@ -8302,6 +8731,12 @@
         "Use a new voice element, with either the same voice or a different voice",
         "Repeat the duration attribute in the next prosody element, because the latest attribute always overrides"
       ],
+      "why": [
+        "Duration settings are reset with a new voice element, not by reopening the speak element.",
+        "A break with a negative duration is not a way to clear the setting.",
+        null,
+        "Repeating the attribute does not reset it; the documented way is a new voice element."
+      ],
       "explanation": "To reset or change the audio duration setting again, you must use a new voice element with either the same voice or a different voice; the same applies to changing the viseme setting.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice",
       "answer": [
@@ -8321,6 +8756,12 @@
         "It limits or substitutes values that aren't supported, since prosodic values are interpreted as a suggestion",
         "It applies the values exactly, since the voice model scales its output to any pitch and volume"
       ],
+      "why": [
+        "The service does not reject the document; it limits or substitutes unsupported values.",
+        "A single unsupported attribute does not cancel the whole prosody element; the value is limited or substituted.",
+        null,
+        "Values are interpreted as a suggestion, so a pitch of 1 MHz or a volume of 120 is not applied exactly."
+      ],
       "explanation": "Because prosodic attribute values can vary over a wide range, the service interprets the assigned values as a suggestion of what the actual prosodic values of the selected voice should be. Text to speech limits or substitutes values that aren't supported; examples of unsupported values are a pitch of 1 MHz or a volume of 120.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice",
       "answer": [
@@ -8339,6 +8780,12 @@
         "mstts:express-as, which requests a voice-specific speaking style such as cheerfulness or empathy",
         "audio, which inserts prerecorded audio into the SSML document at the chosen point",
         "mstts:viseme, which requests viseme output describing the position of the face and mouth during speech"
+      ],
+      "why": [
+        "prosody changes pitch, rate and volume, not facial animation.",
+        "mstts:express-as sets a speaking style and gives no mouth position data.",
+        "audio inserts prerecorded audio and gives no mouth position data.",
+        null
       ],
       "explanation": "A viseme is the visual description of a phoneme in spoken language and defines the position of the face and mouth while a person is speaking. The mstts:viseme element requests viseme output, such as lip-sync with viseme ID and audio offset or blend shapes. The express-as element sets a speaking style, prosody changes pitch, rate and volume, and audio inserts prerecorded audio.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice",

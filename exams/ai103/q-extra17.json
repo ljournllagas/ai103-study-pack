@@ -12,6 +12,12 @@
       "Unspecified language defaults to the language of the Azure region hosting the resource",
       "The request is rejected with a validation error until a language is supplied"
     ],
+    "why": [
+      null,
+      "The service does not detect the language itself here; without a language set, extraction defaults to English.",
+      "Unspecified language defaults to English, not the language of the hosting region.",
+      "The request is not rejected; it runs with English by default, which is why entities are missed."
+    ],
     "answer": [
       0
     ],
@@ -30,6 +36,12 @@
       "Yes: results are kept for 7 days so that they can be retrieved later by job ID",
       "Yes: the submitted text is stored in your account and stays there until you delete it",
       "It depends on the redaction policy and output options chosen for the request"
+    ],
+    "why": [
+      null,
+      "The 24-hour retrieval applies to asynchronous use, not the synchronous feature.",
+      "Synchronous use is stateless, so no data is stored in your account.",
+      "Synchronous use is stateless, so no data is stored in your account; the 24-hour retention applies only to asynchronous use."
     ],
     "answer": [
       0
@@ -50,6 +62,12 @@
       "Until the job is deleted by the team, with no automatic expiry",
       "One hour from the request being ingested, and then the job must be resubmitted"
     ],
+    "why": [
+      null,
+      "Asynchronous results are available for 24 hours from ingestion, not 7 days.",
+      "Results are not kept until you delete the job; they are purged after 24 hours.",
+      "Results stay available for 24 hours, not one hour, so there is no need to resubmit."
+    ],
     "answer": [
       0
     ],
@@ -69,6 +87,12 @@
       "The language parameter set on each document in the request",
       "The confidence score threshold applied to each returned entity"
     ],
+    "why": [
+      null,
+      "modelVersion pins the model; it does not choose which categories are returned.",
+      "The language parameter sets the document language and does not select categories.",
+      "A confidence threshold filters returned entities; it does not choose categories or enable non-default ones."
+    ],
     "answer": [
       0
     ],
@@ -87,6 +111,12 @@
       "entitySynonyms, so that custom synonyms are defined for an entity type",
       "A custom regular expression for each of the three terms",
       "Disabling PII detection for every document that mentions a suspect"
+    ],
+    "why": [
+      null,
+      "entitySynonyms helps the service recognise unfamiliar domain terms, which is the opposite need.",
+      "A regular expression adds detection, whereas the team wants these terms left unredacted.",
+      "Disabling detection for those documents would stop redacting personal identifiers in them too."
     ],
     "answer": [
       0

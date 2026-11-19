@@ -237,6 +237,12 @@
       "Input images must be smaller than 5 MB each",
       "Input images must be JPEG files only"
     ],
+    "why": [
+      "The limit is 16 input images, not 4.",
+      null,
+      "The size limit is 50 MB per image, not 5 MB.",
+      "PNG is allowed alongside JPG, so the format is not what the request violates."
+    ],
     "answer": [
       1
     ],
@@ -277,6 +283,12 @@
       "result.text holds only the first line of speech, so read result.lines to get the rest",
       "A custom speech model is needed to transcribe any recording longer than 15 seconds"
     ],
+    "why": [
+      null,
+      "The limit comes from the recognition mode, not the file format; converting to MP3 changes nothing.",
+      "result.text is not limited to the first line; the single-shot mode stops after one utterance or 15 seconds.",
+      "A custom speech model does not lift the single-shot limit; the limit comes from the recognition mode."
+    ],
     "answer": [
       0
     ],
@@ -296,6 +308,12 @@
       "break, with a time attribute",
       "phoneme, with an alphabet attribute",
       "lang, with an xml:lang attribute"
+    ],
+    "why": [
+      null,
+      "break inserts a pause without changing the speaking rate.",
+      "phoneme sets pronunciation, not speed.",
+      "lang switches the language, not the speed."
     ],
     "answer": [
       0
