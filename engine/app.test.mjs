@@ -4700,7 +4700,7 @@ test("built notes line up with the built options: wrong options only (R3)", () =
     q.options.forEach((t, i) => assert.equal(q.why[i], s.why[s.options.indexOf(t)], `${q.id} option ${i}`));
   }
 });
-
+
 test("review lists say why each wrong pick failed", () => {
   const app = load();
   const id = app.json("QUESTIONS.find(q => q.why && q.type === 'single').id");
@@ -4713,6 +4713,10 @@ test("review lists say why each wrong pick failed", () => {
   assert.doesNotMatch(app.run(`reviewDetails([{ q: ${q}, picked: [${right}] }])`), /Why not/, "a correct pick shows no note");
   assert.doesNotMatch(app.run(`reviewDetails([{ q: ${q}, picked: [] }])`), /Why not/, "an unanswered question shows no note");
   assert.doesNotMatch(app.run(`reviewDetails([{ q: { ...${q}, why: undefined }, picked: [${wrong}] }])`), /Why not/, "no notes, none shown");
+  const multi = `{ id: 'X', type: 'multi', stem: 's', options: ['a','b','c','d'], answer: [0, 1], why: [null, null, '<b>&"', 'second'] }`;
+  const two = app.run(`reviewDetails([{ q: ${multi}, picked: [0, 2, 3] }])`);
+  assert.equal((two.match(/Why not /g) || []).length, 2, "one line per wrong pick, none for the right one");
+  assert.ok(two.includes("Why not C: &lt;b&gt;&amp;&quot;") && two.includes("Why not D: second"), "letters match and notes are escaped");
 });
 
 test("notes render under wrong options only after feedback (R4)", () => {
