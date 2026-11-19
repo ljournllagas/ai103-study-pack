@@ -12,6 +12,12 @@
       "Invocations (WebSocket)",
       "Activity"
     ],
+    "why": [
+      null,
+      "Responses is the OpenAI-compatible /responses contract for conversational agents, not arbitrary JSON in and out.",
+      "Invocations (WebSocket) is for real-time two-way streaming, not one-off webhook payloads.",
+      "Activity is bridged for Teams and Microsoft 365 channels, not for webhook JSON."
+    ],
     "answer": [
       0
     ],
@@ -31,6 +37,12 @@
       "Invocations over plain HTTP",
       "A2A"
     ],
+    "why": [
+      null,
+      "Responses suits chat-style conversations, not a persistent two-way audio connection.",
+      "Invocations over plain HTTP streams one way with raw SSE; real-time voice belongs to Invocations (WebSocket).",
+      "A2A is for agent-to-agent delegation, not for streaming a user's voice."
+    ],
     "answer": [
       0
     ],
@@ -49,6 +61,12 @@
       "The platform, which stores conversation history automatically through a conversation ID, as it does for the Responses protocol",
       "The model deployment, which keeps the full history between calls for each session ID",
       "The Azure Container Registry that holds the image, which versions the state with each image"
+    ],
+    "why": [
+      null,
+      "Platform-managed history through a conversation ID belongs to the Responses protocol, not Invocations.",
+      "With Invocations the platform keeps no conversation history; your agent code stores state against the session ID.",
+      "A container registry stores images, not session state; with Invocations your agent code keeps the state."
     ],
     "answer": [
       0
@@ -88,6 +106,12 @@
       "Editing the current version in place and changing its environment variables to point at the new code",
       "Two endpoints that share the same agent identity, load-balanced by the platform across versions"
     ],
+    "why": [
+      null,
+      "Weighted traffic percentages are not supported; an endpoint routes 100 percent of its traffic to one version.",
+      "Environment variables are fixed once a version exists, so editing them cannot redirect traffic; a change means a new version.",
+      "Traffic splitting between versions is not supported, so the platform does not load-balance across versions."
+    ],
     "answer": [
       0
     ],
@@ -106,6 +130,12 @@
       "The session is deleted as soon as the idle timeout passes, so its files, state and session ID are lost for good",
       "The container keeps running and billing at full cost, holding its memory in place, until someone stops it manually",
       "The next request is given a brand new session ID and starts with empty state, with no files carried over"
+    ],
+    "why": [
+      null,
+      "The session is not deleted at the idle timeout; its state persists and a session is deleted only after 30 days of inactivity.",
+      "At the idle timeout the platform deprovisions the compute rather than leaving the container running.",
+      "Referencing the same session ID restores the persisted state, so it does not start empty under a new ID."
     ],
     "answer": [
       0

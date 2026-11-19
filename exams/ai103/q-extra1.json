@@ -137,6 +137,12 @@
       "A per-model scope keyed to the deployment",
       "A per-agent scope shared across conversations"
     ],
+    "why": [
+      "A global scope is shared by all users, so one customer's preferences could be retrieved in another customer's conversation.",
+      null,
+      "The deployment is not a user boundary; a per-model scope does not separate customers.",
+      "A per-agent scope is shared by all the agent's users, so it leaks across customers."
+    ],
     "answer": [
       1
     ],
@@ -154,6 +160,12 @@
       "Turn state held in the application, discarded at chat end, with response storage disabled",
       "A global memory scope shared across all customers, with a short retention prompt",
       "Fine-tuning a model on the order number so it can recall the value later"
+    ],
+    "why": [
+      "Durable memory stores the value in the service and persists it into later chats, which the team does not want.",
+      null,
+      "A global scope is shared across customers and persists by design, the wrong boundary for one chat's order number.",
+      "Fine-tuning would bake the value into a model rather than hold it for one chat."
     ],
     "answer": [
       1
@@ -192,6 +204,12 @@
       "Remove authentication from the API so the agent can call either operation",
       "Convert the OpenAPI tool to function calling and keep the same two operations"
     ],
+    "why": [
+      "A larger model does not make vague, similar operationId values easier to tell apart.",
+      null,
+      "Removing authentication does nothing to help the model tell the two operations apart.",
+      "Switching to function calling with the same two operations leaves the same ambiguity."
+    ],
     "answer": [
       1
     ],
@@ -209,6 +227,12 @@
       "Run each call in the output array and return all results in a single responses.create call",
       "Merge both calls into one request by combining their arguments and run the function once",
       "Discard both calls and ask the model to choose a single function for the turn"
+    ],
+    "why": [
+      "Running only the first call adds a round trip; the guidance is to handle every call in the output array.",
+      null,
+      "Combining the arguments changes what both calls asked for; the function must run for each call.",
+      "Discarding the calls ignores the model's request, which needs both lookups."
     ],
     "answer": [
       1
@@ -228,6 +252,12 @@
       "Lower max_output_tokens so the answer returns faster",
       "Increase the deployment's TPM quota so tokens are generated faster"
     ],
+    "why": [
+      "Polling adds latency and does not show text as it is generated.",
+      null,
+      "A lower max_output_tokens changes the content by shortening it, not when the text starts to appear.",
+      "Quota affects throttling, not how fast tokens are generated or displayed."
+    ],
     "answer": [
       1
     ],
@@ -245,6 +275,12 @@
       "Sequential orchestration",
       "Group chat",
       "Magentic orchestration"
+    ],
+    "why": [
+      "Concurrent orchestration runs stages in parallel, so validation would not wait for extraction's saved output.",
+      null,
+      "Group chat relies on a speaker-selection loop, which adds nondeterminism to a fixed order.",
+      "Magentic orchestration plans dynamically, which adds nondeterminism to a process that must be ordered."
     ],
     "answer": [
       1
@@ -264,6 +300,12 @@
       "Keep the base model and add many more few-shot examples to every single request",
       "Raise the temperature so the model produces cheaper and faster answers"
     ],
+    "why": [
+      "A larger reasoning model increases both cost and latency, the opposite of the goal.",
+      null,
+      "More few-shot examples raise the token cost of every request.",
+      "Temperature adjusts randomness; the overview gets lower cost and latency by specializing a smaller model."
+    ],
     "answer": [
       1
     ],
@@ -281,6 +323,12 @@
       "Prompt authoring history, playground session counts, and the number of saved prompt templates",
       "Model benchmark leaderboard rankings, training dataset sizes, and published model release dates",
       "Model version list, region list, SKU list, and the catalog of available deployments"
+    ],
+    "why": [
+      null,
+      "Authoring history and template counts describe authoring activity, not the runtime health of the deployed agent.",
+      "Leaderboards, dataset sizes and release dates describe models, not how the deployed agent is running.",
+      "Version, region and SKU lists describe the catalog of deployments, not runtime health."
     ],
     "answer": [
       0

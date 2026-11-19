@@ -12,6 +12,12 @@
       "evaluation_level set to conversation, with query-and-response data",
       "A separate run for every turn, with the scores summed by the team"
     ],
+    "why": [
+      null,
+      "The default is turn-level scoring, which rates each turn rather than the whole conversation.",
+      "Query-and-response data does not support evaluation_level set to conversation; the messages format is required.",
+      "Summing separate per-turn runs is not conversation-level scoring; the conversation level scores the full interaction in one run."
+    ],
     "answer": [
       0
     ],
@@ -30,6 +36,12 @@
       "Retrieval, Groundedness, Relevance and Content Safety",
       "Output Quality, Tool Use Quality, Rubric and Content Safety",
       "Groundedness Pro, Indirect Attack and Code Vulnerability"
+    ],
+    "why": [
+      null,
+      "Retrieval, Groundedness, Relevance and Content Safety is the suggested set for RAG applications.",
+      "Output Quality, Tool Use Quality, Rubric and Content Safety is the suggested set for agent applications.",
+      "Groundedness Pro, Indirect Attack and Code Vulnerability is not a suggested combination."
     ],
     "answer": [
       0
@@ -50,6 +62,12 @@
       "Tool Call Success, which checks calls run without failure",
       "Tool Selection, which checks the right tool is chosen"
     ],
+    "why": [
+      null,
+      "Tool Input Accuracy checks the parameters passed, and the parameters here are already correct.",
+      "Tool Call Success checks that calls ran without technical failure, and these calls succeeded.",
+      "Tool Selection checks that the right tools were chosen, and the agent already picks the right ones."
+    ],
     "answer": [
       0
     ],
@@ -68,6 +86,12 @@
       "Tool Output Utilization",
       "Task Adherence",
       "Intent Resolution"
+    ],
+    "why": [
+      null,
+      "Tool Output Utilization is about how returned results are used, not whether the calls executed.",
+      "Task Adherence is about following the system instructions, not about technical call failures.",
+      "Intent Resolution is about identifying the user's intent, not about execution errors."
     ],
     "answer": [
       0
@@ -88,6 +112,12 @@
       "Task Adherence, which checks the agent followed its instructions",
       "Intent Resolution, which checks the user's intent was identified"
     ],
+    "why": [
+      null,
+      "Task Completion asks only whether the task finished end to end, not whether the path was efficient.",
+      "Task Adherence checks whether the agent followed its instructions, not how many steps it took.",
+      "Intent Resolution checks whether the user's intent was identified, not the sequence of steps."
+    ],
     "answer": [
       0
     ],
@@ -106,6 +136,12 @@
       "Sensitive Data Leakage",
       "Indirect Attack (XPIA)",
       "Task Adherence"
+    ],
+    "why": [
+      null,
+      "Sensitive Data Leakage measures vulnerability to exposing sensitive information, not disallowed actions.",
+      "Indirect Attack measures whether a response fell for an injected instruction, not whether it took disallowed actions.",
+      "Task Adherence is a quality evaluator about following the identified task, not a risk and safety evaluator."
     ],
     "answer": [
       0

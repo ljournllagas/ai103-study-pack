@@ -33,6 +33,12 @@
       "Send the second call through client.chat.completions.create with the same input",
       "Print first.output_text before making the second call"
     ],
+    "why": [
+      null,
+      "A response ID is not a model name; the model field names the model, so this does not link the two turns.",
+      "Chat Completions keeps no state between calls, so switching to it would not carry the first turn forward.",
+      "Printing output only changes your console; nothing the service sees changes."
+    ],
     "answer": [
       0
     ],
@@ -52,6 +58,12 @@
       "Enum is not a supported type, so unit must become a plain string",
       "additionalProperties must be true so the model can add fields",
       "The root object must use anyOf to allow several alternative schemas"
+    ],
+    "why": [
+      null,
+      "Enum is on the supported-types list, so unit can stay an enum.",
+      "The page says additionalProperties must always be set to false for structured outputs, not true.",
+      "The page says root objects can't be the anyOf type."
     ],
     "answer": [
       0
@@ -73,6 +85,12 @@
       "Paste the function's source code into the agent's instructions so the agent can run it on its own next turn",
       "Replace print(result) with return result so the value flows back to the agent automatically without a further call"
     ],
+    "why": [
+      null,
+      "Strict mode changes schema adherence only; the application, not the service, runs get_order_status.",
+      "Instructions cannot run code; the application must execute the function and submit its output.",
+      "A local return never reaches the agent; the result must be sent back as a function_call_output."
+    ],
     "answer": [
       0
     ],
@@ -92,6 +110,12 @@
       "Wait, because the service approves the call by itself once the approval request times out",
       "Call the MCP server directly from the app and paste its output into a new user message",
       "Change the tool's server_label so that the approval request no longer matches the tool"
+    ],
+    "why": [
+      null,
+      "Nothing approves by itself; the call waits for your mcp_approval_response.",
+      "Calling the server by hand bypasses the approval control instead of satisfying it.",
+      "Renaming the label bypasses the control rather than satisfying it; approval is a response you send."
     ],
     "answer": [
       0

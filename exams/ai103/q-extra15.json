@@ -12,6 +12,12 @@
       "Merge the validation file into the training file and rerun the job on the combined data",
       "Disregard the validation loss curve and report the final training loss as the result"
     ],
+    "why": [
+      null,
+      "Training loss alone is not a fair judge; the guidance is to compare training and validation results.",
+      "Validation and final test examples should stay out of the training set; merging them removes the check.",
+      "Ignoring the validation curve hides the overfitting; the guidance is to compare against validation results."
+    ],
     "answer": [
       0
     ],
@@ -30,6 +36,12 @@
       "A larger number of epochs",
       "Removing the validation file",
       "Training on the validation examples as well"
+    ],
+    "why": [
+      null,
+      "More epochs give the model more passes through the data and can increase overfitting.",
+      "The validation file is how you compare results; removing it does not reduce overfitting.",
+      "Validation and test examples should stay out of the training set; training on them hides overfitting."
     ],
     "answer": [
       0

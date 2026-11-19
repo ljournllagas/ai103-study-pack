@@ -2547,6 +2547,12 @@
         "Add previous_response_id=first.id to the second call",
         "Set the model of the second call to first.id"
       ],
+      "why": [
+        "Chat Completions keeps no state between calls, so switching to it would not carry the first turn forward.",
+        "Printing output only changes your console; nothing the service sees changes.",
+        null,
+        "A response ID is not a model name; the model field names the model, so this does not link the two turns."
+      ],
       "answer": [
         2
       ],
@@ -2566,6 +2572,12 @@
         "Enum is not a supported type, so unit must become a plain string",
         "The root object must use anyOf to allow several alternative schemas",
         "Every field must be required, so unit must be added to required"
+      ],
+      "why": [
+        "The page says additionalProperties must always be set to false for structured outputs, not true.",
+        "Enum is on the supported-types list, so unit can stay an enum.",
+        "The page says root objects can't be the anyOf type.",
+        null
       ],
       "answer": [
         3
@@ -2587,6 +2599,12 @@
         "Paste the function's source code into the agent's instructions so the agent can run it on its own next turn",
         "Set strict to true on the function definition so the service runs get_order_status itself and keeps the result"
       ],
+      "why": [
+        null,
+        "A local return never reaches the agent; the result must be sent back as a function_call_output.",
+        "Instructions cannot run code; the application must execute the function and submit its output.",
+        "Strict mode changes schema adherence only; the application, not the service, runs get_order_status."
+      ],
       "answer": [
         0
       ],
@@ -2606,6 +2624,12 @@
         "Wait, because the service approves the call by itself once the approval request times out",
         "Call the MCP server directly from the app and paste its output into a new user message",
         "Send an mcp_approval_response with approve true and the approval_request_id, in the same conversation"
+      ],
+      "why": [
+        "Renaming the label bypasses the control rather than satisfying it; approval is a response you send.",
+        "Nothing approves by itself; the call waits for your mcp_approval_response.",
+        "Calling the server by hand bypasses the approval control instead of satisfying it.",
+        null
       ],
       "answer": [
         3
@@ -4341,6 +4365,12 @@
         "A per-user scope keyed to the end user's identity",
         "A per-model scope keyed to the deployment"
       ],
+      "why": [
+        "A global scope is shared by all users, so one customer's preferences could be retrieved in another customer's conversation.",
+        "A per-agent scope is shared by all the agent's users, so it leaks across customers.",
+        null,
+        "The deployment is not a user boundary; a per-model scope does not separate customers."
+      ],
       "answer": [
         2
       ],
@@ -4358,6 +4388,12 @@
         "Durable per-user memory that stores the order number and carries it into later chats",
         "Turn state held in the application, discarded at chat end, with response storage disabled",
         "Fine-tuning a model on the order number so it can recall the value later"
+      ],
+      "why": [
+        "A global scope is shared across customers and persists by design, the wrong boundary for one chat's order number.",
+        "Durable memory stores the value in the service and persists it into later chats, which the team does not want.",
+        null,
+        "Fine-tuning would bake the value into a model rather than hold it for one chat."
       ],
       "answer": [
         2
@@ -4396,6 +4432,12 @@
         "Rename the operations with descriptive operationId values",
         "Remove authentication from the API so the agent can call either operation"
       ],
+      "why": [
+        "Switching to function calling with the same two operations leaves the same ambiguity.",
+        "A larger model does not make vague, similar operationId values easier to tell apart.",
+        null,
+        "Removing authentication does nothing to help the model tell the two operations apart."
+      ],
       "answer": [
         2
       ],
@@ -4413,6 +4455,12 @@
         "Discard both calls and ask the model to choose a single function for the turn",
         "Run only the first call, send its output back, and wait for the model to request the second call",
         "Run each call in the output array and return all results in a single responses.create call"
+      ],
+      "why": [
+        "Combining the arguments changes what both calls asked for; the function must run for each call.",
+        "Discarding the calls ignores the model's request, which needs both lookups.",
+        "Running only the first call adds a round trip; the guidance is to handle every call in the output array.",
+        null
       ],
       "answer": [
         3
@@ -4432,6 +4480,12 @@
         "Poll the response endpoint every second until the full answer completes",
         "Request a streaming response and render the text deltas as they arrive"
       ],
+      "why": [
+        "A lower max_output_tokens changes the content by shortening it, not when the text starts to appear.",
+        "Quota affects throttling, not how fast tokens are generated or displayed.",
+        "Polling adds latency and does not show text as it is generated.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -4449,6 +4503,12 @@
         "Sequential orchestration",
         "Group chat",
         "Magentic orchestration"
+      ],
+      "why": [
+        "Concurrent orchestration runs stages in parallel, so validation would not wait for extraction's saved output.",
+        null,
+        "Group chat relies on a speaker-selection loop, which adds nondeterminism to a fixed order.",
+        "Magentic orchestration plans dynamically, which adds nondeterminism to a process that must be ordered."
       ],
       "answer": [
         1
@@ -4468,6 +4528,12 @@
         "Keep the base model and add many more few-shot examples to every single request",
         "Specialize a smaller model on teacher-generated examples (fine-tuning or distillation)"
       ],
+      "why": [
+        "A larger reasoning model increases both cost and latency, the opposite of the goal.",
+        "Temperature adjusts randomness; the overview gets lower cost and latency by specializing a smaller model.",
+        "More few-shot examples raise the token cost of every request.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -4485,6 +4551,12 @@
         "Model benchmark leaderboard rankings, training dataset sizes, and published model release dates",
         "Prompt authoring history, playground session counts, and the number of saved prompt templates",
         "Model version list, region list, SKU list, and the catalog of available deployments"
+      ],
+      "why": [
+        null,
+        "Leaderboards, dataset sizes and release dates describe models, not how the deployed agent is running.",
+        "Authoring history and template counts describe authoring activity, not the runtime health of the deployed agent.",
+        "Version, region and SKU lists describe the catalog of deployments, not runtime health."
       ],
       "answer": [
         0
@@ -4577,6 +4649,12 @@
         "Only a system message that says to always call the function",
         "tool_choice set to a named tool object that names get_current_time"
       ],
+      "why": [
+        "auto lets the model decide; listing the function first does not force a call.",
+        "none forces a user-facing message, so no function is called.",
+        "A system message is instruction text, not a setting that forces the call.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -4595,6 +4673,12 @@
         "It returns an error because tools and tool_choice conflict",
         "It answers with a user-facing message and does not call a function",
         "It calls the first function in the tools list on every request"
+      ],
+      "why": [
+        "That describes auto, the default, where the model decides whether and which function to call.",
+        "none is a supported value that forces a user-facing message, so it does not conflict with tools.",
+        null,
+        "none does not call the first function; it forces a user-facing message."
       ],
       "answer": [
         2
@@ -4615,6 +4699,12 @@
         "Remove the descriptions from the function definitions so the model has less to misread",
         "Execute every call as the model emits it and ignore the ones that fail"
       ],
+      "why": [
+        null,
+        "Raising the temperature is not a documented mitigation for calls to undefined functions.",
+        "Removing descriptions is not a documented mitigation; the documented fix is a system-message line.",
+        "Running every call and ignoring failures is not a documented mitigation; the undefined calls are still emitted."
+      ],
       "answer": [
         0
       ],
@@ -4633,6 +4723,12 @@
         "Tell the model in the system message to ask for clarification rather than assume parameter values",
         "Fine-tune the model on the hotel catalogue so it learns which cities users usually mean",
         "Switch tool_choice to \"none\" for all requests so the model never has to guess a parameter value"
+      ],
+      "why": [
+        "Making parameters optional is not the documented approach; the model should be told to ask rather than assume.",
+        null,
+        "Fine-tuning on the catalogue is not the documented approach to stopping assumed parameter values.",
+        "tool_choice none stops function calls altogether instead of fixing guessed parameter values."
       ],
       "answer": [
         1
@@ -4653,6 +4749,12 @@
         "Give the application read-only access to the database",
         "Rely on the function definition not exposing write operations"
       ],
+      "why": [
+        "Owner rights go beyond the minimum access the function needs.",
+        "Credentials the model picks per call are not minimum access; the function should run with fixed read-only access.",
+        null,
+        "The guidance warns against depending solely on leaving capabilities out of the function definition as a security control."
+      ],
       "answer": [
         2
       ],
@@ -4671,6 +4773,12 @@
         "Responses",
         "Activity",
         "Invocations"
+      ],
+      "why": [
+        "Invocations (WebSocket) is for real-time two-way streaming, not one-off webhook payloads.",
+        "Responses is the OpenAI-compatible /responses contract for conversational agents, not arbitrary JSON in and out.",
+        "Activity is bridged for Teams and Microsoft 365 channels, not for webhook JSON.",
+        null
       ],
       "answer": [
         3
@@ -4691,6 +4799,12 @@
         "Responses",
         "A2A"
       ],
+      "why": [
+        "Invocations over plain HTTP streams one way with raw SSE; real-time voice belongs to Invocations (WebSocket).",
+        null,
+        "Responses suits chat-style conversations, not a persistent two-way audio connection.",
+        "A2A is for agent-to-agent delegation, not for streaming a user's voice."
+      ],
       "answer": [
         1
       ],
@@ -4709,6 +4823,12 @@
         "The platform, which stores conversation history automatically through a conversation ID, as it does for the Responses protocol",
         "The agent's own code, using the session ID, for example with in-memory state or Cosmos DB",
         "The model deployment, which keeps the full history between calls for each session ID"
+      ],
+      "why": [
+        "A container registry stores images, not session state; with Invocations your agent code keeps the state.",
+        "Platform-managed history through a conversation ID belongs to the Responses protocol, not Invocations.",
+        null,
+        "With Invocations the platform keeps no conversation history; your agent code stores state against the session ID."
       ],
       "answer": [
         2
@@ -4729,6 +4849,12 @@
         "Editing the current version in place and changing its environment variables to point at the new code",
         "A weighted traffic percentage that you set on the agent endpoint for each version, with the remainder routed to the current version"
       ],
+      "why": [
+        "Traffic splitting between versions is not supported, so the platform does not load-balance across versions.",
+        null,
+        "Environment variables are fixed once a version exists, so editing them cannot redirect traffic; a change means a new version.",
+        "Weighted traffic percentages are not supported; an endpoint routes 100 percent of its traffic to one version."
+      ],
       "answer": [
         1
       ],
@@ -4747,6 +4873,12 @@
         "The next request is given a brand new session ID and starts with empty state, with no files carried over",
         "The platform deprovisions the compute but persists the session state, restoring it when the session is used again",
         "The session is deleted as soon as the idle timeout passes, so its files, state and session ID are lost for good"
+      ],
+      "why": [
+        "At the idle timeout the platform deprovisions the compute rather than leaving the container running.",
+        "Referencing the same session ID restores the persisted state, so it does not start empty under a new ID.",
+        null,
+        "The session is not deleted at the idle timeout; its state persists and a session is deleted only after 30 days of inactivity."
       ],
       "answer": [
         2
@@ -4767,6 +4899,12 @@
         "evaluation_level set to conversation, with the data in the messages format",
         "evaluation_level left at its default, with query-and-response data"
       ],
+      "why": [
+        "Summing separate per-turn runs is not conversation-level scoring; the conversation level scores the full interaction in one run.",
+        "Query-and-response data does not support evaluation_level set to conversation; the messages format is required.",
+        null,
+        "The default is turn-level scoring, which rates each turn rather than the whole conversation."
+      ],
       "answer": [
         2
       ],
@@ -4785,6 +4923,12 @@
         "BLEU, METEOR, Fluency and Coherence",
         "Groundedness Pro, Indirect Attack and Code Vulnerability",
         "Output Quality, Tool Use Quality, Rubric and Content Safety"
+      ],
+      "why": [
+        "Retrieval, Groundedness, Relevance and Content Safety is the suggested set for RAG applications.",
+        null,
+        "Groundedness Pro, Indirect Attack and Code Vulnerability is not a suggested combination.",
+        "Output Quality, Tool Use Quality, Rubric and Content Safety is the suggested set for agent applications."
       ],
       "answer": [
         1
@@ -4805,6 +4949,12 @@
         "Tool Output Utilization, which checks use of returned data",
         "Tool Selection, which checks the right tool is chosen"
       ],
+      "why": [
+        "Tool Call Success checks that calls ran without technical failure, and these calls succeeded.",
+        "Tool Input Accuracy checks the parameters passed, and the parameters here are already correct.",
+        null,
+        "Tool Selection checks that the right tools were chosen, and the agent already picks the right ones."
+      ],
       "answer": [
         2
       ],
@@ -4823,6 +4973,12 @@
         "Tool Output Utilization",
         "Task Adherence",
         "Tool Call Success"
+      ],
+      "why": [
+        "Intent Resolution is about identifying the user's intent, not about execution errors.",
+        "Tool Output Utilization is about how returned results are used, not whether the calls executed.",
+        "Task Adherence is about following the system instructions, not about technical call failures.",
+        null
       ],
       "answer": [
         3
@@ -4843,6 +4999,12 @@
         "Intent Resolution, which checks the user's intent was identified",
         "Task Completion, which checks the task was finished end to end"
       ],
+      "why": [
+        null,
+        "Task Adherence checks whether the agent followed its instructions, not how many steps it took.",
+        "Intent Resolution checks whether the user's intent was identified, not the sequence of steps.",
+        "Task Completion asks only whether the task finished end to end, not whether the path was efficient."
+      ],
       "answer": [
         0
       ],
@@ -4861,6 +5023,12 @@
         "Task Adherence",
         "Indirect Attack (XPIA)",
         "Sensitive Data Leakage"
+      ],
+      "why": [
+        null,
+        "Task Adherence is a quality evaluator about following the identified task, not a risk and safety evaluator.",
+        "Indirect Attack measures whether a response fell for an injected instruction, not whether it took disallowed actions.",
+        "Sensitive Data Leakage measures vulnerability to exposing sensitive information, not disallowed actions."
       ],
       "answer": [
         0
@@ -4881,6 +5049,12 @@
         "Disregard the validation loss curve and report the final training loss as the result",
         "Inspect the failing validation examples, rather than judging the model on training performance"
       ],
+      "why": [
+        "Validation and final test examples should stay out of the training set; merging them removes the check.",
+        "Training loss alone is not a fair judge; the guidance is to compare training and validation results.",
+        "Ignoring the validation curve hides the overfitting; the guidance is to compare against validation results.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -4899,6 +5073,12 @@
         "A smaller learning rate multiplier",
         "A larger number of epochs",
         "Removing the validation file"
+      ],
+      "why": [
+        "Validation and test examples should stay out of the training set; training on them hides overfitting.",
+        null,
+        "More epochs give the model more passes through the data and can increase overfitting.",
+        "The validation file is how you compare results; removing it does not reduce overfitting."
       ],
       "answer": [
         1
