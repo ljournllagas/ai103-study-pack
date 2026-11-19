@@ -12,6 +12,12 @@
       "A red team scan, which runs adversarial tests against the agent",
       "An alert rule that fires on latency and token usage thresholds"
     ],
+    "why": [
+      null,
+      "Scheduled evaluation runs at fixed times, which is not what the team wants.",
+      "A red team scan probes for risks and does not score production responses with evaluators.",
+      "An alert rule detects anomalies and does not score responses with evaluators."
+    ],
     "answer": [
       0
     ],
@@ -30,6 +36,12 @@
       "Assign the project managed identity the Foundry User role on the Application Insights resource",
       "Recreate the Application Insights resource and reconnect the project to the agent",
       "Switch the rule to a scheduled evaluation instead of a continuous evaluation"
+    ],
+    "why": [
+      null,
+      "The Foundry User role fixes missing results, a different symptom from skipped runs.",
+      "Recreating Application Insights does not raise the hourly run limit that caused the skips.",
+      "A scheduled evaluation is a different mode and does not address the hourly limit on this rule."
     ],
     "answer": [
       0
@@ -50,6 +62,12 @@
       "In the model deployment itself, with storage billed per token retained",
       "In an Azure AI Search index, with retention set by the index's own settings"
     ],
+    "why": [
+      null,
+      "Monitor data is not kept in the project's storage account with a fixed retention.",
+      "Monitoring data is not stored in the model deployment.",
+      "Monitoring data is not stored in an Azure AI Search index."
+    ],
     "answer": [
       0
     ],
@@ -69,6 +87,12 @@
       "Cognitive Services Usages Reader assigned at subscription scope for the whole workspace",
       "Monitoring Contributor, which replaces the need for Log Analytics access"
     ],
+    "why": [
+      null,
+      "Foundry Owner does not grant access to every Log Analytics table; Log Analytics roles do.",
+      "Cognitive Services Usages Reader concerns quota usage, not Log Analytics access.",
+      "The documented fix is Log Analytics Reader (plus Privileged Monitoring Data Reader for protected tables), not Monitoring Contributor."
+    ],
     "answer": [
       0
     ],
@@ -87,6 +111,12 @@
       "Export its raw traces to a storage account in the Foundry project once a day for batch evaluation",
       "Call the Foundry evaluators directly from its own code on every response and upload the scores to the project",
       "Be redeployed as a hosted agent in the same Foundry project so that the platform can instrument it"
+    ],
+    "why": [
+      null,
+      "A daily storage export is not the documented setup; spans go to the connected Application Insights resource.",
+      "Calling evaluators from the agent's own code is not what registration needs; Foundry evaluates traces.",
+      "An external agent is registered where it runs; it does not have to be redeployed as a hosted agent."
     ],
     "answer": [
       0

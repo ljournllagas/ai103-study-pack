@@ -106,6 +106,12 @@
       "Foundry Owner on the Foundry account that holds the project",
       "Cognitive Services OpenAI Contributor on the model deployment"
     ],
+    "why": [
+      null,
+      "Search Index Data Contributor is not the role listed for uploading files to storage.",
+      "Foundry Owner is not listed for the file upload.",
+      "Cognitive Services OpenAI Contributor is not listed for the file upload."
+    ],
     "explanation": "The file search prerequisites list the Storage Blob Data Contributor role on the project's storage account as required for uploading files to the project's storage, alongside the Foundry User role on the project to create and run agents. The search, owner and OpenAI contributor roles are not listed for the upload.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",
     "answer": [
@@ -124,6 +130,12 @@
       "No; file search is covered entirely by the token-based fees for the model, so the extra charges are unexpected",
       "No; the file search tool is billed only through tokens, so the extra charges must come from the storage account",
       "No; file search is free in the standard agent setup, so the extra charges must come from the search service"
+    ],
+    "why": [
+      null,
+      "File search has charges beyond token-based fees, so extra charges are expected.",
+      "File search is not billed only through tokens; the documentation says it has additional charges beyond the token-based fees.",
+      "File search is not free in the standard setup; it has additional charges."
     ],
     "explanation": "File search has additional charges beyond the token-based fees for model usage, so charges on top of the token fees are expected. The claims that tokens cover everything, that only the storage account adds cost, or that the standard setup is free all contradict that statement.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",

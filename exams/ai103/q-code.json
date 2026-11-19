@@ -13,6 +13,12 @@
       "Rename the variable to AZURE_OPENAI_TOKEN, regenerate the key, and pass the new key in api_key",
       "Delete api_key and add the subscription ID and tenant ID to base_url as the caller identification"
     ],
+    "why": [
+      null,
+      "Key Vault still leaves a key in use; the app needs Entra ID tokens, not a stored key.",
+      "Renaming the variable and regenerating the key still uses a key, not Microsoft Entra ID.",
+      "A subscription ID and tenant ID are not credentials."
+    ],
     "answer": [
       0
     ],

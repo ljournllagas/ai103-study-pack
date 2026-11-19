@@ -87,6 +87,12 @@
       "The developer's user account that deployed the agent, through a delegated token cached in the container",
       "A shared storage account key baked into the container image so every session can reach the account"
     ],
+    "why": [
+      null,
+      "The project managed identity is used by the platform for infrastructure operations, not as the agent's runtime identity.",
+      "A developer account is not the agent's runtime identity, and a cached delegated token would not suit production.",
+      "A storage key baked into an image puts a secret in the image; assign RBAC roles instead."
+    ],
     "answer": [
       0
     ],
@@ -155,6 +161,12 @@
       "The platform keeps a fixed number of warm replicas running, and each replica is billed at the full allocation",
       "Each request is billed at the version's full allocation, regardless of how long the request runs or how much it uses",
       "The allocation is billed once per agent version, whatever the number of sessions or the actual usage"
+    ],
+    "why": [
+      null,
+      "The platform scales per session and has no warm replica count to configure.",
+      "Billing is not per request at the full allocation; it covers CPU and memory consumed across active sessions.",
+      "The allocation is not billed once per version; billing grows with active sessions."
     ],
     "answer": [
       0

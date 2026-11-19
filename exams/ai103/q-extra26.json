@@ -12,6 +12,12 @@
       "The public network access flag set to Disabled, which routes outbound calls through Microsoft's backbone",
       "A service endpoint policy on the Foundry resource, which pins each outbound call to a named storage account"
     ],
+    "why": [
+      null,
+      "A private endpoint handles inbound access, not the agent's outbound calls.",
+      "The public network access flag controls inbound access and does not route outbound calls.",
+      "A service endpoint policy does not provide the agent's outbound network path."
+    ],
     "explanation": "Network isolation has three areas: inbound access to the Foundry resource, outbound access from the resource to other Azure services, and outbound access from the Agent client. Inbound uses private endpoints and the public network access flag; the Agent client is injected into a customer-managed virtual network subnet, which lets it reach Azure PaaS resources over private endpoints while all traffic stays in customer-defined boundaries.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
     "answer": [
@@ -30,6 +36,12 @@
       "Set public network access to Disabled and add the office ranges to the private DNS zone",
       "Leave public network access enabled for all networks and rely on role assignments to limit callers",
       "Set public network access to Disabled and create one private endpoint per office location"
+    ],
+    "why": [
+      null,
+      "Office ranges do not belong in a private DNS zone, and Disabled would need a private endpoint.",
+      "Enabling access for all networks does not restrict by IP range; role assignments don't limit the source network.",
+      "Disabled requires a private endpoint, which the team wants to avoid."
     ],
     "explanation": "The public network access flag decides whether a project requires a private endpoint. Between public and private there is a third setting, Enabled from selected IP addresses, which allows access from the IP addresses you specify and needs no private endpoint. Disabled requires a private endpoint, and role assignments control what a caller may do, not which network it comes from.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
@@ -50,6 +62,12 @@
       "A route table that sends all traffic to the internet, and a subnet size of /24 or larger",
       "No delegation, but a network security group that allows inbound traffic on port 443 from any source"
     ],
+    "why": [
+      null,
+      "The delegation is to Microsoft.App/environments, not Microsoft.CognitiveServices/accounts, and the size is /27 or larger.",
+      "The subnet needs the delegation and a /27 or larger size, not a route table sending all traffic to the internet.",
+      "The subnet needs a delegation; an NSG rule alone does not meet the requirement."
+    ],
     "explanation": "The injection requires a subnet delegated to Microsoft.App/environments with a subnet size of /27 or larger. The delegation and the size are both required for the injection.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
     "answer": [
@@ -69,6 +87,12 @@
       "The Foundry deployment creates the three private endpoints only after the first agent run has completed",
       "The three resources must be moved into the Foundry resource group before private endpoints can be added"
     ],
+    "why": [
+      null,
+      "Enabling public endpoints defeats the injected private setup.",
+      "The private endpoints are not created automatically, later or otherwise, so they must be added.",
+      "The three resources need not be moved; the private endpoints are created on each resource's page."
+    ],
     "explanation": "Private endpoints to Azure AI Search, Azure Storage and Azure Cosmos DB are not auto-created when the Foundry resource is deployed. They must be created separately in each resource's page in the Azure portal. In the standard setup these are the bring-your-own resources in which Foundry Agent Service stores all agent data at rest.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
     "answer": [
@@ -87,6 +111,12 @@
       "A second capability host at the subscription level, because account-level hosts only cover tools inside Foundry",
       "A public IP address on the agent subnet, because tool calls through a virtual network need a routable source address",
       "A private DNS zone for the tool's provider, because capability hosts only resolve names inside the Foundry resource"
+    ],
+    "why": [
+      null,
+      "A subscription-level capability host is not the fix; the project level is what is missing.",
+      "A public IP on the agent subnet is not the documented fix for this error.",
+      "A private DNS zone for the tool's provider is not the documented fix; the project-level capability host is."
     ],
     "explanation": "Before agents call tool endpoints outside Foundry through the virtual network, a valid capability host must be provisioned at the Foundry project level. Provisioning one only at the account level is currently insufficient, and without the project-level host these calls fail with network connectivity errors such as \"name or host unknown\".",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
@@ -165,6 +195,12 @@
       "Azure AI Search and File Search use public endpoints, and the company can block them by deleting the private endpoints",
       "MCP and OpenAPI tools use public endpoints, and the company can block them by removing the virtual network injection"
     ],
+    "why": [
+      null,
+      "Code Interpreter and function calling are not listed as public-endpoint tools, and an NSG is not the documented block.",
+      "Azure AI Search and File Search are not the public-endpoint tools, and deleting private endpoints would break private access.",
+      "MCP and OpenAPI tools are not the tools the page lists, and removing injection would weaken isolation."
+    ],
     "explanation": "Bing Grounding, web search and SharePoint grounding work in network-isolated environments but communicate over the public internet. They need no private endpoints or VNet configuration, so if all traffic must stay in a private network they may not meet compliance requirements, and an organization that does not want them used can block them with Azure policies.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
     "answer": [
@@ -183,6 +219,12 @@
       "Add the search service's public IP address to the project firewall and authenticate with an API key stored in the index",
       "Set public network access to All networks for the project and rely on the role assignment to limit access",
       "Create a second Foundry project with open access and copy the model deployments into it for the search service"
+    ],
+    "why": [
+      null,
+      "A firewall IP rule for a search service and an API key in the index is not the managed-identity approach.",
+      "Opening the project to all networks defeats the restriction the team wants to keep.",
+      "A second open project is a workaround that does not give Azure AI Search access to this project."
     ],
     "explanation": "If a Foundry project restricts network access, a subset of trusted Azure services can be granted access while network rules still apply to other apps. The trusted services, such as Foundry Tools, Azure AI Search and Azure Machine Learning, authenticate with managed identity and need the appropriate role assignment. The exception is created with the REST API or the Azure portal.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
@@ -203,6 +245,12 @@
       "It becomes publicly accessible after the privatelink DNS record is refreshed for the virtual network",
       "It becomes accessible to every Microsoft Entra user in the tenant until a new endpoint is created"
     ],
+    "why": [
+      null,
+      "Removing the last private endpoint does not make the project public automatically.",
+      "A DNS record refresh does not change public access; it must be enabled in the networking settings.",
+      "Removing the endpoint does not open the project to every Entra user."
+    ],
     "explanation": "Removing the private endpoints for a project doesn't make it publicly accessible; the project may also lose access to resources in that virtual network. To make it public, enable public access under Firewalls and virtual networks. Conversely, enabling public access doesn't remove any existing private endpoints, so private access through them stays secured.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
     "answer": [
@@ -221,6 +269,12 @@
       "Set the indexer executionEnvironment to Multitenant; otherwise it runs in the private environment, which blocks the data source",
       "Set the indexer schedule to manual; otherwise a scheduled run cannot reach a data source behind a private endpoint",
       "Set the indexer batch size to 1; otherwise the service chooses a public route for any batch larger than one document"
+    ],
+    "why": [
+      null,
+      "The default is multitenant execution, and Private is what must be set, not Multitenant.",
+      "A manual schedule does not change which environment the indexer runs in.",
+      "Batch size does not decide the route; the execution environment does."
     ],
     "explanation": "If ingestion uses an indexer and must traverse private endpoints, set the indexer executionEnvironment to Private. Otherwise the indexer defaults to multitenant execution, which can't traverse private endpoints and results in silent indexing failures and an empty index. Indexers generated by the Import data wizard are affected, and indexed knowledge sources and their auto-generated indexers don't support the private execution environment.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
@@ -241,6 +295,12 @@
       "ExpressRoute, where a connectivity provider links the laptop directly to Azure over a private connection",
       "Opening the project to All networks for the developer's session and closing it again afterwards"
     ],
+    "why": [
+      null,
+      "A site-to-site VPN connects a network, not a single laptop.",
+      "ExpressRoute connects on-premises networks through a provider, not a single laptop.",
+      "Opening the project to all networks gives up the disabled public access the team must keep."
+    ],
     "explanation": "The documented ways to reach a Foundry resource that is private are a VPN gateway, ExpressRoute and an Azure Bastion VM. A VPN gateway is either point-to-site, where each client computer uses a VPN client, or site-to-site, where a VPN device connects the virtual network to an on-premises network. ExpressRoute links on-premises networks through a connectivity provider, and a Bastion jump box is another option, so one laptop fits point-to-site.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
     "answer": [
@@ -260,6 +320,12 @@
       "The endpoint was created in a different region from the virtual network, so it must be recreated to be approved",
       "The Foundry project has no agents yet, so the platform delays approval until the first agent is created"
     ],
+    "why": [
+      null,
+      "The DNS zone does not hold a connection in Pending; approval does.",
+      "A region mismatch is not the documented cause of a Pending connection.",
+      "The platform does not wait for the first agent before approving a connection."
+    ],
     "explanation": "Creating a private endpoint connection needs Network Contributor on the virtual network and Contributor or Owner on the Foundry project resource. Without approval permissions, the private endpoint connection stays in a Pending state until the resource owner approves it. After approval, the portal should show the connection as Approved.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
     "answer": [
@@ -278,6 +344,12 @@
       "Configure a private DNS zone in each spoke virtual network and filter outbound connections by DNS name",
       "Set public network access to Disabled on the Foundry resource and use that setting to filter outbound agent traffic",
       "Assign a managed identity to each agent and restrict outbound requests by destination for each identity"
+    ],
+    "why": [
+      null,
+      "A private DNS zone resolves names and does not inspect or control outbound traffic.",
+      "Public network access Disabled controls inbound access, not outbound agent traffic.",
+      "A managed identity authenticates an agent and does not inspect network egress."
     ],
     "explanation": "To secure egress through network injection, configure an Azure Firewall or another firewall solution so outbound traffic can be inspected and controlled before it leaves the virtual network. A hub-and-spoke architecture is an option, with one virtual network for the shared firewall (the hub) and a separate one for Foundry networking (a spoke), peered together.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",

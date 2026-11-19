@@ -42,6 +42,12 @@
         "Move the key into Key Vault and have the app read it into AZURE_OPENAI_API_KEY at startup, rotating it monthly",
         "Rename the variable to AZURE_OPENAI_TOKEN, regenerate the key, and pass the new key in api_key"
       ],
+      "why": [
+        "A subscription ID and tenant ID are not credentials.",
+        null,
+        "Key Vault still leaves a key in use; the app needs Entra ID tokens, not a stored key.",
+        "Renaming the variable and regenerating the key still uses a key, not Microsoft Entra ID."
+      ],
       "answer": [
         1
       ],
@@ -60,6 +66,12 @@
         "Cognitive Services OpenAI Contributor on the model deployment",
         "Foundry Owner on the Foundry account that holds the project",
         "Search Index Data Contributor on the project's search service"
+      ],
+      "why": [
+        null,
+        "Cognitive Services OpenAI Contributor is not listed for the file upload.",
+        "Foundry Owner is not listed for the file upload.",
+        "Search Index Data Contributor is not the role listed for uploading files to storage."
       ],
       "explanation": "The file search prerequisites list the Storage Blob Data Contributor role on the project's storage account as required for uploading files to the project's storage, alongside the Foundry User role on the project to create and run agents. The search, owner and OpenAI contributor roles are not listed for the upload.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",
@@ -80,6 +92,12 @@
         "Yes; file search has additional charges beyond the token-based fees for model usage",
         "No; file search is covered entirely by the token-based fees for the model, so the extra charges are unexpected"
       ],
+      "why": [
+        "File search is not free in the standard setup; it has additional charges.",
+        "File search is not billed only through tokens; the documentation says it has additional charges beyond the token-based fees.",
+        null,
+        "File search has charges beyond token-based fees, so extra charges are expected."
+      ],
       "explanation": "File search has additional charges beyond the token-based fees for model usage, so charges on top of the token fees are expected. The claims that tokens cover everything, that only the storage account adds cost, or that the standard setup is free all contradict that statement.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",
       "answer": [
@@ -99,6 +117,12 @@
         "The project's system-assigned managed identity, which the platform created for the whole project, so no extra role is needed",
         "A shared storage account key baked into the container image so every session can reach the account"
       ],
+      "why": [
+        null,
+        "A developer account is not the agent's runtime identity, and a cached delegated token would not suit production.",
+        "The project managed identity is used by the platform for infrastructure operations, not as the agent's runtime identity.",
+        "A storage key baked into an image puts a secret in the image; assign RBAC roles instead."
+      ],
       "answer": [
         0
       ],
@@ -117,6 +141,12 @@
         "The platform keeps a fixed number of warm replicas running, and each replica is billed at the full allocation",
         "Each request is billed at the version's full allocation, regardless of how long the request runs or how much it uses",
         "CPU and memory on a version describe one session, and billing covers all active sessions, so oversizing scales with concurrency"
+      ],
+      "why": [
+        "The allocation is not billed once per version; billing grows with active sessions.",
+        "The platform scales per session and has no warm replica count to configure.",
+        "Billing is not per request at the full allocation; it covers CPU and memory consumed across active sessions.",
+        null
       ],
       "answer": [
         3
@@ -1071,6 +1101,12 @@
         "An IP firewall rule on the Foundry resource that allows the application's outbound public IP address",
         "A service endpoint enabled on the application subnet, which lets the Foundry resource accept traffic from that subnet"
       ],
+      "why": [
+        "A second private endpoint in another region does not fix name resolution for this network.",
+        null,
+        "An IP firewall rule does not fix name resolution, and public network access is disabled anyway.",
+        "A service endpoint does not change how the hostname resolves; the private endpoint needs private DNS."
+      ],
       "answer": [
         1
       ],
@@ -1088,6 +1124,12 @@
         "Deploy at 80,000 TPM or less, or request a quota increase",
         "Retry the deployment until the quota check eventually succeeds",
         "Delete the existing deployments to free their reserved quota"
+      ],
+      "why": [
+        "Recreating the resource is needlessly disruptive; sizing within the remaining 80,000 TPM or requesting an increase solves it without that.",
+        null,
+        "Retrying fails each time, because the request exceeds the remaining quota.",
+        "Deleting the existing deployments would stop workloads that must keep running."
       ],
       "answer": [
         1
@@ -1107,6 +1149,12 @@
         "An agent identity with no publish role on a publishing service that checks role assignments",
         "Rotate the publishing credential every day while leaving it available to the generation component"
       ],
+      "why": [
+        "A held publishing credential lets the component publish, whatever its self-critique score says.",
+        "A system prompt instruction is not an access control; the component could still publish.",
+        null,
+        "Daily rotation leaves the credential available to the generation component."
+      ],
       "answer": [
         2
       ],
@@ -1124,6 +1172,12 @@
         "Ship it and add detailed logging and alerting so any outage can be shown to the customer",
         "Keep it off the SLA-bound path: use a GA alternative or accept the risk explicitly",
         "Ship it after a load test shows the feature stays up under the expected production traffic"
+      ],
+      "why": [
+        "Preview features come without an SLA and aren't recommended for production, so they are not assumed stable.",
+        "Logging and alerting show outages but do not create an SLA.",
+        null,
+        "A load test does not create an SLA, and preview behavior can change."
       ],
       "answer": [
         2
@@ -1143,6 +1197,12 @@
         "It has no data-plane access at all because it is a control-plane role",
         "It can query and load documents directly through role-based access"
       ],
+      "why": [
+        null,
+        "The role is not view-only; it has full control-plane access and can retrieve keys.",
+        "The role does have data-plane access limited to object management.",
+        "Data Reader, not Search Service Contributor, grants querying content; this role covers object management."
+      ],
       "answer": [
         0
       ],
@@ -1161,6 +1221,12 @@
         "Training type sets where the job runs; data zone training currently supports only the US data zone",
         "Any deployment type automatically keeps training data in the same zone as the deployment"
       ],
+      "why": [
+        "Global training offers no residency guarantee, since data and weights are copied to the training region.",
+        "Training type and deployment type are separate settings, so choosing a data zone deployment does not set training.",
+        null,
+        "A deployment type does not move training data; training type decides where the job runs."
+      ],
       "answer": [
         2
       ],
@@ -1178,6 +1244,12 @@
         "Embed the search admin key in each application's settings and rotate it by hand each quarter",
         "Each project creates its own project-level connection that reuses the same shared search key",
         "A connection defined once at the Foundry resource level that every project reuses"
+      ],
+      "why": [
+        "A new search service per project repeats the setup and defeats the reuse goal.",
+        "Embedding the admin key in each application scatters the credential and relies on manual rotation.",
+        "A project-level connection repeats the setup in each project and spreads a shared key around.",
+        null
       ],
       "answer": [
         3
@@ -1252,6 +1324,12 @@
         "Two 120,000 TPM deployments, in the same resource or different resources in that region",
         "Only one deployment of the model is allowed per resource, so each resource needs its own 240,000 TPM"
       ],
+      "why": [
+        "Three deployments of 100,000 TPM total 300,000, which exceeds the 240,000 quota.",
+        "Quota is assigned to the subscription per region and model, not per resource.",
+        null,
+        "The limit of one deployment of the same model per resource has been removed."
+      ],
       "answer": [
         2
       ],
@@ -1270,6 +1348,12 @@
         "Reduce the TPM on other deployments of the same model, or get an approved quota increase for that region",
         "Assign the Cognitive Services Usages Reader role to the deployment's identity so that it can draw on unused quota",
         "Create a second resource in the same subscription and region, which carries its own fresh quota"
+      ],
+      "why": [
+        "Quota does not reset with the billing cycle.",
+        null,
+        "The Usages Reader role only lets a caller view usage; it does not provide quota.",
+        "A second resource in the same subscription and region adds no quota, since quota is per subscription."
       ],
       "answer": [
         1
@@ -1290,6 +1374,12 @@
         "The deployment's max_tokens is set too high for the pool; lower max_tokens to restore the rate limit header value",
         "The quota was permanently reduced by the subscription's owner; request a quota increase immediately to restore the original limit"
       ],
+      "why": [
+        null,
+        "An expired key would return authentication errors, not 429s with a lower rate limit.",
+        "max_tokens does not restore the lower rate limit header value.",
+        "The pattern describes a temporary cut to the effective limit, not a permanent quota reduction by the owner."
+      ],
       "answer": [
         0
       ],
@@ -1308,6 +1398,12 @@
         "RPM is only enforced once the full minute has elapsed, so any 429s during the minute are a fault in the service rather than throttling",
         "RPM is checked over 1 or 10 second windows, so a burst can exceed the window's share though the minute total is under the limit",
         "The token limit counts the configured max_tokens of every request, so large max_tokens values on the requests trigger the 429s"
+      ],
+      "why": [
+        "Quota does not reset only on the hour.",
+        "RPM is evaluated over short windows, not only after the full minute, so the 429s are throttling.",
+        null,
+        "Token limits use actual tokens, and the burst pattern, not max_tokens, explains 429s here."
       ],
       "answer": [
         2
@@ -1328,6 +1424,12 @@
         "A large saving, because the full maximum is reserved against TPM for every request",
         "None to speak of: limits count actual input and generated tokens, not the configured maximum"
       ],
+      "why": [
+        "The cap does not revert after the first request in a minute.",
+        "RPM is not derived from max_tokens.",
+        "The full maximum is not reserved against TPM; limits count actual tokens.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -1346,6 +1448,12 @@
         "The allocation stays unavailable for 48 hours unless the deleted resource is purged, which frees it at once",
         "The quota returns automatically after 15 minutes once the resource's deployments finish draining",
         "Quota is lost permanently when a resource is deleted this way, and only a support ticket can restore it"
+      ],
+      "why": [
+        "Deleting the subscription is not required; purging the deleted resource frees the quota.",
+        null,
+        "Quota does not return automatically after 15 minutes.",
+        "Quota is not lost permanently; it is freed after 48 hours or by purging the resource."
       ],
       "answer": [
         1
@@ -1366,6 +1474,12 @@
         "The Role Assignments API, queried for the subscription and model",
         "The Usages API, queried by location and quota name"
       ],
+      "why": [
+        null,
+        "The Metrics API reports usage of a deployment, not available capacity by location.",
+        "The Role Assignments API lists access grants and says nothing about model capacity.",
+        "The Usages API reports consumption against limit for a region and does not list where capacity is available."
+      ],
       "answer": [
         0
       ],
@@ -1384,6 +1498,12 @@
         "Tool call and tool response",
         "User input and tool response",
         "User input and output"
+      ],
+      "why": [
+        "Output applies to both models and agents.",
+        null,
+        "User input applies to models as well, so this pair is not agent-only; the agent-only points are tool call and tool response.",
+        "User input and output apply to both models and agents."
       ],
       "answer": [
         1
@@ -1404,6 +1524,12 @@
         "It is scanned at Low, because the agent's Low setting covers tool responses as well as user input",
         "It is not scanned, because the agent's guardrail fully overrides the model's and has no control there"
       ],
+      "why": [
+        "The agent's guardrail fully overrides the model's, so there is no fallback to High.",
+        "Both guardrails are not applied in turn; the agent's guardrail overrides the model's.",
+        "The Low setting covers user input and output, not tool responses, which have no control.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -1422,6 +1548,12 @@
         "Microsoft.DefaultV2, because every agent starts with it",
         "No guardrail, until one is assigned to the agent",
         "A guardrail combining the model's and the default one"
+      ],
+      "why": [
+        null,
+        "An agent starts with Microsoft.DefaultV2 only if its model deployment uses it or it is assigned explicitly.",
+        "An agent without its own guardrail inherits the model deployment's guardrail, so it is not unprotected.",
+        "Guardrails override rather than merge, so nothing is combined."
       ],
       "answer": [
         0
@@ -1442,6 +1574,12 @@
         "Approval for modified guardrails; output turn-off is limited to approved customers",
         "Nothing extra; any customer can turn it off for outputs directly in the guardrail"
       ],
+      "why": [
+        "A second guardrail does not remove the approval requirement for turning a control off for outputs.",
+        "A Foundry Owner role does not remove the approval requirement.",
+        null,
+        "Turning content harms off for outputs is not open to every customer; approval is required."
+      ],
       "answer": [
         2
       ],
@@ -1461,6 +1599,12 @@
         "Both actions apply equally to models and to agents, with no differences between them",
         "Annotate and block applies to models only; agents support annotate only"
       ],
+      "why": [
+        null,
+        "The actions are not split by tool calls and model outputs.",
+        "The actions differ: Annotate applies to models but not to agents.",
+        "Annotate and block applies to both models and agents, not models only."
+      ],
       "answer": [
         0
       ],
@@ -1479,6 +1623,12 @@
         "The Hate and Violence controls set to block at the output intervention point",
         "Network egress controls, set in the same guardrail (RAI policy) that is assigned to the hosted agent",
         "The blocking level set to High on every content safety control in the guardrail"
+      ],
+      "why": [
+        "A prompt-attack control scans input and does not limit outbound connections.",
+        "Hate and Violence controls scan content for risks; they do not limit where an agent connects.",
+        null,
+        "A higher blocking level changes content safety sensitivity and does not limit outbound destinations."
       ],
       "answer": [
         2
@@ -1599,6 +1749,12 @@
         "A red team scan, which runs adversarial tests against the agent",
         "An alert rule that fires on latency and token usage thresholds"
       ],
+      "why": [
+        "Scheduled evaluation runs at fixed times, which is not what the team wants.",
+        null,
+        "A red team scan probes for risks and does not score production responses with evaluators.",
+        "An alert rule detects anomalies and does not score responses with evaluators."
+      ],
       "answer": [
         1
       ],
@@ -1617,6 +1773,12 @@
         "Assign the project managed identity the Foundry User role on the Application Insights resource",
         "Recreate the Application Insights resource and reconnect the project to the agent",
         "Increase max_hourly_runs in the rule, or wait for the next hour"
+      ],
+      "why": [
+        "A scheduled evaluation is a different mode and does not address the hourly limit on this rule.",
+        "The Foundry User role fixes missing results, a different symptom from skipped runs.",
+        "Recreating Application Insights does not raise the hourly run limit that caused the skips.",
+        null
       ],
       "answer": [
         3
@@ -1637,6 +1799,12 @@
         "In the model deployment itself, with storage billed per token retained",
         "In an Azure AI Search index, with retention set by the index's own settings"
       ],
+      "why": [
+        null,
+        "Monitor data is not kept in the project's storage account with a fixed retention.",
+        "Monitoring data is not stored in the model deployment.",
+        "Monitoring data is not stored in an Azure AI Search index."
+      ],
       "answer": [
         0
       ],
@@ -1655,6 +1823,12 @@
         "Cognitive Services Usages Reader assigned at subscription scope for the whole workspace",
         "Log Analytics Reader, plus Privileged Monitoring Data Reader for the protected tables",
         "Monitoring Contributor, which replaces the need for Log Analytics access"
+      ],
+      "why": [
+        "Foundry Owner does not grant access to every Log Analytics table; Log Analytics roles do.",
+        "Cognitive Services Usages Reader concerns quota usage, not Log Analytics access.",
+        null,
+        "The documented fix is Log Analytics Reader (plus Privileged Monitoring Data Reader for protected tables), not Monitoring Contributor."
       ],
       "answer": [
         2
@@ -1675,6 +1849,12 @@
         "Be redeployed as a hosted agent in the same Foundry project so that the platform can instrument it",
         "Call the Foundry evaluators directly from its own code on every response and upload the scores to the project"
       ],
+      "why": [
+        null,
+        "A daily storage export is not the documented setup; spans go to the connected Application Insights resource.",
+        "An external agent is registered where it runs; it does not have to be redeployed as a hosted agent.",
+        "Calling evaluators from the agent's own code is not what registration needs; Foundry evaluates traces."
+      ],
       "answer": [
         0
       ],
@@ -1693,6 +1873,12 @@
         "The public network access flag set to Disabled, which routes outbound calls through Microsoft's backbone",
         "A service endpoint policy on the Foundry resource, which pins each outbound call to a named storage account",
         "A private endpoint on the Foundry resource, which also carries the agent's outbound calls"
+      ],
+      "why": [
+        null,
+        "The public network access flag controls inbound access and does not route outbound calls.",
+        "A service endpoint policy does not provide the agent's outbound network path.",
+        "A private endpoint handles inbound access, not the agent's outbound calls."
       ],
       "explanation": "Network isolation has three areas: inbound access to the Foundry resource, outbound access from the resource to other Azure services, and outbound access from the Agent client. Inbound uses private endpoints and the public network access flag; the Agent client is injected into a customer-managed virtual network subnet, which lets it reach Azure PaaS resources over private endpoints while all traffic stays in customer-defined boundaries.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
@@ -1713,6 +1899,12 @@
         "Set public network access to Disabled and add the office ranges to the private DNS zone",
         "Set public network access to Enabled from selected IP addresses and list the office ranges"
       ],
+      "why": [
+        "Enabling access for all networks does not restrict by IP range; role assignments don't limit the source network.",
+        "Disabled requires a private endpoint, which the team wants to avoid.",
+        "Office ranges do not belong in a private DNS zone, and Disabled would need a private endpoint.",
+        null
+      ],
       "explanation": "The public network access flag decides whether a project requires a private endpoint. Between public and private there is a third setting, Enabled from selected IP addresses, which allows access from the IP addresses you specify and needs no private endpoint. Disabled requires a private endpoint, and role assignments control what a caller may do, not which network it comes from.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
       "answer": [
@@ -1731,6 +1923,12 @@
         "A route table that sends all traffic to the internet, and a subnet size of /24 or larger",
         "Delegation to Microsoft.App/environments and a subnet size of /27 or larger",
         "No delegation, but a network security group that allows inbound traffic on port 443 from any source"
+      ],
+      "why": [
+        "The delegation is to Microsoft.App/environments, not Microsoft.CognitiveServices/accounts, and the size is /27 or larger.",
+        "The subnet needs the delegation and a /27 or larger size, not a route table sending all traffic to the internet.",
+        null,
+        "The subnet needs a delegation; an NSG rule alone does not meet the requirement."
       ],
       "explanation": "The injection requires a subnet delegated to Microsoft.App/environments with a subnet size of /27 or larger. The delegation and the size are both required for the injection.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
@@ -1751,6 +1949,12 @@
         "A public endpoint must be enabled on each of the three resources for injected agents to use them",
         "The Foundry deployment creates the three private endpoints only after the first agent run has completed"
       ],
+      "why": [
+        "The three resources need not be moved; the private endpoints are created on each resource's page.",
+        null,
+        "Enabling public endpoints defeats the injected private setup.",
+        "The private endpoints are not created automatically, later or otherwise, so they must be added."
+      ],
       "explanation": "Private endpoints to Azure AI Search, Azure Storage and Azure Cosmos DB are not auto-created when the Foundry resource is deployed. They must be created separately in each resource's page in the Azure portal. In the standard setup these are the bring-your-own resources in which Foundry Agent Service stores all agent data at rest.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
       "answer": [
@@ -1769,6 +1973,12 @@
         "A second capability host at the subscription level, because account-level hosts only cover tools inside Foundry",
         "A public IP address on the agent subnet, because tool calls through a virtual network need a routable source address",
         "A private DNS zone for the tool's provider, because capability hosts only resolve names inside the Foundry resource"
+      ],
+      "why": [
+        null,
+        "A subscription-level capability host is not the fix; the project level is what is missing.",
+        "A public IP on the agent subnet is not the documented fix for this error.",
+        "A private DNS zone for the tool's provider is not the documented fix; the project-level capability host is."
       ],
       "explanation": "Before agents call tool endpoints outside Foundry through the virtual network, a valid capability host must be provisioned at the Foundry project level. Provisioning one only at the account level is currently insufficient, and without the project-level host these calls fail with network connectivity errors such as \"name or host unknown\".",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
@@ -1845,6 +2055,12 @@
         "Code Interpreter and function calling use public endpoints, and the company can block them with a network security group",
         "MCP and OpenAPI tools use public endpoints, and the company can block them by removing the virtual network injection"
       ],
+      "why": [
+        "Azure AI Search and File Search are not the public-endpoint tools, and deleting private endpoints would break private access.",
+        null,
+        "Code Interpreter and function calling are not listed as public-endpoint tools, and an NSG is not the documented block.",
+        "MCP and OpenAPI tools are not the tools the page lists, and removing injection would weaken isolation."
+      ],
       "explanation": "Bing Grounding, web search and SharePoint grounding work in network-isolated environments but communicate over the public internet. They need no private endpoints or VNet configuration, so if all traffic must stay in a private network they may not meet compliance requirements, and an organization that does not want them used can block them with Azure policies.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
       "answer": [
@@ -1863,6 +2079,12 @@
         "Create a second Foundry project with open access and copy the model deployments into it for the search service",
         "Set public network access to All networks for the project and rely on the role assignment to limit access",
         "A trusted-services network rule exception, with the search service's managed identity holding the needed role"
+      ],
+      "why": [
+        "A firewall IP rule for a search service and an API key in the index is not the managed-identity approach.",
+        "A second open project is a workaround that does not give Azure AI Search access to this project.",
+        "Opening the project to all networks defeats the restriction the team wants to keep.",
+        null
       ],
       "explanation": "If a Foundry project restricts network access, a subset of trusted Azure services can be granted access while network rules still apply to other apps. The trusted services, such as Foundry Tools, Azure AI Search and Azure Machine Learning, authenticate with managed identity and need the appropriate role assignment. The exception is created with the REST API or the Azure portal.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
@@ -1883,6 +2105,12 @@
         "It becomes publicly accessible immediately, falling back to the default public network access setting",
         "It becomes publicly accessible after the privatelink DNS record is refreshed for the virtual network"
       ],
+      "why": [
+        null,
+        "Removing the endpoint does not open the project to every Entra user.",
+        "Removing the last private endpoint does not make the project public automatically.",
+        "A DNS record refresh does not change public access; it must be enabled in the networking settings."
+      ],
       "explanation": "Removing the private endpoints for a project doesn't make it publicly accessible; the project may also lose access to resources in that virtual network. To make it public, enable public access under Firewalls and virtual networks. Conversely, enabling public access doesn't remove any existing private endpoints, so private access through them stays secured.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
       "answer": [
@@ -1901,6 +2129,12 @@
         "Set the indexer batch size to 1; otherwise the service chooses a public route for any batch larger than one document",
         "Set the indexer executionEnvironment to Private; otherwise it runs in the multitenant environment, which cannot traverse private endpoints",
         "Set the indexer schedule to manual; otherwise a scheduled run cannot reach a data source behind a private endpoint"
+      ],
+      "why": [
+        "The default is multitenant execution, and Private is what must be set, not Multitenant.",
+        "Batch size does not decide the route; the execution environment does.",
+        null,
+        "A manual schedule does not change which environment the indexer runs in."
       ],
       "explanation": "If ingestion uses an indexer and must traverse private endpoints, set the indexer executionEnvironment to Private. Otherwise the indexer defaults to multitenant execution, which can't traverse private endpoints and results in silent indexing failures and an empty index. Indexers generated by the Import data wizard are affected, and indexed knowledge sources and their auto-generated indexers don't support the private execution environment.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
@@ -1921,6 +2155,12 @@
         "ExpressRoute, where a connectivity provider links the laptop directly to Azure over a private connection",
         "Opening the project to All networks for the developer's session and closing it again afterwards"
       ],
+      "why": [
+        null,
+        "A site-to-site VPN connects a network, not a single laptop.",
+        "ExpressRoute connects on-premises networks through a provider, not a single laptop.",
+        "Opening the project to all networks gives up the disabled public access the team must keep."
+      ],
       "explanation": "The documented ways to reach a Foundry resource that is private are a VPN gateway, ExpressRoute and an Azure Bastion VM. A VPN gateway is either point-to-site, where each client computer uses a VPN client, or site-to-site, where a VPN device connects the virtual network to an on-premises network. ExpressRoute links on-premises networks through a connectivity provider, and a Bastion jump box is another option, so one laptop fits point-to-site.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
       "answer": [
@@ -1939,6 +2179,12 @@
         "The private DNS zone has not finished replicating, so the connection cannot leave Pending until it does",
         "The engineer lacks permission to approve the connection, so it waits until the resource owner approves it",
         "The endpoint was created in a different region from the virtual network, so it must be recreated to be approved"
+      ],
+      "why": [
+        "The platform does not wait for the first agent before approving a connection.",
+        "The DNS zone does not hold a connection in Pending; approval does.",
+        null,
+        "A region mismatch is not the documented cause of a Pending connection."
       ],
       "explanation": "Creating a private endpoint connection needs Network Contributor on the virtual network and Contributor or Owner on the Foundry project resource. Without approval permissions, the private endpoint connection stays in a Pending state until the resource owner approves it. After approval, the portal should show the connection as Approved.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
@@ -1959,6 +2205,12 @@
         "Assign a managed identity to each agent and restrict outbound requests by destination for each identity",
         "Configure an Azure Firewall in a hub virtual network that is peered with a spoke virtual network for Foundry"
       ],
+      "why": [
+        "Public network access Disabled controls inbound access, not outbound agent traffic.",
+        "A private DNS zone resolves names and does not inspect or control outbound traffic.",
+        "A managed identity authenticates an agent and does not inspect network egress.",
+        null
+      ],
       "explanation": "To secure egress through network injection, configure an Azure Firewall or another firewall solution so outbound traffic can be inspected and controlled before it leaves the virtual network. A hub-and-spoke architecture is an option, with one virtual network for the shared firewall (the hub) and a separate one for Foundry networking (a spoke), peered together.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
       "answer": [
@@ -1977,6 +2229,12 @@
         "It runs red teaming: it generates adversarial prompts on its own and reports which of them bypassed the agent's guardrails",
         "It runs deployment: it publishes the agent to the project and swaps the live version once the commit is merged",
         "It runs offline evaluation: it invokes the agents with the dataset's queries, runs the evaluators, and generates a summary report"
+      ],
+      "why": [
+        "Continuous evaluation samples live traffic; this action runs offline evaluation on a dataset.",
+        "Red teaming is a different feature; the action evaluates a fixed set of queries.",
+        "The action evaluates agents and does not publish or swap them.",
+        null
       ],
       "explanation": "The GitHub Action (preview) enables offline evaluation of Foundry agents within CI/CD pipelines so problems can be found before an update is released. You provide a dataset with test queries and a list of evaluators; the action invokes your agents with the queries, runs the evaluations, and generates a summary report. Evaluating live traffic is the separate job of continuous evaluation.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
@@ -1997,6 +2255,12 @@
         "Anonymous access to the project endpoint, restricted to the build agent's public IP range with a firewall rule on the project",
         "A project API key stored in a secret pipeline variable, passed to the evaluation task as its only credential at run time"
       ],
+      "why": [
+        "A personal access token in repository secrets is not the recommended method.",
+        null,
+        "Anonymous access restricted by IP is not a recommended method.",
+        "A stored project API key is not the recommended authentication; Entra ID through a service connection is."
+      ],
       "explanation": "The recommended authentication for the Azure DevOps evaluation extension (preview) is Microsoft Entra ID via an Azure Resource Manager service connection. Create the service connection in the Azure DevOps project, then reference it with the AzureCLI@2 task before AIAgentEvaluation@2. The extension must also be installed in the Azure DevOps organization.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-azure-devops",
       "answer": [
@@ -2015,6 +2279,12 @@
         "Run it only on a narrower trigger, such as a manual dispatch or a push to the main branch",
         "Run it only after release, once the agent is already serving production traffic",
         "Keep running it on every commit, but switch to a smaller model as the judge"
+      ],
+      "why": [
+        "Running on every commit with one query still triggers a run for each commit.",
+        null,
+        "Evaluating only after release finds problems after the agent is already in production.",
+        "Running on every commit with a smaller judge still triggers a run for each commit."
       ],
       "explanation": "To minimize costs, evaluation should not run on every commit. The sample workflow (a preview feature) triggers on a manual dispatch and on a push to the main branch, with trigger criteria and file paths that you choose. The other choices keep per-commit runs or move evaluation to after release.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
@@ -2035,6 +2305,12 @@
         "The first agent, my-agent:1, is the baseline, and the agents are compared with statistical test results",
         "The agent with the highest average score is the baseline, and the agents are compared by their raw averages only"
       ],
+      "why": [
+        "The baseline is the first listed agent, not the latest, and the comparison is statistical, not by latency.",
+        "Comparing more than one agent in a run is supported.",
+        null,
+        "The baseline is the first agent when none is given, not the best-scoring one, and comparison uses statistical tests."
+      ],
       "explanation": "agent-ids takes one or more agents in the format agent-name:version, comma-separated, and multiple agents are compared with statistical test results. baseline-agent-id is optional; if it is not provided, the first agent is used as the baseline. The action is in preview.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
       "answer": [
@@ -2054,6 +2330,12 @@
         "List the same two queries twice in the data array of the data file",
         "Use a larger dataset with enough queries for those calculations, such as the sample dataset.json"
       ],
+      "why": [
+        "A larger judge model does not add queries.",
+        "More evaluators add metrics but not queries, so the sample size stays too small.",
+        "Repeating the same two queries adds no new information for the statistics.",
+        null
+      ],
       "explanation": "The sample dataset list describes dataset.json as having all supported evaluator types and enough queries for confidence interval calculation and statistical test, while dataset-tiny.json has a small number of test queries and evaluators. Results include confidence intervals and tests for statistical significance. The action is in preview.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
       "answer": [
@@ -2072,6 +2354,12 @@
         "name, which labels the dataset and is matched to the evaluator catalog entry with the same name",
         "evaluator_parameters, which holds evaluator initialization settings such as thresholds and custom settings",
         "openai_graders, which holds the configuration of the label, score and string check graders"
+      ],
+      "why": [
+        null,
+        "name labels the dataset and does not map columns.",
+        "evaluator_parameters configures evaluators, not the column mapping.",
+        "openai_graders configures the OpenAI-based graders, not the column mapping."
       ],
       "explanation": "The data file has a name, a list of evaluators and an array of data objects with a query and optional fields such as ground_truth and context, which are automapped to evaluators. Use data_mapping to override the automatic mapping with your own column names. evaluator_parameters configures evaluators, and openai_graders configures the OpenAI-based graders. The action is in preview.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
@@ -2148,6 +2436,12 @@
         "In a pull request comment that the action posts automatically, with a pass or fail flag and no per-metric breakdown at all",
         "In an Application Insights workbook that the action creates, with a chart of the live production traffic over the last day"
       ],
+      "why": [
+        null,
+        "The report is in the run's summary section in GitHub, not only in the Foundry trace view.",
+        "The action writes a run summary rather than a pull request comment, and it includes a per-metric breakdown.",
+        "The action does not create an Application Insights workbook of live traffic."
+      ],
       "explanation": "Evaluation results are written to the summary section of each AI Evaluation GitHub Action run (a preview feature) under Actions in GitHub. The report shows evaluation scores for each metric and confidence intervals, and, when multiple agents are evaluated, a pairwise statistical comparison that indicates whether differences are meaningful or within random variation.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
       "answer": [
@@ -2166,6 +2460,12 @@
         "Copy the project endpoint URL into each pipeline and let the endpoint supply the full resource configuration at deploy time",
         "Re-create the resource by hand in each environment, using the portal settings pages as the reference for every value",
         "Export the resource to a Bicep file that captures its current network rules, identity configuration and project associations"
+      ],
+      "why": [
+        "Exporting only model deployments leaves out the network, identity and project settings the team wants repeated.",
+        "The project endpoint URL does not supply the resource configuration at deploy time.",
+        "Re-creating by hand is not repeatable; an exported Bicep file captures the settings.",
+        null
       ],
       "explanation": "If a Foundry resource is already configured in the Azure portal, its configuration can be exported as a Bicep file instead of writing a template from scratch. The exported file captures current resource settings, including network rules, identity configuration and project associations, and is a starting point for repeatable deployments across environments. Production-ready samples are also in the infrastructure-setup-bicep folder of the Foundry samples repository.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/create-resource-template",
@@ -4562,6 +4862,12 @@
         "Lower the temperature so the model is less likely to browse",
         "Lower max_output_tokens so fewer web searches fit in each response",
         "Add 'do not use the web' to the system prompt"
+      ],
+      "why": [
+        null,
+        "Temperature does not change which tools an agent has.",
+        "Lowering max_output_tokens does not remove the tool or prevent web searches.",
+        "A prompt instruction leaves the web-search tool attached, so it is not a hard boundary."
       ],
       "answer": [
         0

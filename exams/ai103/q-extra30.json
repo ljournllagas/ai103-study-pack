@@ -12,6 +12,12 @@
       "It runs red teaming: it generates adversarial prompts on its own and reports which of them bypassed the agent's guardrails",
       "It runs deployment: it publishes the agent to the project and swaps the live version once the commit is merged"
     ],
+    "why": [
+      null,
+      "Continuous evaluation samples live traffic; this action runs offline evaluation on a dataset.",
+      "Red teaming is a different feature; the action evaluates a fixed set of queries.",
+      "The action evaluates agents and does not publish or swap them."
+    ],
     "explanation": "The GitHub Action (preview) enables offline evaluation of Foundry agents within CI/CD pipelines so problems can be found before an update is released. You provide a dataset with test queries and a list of evaluators; the action invokes your agents with the queries, runs the evaluations, and generates a summary report. Evaluating live traffic is the separate job of continuous evaluation.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
     "answer": [
@@ -30,6 +36,12 @@
       "A project API key stored in a secret pipeline variable, passed to the evaluation task as its only credential at run time",
       "A personal access token for the Foundry portal, created by one developer and stored in the repository secrets for the pipeline",
       "Anonymous access to the project endpoint, restricted to the build agent's public IP range with a firewall rule on the project"
+    ],
+    "why": [
+      null,
+      "A stored project API key is not the recommended authentication; Entra ID through a service connection is.",
+      "A personal access token in repository secrets is not the recommended method.",
+      "Anonymous access restricted by IP is not a recommended method."
     ],
     "explanation": "The recommended authentication for the Azure DevOps evaluation extension (preview) is Microsoft Entra ID via an Azure Resource Manager service connection. Create the service connection in the Azure DevOps project, then reference it with the AzureCLI@2 task before AIAgentEvaluation@2. The extension must also be installed in the Azure DevOps organization.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-azure-devops",
@@ -50,6 +62,12 @@
       "Run it only after release, once the agent is already serving production traffic",
       "Keep running it on every commit, but switch to a smaller model as the judge"
     ],
+    "why": [
+      null,
+      "Running on every commit with one query still triggers a run for each commit.",
+      "Evaluating only after release finds problems after the agent is already in production.",
+      "Running on every commit with a smaller judge still triggers a run for each commit."
+    ],
     "explanation": "To minimize costs, evaluation should not run on every commit. The sample workflow (a preview feature) triggers on a manual dispatch and on a push to the main branch, with trigger criteria and file paths that you choose. The other choices keep per-commit runs or move evaluation to after release.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
     "answer": [
@@ -68,6 +86,12 @@
       "The agent with the highest average score is the baseline, and the agents are compared by their raw averages only",
       "The latest version, my-agent:2, is the baseline, and the agents are compared by response latency",
       "No baseline is used, because comparing more than one agent in a single run is not supported by the action"
+    ],
+    "why": [
+      null,
+      "The baseline is the first agent when none is given, not the best-scoring one, and comparison uses statistical tests.",
+      "The baseline is the first listed agent, not the latest, and the comparison is statistical, not by latency.",
+      "Comparing more than one agent in a run is supported."
     ],
     "explanation": "agent-ids takes one or more agents in the format agent-name:version, comma-separated, and multiple agents are compared with statistical test results. baseline-agent-id is optional; if it is not provided, the first agent is used as the baseline. The action is in preview.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
@@ -88,6 +112,12 @@
       "List the same two queries twice in the data array of the data file",
       "Switch the judge model deployment to a larger model while keeping the two queries"
     ],
+    "why": [
+      null,
+      "More evaluators add metrics but not queries, so the sample size stays too small.",
+      "Repeating the same two queries adds no new information for the statistics.",
+      "A larger judge model does not add queries."
+    ],
     "explanation": "The sample dataset list describes dataset.json as having all supported evaluator types and enough queries for confidence interval calculation and statistical test, while dataset-tiny.json has a small number of test queries and evaluators. Results include confidence intervals and tests for statistical significance. The action is in preview.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
     "answer": [
@@ -106,6 +136,12 @@
       "evaluator_parameters, which holds evaluator initialization settings such as thresholds and custom settings",
       "openai_graders, which holds the configuration of the label, score and string check graders",
       "name, which labels the dataset and is matched to the evaluator catalog entry with the same name"
+    ],
+    "why": [
+      null,
+      "evaluator_parameters configures evaluators, not the column mapping.",
+      "openai_graders configures the OpenAI-based graders, not the column mapping.",
+      "name labels the dataset and does not map columns."
     ],
     "explanation": "The data file has a name, a list of evaluators and an array of data objects with a query and optional fields such as ground_truth and context, which are automapped to evaluators. Use data_mapping to override the automatic mapping with your own column names. evaluator_parameters configures evaluators, and openai_graders configures the OpenAI-based graders. The action is in preview.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
@@ -184,6 +220,12 @@
       "In a pull request comment that the action posts automatically, with a pass or fail flag and no per-metric breakdown at all",
       "In an Application Insights workbook that the action creates, with a chart of the live production traffic over the last day"
     ],
+    "why": [
+      null,
+      "The report is in the run's summary section in GitHub, not only in the Foundry trace view.",
+      "The action writes a run summary rather than a pull request comment, and it includes a per-metric breakdown.",
+      "The action does not create an Application Insights workbook of live traffic."
+    ],
     "explanation": "Evaluation results are written to the summary section of each AI Evaluation GitHub Action run (a preview feature) under Actions in GitHub. The report shows evaluation scores for each metric and confidence intervals, and, when multiple agents are evaluated, a pairwise statistical comparison that indicates whether differences are meaningful or within random variation.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
     "answer": [
@@ -202,6 +244,12 @@
       "Re-create the resource by hand in each environment, using the portal settings pages as the reference for every value",
       "Copy the project endpoint URL into each pipeline and let the endpoint supply the full resource configuration at deploy time",
       "Export only the model deployments to a Bicep file and write the Foundry resource and project definitions by hand"
+    ],
+    "why": [
+      null,
+      "Re-creating by hand is not repeatable; an exported Bicep file captures the settings.",
+      "The project endpoint URL does not supply the resource configuration at deploy time.",
+      "Exporting only model deployments leaves out the network, identity and project settings the team wants repeated."
     ],
     "explanation": "If a Foundry resource is already configured in the Azure portal, its configuration can be exported as a Bicep file instead of writing a template from scratch. The exported file captures current resource settings, including network rules, identity configuration and project associations, and is a starting point for repeatable deployments across environments. Production-ready samples are also in the infrastructure-setup-bicep folder of the Foundry samples repository.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/create-resource-template",
