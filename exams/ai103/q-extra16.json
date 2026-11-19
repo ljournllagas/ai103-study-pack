@@ -12,6 +12,12 @@
       "In the tools array as a function named after the schema",
       "In the instructions string, as plain text"
     ],
+    "why": [
+      null,
+      "response_format is the Chat Completions parameter; the Responses API uses text.format instead.",
+      "The schema goes in text.format, not in the tools array as a function.",
+      "Plain text in instructions does not define the schema; it belongs in text.format."
+    ],
     "answer": [
       0
     ],
@@ -30,6 +36,12 @@
       "24 hours by default, and stored responses cannot be deleted",
       "Indefinitely by default, and only the resource owner can purge them",
       "7 days by default, and deletion happens only through a support request"
+    ],
+    "why": [
+      null,
+      "Default retention is 30 days, not 24 hours, and a stored response can be deleted by its ID.",
+      "Retention is 30 days, not indefinite, and deletion is by response ID rather than a purge by the owner.",
+      "Retention is 30 days by default, and a stored response is deleted by its ID, not through a support request."
     ],
     "answer": [
       0
@@ -50,6 +62,12 @@
       "The stream closes silently with no event, so the application must retry to find out",
       "A second request to a status endpoint reports the failure"
     ],
+    "why": [
+      null,
+      "The HTTP status stays 200 for a mid-stream failure; the error event in the stream carries the details.",
+      "The stream includes an error event with details, so the client must handle error events rather than retry blind.",
+      "The error event arrives in the stream itself; no second status request is needed."
+    ],
     "answer": [
       0
     ],
@@ -69,6 +87,12 @@
       "Only one file is allowed per request, so merge the two PDFs into one file before sending",
       "Any file over 25 MB must always be uploaded to a vector store before the request is sent"
     ],
+    "why": [
+      null,
+      "Responses accepts PDF input; the cause is the combined 50 MB limit across all files in a request.",
+      "A request can include more than one file; the limit is the 50 MB combined size.",
+      "No 25 MB rule applies here; each file must be under 50 MB and the combined size is capped at 50 MB."
+    ],
     "answer": [
       0
     ],
@@ -87,6 +111,12 @@
       "The container is deleted at the end of every request",
       "The container lives for 30 days, like stored responses",
       "The container keeps files for as long as the conversation exists"
+    ],
+    "why": [
+      null,
+      "A Code Interpreter container is not deleted per request; it expires after 20 minutes without use.",
+      "Thirty days is the default retention of stored responses, not the Code Interpreter idle timeout.",
+      "The container expires after 20 minutes idle, so it does not keep files for the life of the conversation."
     ],
     "answer": [
       0

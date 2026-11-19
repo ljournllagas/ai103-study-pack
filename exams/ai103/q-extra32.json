@@ -12,6 +12,12 @@
       "In the input_tokens_details.cached_tokens field of the usage object",
       "In a separate reasoning log that is enabled by setting reasoning_effort to high"
     ],
+    "why": [
+      null,
+      "Reasoning tokens never appear in the message content, so the model does not list its reasoning there.",
+      "cached_tokens is under input_tokens_details and counts cached input, not reasoning tokens.",
+      "reasoning_effort controls how much the model thinks and does not enable a log; the count is always in output_tokens_details.reasoning_tokens."
+    ],
     "explanation": "Reasoning tokens never appear in the message content, but they occupy space in the context window and are billed as output tokens. The count is in completion_tokens_details.reasoning_tokens for a Chat Completions response and in output_tokens_details.reasoning_tokens for a Responses API response.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
     "answer": [
@@ -30,6 +36,12 @@
       "max_tokens, which caps only the visible output text and leaves reasoning tokens uncapped",
       "max_reasoning_tokens, which caps only the reasoning tokens and leaves the visible answer to the context window",
       "temperature, where a lower value makes the model stop its reasoning earlier and so caps the total"
+    ],
+    "why": [
+      null,
+      "Reasoning models other than GPT-6 Astra don't support max_tokens; use max_output_tokens with the Responses API.",
+      "max_reasoning_tokens is not the documented parameter; max_output_tokens caps reasoning, visible output and formatting together.",
+      "Temperature does not cap generation; max_output_tokens does."
     ],
     "explanation": "Reasoning tokens are billed as output tokens, so to cap the total the model generates you set max_output_tokens with the Responses API (max_completion_tokens with Chat Completions). Both limits cover reasoning, visible output and formatting tokens. Reasoning models other than GPT-6 Astra don't support max_tokens, and temperature does not cap generation.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
@@ -50,6 +62,12 @@
       "The model refused the prompt, so the status describes a content filter result and the prompt must be rewritten by the team",
       "The deployment ran out of quota, so the status is a rate limit and the app should wait for the quota to refill first"
     ],
+    "why": [
+      null,
+      "The request was processed, and you pay for input and reasoning tokens even though no answer came back.",
+      "The status is incomplete with the reason max_output_tokens, a token cap, not a content-filter refusal.",
+      "The status is incomplete because of the token cap, not a rate limit from quota."
+    ],
     "explanation": "If generation reaches the context window limit or the token cap you set, the response comes back with status incomplete and incomplete_details.reason max_output_tokens. This can occur before any visible output; you pay for input and reasoning tokens but receive no answer. Check status on every response instead of treating it as an empty result, and reserve enough room for reasoning.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
     "answer": [
@@ -68,6 +86,12 @@
       "At least 500 tokens for reasoning and output, because reasoning usually takes only a few hundred tokens whatever the task",
       "Exactly the size of the prompt, because reasoning uses as many tokens as the input does for every request",
       "No buffer at all, because reasoning tokens are stored outside the context window and are never billed"
+    ],
+    "why": [
+      null,
+      "500 tokens is far below the suggested starting point; reasoning needs room, so reserve at least 25,000 while tuning.",
+      "Reasoning token use is not tied to prompt size; reserve at least 25,000 tokens while learning the workload.",
+      "Reasoning tokens occupy context-window space and are billed as output tokens, so the cap must leave room for them."
     ],
     "explanation": "Reasoning tokens occupy space in the context window and are billed as output tokens, so the output cap must leave room for them. While getting a feel for a workload, reserve at least 25,000 tokens for reasoning and output, then tune the buffer once you know how many reasoning tokens your prompts typically use.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",

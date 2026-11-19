@@ -12,6 +12,12 @@
       "Agents that share a single model deployment, since handoff routes by switching the model behind one agent",
       "Agents that each define a manager prompt, since handoff needs every agent to coordinate the others"
     ],
+    "why": [
+      null,
+      "Handoff does not need hosted containers; it needs agents that support local tools execution.",
+      "Handoff does not switch the model behind one agent; each agent decides when to hand off.",
+      "Handoff has no manager; agents are connected directly and each decides when to hand off."
+    ],
     "explanation": "Handoff orchestration only supports Agent, and the agents must support local tools execution. It is implemented with a mesh topology in which agents are connected directly, and each agent can decide to hand the conversation off based on predefined rules or the content of the messages.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff",
     "answer": [
@@ -30,6 +36,12 @@
       "A star topology with an orchestrator in the middle, which decides which agent speaks next in each round",
       "A pipeline where each agent always passes its output to the one after it, in an order set at build time",
       "A fan-out and fan-in where every agent runs on the same input and a combiner merges the results"
+    ],
+    "why": [
+      null,
+      "A star topology with an orchestrator in the middle is group chat, not handoff.",
+      "A pipeline in a fixed order is sequential orchestration.",
+      "A fan-out and fan-in on the same input is concurrent orchestration."
     ],
     "explanation": "Handoff orchestration is implemented with a mesh topology in which agents are connected directly, without an orchestrator, and each agent can decide when to hand off based on predefined rules or the content of the messages. The star topology belongs to group chat, the pipeline to sequential, and the parallel fan-out to concurrent orchestration.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff",
@@ -50,6 +62,12 @@
       "Sequential, which assembles the agents in a pipeline that runs exactly once from first to last",
       "Concurrent, which assembles the agents in a fan-out so that each works on the slogan in isolation"
     ],
+    "why": [
+      null,
+      "Handoff is a mesh with no orchestrator; it does not fit back-and-forth review until approval.",
+      "Sequential runs once from first to last, so there is no back-and-forth until approval.",
+      "Concurrent works in a fan-out in isolation, so the agents would not see each other's feedback."
+    ],
     "explanation": "Group chat models a collaborative conversation among multiple agents coordinated by an orchestrator that determines speaker selection and conversation flow. It is ideal for iterative refinement, collaborative problem-solving and multi-perspective analysis, and internally it assembles the agents in a star topology with the orchestrator in the middle.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat",
     "answer": [
@@ -68,6 +86,12 @@
       "Agents transfer control directly with no coordinator, and each agent sees only its own messages",
       "An orchestrator coordinates who speaks next, and each agent sees only the message before its turn",
       "Agents transfer control directly with no coordinator, and all agents see the full conversation history"
+    ],
+    "why": [
+      null,
+      "In group chat every agent sees the full conversation history, and an orchestrator, not the agents, coordinates who speaks.",
+      "Agents do see the full conversation history in group chat, not just the prior message.",
+      "Direct transfer with no coordinator describes handoff, and group chat uses an orchestrator."
     ],
     "explanation": "Unlike handoff, where agents directly transfer control, group chat uses an orchestrator to coordinate who speaks next. The shared history is not what separates the two: all agents see the full conversation history in group chat, and the full history is also maintained across handoffs. Only the coordination differs.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat",
@@ -88,6 +112,12 @@
       "Alphabetical order of agent names, random choice, or the agent with the most tools",
       "Only a fixed order set at build time, since the orchestrator cannot read the conversation"
     ],
+    "why": [
+      null,
+      "Latency, cost and model version are not named speaker-selection strategies.",
+      "Alphabetical order and most tools are not named strategies; the named ones are round-robin, prompt-based and custom logic.",
+      "The orchestrator is not limited to a fixed order; it can use custom logic based on the conversation context."
+    ],
     "explanation": "The orchestrator can implement various speaker-selection strategies, such as round-robin, prompt-based selection, or custom logic based on the conversation context. That flexibility is why group chat is a flexible pattern for multi-agent collaboration; a round-robin manager can be capped with a maximum number of turns.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat",
     "answer": [
@@ -106,6 +136,12 @@
       "Use Magentic anyway, because its manager skips the planning step whenever the task turns out to be simple, so nothing is lost",
       "Use Handoff instead, because it is the only pattern that works without any manager coordinating the agents at all",
       "Use Concurrent instead, because every agent then works on the whole task at once and the results are merged afterwards"
+    ],
+    "why": [
+      null,
+      "The documentation does not say the manager skips planning; for simpler coordination it points to Group Chat instead.",
+      "Handoff is not named as the alternative; group chat has the same architecture without the planning manager.",
+      "Concurrent is not the documented alternative for simple coordination among agents; Group Chat is."
     ],
     "explanation": "Magentic orchestration has the same architecture as group chat, with a very powerful manager that uses planning to coordinate agent collaboration. If the scenario requires simpler coordination without complex planning, the documentation says to consider the Group Chat pattern instead.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic",
@@ -126,6 +162,12 @@
       "The maximum number of tokens in a single agent response",
       "The maximum number of times a human may review the plan"
     ],
+    "why": [
+      null,
+      "The builder's limits are about rounds, stalls and plan resets, not how many agents the manager may select.",
+      "A per-response token limit is not one of the builder's inner-loop limits.",
+      "Plan review is an on/off flag (revise or approve), not a limit; the setting for replanning after no progress is the consecutive-stalls limit."
+    ],
     "explanation": "The Magentic builder exposes inner-loop limits: the maximum coordination rounds, the maximum consecutive stalls before replanning, and the maximum plan resets, plus a flag for human-in-the-loop plan review. A stall is a stretch without progress, and a new plan can also be produced because a human revised the plan during plan review.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic",
     "answer": [
@@ -145,6 +187,12 @@
       "A handoff rule that sends the first message to a human agent",
       "A concurrent aggregator that waits for a person's vote"
     ],
+    "why": [
+      null,
+      "A custom speaker-selection function belongs to group chat and does not give a human the Magentic plan to revise.",
+      "A handoff rule is not the Magentic plan-review capability.",
+      "A concurrent aggregator is not how a human revises the Magentic manager's plan."
+    ],
     "explanation": "The Magentic builder exposes a flag for human-in-the-loop plan review. A human can revise the plan through plan review, which produces a replanned plan.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic",
     "answer": [
@@ -163,6 +211,12 @@
       "Only the original user message, so later agents never see earlier answers; it can be set to consume the whole history of all earlier agents",
       "The full conversation of every earlier agent in the pipeline; it can be set to consume only the original user message",
       "A summary written by a central orchestrator after each step; it can be set to consume the previous agent's raw output instead"
+    ],
+    "why": [
+      null,
+      "By default later agents see the previous agent's full conversation, not just the original user message.",
+      "The default is the previous agent's full conversation; the alternative is only its response messages, not the original user message.",
+      "No central orchestrator writes summaries here; agents consume the previous agent's conversation or its response messages."
     ],
     "explanation": "By default each agent in a sequential pipeline consumes the previous agent's full conversation, meaning both the input messages given to the previous agent and its response messages. The orchestration can be configured so that agents consume only the previous agent's response messages instead.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential",

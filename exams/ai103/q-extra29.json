@@ -56,6 +56,12 @@
       "The agent's token quota for the model deployment ran out; request a higher quota for the deployment and then retry the run",
       "The project's storage account key was rotated by an administrator; update the key in the project connection and rerun the failed runs"
     ],
+    "why": [
+      null,
+      "The failure comes from the vector store's default expiry, not the file size, and splitting files would not reattach a store.",
+      "A quota problem would not start only on one long-lived conversation; the store expired seven days after it was last active.",
+      "A rotated storage key is not the documented cause; the default seven-day expiration of the vector store is."
+    ],
     "explanation": "Vector stores created through helpers such as tool_resources.file_search.vector_stores in conversations, or message attachments, have a default expiration policy of seven days after they were last active (the last time the store was part of a run). When a vector store expires, the runs on that conversation fail; recreate a store with the same files and reattach it.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",
     "answer": [
@@ -74,6 +80,12 @@
       "The basic agent setup, which keeps the files in your own storage because Foundry manages that account for you",
       "A hosted agent with the file search tool, because hosted agents never copy files outside the project's region",
       "Any setup with a private endpoint, because the endpoint moves the managed vector store into your subscription"
+    ],
+    "why": [
+      null,
+      "The basic setup does not bring your own storage and search; the standard setup does.",
+      "Hosted agents are not the documented way to keep files in your own storage and search resource.",
+      "A private endpoint does not move the managed vector store into your subscription; the standard agent setup keeps files in your own storage."
     ],
     "explanation": "By using the standard agent setup, the file search tool ensures your files remain in your own storage, and your Azure AI Search resource ingests the files, so you keep complete control of your data. File search needs a basic or standard agent environment, and the standard setup is the one that brings your own storage and search.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",
@@ -132,6 +144,12 @@
       "The second call waits until the first session ends, so only one session is ever active at a time",
       "The second call fails with a conflict error, because a project allows only one session per agent"
     ],
+    "why": [
+      null,
+      "Sessions are not shared; each conversation creates its own isolated session.",
+      "Concurrent calls in different conversations get separate sessions, so the second does not wait.",
+      "Concurrent use does not fail; separate sessions are created."
+    ],
     "explanation": "Each session runs in an isolated environment, and if the agent invokes Code Interpreter concurrently in different conversations, separate sessions are created. Because each conversation creates its own session, you should monitor session usage and consolidate operations where possible.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter",
     "answer": [
@@ -150,6 +168,12 @@
       "Active for 24 hours by default, with an idle timeout of 60 minutes",
       "Active for 10 minutes by default, with no idle timeout once code is running",
       "Active until the conversation is deleted, with an idle timeout of 7 days"
+    ],
+    "why": [
+      null,
+      "The default is one hour active with a 30-minute idle timeout, not 24 hours and 60 minutes.",
+      "The default is one hour active, not 10 minutes, and there is a 30-minute idle timeout.",
+      "A session is not active until the conversation is deleted; it has a 30-minute idle timeout."
     ],
     "explanation": "Each Code Interpreter session is active by default for one hour with an idle timeout of 30 minutes, so long idle gaps end the session. A new conversation creates a separate session, and each session is isolated by a Hyper-V boundary.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter",
@@ -170,6 +194,12 @@
       "The sandbox can reach the public internet but not private resources, because only outbound public requests are allowed",
       "The sandbox inherits the subnet only when virtual network injection is enabled, and then it has full outbound access"
     ],
+    "why": [
+      null,
+      "The sandbox does not inherit the agent subnet configuration, so it cannot reach internal services through it.",
+      "Dynamic sessions can't make outbound network requests at all, public internet included.",
+      "The sandbox does not inherit the agent subnet configuration, and its dynamic sessions can't make outbound network requests, so it has no full outbound access."
+    ],
     "explanation": "The Code Interpreter sandbox doesn't inherit the agent subnet configuration, and dynamic sessions can't make outbound network requests. The sandboxed Python runtime works with the files you attach for analysis and can generate files, such as charts, to return.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter",
     "answer": [
@@ -188,6 +218,12 @@
       "When File Search is used through a toolbox in a hosted agent, user isolation is applied automatically per caller",
       "User isolation is supported only if the toolbox is created in a different project from the hosted agent",
       "User isolation is supported only for Code Interpreter, because File Search always uses one shared vector store"
+    ],
+    "why": [
+      null,
+      "Isolation is not applied automatically; through a toolbox in a hosted agent, user isolation isn't supported.",
+      "Through a toolbox in a hosted agent, user isolation isn't supported, and all users in the same project share access to the referenced vector stores.",
+      "The limitation is not that File Search always uses one store; user isolation just isn't supported through a toolbox in a hosted agent."
     ],
     "explanation": "When File Search is used through a toolbox in a hosted agent, user isolation isn't supported, and all users in the same project share access to any vector stores referenced in the tool configuration or provided at runtime. Per-user separation therefore has to be handled some other way.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",
@@ -208,6 +244,12 @@
       "Ignore the checks and keep executing the model's actions, because pending checks only matter while the model is in preview",
       "Delete the conversation and start again from the first step, because a pending safety check can never be acknowledged by an application"
     ],
+    "why": [
+      null,
+      "Sending the acknowledgement automatically skips the required end-user review of the pending safety checks.",
+      "Pending safety checks must not be ignored; pause and have an end user review them.",
+      "A pending safety check can be acknowledged: send acknowledged_safety_checks after the end user reviews."
+    ],
     "explanation": "When pending safety checks arrive, pause the automation, require an end user to review the request, and only continue after you send acknowledged_safety_checks with the next computer_call_output. The tool's safeguards don't replace application-owned code that validates and executes actions in a sandbox, captures the resulting state, and requires explicit user approval.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use",
     "answer": [
@@ -227,6 +269,12 @@
       "The vector store has expired after seven days, the storage account is private, or the prompt does not name a specific file",
       "The browser has no plug-in installed on the host, the deployment is in a different region, or the project has no connections defined"
     ],
+    "why": [
+      null,
+      "Tool count, Standard deployment type and prompt length are not the documented checks for a missing computer_call.",
+      "A vector store, a private storage account and file naming relate to file search, not to a missing computer_call.",
+      "Browser plug-ins and project connections are not documented checks; check agent configuration, deployment compatibility and whether the prompt needs UI interaction."
+    ],
     "explanation": "If the agent doesn't act, check the response status, confirm that the agent has the computer use tool, that the deployment supports it, and that the prompt requires a UI action such as typing, clicking or taking a screenshot. If the loop reaches its limit, report the task as incomplete and look at stale screenshots and failed actions before raising the limit.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use",
     "answer": [
@@ -245,6 +293,12 @@
       "That the remote agent is deployed in the same region as the calling agent",
       "That the calling agent's prompt names the remote agent in its first sentence",
       "That the model deployment of the calling agent supports vision input"
+    ],
+    "why": [
+      null,
+      "Regional placement is not the documented cause of 401 or 403 errors; the connection's authentication type is.",
+      "Naming the remote agent in the prompt affects whether the tool is invoked, not 401 or 403 authentication failures.",
+      "Vision support is unrelated to authentication failures with the A2A tool."
     ],
     "explanation": "Authentication failures (401 or 403) with an A2A tool come from a connection authentication type mismatch: confirm the connection's authentication type matches the endpoint's requirements. If the agent never invokes the A2A tool at all, the prompt may not require the remote agent, so update it to require calling the remote agent or remove conflicting tool choice settings.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent",

@@ -2869,6 +2869,12 @@
         "Any setup with a private endpoint, because the endpoint moves the managed vector store into your subscription",
         "A hosted agent with the file search tool, because hosted agents never copy files outside the project's region"
       ],
+      "why": [
+        "The basic setup does not bring your own storage and search; the standard setup does.",
+        null,
+        "A private endpoint does not move the managed vector store into your subscription; the standard agent setup keeps files in your own storage.",
+        "Hosted agents are not the documented way to keep files in your own storage and search resource."
+      ],
       "explanation": "By using the standard agent setup, the file search tool ensures your files remain in your own storage, and your Azure AI Search resource ingests the files, so you keep complete control of your data. File search needs a basic or standard agent environment, and the standard setup is the one that brings your own storage and search.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",
       "answer": [
@@ -2887,6 +2893,12 @@
         "Both conversations share one session, so files from either conversation are visible to the other",
         "The second call waits until the first session ends, so only one session is ever active at a time",
         "Each conversation gets its own session, so two Code Interpreter sessions are created"
+      ],
+      "why": [
+        "Concurrent use does not fail; separate sessions are created.",
+        "Sessions are not shared; each conversation creates its own isolated session.",
+        "Concurrent calls in different conversations get separate sessions, so the second does not wait.",
+        null
       ],
       "explanation": "Each session runs in an isolated environment, and if the agent invokes Code Interpreter concurrently in different conversations, separate sessions are created. Because each conversation creates its own session, you should monitor session usage and consolidate operations where possible.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter",
@@ -2907,6 +2919,12 @@
         "Active for 24 hours by default, with an idle timeout of 60 minutes",
         "Active for one hour by default, with an idle timeout of 30 minutes"
       ],
+      "why": [
+        "The default is one hour active, not 10 minutes, and there is a 30-minute idle timeout.",
+        "A session is not active until the conversation is deleted; it has a 30-minute idle timeout.",
+        "The default is one hour active with a 30-minute idle timeout, not 24 hours and 60 minutes.",
+        null
+      ],
       "explanation": "Each Code Interpreter session is active by default for one hour with an idle timeout of 30 minutes, so long idle gaps end the session. A new conversation creates a separate session, and each session is isolated by a Hyper-V boundary.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter",
       "answer": [
@@ -2925,6 +2943,12 @@
         "The sandbox does not inherit the agent subnet configuration, and its dynamic sessions can't make outbound network requests",
         "The sandbox inherits the agent subnet configuration, so code in it reaches internal services over the same private endpoints",
         "The sandbox can reach the public internet but not private resources, because only outbound public requests are allowed"
+      ],
+      "why": [
+        "The sandbox does not inherit the agent subnet configuration, and its dynamic sessions can't make outbound network requests, so it has no full outbound access.",
+        null,
+        "The sandbox does not inherit the agent subnet configuration, so it cannot reach internal services through it.",
+        "Dynamic sessions can't make outbound network requests at all, public internet included."
       ],
       "explanation": "The Code Interpreter sandbox doesn't inherit the agent subnet configuration, and dynamic sessions can't make outbound network requests. The sandboxed Python runtime works with the files you attach for analysis and can generate files, such as charts, to return.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter",
@@ -2945,6 +2969,12 @@
         "User isolation is supported only for Code Interpreter, because File Search always uses one shared vector store",
         "When File Search is used through a toolbox in a hosted agent, user isolation is applied automatically per caller"
       ],
+      "why": [
+        null,
+        "Through a toolbox in a hosted agent, user isolation isn't supported, and all users in the same project share access to the referenced vector stores.",
+        "The limitation is not that File Search always uses one store; user isolation just isn't supported through a toolbox in a hosted agent.",
+        "Isolation is not applied automatically; through a toolbox in a hosted agent, user isolation isn't supported."
+      ],
       "explanation": "When File Search is used through a toolbox in a hosted agent, user isolation isn't supported, and all users in the same project share access to any vector stores referenced in the tool configuration or provided at runtime. Per-user separation therefore has to be handled some other way.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",
       "answer": [
@@ -2963,6 +2993,12 @@
         "Send acknowledged_safety_checks automatically with the next call without asking anyone, because the application code already validated the action",
         "Pause the automation, have an end user review the request, and continue only after sending acknowledged_safety_checks with the next computer_call_output",
         "Ignore the checks and keep executing the model's actions, because pending checks only matter while the model is in preview"
+      ],
+      "why": [
+        "A pending safety check can be acknowledged: send acknowledged_safety_checks after the end user reviews.",
+        "Sending the acknowledgement automatically skips the required end-user review of the pending safety checks.",
+        null,
+        "Pending safety checks must not be ignored; pause and have an end user review them."
       ],
       "explanation": "When pending safety checks arrive, pause the automation, require an end user to review the request, and only continue after you send acknowledged_safety_checks with the next computer_call_output. The tool's safeguards don't replace application-owned code that validates and executes actions in a sandbox, captures the resulting state, and requires explicit user approval.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use",
@@ -2983,6 +3019,12 @@
         "The agent isn't configured with the computer use tool, the deployment isn't a computer use model, or the prompt doesn't require UI interaction",
         "The browser has no plug-in installed on the host, the deployment is in a different region, or the project has no connections defined"
       ],
+      "why": [
+        "A vector store, a private storage account and file naming relate to file search, not to a missing computer_call.",
+        "Tool count, Standard deployment type and prompt length are not the documented checks for a missing computer_call.",
+        null,
+        "Browser plug-ins and project connections are not documented checks; check agent configuration, deployment compatibility and whether the prompt needs UI interaction."
+      ],
       "explanation": "If the agent doesn't act, check the response status, confirm that the agent has the computer use tool, that the deployment supports it, and that the prompt requires a UI action such as typing, clicking or taking a screenshot. If the loop reaches its limit, report the task as incomplete and look at stale screenshots and failed actions before raising the limit.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use",
       "answer": [
@@ -3001,6 +3043,12 @@
         "That the model deployment of the calling agent supports vision input",
         "That the calling agent's prompt names the remote agent in its first sentence",
         "That the remote agent is deployed in the same region as the calling agent"
+      ],
+      "why": [
+        null,
+        "Vision support is unrelated to authentication failures with the A2A tool.",
+        "Naming the remote agent in the prompt affects whether the tool is invoked, not 401 or 403 authentication failures.",
+        "Regional placement is not the documented cause of 401 or 403 errors; the connection's authentication type is."
       ],
       "explanation": "Authentication failures (401 or 403) with an A2A tool come from a connection authentication type mismatch: confirm the connection's authentication type matches the endpoint's requirements. If the agent never invokes the A2A tool at all, the prompt may not require the remote agent, so update it to require calling the remote agent or remove conflicting tool choice settings.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent",
@@ -3045,6 +3093,12 @@
         "In the message content, where the model lists its reasoning steps before the answer",
         "In the input_tokens_details.cached_tokens field of the usage object"
       ],
+      "why": [
+        "reasoning_effort controls how much the model thinks and does not enable a log; the count is always in output_tokens_details.reasoning_tokens.",
+        null,
+        "Reasoning tokens never appear in the message content, so the model does not list its reasoning there.",
+        "cached_tokens is under input_tokens_details and counts cached input, not reasoning tokens."
+      ],
       "explanation": "Reasoning tokens never appear in the message content, but they occupy space in the context window and are billed as output tokens. The count is in completion_tokens_details.reasoning_tokens for a Chat Completions response and in output_tokens_details.reasoning_tokens for a Responses API response.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
       "answer": [
@@ -3063,6 +3117,12 @@
         "max_reasoning_tokens, which caps only the reasoning tokens and leaves the visible answer to the context window",
         "max_output_tokens, which caps reasoning, visible output and formatting tokens together",
         "max_tokens, which caps only the visible output text and leaves reasoning tokens uncapped"
+      ],
+      "why": [
+        "Temperature does not cap generation; max_output_tokens does.",
+        "max_reasoning_tokens is not the documented parameter; max_output_tokens caps reasoning, visible output and formatting together.",
+        null,
+        "Reasoning models other than GPT-6 Astra don't support max_tokens; use max_output_tokens with the Responses API."
       ],
       "explanation": "Reasoning tokens are billed as output tokens, so to cap the total the model generates you set max_output_tokens with the Responses API (max_completion_tokens with Chat Completions). Both limits cover reasoning, visible output and formatting tokens. Reasoning models other than GPT-6 Astra don't support max_tokens, and temperature does not cap generation.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
@@ -3083,6 +3143,12 @@
         "The model refused the prompt, so the status describes a content filter result and the prompt must be rewritten by the team",
         "The cap can be hit before any visible output, with input and reasoning tokens still billed; check status on every response and allow more room"
       ],
+      "why": [
+        "The status is incomplete because of the token cap, not a rate limit from quota.",
+        "The request was processed, and you pay for input and reasoning tokens even though no answer came back.",
+        "The status is incomplete with the reason max_output_tokens, a token cap, not a content-filter refusal.",
+        null
+      ],
       "explanation": "If generation reaches the context window limit or the token cap you set, the response comes back with status incomplete and incomplete_details.reason max_output_tokens. This can occur before any visible output; you pay for input and reasoning tokens but receive no answer. Check status on every response instead of treating it as an empty result, and reserve enough room for reasoning.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
       "answer": [
@@ -3101,6 +3167,12 @@
         "No buffer at all, because reasoning tokens are stored outside the context window and are never billed",
         "At least 500 tokens for reasoning and output, because reasoning usually takes only a few hundred tokens whatever the task",
         "Exactly the size of the prompt, because reasoning uses as many tokens as the input does for every request"
+      ],
+      "why": [
+        null,
+        "Reasoning tokens occupy context-window space and are billed as output tokens, so the cap must leave room for them.",
+        "500 tokens is far below the suggested starting point; reasoning needs room, so reserve at least 25,000 while tuning.",
+        "Reasoning token use is not tied to prompt size; reserve at least 25,000 tokens while learning the workload."
       ],
       "explanation": "Reasoning tokens occupy space in the context window and are billed as output tokens, so the output cap must leave room for them. While getting a feel for a workload, reserve at least 25,000 tokens for reasoning and output, then tune the buffer once you know how many reasoning tokens your prompts typically use.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
@@ -5099,6 +5171,12 @@
         "Compare them on validation metrics and on held-out task results before deploying",
         "Deploy the checkpoint with the lowest training loss, ignoring held-out task results"
       ],
+      "why": [
+        "Choosing by position, earliest or latest, ignores how the checkpoint performs on validation and held-out data.",
+        "The latest checkpoint is not assumed to perform best; inspect the checkpoint metrics and compare on held-out tasks.",
+        null,
+        "Training loss alone ignores how the checkpoint performs on validation and held-out data."
+      ],
       "answer": [
         2
       ],
@@ -5117,6 +5195,12 @@
         "Charges stop at once, because cancelling a job also deletes every deployment that it produced",
         "Charges pause for as long as the job stays cancelled, and resume when it is restarted",
         "Charges stop after the uploaded training files have been deleted from the resource"
+      ],
+      "why": [
+        null,
+        "Cancelling training does not delete deployments, so their charges continue.",
+        "Cancelling does not pause charges; unused deployments are removed through the deployment cleanup procedure.",
+        "Deleting training files is a separate step; it does not stop deployment charges."
       ],
       "answer": [
         0
@@ -5137,6 +5221,12 @@
         "Deployment happens automatically when the job succeeds",
         "With the same REST call that submitted the job, by adding a deployment name to the job body"
       ],
+      "why": [
+        "The portal deploys the model whichever way the job was submitted, so the CLI is not required.",
+        null,
+        "The job does not deploy automatically; you deploy the model yourself in the Foundry portal.",
+        "Deployment is done in the Foundry portal; adding a deployment name to the job body is not the documented route."
+      ],
       "answer": [
         1
       ],
@@ -5155,6 +5245,12 @@
         "In response_format",
         "In text.format",
         "In the tools array as a function named after the schema"
+      ],
+      "why": [
+        "Plain text in instructions does not define the schema; it belongs in text.format.",
+        "response_format is the Chat Completions parameter; the Responses API uses text.format instead.",
+        null,
+        "The schema goes in text.format, not in the tools array as a function."
       ],
       "answer": [
         2
@@ -5175,6 +5271,12 @@
         "Indefinitely by default, and only the resource owner can purge them",
         "30 days by default, and a stored response can be deleted by its ID"
       ],
+      "why": [
+        "Retention is 30 days by default, and a stored response is deleted by its ID, not through a support request.",
+        "Default retention is 30 days, not 24 hours, and a stored response can be deleted by its ID.",
+        "Retention is 30 days, not indefinite, and deletion is by response ID rather than a purge by the owner.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -5193,6 +5295,12 @@
         "A second request to a status endpoint reports the failure",
         "The stream closes silently with no event, so the application must retry to find out",
         "An error event in the stream carries the details, though the HTTP status stays 200"
+      ],
+      "why": [
+        "The HTTP status stays 200 for a mid-stream failure; the error event in the stream carries the details.",
+        "The error event arrives in the stream itself; no second status request is needed.",
+        "The stream includes an error event with details, so the client must handle error events rather than retry blind.",
+        null
       ],
       "answer": [
         3
@@ -5213,6 +5321,12 @@
         "The combined size of all files in a request is capped at 50 MB, so split the PDFs across requests",
         "PDF input is not supported by the Responses API, so convert the files to images first"
       ],
+      "why": [
+        "No 25 MB rule applies here; each file must be under 50 MB and the combined size is capped at 50 MB.",
+        "A request can include more than one file; the limit is the 50 MB combined size.",
+        null,
+        "Responses accepts PDF input; the cause is the combined 50 MB limit across all files in a request."
+      ],
       "answer": [
         2
       ],
@@ -5231,6 +5345,12 @@
         "The container lives for 30 days, like stored responses",
         "The container keeps files for as long as the conversation exists",
         "The container is deleted at the end of every request"
+      ],
+      "why": [
+        null,
+        "Thirty days is the default retention of stored responses, not the Code Interpreter idle timeout.",
+        "The container expires after 20 minutes idle, so it does not keep files for the life of the conversation.",
+        "A Code Interpreter container is not deleted per request; it expires after 20 minutes without use."
       ],
       "answer": [
         0
@@ -5341,6 +5461,12 @@
         "A fine-tuned model trained on examples of the three roles and their order",
         "A single prompt agent whose instructions describe all three roles and the approval step"
       ],
+      "why": [
+        null,
+        "A hosted agent means writing orchestration code, which the team wants to avoid.",
+        "Fine-tuning does not build a visual, repeatable orchestration with branching and approval steps.",
+        "A prompt agent is not the declarative visual builder; workflows are the documented tool for fixed-order orchestration, branching and approval without code."
+      ],
       "explanation": "Foundry workflows are UI-based tools for declarative, predefined sequences of actions that orchestrate agents and business logic in a visual builder. They suit repeatable multi-agent processes with if/else branching, variable handling and human-in-the-loop steps, without writing code. Retirement: Foundry retires workflows on 1 December 2026, and new workflows should use Microsoft Agent Framework. The other choices are not the visual, declarative builder described for this scenario.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
       "answer": [
@@ -5403,6 +5529,12 @@
         "Convert the hosted agent into a prompt agent first, because the designer accepts only agents that have no code of their own",
         "Add it with an Invoke agent node and choose the existing hosted agent by name, which the designer supports for every agent type"
       ],
+      "why": [
+        "A second project does not change the fact that the workflow designer does not support hosted agents.",
+        null,
+        "Converting to a prompt agent is not the documented route; coordinate from the hosted agent's code with Agent Framework workflows.",
+        "The designer does not support hosted agents, so an Invoke agent node cannot select one."
+      ],
       "explanation": "The workflow designer does not support hosted agents. To coordinate tasks, call other agents or orchestrate workflows within a hosted agent, use Microsoft Agent Framework workflows, or another agent framework with workflow capabilities, from the hosted agent's code. Retirement: Foundry retires workflows, including the designer, on 1 December 2026.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
       "answer": [
@@ -5421,6 +5553,12 @@
         "Foundry saves each change as a new version automatically, so the earlier layout was simply selected from the Version list",
         "Foundry keeps edits in a draft that expires after the session, so the developer must switch to the YAML view to keep them",
         "Foundry does not save workflows automatically, so Save must be selected after every change to preserve the work"
+      ],
+      "why": [
+        "Saving is not tied to a successful run; Foundry does not save automatically, so you must select Save.",
+        "Foundry does not save each change automatically; a version exists only after you select Save.",
+        "A draft expiring with the session and the YAML view are not how saving works; select Save after every change.",
+        null
       ],
       "explanation": "Foundry doesn't save workflows automatically; select Save after every change. Each save then creates a new, unchangeable version, and the Version list shows the history. Retirement: Foundry retires workflows on 1 December 2026, and new workflows should use Microsoft Agent Framework.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
@@ -5484,6 +5622,12 @@
         "Paste the YAML into a prompt agent's instructions, where the model interprets it as a set of steps to follow",
         "Import the YAML into a new project's workflow list, which accepts exported definitions after the retirement date"
       ],
+      "why": [
+        "After the retirement date in-portal workflow execution is not supported, so Run Workflow is not available.",
+        null,
+        "Pasting YAML into a prompt agent's instructions does not run the workflow; deploy the YAML as a hosted agent instead.",
+        "Importing into a workflow list is not the documented route; after the retirement, YAML definitions run as a hosted agent."
+      ],
       "explanation": "After December 1, 2026 the visual designer and in-portal workflow execution are not supported, but Foundry continues to run YAML-based workflow definitions when you deploy them as a hosted agent. The YAML definition is the portable artifact to export before the designer goes away.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
       "answer": [
@@ -5502,6 +5646,12 @@
         "That the project's models are deployed with the Global Standard type",
         "That they have the Contributor role or higher on the project",
         "That they hold the Owner role on the whole Azure subscription"
+      ],
+      "why": [
+        "The page names no private-endpoint condition for seeing Workflows.",
+        "The page names no deployment-type condition for seeing Workflows.",
+        null,
+        "The page names no subscription-wide Owner requirement; Contributor or higher on the project is what to confirm."
       ],
       "explanation": "If the Workflows option is not visible, or workflows cannot be created or edited, confirm the Contributor role or higher on the project. The page names no subscription-wide Owner requirement, deployment type or private-endpoint condition. Retirement: Foundry retires workflows on 1 December 2026.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
@@ -5522,6 +5672,12 @@
         "Rename the variable to Conversation.Var01 so that it belongs to the current conversation",
         "Add the scope prefix for a system variable and write System.Var01"
       ],
+      "why": [
+        null,
+        "Text() addresses a Type mismatch error, not the Name isn't valid error caused by the missing scope prefix.",
+        "A saved node variable is local, so it needs Local., not a Conversation. prefix.",
+        "System. is for system variables, and a variable saved from a node is local."
+      ],
       "explanation": "A variable used in a Power Fx formula must carry a prefix for its scope: System. for system variables and Local. for local variables. A variable you save from a node is local, so Local.Var01 is valid. A missing prefix gives \"Name isn't valid\", whereas a type conversion such as Text() addresses the different \"Type mismatch\" error. Retirement: Foundry retires workflows on 1 December 2026.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
       "answer": [
@@ -5540,6 +5696,12 @@
         "Set the agent's Text format to JSON Schema with the schema pasted in, then save its JSON output as a new variable",
         "Add a Logic node that splits the reply text at each comma and stores every piece as a separate local variable",
         "Ask for JSON in the agent's instructions and read the reply directly, since no response format setting exists"
+      ],
+      "why": [
+        "The YAML view only changes how the definition is stored and edited; it does not convert replies to JSON.",
+        null,
+        "Splitting text at commas is parsing free text, which the team wants to avoid; use the JSON Schema Text format.",
+        "A response format setting does exist: set Text format to JSON Schema on the agent."
       ],
       "explanation": "To return structured output, open the agent's details, select the parameter icon, set Text format to JSON Schema and paste the schema. In the action settings, save the output (json_object or json_schema) as a new variable that later nodes can read. The YAML view only changes how the workflow definition is stored and edited. Retirement: Foundry retires workflows on 1 December 2026.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
@@ -5560,6 +5722,12 @@
         "Agents that support local tools execution, since handoff orchestration only supports Agent",
         "Agents that share a single model deployment, since handoff routes by switching the model behind one agent"
       ],
+      "why": [
+        "Handoff does not need hosted containers; it needs agents that support local tools execution.",
+        "Handoff has no manager; agents are connected directly and each decides when to hand off.",
+        null,
+        "Handoff does not switch the model behind one agent; each agent decides when to hand off."
+      ],
       "explanation": "Handoff orchestration only supports Agent, and the agents must support local tools execution. It is implemented with a mesh topology in which agents are connected directly, and each agent can decide to hand the conversation off based on predefined rules or the content of the messages.",
       "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff",
       "answer": [
@@ -5578,6 +5746,12 @@
         "A mesh topology where agents are connected directly without an orchestrator, so each agent decides when to hand off",
         "A star topology with an orchestrator in the middle, which decides which agent speaks next in each round",
         "A pipeline where each agent always passes its output to the one after it, in an order set at build time"
+      ],
+      "why": [
+        "A fan-out and fan-in on the same input is concurrent orchestration.",
+        null,
+        "A star topology with an orchestrator in the middle is group chat, not handoff.",
+        "A pipeline in a fixed order is sequential orchestration."
       ],
       "explanation": "Handoff orchestration is implemented with a mesh topology in which agents are connected directly, without an orchestrator, and each agent can decide when to hand off based on predefined rules or the content of the messages. The star topology belongs to group chat, the pipeline to sequential, and the parallel fan-out to concurrent orchestration.",
       "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff",
@@ -5598,6 +5772,12 @@
         "Sequential, which assembles the agents in a pipeline that runs exactly once from first to last",
         "Concurrent, which assembles the agents in a fan-out so that each works on the slogan in isolation"
       ],
+      "why": [
+        null,
+        "Handoff is a mesh with no orchestrator; it does not fit back-and-forth review until approval.",
+        "Sequential runs once from first to last, so there is no back-and-forth until approval.",
+        "Concurrent works in a fan-out in isolation, so the agents would not see each other's feedback."
+      ],
       "explanation": "Group chat models a collaborative conversation among multiple agents coordinated by an orchestrator that determines speaker selection and conversation flow. It is ideal for iterative refinement, collaborative problem-solving and multi-perspective analysis, and internally it assembles the agents in a star topology with the orchestrator in the middle.",
       "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat",
       "answer": [
@@ -5616,6 +5796,12 @@
         "An orchestrator coordinates who speaks next, and all agents see the full conversation history",
         "An orchestrator coordinates who speaks next, and each agent sees only the message before its turn",
         "Agents transfer control directly with no coordinator, and each agent sees only its own messages"
+      ],
+      "why": [
+        "Direct transfer with no coordinator describes handoff, and group chat uses an orchestrator.",
+        null,
+        "Agents do see the full conversation history in group chat, not just the prior message.",
+        "In group chat every agent sees the full conversation history, and an orchestrator, not the agents, coordinates who speaks."
       ],
       "explanation": "Unlike handoff, where agents directly transfer control, group chat uses an orchestrator to coordinate who speaks next. The shared history is not what separates the two: all agents see the full conversation history in group chat, and the full history is also maintained across handoffs. Only the coordination differs.",
       "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat",
@@ -5636,6 +5822,12 @@
         "Round-robin, prompt-based selection, or custom logic based on the conversation context",
         "Only a fixed order set at build time, since the orchestrator cannot read the conversation"
       ],
+      "why": [
+        "Alphabetical order and most tools are not named strategies; the named ones are round-robin, prompt-based and custom logic.",
+        "Latency, cost and model version are not named speaker-selection strategies.",
+        null,
+        "The orchestrator is not limited to a fixed order; it can use custom logic based on the conversation context."
+      ],
       "explanation": "The orchestrator can implement various speaker-selection strategies, such as round-robin, prompt-based selection, or custom logic based on the conversation context. That flexibility is why group chat is a flexible pattern for multi-agent collaboration; a round-robin manager can be capped with a maximum number of turns.",
       "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat",
       "answer": [
@@ -5654,6 +5846,12 @@
         "Use Handoff instead, because it is the only pattern that works without any manager coordinating the agents at all",
         "Use Magentic anyway, because its manager skips the planning step whenever the task turns out to be simple, so nothing is lost",
         "Use the Group Chat pattern instead, because it has the same architecture without the powerful planning manager"
+      ],
+      "why": [
+        "Concurrent is not the documented alternative for simple coordination among agents; Group Chat is.",
+        "Handoff is not named as the alternative; group chat has the same architecture without the planning manager.",
+        "The documentation does not say the manager skips planning; for simpler coordination it points to Group Chat instead.",
+        null
       ],
       "explanation": "Magentic orchestration has the same architecture as group chat, with a very powerful manager that uses planning to coordinate agent collaboration. If the scenario requires simpler coordination without complex planning, the documentation says to consider the Group Chat pattern instead.",
       "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic",
@@ -5674,6 +5872,12 @@
         "The maximum number of agents that the manager is allowed to select",
         "The maximum number of times a human may review the plan"
       ],
+      "why": [
+        null,
+        "A per-response token limit is not one of the builder's inner-loop limits.",
+        "The builder's limits are about rounds, stalls and plan resets, not how many agents the manager may select.",
+        "Plan review is an on/off flag (revise or approve), not a limit; the setting for replanning after no progress is the consecutive-stalls limit."
+      ],
       "explanation": "The Magentic builder exposes inner-loop limits: the maximum coordination rounds, the maximum consecutive stalls before replanning, and the maximum plan resets, plus a flag for human-in-the-loop plan review. A stall is a stretch without progress, and a new plan can also be produced because a human revised the plan during plan review.",
       "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic",
       "answer": [
@@ -5693,6 +5897,12 @@
         "A handoff rule that sends the first message to a human agent",
         "Human-in-the-loop plan review on the Magentic builder"
       ],
+      "why": [
+        "A custom speaker-selection function belongs to group chat and does not give a human the Magentic plan to revise.",
+        "A concurrent aggregator is not how a human revises the Magentic manager's plan.",
+        "A handoff rule is not the Magentic plan-review capability.",
+        null
+      ],
       "explanation": "The Magentic builder exposes a flag for human-in-the-loop plan review. A human can revise the plan through plan review, which produces a replanned plan.",
       "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic",
       "answer": [
@@ -5711,6 +5921,12 @@
         "Only the original user message, so later agents never see earlier answers; it can be set to consume the whole history of all earlier agents",
         "The previous agent's full conversation, input and response messages; it can be set to consume only the response messages",
         "The full conversation of every earlier agent in the pipeline; it can be set to consume only the original user message"
+      ],
+      "why": [
+        "No central orchestrator writes summaries here; agents consume the previous agent's conversation or its response messages.",
+        "By default later agents see the previous agent's full conversation, not just the original user message.",
+        null,
+        "The default is the previous agent's full conversation; the alternative is only its response messages, not the original user message."
       ],
       "explanation": "By default each agent in a sequential pipeline consumes the previous agent's full conversation, meaning both the input messages given to the previous agent and its response messages. The orchestration can be configured so that agents consume only the previous agent's response messages instead.",
       "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential",
@@ -5773,6 +5989,12 @@
         "The vector store expired after its default period of inactivity; recreate it with the same files and reattach it to the conversation",
         "The project's storage account key was rotated by an administrator; update the key in the project connection and rerun the failed runs",
         "The agent's token quota for the model deployment ran out; request a higher quota for the deployment and then retry the run"
+      ],
+      "why": [
+        "The failure comes from the vector store's default expiry, not the file size, and splitting files would not reattach a store.",
+        null,
+        "A rotated storage key is not the documented cause; the default seven-day expiration of the vector store is.",
+        "A quota problem would not start only on one long-lived conversation; the store expired seven days after it was last active."
       ],
       "explanation": "Vector stores created through helpers such as tool_resources.file_search.vector_stores in conversations, or message attachments, have a default expiration policy of seven days after they were last active (the last time the store was part of a run). When a vector store expires, the runs on that conversation fail; recreate a store with the same files and reattach it.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search",
