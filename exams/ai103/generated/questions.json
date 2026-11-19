@@ -12176,6 +12176,12 @@
             "A memory scope keyed to the model deployment, shared by every caller of that model",
             "One global memory scope shared by the agent so any representative can help any customer"
           ],
+          "why": [
+            null,
+            "Conversation scope is discarded at the end of the call, so preferences are not durable across conversations.",
+            "A deployment-keyed scope is shared by every caller of the model, so it is not a per-customer boundary.",
+            "A global scope lets one customer's preferences be seen by another, which breaks R1."
+          ],
           "answer": [
             0
           ],
@@ -12191,6 +12197,12 @@
             "Redact PII before anything is persisted, and log redacted text plus metadata to reconstruct the call",
             "Disable telemetry entirely so that no call data is ever recorded or stored anywhere",
             "Log only the call duration and outcome code, with no transcript text or any other call details"
+          ],
+          "why": [
+            "Writing the raw transcript first leaves an unredacted copy in telemetry, which breaks R2.",
+            null,
+            "Disabling telemetry records nothing, so investigators cannot reconstruct a call.",
+            "Logging only duration and outcome removes the text and details investigators need to reconstruct a call."
           ],
           "answer": [
             1
@@ -12208,6 +12220,12 @@
             "Log every account change and email the representative a notification afterwards",
             "Increase the agent's max iterations so it can double-check each change before applying it"
           ],
+          "why": [
+            "A system-prompt instruction is not an approval step and does not show the customer, operation and arguments to a representative.",
+            null,
+            "Logging and emailing afterwards happens after the change has run, so it does not stop it.",
+            "A higher max iterations limit gives the agent more steps and does not gate an action on approval."
+          ],
           "answer": [
             1
           ],
@@ -12224,6 +12242,12 @@
             "Ask the model in its system prompt not to publish anything unless a representative has approved it, and log each refusal",
             "Grant the generator's agent identity no publish role; the publishing service checks the caller's RBAC role assignments"
           ],
+          "why": [
+            "A self-critique score is not an authorization check, and the generator would still hold a publishing credential.",
+            "Rotating and logging a credential leaves the publish role on the generator's identity, so it can still publish.",
+            "A prompt instruction is not an authorization check, and logging refusals leaves the publish permission in place.",
+            null
+          ],
           "answer": [
             3
           ],
@@ -12239,6 +12263,12 @@
             "Ask representatives to report bad answers in a shared spreadsheet that the team reviews each week",
             "Enable continuous evaluation with quality and safety evaluators over a sampled percentage of production traffic",
             "Run the preproduction evaluation suite once more on a test dataset immediately before go-live"
+          ],
+          "why": [
+            "CPU and memory dashboards show infrastructure load, not the quality or safety of answers.",
+            "A manual spreadsheet is not a configurable sample scored by quality and safety evaluators.",
+            null,
+            "A one-off preproduction run does not score real production interactions on an ongoing basis."
           ],
           "answer": [
             2
@@ -12270,6 +12300,12 @@
             "State that the connector is not visible and ask for a photo that includes it",
             "Infer the most likely connector condition from the surrounding equipment that is visible"
           ],
+          "why": [
+            "Describing the whole panel does not say that the connector cannot be determined, so the question goes unanswered.",
+            "The most common failure mode is a guess, not something visible in the photo.",
+            null,
+            "Inferring from surrounding equipment gives an answer the photo does not support, which breaks R1."
+          ],
           "answer": [
             2
           ],
@@ -12285,6 +12321,12 @@
             "OCR text extraction only, with each whole PDF indexed as a single document and no page metadata",
             "Layout-aware extraction with figures verbalised, chunked with manual ID and page metadata kept",
             "Keyword search over the PDF file names only, with no indexing of the contents"
+          ],
+          "why": [
+            "File names in the prompt do not make the manual contents searchable or give page citations.",
+            "OCR alone returns text without page structure or diagram content, and a single whole-PDF document has no page to cite.",
+            null,
+            "Searching file names only never indexes the manual contents, so diagrams and text cannot be found."
           ],
           "answer": [
             2
@@ -12302,6 +12344,12 @@
             "Fast transcription of each file synchronously, which returns the transcript of one audio file per request",
             "Batch transcription with diarization, then translation of the transcripts"
           ],
+          "why": [
+            "Real-time transcription is for live audio and is not an asynchronous bulk workload for 8,000 hours.",
+            "Translating without a transcript loses the speaker-separated transcript that R3 requires first.",
+            "Fast transcription is synchronous and returns one file's transcript per request, not an asynchronous bulk job.",
+            null
+          ],
           "answer": [
             3
           ],
@@ -12318,6 +12366,12 @@
             "Remove OCR from the image pipeline so the model never reads any printed text in the partner photos it receives",
             "Enable the indirect attacks and spotlighting (preview) risks in a guardrail applied to the model deployment the assistant calls"
           ],
+          "why": [
+            "Temperature and top-p are sampling settings, not guardrail risk controls against injected instructions.",
+            "Rejecting every image with printed text breaks legitimate partner images and does not keep them usable.",
+            "Removing OCR removes the feature rather than the risk, and the model could still read text in the image.",
+            null
+          ],
           "answer": [
             3
           ],
@@ -12333,6 +12387,12 @@
             "A summariser that rewrites the document into a shorter plain-language version",
             "A classifier that returns a single document type label for the whole file and nothing else",
             "An analyzer that returns only the free-text OCR output of the whole document, with no fields"
+          ],
+          "why": [
+            null,
+            "A rewritten summary gives the reviewer nothing to verify extracted values against.",
+            "A single document-type label gives no extracted fields to review.",
+            "Free-text OCR output has no fields, so there is no per-field evidence for a reviewer."
           ],
           "answer": [
             0
@@ -12364,6 +12424,12 @@
             "Hybrid keyword and vector search, with the semantic ranker applied on top",
             "Keyword search only, using full-text matching on the SKU and description fields"
           ],
+          "why": [
+            "Vector search alone can miss exact SKUs and part numbers that keyword matching handles.",
+            "A larger chunk size does not add semantic matching, and keyword search alone fails the paraphrase half of R1.",
+            null,
+            "Keyword search matches exact SKUs but does not retrieve paraphrased questions by meaning."
+          ],
           "answer": [
             2
           ],
@@ -12379,6 +12445,12 @@
             "Use agentic retrieval so each response carries grounding data and citations, and answer only from that content",
             "Ask the model in the system prompt to be accurate, then trust its answer without checking it against any retrieved source",
             "Summarise all the documents into one long system prompt so that the model has every source available"
+          ],
+          "why": [
+            "A higher temperature adds randomness and does not tie answers to sources.",
+            null,
+            "Trusting the model's answer without checking it against a retrieved source gives no provenance, which R2 requires.",
+            "Stuffing every document into one prompt gives no per-answer citation or provenance."
           ],
           "answer": [
             1
@@ -12396,6 +12468,12 @@
             "Global Standard, shared pay-as-you-go capacity",
             "Global Batch, asynchronous jobs with delayed results"
           ],
+          "why": [
+            "The Developer tier is for evaluating fine-tuned models, not for production campaign traffic.",
+            null,
+            "Global Standard is shared best-effort capacity, so latency can vary under sustained high load.",
+            "Global Batch is asynchronous with delayed results, so it does not meet a low latency variance need."
+          ],
           "answer": [
             1
           ],
@@ -12412,6 +12490,12 @@
             "Make the partner ID a filterable field and pre-filter the vector query by the caller's tenant before scoring",
             "Use a separate model deployment for each partner while all partners share one unfiltered index"
           ],
+          "why": [
+            "A prompt instruction is not a security boundary, and the other partner's content would still reach the model.",
+            "Post-filtering lets other partners' rows occupy the top results, and the content has already been retrieved.",
+            null,
+            "A model deployment is not a data boundary, and an unfiltered shared index still exposes every partner's content."
+          ],
           "answer": [
             2
           ],
@@ -12427,6 +12511,12 @@
             "An evaluation run on a golden dataset as a pipeline gate, blocking promotion on regression",
             "Manual review of the prompt and code diff by a second engineer before merge",
             "A content filter that blocks low-quality answers at runtime before they reach users"
+          ],
+          "why": [
+            "A report after release arrives too late to keep a regression out of production.",
+            null,
+            "Manual review of a diff does not measure answer quality, so it cannot catch a regression.",
+            "A runtime content filter acts on live answers and is not a pre-release gate on a prompt or model change."
           ],
           "answer": [
             1
@@ -12458,6 +12548,12 @@
             "Output field mappings that map the skills' enriched document to the index fields",
             "Field mappings from the source file's content to the index field, which copy the value as-is"
           ],
+          "why": [
+            "A scoring profile only boosts ranking and does not write skill output into index fields.",
+            "The enriched document is internal to the indexer run; a data source only connects to external content, so output field mappings carry skill output to the index.",
+            null,
+            "Plain field mappings copy the source value as-is and cannot carry skill output from the enriched document."
+          ],
           "answer": [
             2
           ],
@@ -12473,6 +12569,12 @@
             "The semantic ranker on a single query, because reranking splits a multi-part question into separate subqueries",
             "One keyword query per turn that uses only the last message, with the citations parsed from the model's own text",
             "Agentic retrieval through a knowledge base, called with the query and conversation history, with source references requested"
+          ],
+          "why": [
+            "An indexer schedule does not hold conversation state or answers to earlier turns.",
+            "The semantic ranker only reorders the results of a query it is given and does not split a question into subqueries.",
+            "A last-message keyword query ignores earlier turns, and model-text citations are not source references.",
+            null
           ],
           "answer": [
             3
@@ -12490,6 +12592,12 @@
             "Standard in a single Azure geography, which limits processing to that geography's regions and bills per token",
             "Global Standard, which routes traffic to any available Azure region and bills per token"
           ],
+          "why": [
+            null,
+            "Data Zone Provisioned reserves PTU capacity and does not bill per token.",
+            "Standard in one geography limits capacity to that geography's regions instead of any EU region.",
+            "Global Standard can process prompts in any Azure region, so it breaks the EU data zone rule."
+          ],
           "answer": [
             0
           ],
@@ -12506,6 +12614,12 @@
             "A nightly job that deletes the index and rebuilds it from a freshly created data source object",
             "A custom push application that sends each changed manual to both the search index and the source store"
           ],
+          "why": [
+            "A one-minute schedule is below the five-minute minimum interval an indexer supports.",
+            null,
+            "A nightly rebuild misses the five-minute target for searchable changes.",
+            "A custom push application is the code R4 rules out and needs to write to the index."
+          ],
           "answer": [
             1
           ],
@@ -12521,6 +12635,12 @@
             "A red team scan on the agent that runs adversarial tests on a schedule and reports the failed scans",
             "A scheduled evaluation on the agent that runs once a day at a fixed time against a fixed set of test prompts",
             "An alert on the agent's latency and token usage that notifies operations when either value looks unusual"
+          ],
+          "why": [
+            null,
+            "A red team scan probes for security risks and is not ongoing scoring of response quality.",
+            "A scheduled evaluation runs at a fixed time on fixed prompts and does not evaluate responses as they complete.",
+            "An alert on latency and token usage detects anomalies and does not score answers with evaluators."
           ],
           "answer": [
             0
@@ -12552,6 +12672,12 @@
             "Image-to-video, which uses one reference image as the visual anchor for the first frame of a new clip",
             "Resolution, which raises the output resolution on the job so the model keeps more of the original frames"
           ],
+          "why": [
+            null,
+            "Resubmitting the prompt starts a new render job, so it does not apply a targeted change to the approved clip.",
+            "Image-to-video starts a new clip anchored on a first frame, and does not edit the approved video.",
+            "A resolution setting changes output size and does not edit the approved clip."
+          ],
           "answer": [
             0
           ],
@@ -12567,6 +12693,12 @@
             "Request a lower output resolution so that the create call returns the finished video straight away to the browser",
             "Keep the create call open until the video comes back in the response, with a long timeout on the web request",
             "Create the video job, return its ID to the front end, then poll the job status and retrieve the video when it succeeds"
+          ],
+          "why": [
+            "A thirty-second timeout would cut off healthy renders, which can take up to five minutes.",
+            "No resolution setting makes the create call return the finished video.",
+            "The create call returns a job, not the video, and renders take minutes, so holding the web request open would tie up the front end.",
+            null
           ],
           "answer": [
             3
@@ -12584,6 +12716,12 @@
             "Resize the photos to a supported 720x1280 or 1280x720 resolution, because the check only rejects other sizes",
             "Describe the staff members as fictional characters in the prompt, because the check then accepts the photo"
           ],
+          "why": [
+            null,
+            "Face images are rejected by the API regardless of render time, so a longer timeout does not help.",
+            "The rejection concerns faces, not image size, so resizing the photo does not fix it.",
+            "Calling the staff fictional in the prompt does not change the rejection of human faces in input images."
+          ],
           "answer": [
             0
           ],
@@ -12600,6 +12738,12 @@
             "The model's service identity gets write access to the product database so that the model can run the function directly",
             "The application checks each call the model proposes, runs the function itself with read-only data access, and returns the result"
           ],
+          "why": [
+            "The model validating itself is not verification by the application, and contributor rights are broader than needed.",
+            "Contributor-level rights are far more access than these functions need, which breaks least privilege.",
+            "Giving the model's identity write access over-grants, and the model only generates calls and does not run functions.",
+            null
+          ],
           "answer": [
             3
           ],
@@ -12615,6 +12759,12 @@
             "The Foundry project's storage account, which stores the agent's telemetry with a retention period that Microsoft fixes",
             "The agent's Monitor tab, with its data held in the connected Application Insights resource under that resource's settings",
             "The model deployment's metrics page, which keeps the agent's telemetry for as long as the deployment exists"
+          ],
+          "why": [
+            "The Monitor settings panel only controls which charts and evaluations run and does not hold the telemetry.",
+            "The project's storage account is not where the telemetry is stored; it goes to the connected Application Insights resource, whose retention you configure.",
+            null,
+            "The deployment metrics page is not where the agent's telemetry is stored; the Monitor data sits in the connected Application Insights resource."
           ],
           "answer": [
             2

@@ -1008,3 +1008,7 @@ Trigger: `page-dates.mjs` reported 37 cited Learn pages updated after the bank w
 - **Checked and unchanged:** reasoning, hosted agents, guardrails, private link, evaluators, RBAC, fine-tuning, MCP, OpenAPI tool, runtime components, SDK overview, hybrid search, indexer field mappings, analyzers, index projections, indexer monitoring, the GitHub evaluation action, custom speech lifecycle, Translator known issues.
 - **AI-103 scope:** all 475 items cite learn.microsoft.com, sit in the five AI-103 domains, and contain no reference to another exam code. `exams/ai200/` is a separate exam folder with its own bank and is not part of the AI-103 build.
 - **Re-baseline:** `page-changes.json` was re-baselined after this review, so the "re-check" badges are cleared.
+
+## 39. Wrong-option notes coverage (2026-11-19)
+
+Every single- and multi-answer question in the main bank, and all 25 case-study questions, now carry a `why` note on each wrong option (one line, 220 characters or fewer). Each batch was fact-checked by an independent audit against Microsoft Learn; notes marked as checked only against the explanation are the ones whose cited page was not fetched.
