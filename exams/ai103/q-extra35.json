@@ -12,6 +12,12 @@
       "Field extraction, which labels each sentence with the speaker named in the generated summary",
       "Key frame extraction, which assigns each part of the transcript to the person visible on screen"
     ],
+    "why": [
+      null,
+      "Language detection finds the dominant locale and does not attribute transcript parts to speakers.",
+      "Field extraction produces fields such as a summary and does not label sentences by speaker.",
+      "Key frame extraction applies to video and does not attribute audio transcript lines to speakers."
+    ],
     "explanation": "Audio content extraction transcribes audio files into WebVTT transcripts. Diarization distinguishes between speakers in a conversation and attributes parts of the transcript to specific speakers; optional speaker role detection maps speakers to roles, and word-level timestamps are available on request.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
     "answer": [
@@ -30,6 +36,12 @@
       "Multilingual transcription, which labels each phrase with the language of the person speaking it",
       "Sentence-level timestamps, which separate the lines spoken by the agent from the lines of the customer",
       "A custom field schema, which is the only way to attach any role to a speaker in the transcript"
+    ],
+    "why": [
+      null,
+      "Multilingual transcription handles language per phrase and does not label agent or customer.",
+      "Sentence-level timestamps give timing, not roles.",
+      "A custom field schema is not the only way; speaker role detection is a built-in option."
     ],
     "explanation": "Speaker role detection identifies agent and customer roles within contact center call data, and is an optional feature of audio content extraction on top of diarization, which separates the speakers. The prebuilt call center analyzer returns transcripts with speaker role detection results.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
@@ -50,6 +62,12 @@
       "A custom analyzer that is created from scratch first, because prebuilt analyzers cannot process audio files at all",
       "The prebuilt video analyzer, which transcribes the audio track and returns a call summary and the sentiment of the call"
     ],
+    "why": [
+      null,
+      "The prebuilt document analyzer is for documents, not call recordings.",
+      "Prebuilt analyzers do process audio, so a custom analyzer is not needed.",
+      "The prebuilt video analyzer is for video, whereas prebuilt-callCenter is the post-call analyzer."
+    ],
     "explanation": "Prebuilt audio analyzers extract insights without creating an analyzer setup. The post-call analysis analyzer (prebuilt-callCenter) analyzes call recordings and generates conversation transcripts with speaker role detection results, a call summary, the call sentiment, the top five articles mentioned, the companies and people mentioned, and relevant call categories.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
     "answer": [
@@ -68,6 +86,12 @@
       "A single block of plain text, without speaker labels",
       "SubRip subtitle files, separated by language",
       "A JSON array of audio segments, separated by pauses"
+    ],
+    "why": [
+      null,
+      "The analyzers return WebVTT separated by speaker, not a single block of plain text without labels.",
+      "The transcripts are WebVTT, not SubRip, and they are separated by speaker, not language.",
+      "The transcripts are WebVTT separated by speaker, not a JSON array of segments split at pauses."
     ],
     "explanation": "All the prebuilt audio analyzers generate transcripts in standard WEBVTT format separated by speaker. They are set to use multilingual transcription and have returnDetails enabled.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
@@ -88,6 +112,12 @@
       "Specify en-US and de-DE together, because two locales always switch the service to multilingual mode",
       "Split the recording by hand into one file per language, because one file only supports one language"
     ],
+    "why": [
+      null,
+      "Setting a single locale transcribes the file in that language and does not switch per phrase.",
+      "Specifying several locales enables language detection, which gives a single dominant language, not per-phrase switching.",
+      "Splitting by hand is unnecessary; multilingual transcription handles several languages in one file."
+    ],
     "explanation": "Multilingual transcription generates multilingual transcripts and applies the language and locale per phrase. The feature is enabled when you don't specify a language or locale, or when locales is set to auto. Specifying several locales enables language detection instead, which transcribes the file in the dominant language.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
     "answer": [
@@ -106,6 +136,12 @@
       "Leave the locales on auto, because the service always matches each file to a model that supports its language",
       "Convert the files to a smaller size, because the file size limit decides whether multilingual transcription is used",
       "Enable speaker role detection, because it corrects the language of the transcript for each of the speakers"
+    ],
+    "why": [
+      null,
+      "Auto does not guarantee a matching model; unsupported locales can produce a result from the closest supported locale.",
+      "File size decides latency, not whether multilingual transcription is used.",
+      "Speaker role detection does not correct the transcript language."
     ],
     "explanation": "When multilingual transcription is used, files with unsupported locales might produce a result based on the closest supported locale, which might be incorrect; this behaviour is expected. To avoid transcription quality issues, configure locales when you don't use multilingual transcription.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
@@ -126,6 +162,12 @@
       "Leave locales empty, which enables language detection and a transcript of the dominant language only",
       "Enable word-level timestamps, which let the service infer the language from each word"
     ],
+    "why": [
+      null,
+      "The service can detect the language when multiple locales are specified, so a manual locale per file is not needed.",
+      "Leaving locales empty enables multilingual transcription, not language detection of a single dominant language.",
+      "Word-level timestamps give timing and do not drive language detection."
+    ],
     "explanation": "Language detection automatically detects the dominant language or locale and uses it to transcribe the file. It is enabled by specifying multiple locales, and the transcription is single-language. Leaving the locale unspecified, or setting auto, enables multilingual transcription instead.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
     "answer": [
@@ -144,6 +186,12 @@
       "Near-real-time latency, because the file is under the 1 GB limit of multilingual transcription",
       "A rejection, because multilingual transcription only accepts files of at most 2 hours",
       "Near-real-time latency, because every file under 4 hours is processed on the fast path"
+    ],
+    "why": [
+      null,
+      "The file is over both 300 MB and 2 hours, so latency is regular; the 1 GB figure belongs to explicit-locale settings, not auto.",
+      "A 3-hour file is not rejected; files up to 4 hours are still transcribed.",
+      "Near-real-time applies only to files of 300 MB and/or 2 hours or less, not to every file under 4 hours."
     ],
     "explanation": "With the locale unset or auto, files of 300 MB and/or 2 hours or less get multilingual transcription with near-real-time latency. Files over 300 MB and over 2 hours, up to 4 hours, are also transcribed with multilingual transcription but at regular latency, so a 3-hour 400 MB file gets regular latency and is not rejected.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",

@@ -131,6 +131,12 @@
       "The prebuilt-layout analyzer applied to every supplier invoice",
       "The prebuilt-documentSearch analyzer applied to every supplier invoice"
     ],
+    "why": [
+      null,
+      "prebuilt-documentFieldSchema is not set up with your four required fields.",
+      "prebuilt-layout extracts text and structure, not your four fields with scores.",
+      "prebuilt-documentSearch is not set up with your four required fields."
+    ],
     "answer": [
       0
     ],

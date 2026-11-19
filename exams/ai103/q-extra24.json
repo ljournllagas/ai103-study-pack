@@ -137,6 +137,12 @@
       "A missing semantic configuration, investigated by enabling the semantic ranker and reading its captions",
       "An expired index key, investigated by rotating the admin key and repeating the query"
     ],
+    "why": [
+      null,
+      "Stale vectors do not explain a failed phrase match in a text query; the analyzers differ.",
+      "A semantic configuration is for ranking and does not explain missing keyword matches.",
+      "An expired key would fail the request outright, not return empty results for one phrase."
+    ],
     "explanation": "If a search fails to return the expected results, the most likely scenario is token discrepancies between the term inputs on the query and the tokenized terms in the index; if the tokens aren't the same, matches fail to materialize. The Analyze API returns the tokens a specific analyzer generates, so it is the recommended investigation tool. Using the same analyzer for indexing and queries unless there is a specific reason avoids the mismatch.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers",
     "answer": [
@@ -155,6 +161,12 @@
       "The analyzers section of the index definition takes a default entry that applies to every searchable string field at once",
       "The search service has a service-level analyzer setting, which every index created afterwards inherits",
       "The first searchable field's analyzer is applied to the rest of the fields that do not name one of their own"
+    ],
+    "why": [
+      null,
+      "The analyzers section defines custom analyzers; it has no default entry applied to every field.",
+      "There is no service-level analyzer setting; analyzers are set per field.",
+      "A field that names no analyzer keeps the default; it does not inherit another field's analyzer."
     ],
     "explanation": "The analyzer element overrides the default standard Lucene analyzer on a field-by-field basis, and there is no global override. A searchable string field that names no analyzer keeps the default. The same field-level rule applies to custom analyzers, which are defined in the index and then referenced by name.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers",

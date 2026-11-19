@@ -203,6 +203,12 @@
       "A trained classification model file, exported so it can be reused on other documents",
       "A vector index of embeddings, built from each extracted field value, for retrieval"
     ],
+    "why": [
+      "The analyzer returns scores and source regions when this setting is enabled, not only raw OCR text.",
+      null,
+      "An analyzer returns extracted values, not an exported classification model.",
+      "The analyzer returns fields with scores and regions, not a vector index."
+    ],
     "answer": [
       1
     ],

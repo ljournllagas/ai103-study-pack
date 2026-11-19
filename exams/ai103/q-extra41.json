@@ -13,6 +13,13 @@
       "Set authResourceId to the function app's managed identity principal ID",
       "Set the skill uri to an endpoint that differs from the app identified by authResourceId so that one token can be reused across apps."
     ],
+    "why": [
+      null,
+      null,
+      null,
+      "authResourceId takes the application (client) ID in api://<appId> format, not a principal ID.",
+      "A uri that differs from the app identified by authResourceId can cause authentication failures or requests to an unintended endpoint."
+    ],
     "answer": [
       0,
       1,
@@ -35,6 +42,13 @@
       "Change the data type of the existing category field from Edm.String to Collection(Edm.String).",
       "Add the existing title field to a suggester."
     ],
+    "why": [
+      null,
+      null,
+      null,
+      "Changing a field's data type requires a full rebuild of the index.",
+      "Adding an existing field to a suggester requires rebuilding the index."
+    ],
     "answer": [
       0,
       1,
@@ -56,6 +70,13 @@
       "Add a projection to the index definition that names the target table",
       "Run the Power BI queries against the knowledge store through the Azure AI Search query API.",
       "Declare the table columns in the data source definition of the Azure Storage account."
+    ],
+    "why": [
+      null,
+      null,
+      "A knowledge store is defined in the skillset, not as a projection in the index definition.",
+      "Azure AI Search offers no query support for retrieving content from a knowledge store; Power BI reads the storage directly.",
+      "Table columns come from Shaper skill output, not from the data source definition."
     ],
     "answer": [
       0,

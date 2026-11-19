@@ -12,6 +12,12 @@
       "No; field mappings are only for skillsets, because an indexer never maps source fields to index fields by itself",
       "Yes; at least the key field must be mapped explicitly, because implicit mappings can never map a key field"
     ],
+    "why": [
+      null,
+      "Implicit mappings are created by the indexer when names and types are compatible, not only by the wizard.",
+      "Field mappings are not only for skillsets; indexers map source fields to index fields by themselves.",
+      "Implicit mappings can handle compatible fields, and some indexers add a default key mapping automatically."
+    ],
     "explanation": "When an indexer loads a search index it determines the data path using source-to-destination field mappings. Implicit field mappings are internal and occur when field names and data types are compatible between the source and the destination. If inputs and outputs don't match, explicit field mappings set up the data path. Some indexers, such as the blob storage indexer, also add default mappings for the index key field automatically.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
     "answer": [
@@ -30,6 +36,12 @@
       "A skill in the skillset that renames the field, because field mappings cannot change names",
       "An index alias named city that points at the _city field of the data source",
       "A synonym map from _city to city, because synonyms rewrite field names at indexing time"
+    ],
+    "why": [
+      null,
+      "Field mappings can change names, so a skill is not needed to rename the field.",
+      "An index alias points at an index, not at a field of a data source.",
+      "A synonym map expands query terms and does not rewrite field names at indexing time."
     ],
     "explanation": "A name discrepancy is the first use case for a field mapping: Azure AI Search doesn't allow field names that start with an underscore, so a field mapping lets you map _city to city. A field mapping has a required sourceFieldName, an optional targetFieldName (the source name is assumed if it is omitted) and an optional mappingFunction.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
@@ -50,6 +62,12 @@
       "Map the source field once and add a second analyzer to the same index field, because a field has two analyzers",
       "Use a skill to copy the text into a second field, because field mappings cannot send content to two fields"
     ],
+    "why": [
+      null,
+      "A second data source is unnecessary; a source field can map to more than one index field.",
+      "A field is analyzed one way at index time, so a second index-time analyzer needs a second field; fork the source with two mappings.",
+      "Field mappings can send content to two fields, so a skill is not needed."
+    ],
     "explanation": "One-to-many data paths populate multiple index fields with content from the same source field, for example to apply different analyzers to each field for different use cases in a client app. Two fieldMappings entries with the same sourceFieldName and different targetFieldName values fork the field.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
     "answer": [
@@ -68,6 +86,12 @@
       "Change the index field back to an integer, because a searchable field can never differ in type from its source",
       "Add a mapping function that sets the type, because the type of a field is specified in the field mapping",
       "Convert the column in the source database first, because Azure AI Search cannot change a type during indexing"
+    ],
+    "why": [
+      null,
+      "The index field can be a string while the source is an integer, as long as a field mapping bridges the types.",
+      "The type is set in the index definition, not in the field mapping or a mapping function.",
+      "A source conversion is not required; a field mapping handles the type discrepancy."
     ],
     "explanation": "A type discrepancy is a use case for an explicit field mapping: because the types are different, a field mapping is needed for the data path to succeed. The field's data type is specified in the index definition, so the mapping only needs the field name. Azure AI Search supports a smaller set of data types than many data sources.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
@@ -88,6 +112,12 @@
       "The source field name is case sensitive, so Address/city must be written in lower case in the mapping",
       "The mapping function is missing, so a function such as split must be applied to the nested value"
     ],
+    "why": [
+      null,
+      "Creating an Address field with a nested city does not help, because a node inside a complex field still cannot be a mapping target.",
+      "Names in field mappings are compared case-insensitively, so casing is not the cause.",
+      "A mapping function does not make a nested node a valid target; the target must be a top-level simple field or a collection."
+    ],
     "explanation": "Complex fields aren't supported in a field mapping: target field mappings can't be a complex type, and the target must be a top-level simple field or a collection. A nested or hierarchical source must match the complex type in the index so that the default mappings work. To get individual nodes, flatten the data into a string collection, as described for outputFieldMappings.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
     "answer": [
@@ -107,6 +137,12 @@
       "Names are compared by their position in the schema of the source, so casing never matters for the mapping",
       "Names must be lower case in the index, so Title is renamed to title automatically during indexing"
     ],
+    "why": [
+      null,
+      "Names are compared case-insensitively, so Title and title cannot be two separate mappable fields.",
+      "Names are matched by name, not by position in the schema.",
+      "Names are not renamed to lower case automatically; fields that differ only by case are not allowed."
+    ],
     "explanation": "Azure AI Search uses case-insensitive comparison to resolve the field and function names in field mappings. This is convenient, because you don't have to get the casing right, but it means that your data source or index can't have fields that differ only by case.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
     "answer": [
@@ -125,6 +161,12 @@
       "It maps no fields at all and loads only the key field; a mapping then adds the remaining fields one at a time",
       "It assumes fields map by their position in the schema; a mapping then reorders the fields of the index to match",
       "It maps every field by name; a mapping is added on top and both of the mappings are applied to that same field"
+    ],
+    "why": [
+      null,
+      "Without mappings, the indexer assumes same-name fields map, so it does not load only the key field.",
+      "The indexer maps fields by name, not by position, and a mapping does not reorder the index fields.",
+      "A mapping overrides the default mapping for that field; the two are not both applied."
     ],
     "explanation": "If no field mappings are present, indexers assume that data source fields should be mapped to index fields with the same name. Adding a field mapping overrides the default field mappings for the source and target field, and some indexers, such as the blob storage indexer, add default mappings for the index key field automatically.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",

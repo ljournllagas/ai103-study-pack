@@ -6354,6 +6354,12 @@
         "Only the raw OCR text for the page, with no scores or source regions",
         "A vector index of embeddings, built from each extracted field value, for retrieval"
       ],
+      "why": [
+        "An analyzer returns extracted values, not an exported classification model.",
+        null,
+        "The analyzer returns scores and source regions when this setting is enabled, not only raw OCR text.",
+        "The analyzer returns fields with scores and regions, not a vector index."
+      ],
       "answer": [
         1
       ],
@@ -6588,6 +6594,12 @@
         "The prebuilt-layout analyzer applied to every supplier invoice",
         "The prebuilt-documentFieldSchema analyzer applied to every supplier invoice",
         "A custom analyzer declaring the four fields, with field confidence enabled"
+      ],
+      "why": [
+        "prebuilt-documentSearch is not set up with your four required fields.",
+        "prebuilt-layout extracts text and structure, not your four fields with scores.",
+        "prebuilt-documentFieldSchema is not set up with your four required fields.",
+        null
       ],
       "answer": [
         3
@@ -9347,6 +9359,12 @@
         "One vector query whose vector is the average of the title and description embeddings",
         "A semantic configuration that applies the same vector to each vector field"
       ],
+      "why": [
+        "Separate requests lose the single merged ranking and push the merging to the application.",
+        null,
+        "One averaged vector is a single query that does not target each field; vectorQueries takes one query per vector field.",
+        "A semantic configuration reranks results; it does not apply one vector to several fields."
+      ],
       "answer": [
         1
       ],
@@ -9364,6 +9382,12 @@
         "A default scoring profile that boosts the text fields",
         "A synonym map attached to each searchable string field",
         "A semantic configuration defined on the index"
+      ],
+      "why": [
+        "Semantic ranking also works on text queries, so a vector field and vectorizer are not prerequisites.",
+        "A scoring profile is not a prerequisite for semantic ranking.",
+        "A synonym map is not a prerequisite for semantic ranking.",
+        null
       ],
       "answer": [
         3
@@ -9383,6 +9407,12 @@
         "The indexer throws an error on documents whose vectors don't match the field",
         "The documents are indexed with zero padding, so queries are slower but still correct"
       ],
+      "why": [
+        "The field is not ignored and queries do not fall back to keyword search; the indexer reports an error.",
+        "The indexer does not silently truncate vectors; mismatched documents cause an error.",
+        null,
+        "Vectors are not zero padded; mismatched documents cause an error."
+      ],
       "answer": [
         2
       ],
@@ -9400,6 +9430,12 @@
         "searchable",
         "retrievable",
         "sortable"
+      ],
+      "why": [
+        "filterable must remain true so the field can be used for trimming.",
+        "searchable controls full-text search and does not decide whether a field is returned.",
+        null,
+        "sortable does not decide whether a field is returned."
       ],
       "answer": [
         2
@@ -9438,6 +9474,12 @@
         "Image Analysis then Embedding",
         "OCR then Text Merge"
       ],
+      "why": [
+        "Text Split and Entity Recognition work on existing text and do not extract text from images.",
+        "Language Detection and Key Phrase Extraction work on existing text and do not extract text from images.",
+        "Image Analysis describes images and embeddings represent content; neither extracts printed text into the content field.",
+        null
+      ],
       "answer": [
         3
       ],
@@ -9455,6 +9497,12 @@
         "A synonym map that expands domain terms into class names",
         "A scoring profile that boosts documents by their assigned category",
         "A custom Web API skill, typically backed by Azure Functions"
+      ],
+      "why": [
+        "A second indexer does not add domain-specific enrichment to the first run.",
+        "A synonym map affects matching and does not classify documents during indexing.",
+        "A scoring profile affects ranking and does not classify documents during indexing.",
+        null
       ],
       "answer": [
         3
@@ -9474,6 +9522,12 @@
         "Add a vector field, assign it to a semantic configuration, then assign the configuration to the vectorizer",
         "Add a vectorizer, assign it to a scoring profile, then assign the scoring profile to the field"
       ],
+      "why": [
+        null,
+        "The field takes the vector profile, and the profile is what references the vectorizer, so this order inverts the containment.",
+        "A semantic configuration does not carry a vectorizer.",
+        "A scoring profile does not carry a vectorizer."
+      ],
       "answer": [
         0
       ],
@@ -9491,6 +9545,12 @@
         "A second search index that stores a copy of the source documents for the indexer",
         "A knowledge store with table projections in Azure Storage for the enriched output",
         "A replacement index that serves the analysts' queries directly from Blob storage"
+      ],
+      "why": [
+        "A query cache does not store enriched output as tables.",
+        "A second search index that copies the source documents does not give analysts tables for Power BI.",
+        null,
+        "Blob storage does not serve queries as a replacement index, and the index remains the indexer's output."
       ],
       "answer": [
         2
@@ -9510,6 +9570,12 @@
         "A scoring profile that boosts recent turns",
         "A vector query with top set to 1 and no filters"
       ],
+      "why": [
+        "A single keyword query cannot break a multi-part, history-dependent question into subqueries.",
+        null,
+        "A scoring profile boosts documents and does not plan queries from conversation history.",
+        "A vector query with top set to 1 returns one match and ignores the earlier turns."
+      ],
       "answer": [
         1
       ],
@@ -9527,6 +9593,12 @@
         "Document Intelligence with the prebuilt invoice model",
         "A Content Understanding custom analyzer with a hand-built schema",
         "Azure AI Search OCR skill run inside an indexer"
+      ],
+      "why": [
+        "A prompt with no schema gives no fixed set of invoice fields.",
+        null,
+        "A custom analyzer needs a schema you define, which is unnecessary for standard invoice fields.",
+        "An OCR skill returns text rather than invoice fields."
       ],
       "answer": [
         1
@@ -9546,6 +9618,12 @@
         "Process high-score fields automatically and send only low-score fields to human review",
         "Average the scores across all fields and approve or reject the whole document on that average"
       ],
+      "why": [
+        "Reviewing every field regardless of score defeats the aim of minimizing manual review.",
+        "Dropping low-score fields without review loses data that a reviewer could correct.",
+        null,
+        "Scores apply per field, so averaging them hides low-confidence fields."
+      ],
       "answer": [
         2
       ],
@@ -9564,6 +9642,12 @@
         "As a thumbnail image of the first frame of each video plus its title",
         "As one document per video containing the complete transcript text"
       ],
+      "why": [
+        "A single vector over the whole video can't locate a moment.",
+        null,
+        "A thumbnail and title can't locate where a topic is discussed.",
+        "One document per video can't point to the moment where a topic is discussed."
+      ],
       "answer": [
         1
       ],
@@ -9581,6 +9665,12 @@
         "In the system prompt, instructing the model to respect permissions",
         "As a filter on an ACL field at query time, driven by the caller's identity",
         "By lowering the semantic ranker's strictness so fewer documents are returned"
+      ],
+      "why": [
+        "A nightly cleanup leaves a window where a disallowed document can be returned, and it removes the document for everyone.",
+        "A system prompt is not a security boundary, and the model cannot know permissions it was never told.",
+        null,
+        "Lowering the semantic ranker's strictness does not enforce permissions."
       ],
       "answer": [
         2
@@ -10572,6 +10662,12 @@
         "A missing semantic configuration, investigated by enabling the semantic ranker and reading its captions",
         "An expired index key, investigated by rotating the admin key and repeating the query"
       ],
+      "why": [
+        null,
+        "Stale vectors do not explain a failed phrase match in a text query; the analyzers differ.",
+        "A semantic configuration is for ranking and does not explain missing keyword matches.",
+        "An expired key would fail the request outright, not return empty results for one phrase."
+      ],
       "explanation": "If a search fails to return the expected results, the most likely scenario is token discrepancies between the term inputs on the query and the tokenized terms in the index; if the tokens aren't the same, matches fail to materialize. The Analyze API returns the tokens a specific analyzer generates, so it is the recommended investigation tool. Using the same analyzer for indexing and queries unless there is a specific reason avoids the mismatch.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers",
       "answer": [
@@ -10590,6 +10686,12 @@
         "The search service has a service-level analyzer setting, which every index created afterwards inherits",
         "There is no global override, so the analyzer property must be set on each field that should replace the default analyzer",
         "The analyzers section of the index definition takes a default entry that applies to every searchable string field at once"
+      ],
+      "why": [
+        "A field that names no analyzer keeps the default; it does not inherit another field's analyzer.",
+        "There is no service-level analyzer setting; analyzers are set per field.",
+        null,
+        "The analyzers section defines custom analyzers; it has no default entry applied to every field."
       ],
       "explanation": "The analyzer element overrides the default standard Lucene analyzer on a field-by-field basis, and there is no global override. A searchable string field that names no analyzer keeps the default. The same field-level rule applies to custom analyzers, which are defined in the index and then referenced by name.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers",
@@ -10610,6 +10712,12 @@
         "top, which sets how many of the vector matches are passed on to the semantic ranker",
         "skip, which sets how many text matches are dropped before the vector query is even run"
       ],
+      "why": [
+        "k controls how many vector matches are returned, not how many BM25 results go to the ranking model.",
+        null,
+        "top limits the results returned to the caller and does not set how many vector matches go to the semantic ranker.",
+        "skip drops results from the returned page and does not run before the vector query."
+      ],
       "explanation": "Setting maxTextRecallSize (preview) specifies how many BM25-ranked results are passed to the hybrid ranking model, which uses Reciprocal Rank Fusion. The guidance is to decrease it if vector similarity search is generally outperforming the text side of the hybrid query, and to increase it for a large index when the default doesn't capture enough results.",
       "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
       "answer": [
@@ -10629,6 +10737,12 @@
         "It reduces the keyword candidates and hands the freed slots to the vector query, so the vector side grows",
         "It has no effect on ranking, because it only changes how many results are counted in the response"
       ],
+      "why": [
+        null,
+        "Raising maxTextRecallSize adds only BM25 candidates; the vector contribution stays at k.",
+        "It does not reduce keyword candidates or give freed slots to the vector query.",
+        "It changes how many BM25-ranked documents are available for ranking, so it does affect the ranking."
+      ],
       "explanation": "Increasing maxTextRecallSize increases the number of BM25-ranked documents available for ranking, but it doesn't increase the vector contribution beyond k. Vector weighting is the separate option that increases the importance of the vector queries.",
       "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
       "answer": [
@@ -10647,6 +10761,12 @@
         "Set k to 0, because semantic ranking replaces the vector side of the query",
         "Set them to sum to at least 50 total, because the semantic ranker can take up to 50 results",
         "Set each of them to 5, because the semantic ranker reranks only the top ten of the merged list"
+      ],
+      "why": [
+        "Matching the index size is unnecessary; the semantic ranker takes up to 50 results.",
+        "Semantic ranking does not replace the vector side, so k should not be 0.",
+        null,
+        "The semantic ranker takes up to 50 results, so 5 and 5 would give it far too few."
       ],
       "explanation": "The semantic ranker can take up to 50 results. With semantic ranker in 2024-05-01-preview or later, the best practice is to set k and maxTextRecallSize to sum to at least 50 in total, and then restrict the results returned to the user with the top parameter.",
       "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
@@ -10707,6 +10827,12 @@
         "skip set to 100, because the counts always exclude the first page of the ranked results of the query",
         "Set count to false, because disabling counts limits them to the recall window"
       ],
+      "why": [
+        "k limits the vector matches and does not decide which text matches the counts include.",
+        null,
+        "skip drops results from the returned page and does not scope the counts.",
+        "Setting count to false turns counts off and does not scope them to the recall window."
+      ],
       "explanation": "The default, countAllResults, uses the full hybrid result set, including all documents that match the text query even if they fall outside the maxTextRecallSize window and are not retrieved for RRF ranking. Use countRetrievableResults if you want count and facet calculations scoped to the documents retrieved for hybrid ranking. When you use maxTextRecallSize you might also want to set countAndFacetMode.",
       "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
       "answer": [
@@ -10725,6 +10851,12 @@
         "Any vector field, because facet counts are computed from the similarity score of each document",
         "Only the key field, because facets of a hybrid query group results by document ID",
         "Any searchable field, because facetable is only needed for keyword-only queries"
+      ],
+      "why": [
+        null,
+        "Vector fields aren't facetable, and facet counts are not computed from similarity scores.",
+        "Facets can use any nonvector field marked facetable, not only the key field.",
+        "A field must be marked facetable to be used for facets; searchable alone is not enough."
       ],
       "explanation": "If a hybrid request includes facets, use nonvector fields that are marked as facetable in the index. Vector fields aren't facetable, and the facet counts depend on the query's result set, which is why countAndFacetMode matters when maxTextRecallSize limits the text side.",
       "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
@@ -10745,6 +10877,12 @@
         "Combine all three from the start, then reduce the settings once the service begins to throttle the queries",
         "Pick one pattern and tune in small steps, such as raising maxTextRecallSize gradually with moderate vector settings"
       ],
+      "why": [
+        "Raising k to the largest value maximizes vector recall, which the guidance advises against for a new team.",
+        "Setting k and top to their largest values contradicts the precision-first pattern.",
+        "Combining all three at the start is what the guidance warns against; tune in small steps instead.",
+        null
+      ],
       "explanation": "If you're new to hybrid search, pick one pattern and tune in small steps; don't start with maximum vector recall, large text recall and semantic reranking in the same request. The recall-first pattern raises maxTextRecallSize gradually and keeps vector settings moderate, while the precision-first pattern keeps k and top modest, so maximizing them contradicts both patterns.",
       "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
       "answer": [
@@ -10763,6 +10901,12 @@
         "Vector weighting, which increases the importance of the vector queries in the request",
         "Switching to keyword-only mode, which keeps the vector queries but runs them first",
         "Lowering k to 1, which makes the single vector match count as much as the whole text side"
+      ],
+      "why": [
+        "top limits the results returned and does not raise the importance of the vector queries.",
+        null,
+        "Keyword-only mode drops the vector queries instead of running them first.",
+        "Lowering k to 1 reduces the vector candidates and does not make one match outweigh the text side."
       ],
       "explanation": "Another approach for hybrid query tuning is vector weighting, which is used to increase the importance of vector queries in the request. Increasing the lexical contribution instead, for example by weighting hybrid scoring toward BM25, increases the number of text candidates to merge with the vector candidates.",
       "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
@@ -10783,6 +10927,12 @@
         "Key frame extraction, which assigns each part of the transcript to the person visible on screen",
         "Diarization, which distinguishes between speakers and attributes parts of the transcript to specific speakers"
       ],
+      "why": [
+        "Field extraction produces fields such as a summary and does not label sentences by speaker.",
+        "Language detection finds the dominant locale and does not attribute transcript parts to speakers.",
+        "Key frame extraction applies to video and does not attribute audio transcript lines to speakers.",
+        null
+      ],
       "explanation": "Audio content extraction transcribes audio files into WebVTT transcripts. Diarization distinguishes between speakers in a conversation and attributes parts of the transcript to specific speakers; optional speaker role detection maps speakers to roles, and word-level timestamps are available on request.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
       "answer": [
@@ -10801,6 +10951,12 @@
         "Multilingual transcription, which labels each phrase with the language of the person speaking it",
         "A custom field schema, which is the only way to attach any role to a speaker in the transcript",
         "Sentence-level timestamps, which separate the lines spoken by the agent from the lines of the customer"
+      ],
+      "why": [
+        null,
+        "Multilingual transcription handles language per phrase and does not label agent or customer.",
+        "A custom field schema is not the only way; speaker role detection is a built-in option.",
+        "Sentence-level timestamps give timing, not roles."
       ],
       "explanation": "Speaker role detection identifies agent and customer roles within contact center call data, and is an optional feature of audio content extraction on top of diarization, which separates the speakers. The prebuilt call center analyzer returns transcripts with speaker role detection results.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
@@ -10821,6 +10977,12 @@
         "The prebuilt post-call analyzer, prebuilt-callCenter, which returns the transcript with speaker roles, a summary and the sentiment",
         "The prebuilt document analyzer, which reads the audio file as a document and returns its extracted text and its fields"
       ],
+      "why": [
+        "The prebuilt video analyzer is for video, whereas prebuilt-callCenter is the post-call analyzer.",
+        "Prebuilt analyzers do process audio, so a custom analyzer is not needed.",
+        null,
+        "The prebuilt document analyzer is for documents, not call recordings."
+      ],
       "explanation": "Prebuilt audio analyzers extract insights without creating an analyzer setup. The post-call analysis analyzer (prebuilt-callCenter) analyzes call recordings and generates conversation transcripts with speaker role detection results, a call summary, the call sentiment, the top five articles mentioned, the companies and people mentioned, and relevant call categories.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
       "answer": [
@@ -10839,6 +11001,12 @@
         "A JSON array of audio segments, separated by pauses",
         "SubRip subtitle files, separated by language",
         "Standard WebVTT format, separated by speaker"
+      ],
+      "why": [
+        "The analyzers return WebVTT separated by speaker, not a single block of plain text without labels.",
+        "The transcripts are WebVTT separated by speaker, not a JSON array of segments split at pauses.",
+        "The transcripts are WebVTT, not SubRip, and they are separated by speaker, not language.",
+        null
       ],
       "explanation": "All the prebuilt audio analyzers generate transcripts in standard WEBVTT format separated by speaker. They are set to use multilingual transcription and have returnDetails enabled.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
@@ -10859,6 +11027,12 @@
         "Split the recording by hand into one file per language, because one file only supports one language",
         "Specify en-US and de-DE together, because two locales always switch the service to multilingual mode"
       ],
+      "why": [
+        "Setting a single locale transcribes the file in that language and does not switch per phrase.",
+        null,
+        "Splitting by hand is unnecessary; multilingual transcription handles several languages in one file.",
+        "Specifying several locales enables language detection, which gives a single dominant language, not per-phrase switching."
+      ],
       "explanation": "Multilingual transcription generates multilingual transcripts and applies the language and locale per phrase. The feature is enabled when you don't specify a language or locale, or when locales is set to auto. Specifying several locales enables language detection instead, which transcribes the file in the dominant language.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
       "answer": [
@@ -10877,6 +11051,12 @@
         "Enable speaker role detection, because it corrects the language of the transcript for each of the speakers",
         "Configure the locales explicitly, since unsupported locales might produce a result based on the closest supported locale",
         "Convert the files to a smaller size, because the file size limit decides whether multilingual transcription is used"
+      ],
+      "why": [
+        "Auto does not guarantee a matching model; unsupported locales can produce a result from the closest supported locale.",
+        "Speaker role detection does not correct the transcript language.",
+        null,
+        "File size decides latency, not whether multilingual transcription is used."
       ],
       "explanation": "When multilingual transcription is used, files with unsupported locales might produce a result based on the closest supported locale, which might be incorrect; this behaviour is expected. To avoid transcription quality issues, configure locales when you don't use multilingual transcription.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
@@ -10897,6 +11077,12 @@
         "Leave locales empty, which enables language detection and a transcript of the dominant language only",
         "Enable word-level timestamps, which let the service infer the language from each word"
       ],
+      "why": [
+        null,
+        "The service can detect the language when multiple locales are specified, so a manual locale per file is not needed.",
+        "Leaving locales empty enables multilingual transcription, not language detection of a single dominant language.",
+        "Word-level timestamps give timing and do not drive language detection."
+      ],
       "explanation": "Language detection automatically detects the dominant language or locale and uses it to transcribe the file. It is enabled by specifying multiple locales, and the transcription is single-language. Leaving the locale unspecified, or setting auto, enables multilingual transcription instead.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
       "answer": [
@@ -10915,6 +11101,12 @@
         "Regular latency, because the file is over 300 MB and over 2 hours but not over 4 hours",
         "Near-real-time latency, because the file is under the 1 GB limit of multilingual transcription",
         "A rejection, because multilingual transcription only accepts files of at most 2 hours"
+      ],
+      "why": [
+        "Near-real-time applies only to files of 300 MB and/or 2 hours or less, not to every file under 4 hours.",
+        null,
+        "The file is over both 300 MB and 2 hours, so latency is regular; the 1 GB figure belongs to explicit-locale settings, not auto.",
+        "A 3-hour file is not rejected; files up to 4 hours are still transcribed."
       ],
       "explanation": "With the locale unset or auto, files of 300 MB and/or 2 hours or less get multilingual transcription with near-real-time latency. Files over 300 MB and over 2 hours, up to 4 hours, are also transcribed with multilingual transcription but at regular latency, so a 3-hour 400 MB file gets regular latency and is not rejected.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/audio/overview",
@@ -10935,6 +11127,12 @@
         "No; field mappings are only for skillsets, because an indexer never maps source fields to index fields by itself",
         "Yes; at least the key field must be mapped explicitly, because implicit mappings can never map a key field"
       ],
+      "why": [
+        null,
+        "Implicit mappings are created by the indexer when names and types are compatible, not only by the wizard.",
+        "Field mappings are not only for skillsets; indexers map source fields to index fields by themselves.",
+        "Implicit mappings can handle compatible fields, and some indexers add a default key mapping automatically."
+      ],
       "explanation": "When an indexer loads a search index it determines the data path using source-to-destination field mappings. Implicit field mappings are internal and occur when field names and data types are compatible between the source and the destination. If inputs and outputs don't match, explicit field mappings set up the data path. Some indexers, such as the blob storage indexer, also add default mappings for the index key field automatically.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
       "answer": [
@@ -10953,6 +11151,12 @@
         "A skill in the skillset that renames the field, because field mappings cannot change names",
         "An index alias named city that points at the _city field of the data source",
         "An explicit field mapping with sourceFieldName _city and targetFieldName city"
+      ],
+      "why": [
+        "A synonym map expands query terms and does not rewrite field names at indexing time.",
+        "Field mappings can change names, so a skill is not needed to rename the field.",
+        "An index alias points at an index, not at a field of a data source.",
+        null
       ],
       "explanation": "A name discrepancy is the first use case for a field mapping: Azure AI Search doesn't allow field names that start with an underscore, so a field mapping lets you map _city to city. A field mapping has a required sourceFieldName, an optional targetFieldName (the source name is assumed if it is omitted) and an optional mappingFunction.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
@@ -10973,6 +11177,12 @@
         "Map the one source field to two index fields with two field mappings, a one-to-many (forked) data path",
         "Use a skill to copy the text into a second field, because field mappings cannot send content to two fields"
       ],
+      "why": [
+        "A second data source is unnecessary; a source field can map to more than one index field.",
+        "A field is analyzed one way at index time, so a second index-time analyzer needs a second field; fork the source with two mappings.",
+        null,
+        "Field mappings can send content to two fields, so a skill is not needed."
+      ],
       "explanation": "One-to-many data paths populate multiple index fields with content from the same source field, for example to apply different analyzers to each field for different use cases in a client app. Two fieldMappings entries with the same sourceFieldName and different targetFieldName values fork the field.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
       "answer": [
@@ -10991,6 +11201,12 @@
         "Define a field mapping for the field, because the types are different; the field's type itself is set in the index definition",
         "Add a mapping function that sets the type, because the type of a field is specified in the field mapping",
         "Convert the column in the source database first, because Azure AI Search cannot change a type during indexing"
+      ],
+      "why": [
+        "The index field can be a string while the source is an integer, as long as a field mapping bridges the types.",
+        null,
+        "The type is set in the index definition, not in the field mapping or a mapping function.",
+        "A source conversion is not required; a field mapping handles the type discrepancy."
       ],
       "explanation": "A type discrepancy is a use case for an explicit field mapping: because the types are different, a field mapping is needed for the data path to succeed. The field's data type is specified in the index definition, so the mapping only needs the field name. Azure AI Search supports a smaller set of data types than many data sources.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
@@ -11011,6 +11227,12 @@
         "The source field name is case sensitive, so Address/city must be written in lower case in the mapping",
         "Target field mappings can't be a complex type, so a node inside a complex field cannot be a mapping target"
       ],
+      "why": [
+        "Creating an Address field with a nested city does not help, because a node inside a complex field still cannot be a mapping target.",
+        "A mapping function does not make a nested node a valid target; the target must be a top-level simple field or a collection.",
+        "Names in field mappings are compared case-insensitively, so casing is not the cause.",
+        null
+      ],
       "explanation": "Complex fields aren't supported in a field mapping: target field mappings can't be a complex type, and the target must be a top-level simple field or a collection. A nested or hierarchical source must match the complex type in the index so that the default mappings work. To get individual nodes, flatten the data into a string collection, as described for outputFieldMappings.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
       "answer": [
@@ -11029,6 +11251,12 @@
         "Names must be lower case in the index, so Title is renamed to title automatically during indexing",
         "Names are compared by their position in the schema of the source, so casing never matters for the mapping",
         "Names are compared case-sensitively, so Title and title are two different fields and both of them can map"
+      ],
+      "why": [
+        null,
+        "Names are not renamed to lower case automatically; fields that differ only by case are not allowed.",
+        "Names are matched by name, not by position in the schema.",
+        "Names are compared case-insensitively, so Title and title cannot be two separate mappable fields."
       ],
       "explanation": "Azure AI Search uses case-insensitive comparison to resolve the field and function names in field mappings. This is convenient, because you don't have to get the casing right, but it means that your data source or index can't have fields that differ only by case.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
@@ -11049,6 +11277,12 @@
         "It assumes same-name fields map; a mapping overrides the default mapping for that source and target field",
         "It maps every field by name; a mapping is added on top and both of the mappings are applied to that same field"
       ],
+      "why": [
+        "The indexer maps fields by name, not by position, and a mapping does not reorder the index fields.",
+        "Without mappings, the indexer assumes same-name fields map, so it does not load only the key field.",
+        null,
+        "A mapping overrides the default mapping for that field; the two are not both applied."
+      ],
       "explanation": "If no field mappings are present, indexers assume that data source fields should be mapped to index fields with the same name. Adding a field mapping overrides the default field mappings for the source and target field, and some indexers, such as the blob storage indexer, add default mappings for the index key field automatically.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
       "answer": [
@@ -11068,6 +11302,13 @@
         "Configure the function app for Microsoft Entra ID authentication.",
         "Configure the search service to use a system-assigned or user-assigned managed identity.",
         "Set authResourceId in the skill definition to the application (client) ID of the function app, in the api://<appId> format."
+      ],
+      "why": [
+        "A uri that differs from the app identified by authResourceId can cause authentication failures or requests to an unintended endpoint.",
+        "authResourceId takes the application (client) ID in api://<appId> format, not a principal ID.",
+        null,
+        null,
+        null
       ],
       "answer": [
         2,
@@ -11091,6 +11332,13 @@
         "Add the existing title field to a suggester.",
         "Change the data type of the existing category field from Edm.String to Collection(Edm.String)."
       ],
+      "why": [
+        null,
+        null,
+        null,
+        "Adding an existing field to a suggester requires rebuilding the index.",
+        "Changing a field's data type requires a full rebuild of the index."
+      ],
       "answer": [
         0,
         1,
@@ -11112,6 +11360,13 @@
         "Run the Power BI queries against the knowledge store through the Azure AI Search query API.",
         "Add a knowledgeStore element to the skillset with a storage connection string and table projections.",
         "Add a projection to the index definition that names the target table"
+      ],
+      "why": [
+        "Table columns come from Shaper skill output, not from the data source definition.",
+        null,
+        "Azure AI Search offers no query support for retrieving content from a knowledge store; Power BI reads the storage directly.",
+        null,
+        "A knowledge store is defined in the skillset, not as a projection in the index definition."
       ],
       "answer": [
         1,
