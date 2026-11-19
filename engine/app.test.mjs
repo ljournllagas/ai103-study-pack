@@ -4734,6 +4734,12 @@ test("wrong-pick notes reach the re-learn prompt and the mistakes export", () =>
   app.run("download = (name, body) => { globalThis.__out = body; }");
   app.run(`recordAnswer(${JSON.stringify(id)}, [${wrong}], false); exportMistakes()`);
   assert.ok(app.run("globalThis.__out").includes(`**Why not ${String.fromCharCode(65 + wrong)}:** ${note}`), "the export carries the note");
+  const multi = app.json("QUESTIONS.find(q => q.type === 'multi' && q.why && q.why.filter(n => n).length >= 2).id");
+  const m = `QUESTION_BY_ID.get(${JSON.stringify(multi)})`;
+  const two = app.json(`${m}.why.map((n, i) => n ? i : -1).filter(i => i >= 0).slice(0, 2)`);
+  const mp = app.run(`buildLearnPrompt(${m}, ${JSON.stringify(two)})`);
+  assert.match(mp, /STUDY-PACK NOTE ON MY WRONG PICKS /, "plural heading for two noted picks");
+  assert.equal((mp.match(/^[A-Z]. .*$/gm) || []).filter(l => two.some(i => l.endsWith(app.json(`${m}.why[${i}]`)))).length, 2, "both notes listed");
 });
 
 test("notes render under wrong options only after feedback (R4)", () => {
