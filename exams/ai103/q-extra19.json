@@ -21,7 +21,7 @@
     "skill": "Agentic retrieval",
     "type": "rows",
     "late": true,
-    "stem": "Decide whether each statement about an agentic retrieval request at the default (low) retrieval reasoning effort is true.",
+    "stem": "Decide whether each statement about an agentic retrieval request with retrieval reasoning effort set to low is true.",
     "rows": [
       {
         "label": "An LLM generates focused subqueries from the query and the conversation history.",

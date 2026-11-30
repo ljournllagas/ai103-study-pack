@@ -162,7 +162,7 @@ flowchart TD
 
 | Parameter | Values | Effect |
 |---|---|---|
-| **retrieval reasoning effort** | `minimal` / `low` (default) / `medium` | how much LLM planning and expansion; more = better coverage, more latency and cost |
+| **retrieval reasoning effort** | `minimal` / `low` / `medium` (set it explicitly; Learn says not to assume a default) | how much LLM planning and expansion; `minimal` skips LLM planning; more = better coverage, more latency and cost |
 
 | Component | Role |
 |---|---|

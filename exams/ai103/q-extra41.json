@@ -18,7 +18,7 @@
       1,
       2
     ],
-    "explanation": "The search service must use a managed identity so Microsoft Entra ID can authenticate the caller, the function app must be configured for Microsoft Entra ID, and the skill must carry an authResourceId that holds the application (client) ID in api://<appId> format. A search service resource ID is not the value that property takes, and a uri that does not match the app identified by authResourceId can cause authentication failures or requests sent to an unintended endpoint.",
+    "explanation": "The search service must use a managed identity so Microsoft Entra ID can authenticate the caller, the function app must be configured for Microsoft Entra ID, and the skill must carry an authResourceId that holds the application (client) ID in api://<appId> format. A managed identity principal ID is not the value that property takes, and a uri that does not match the app identified by authResourceId can cause authentication failures or requests sent to an unintended endpoint.",
     "source": "https://learn.microsoft.com/en-us/azure/search/cognitive-search-custom-skill-interface"
   },
   {

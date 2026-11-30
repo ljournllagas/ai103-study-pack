@@ -86,7 +86,7 @@ A hosted agent's cost climbs with the number of users active at the same time, a
 
 **Answer:** D
 
-Hosted agents scale per session, with a VM-isolated sandbox for each, and there is no replica count to configure and no warm pool to size. The cpu and memory values describe a single session, and billing is based on cpu and memory consumed across all active sessions, so oversizing multiplies cost by your concurrency. Right-size from the peaks seen in Application Insights.
+Hosted agents scale per session, with a VM-isolated sandbox for each, and there is no replica count to configure and no warm pool to size. The cpu and memory values describe a single session, and billing is based on the CPU and memory allocated to each active session, not what your code actually uses, so oversizing multiplies cost by your concurrency. Right-size from the peaks seen in Application Insights.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents)
 
@@ -6706,7 +6706,7 @@ A knowledge source defines the content used in the pipeline and can be indexed, 
 
 ### INFO-42 · Agentic retrieval
 
-A team reviews the bill for an agentic retrieval solution that uses LLM-based query planning. Which service bills the tokens used by the planning model?
+A team reviews the bill for an agentic retrieval solution whose knowledge base plans queries with an assigned gpt-4o-mini model. Which service bills the tokens used by the planning model?
 
 - **A.** Azure AI Search, from its monthly free token allowance only
 - **B.** Azure OpenAI, pay-as-you-go, per the knowledge base's assigned model
@@ -6715,7 +6715,7 @@ A team reviews the bill for an agentic retrieval solution that uses LLM-based qu
 
 **Answer:** B
 
-Agentic retrieval incurs charges from two services. Azure AI Search bills retrieval tokens consumed during subquery execution and semantic ranking, while Azure OpenAI bills the input and output tokens used in LLM-based query planning and answer synthesis, always pay-as-you-go and based on the model assigned to the knowledge base.
+Foundry IQ (Azure AI Search) bills retrieval tokens consumed during subquery execution and semantic ranking, while Azure OpenAI bills the input and output tokens used in LLM-based query planning and answer synthesis, pay-as-you-go and based on the model assigned to the knowledge base. The preview Microsoft Retriever 1 planning path is metered separately from both.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
 
@@ -6797,7 +6797,7 @@ The documented flow is workflow initiation, query planning, query execution, the
 
 ### INFO-47 · Agentic retrieval
 
-Decide whether each statement about an agentic retrieval request at the default (low) retrieval reasoning effort is true.
+Decide whether each statement about an agentic retrieval request with retrieval reasoning effort set to low is true.
 
 - **1. An LLM generates focused subqueries from the query and the conversation history.**
   - **A.** Yes
@@ -7285,7 +7285,7 @@ You are building an enrichment pipeline in Azure AI Search that calls a Custom W
 
 **Answer:** C, D, E
 
-The search service must use a managed identity so Microsoft Entra ID can authenticate the caller, the function app must be configured for Microsoft Entra ID, and the skill must carry an authResourceId that holds the application (client) ID in api://<appId> format. A search service resource ID is not the value that property takes, and a uri that does not match the app identified by authResourceId can cause authentication failures or requests sent to an unintended endpoint.
+The search service must use a managed identity so Microsoft Entra ID can authenticate the caller, the function app must be configured for Microsoft Entra ID, and the skill must carry an authResourceId that holds the application (client) ID in api://<appId> format. A managed identity principal ID is not the value that property takes, and a uri that does not match the app identified by authResourceId can cause authentication failures or requests sent to an unintended endpoint.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/cognitive-search-custom-skill-interface)
 

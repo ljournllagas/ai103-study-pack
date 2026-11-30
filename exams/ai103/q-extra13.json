@@ -62,7 +62,7 @@
     "skill": "Agentic retrieval",
     "type": "single",
     "late": true,
-    "stem": "A team reviews the bill for an agentic retrieval solution that uses LLM-based query planning. Which service bills the tokens used by the planning model?",
+    "stem": "A team reviews the bill for an agentic retrieval solution whose knowledge base plans queries with an assigned gpt-4o-mini model. Which service bills the tokens used by the planning model?",
     "options": [
       "Azure OpenAI, pay-as-you-go, per the knowledge base's assigned model",
       "Azure AI Search, from its monthly free token allowance only",
@@ -72,7 +72,7 @@
     "answer": [
       0
     ],
-    "explanation": "Agentic retrieval incurs charges from two services. Azure AI Search bills retrieval tokens consumed during subquery execution and semantic ranking, while Azure OpenAI bills the input and output tokens used in LLM-based query planning and answer synthesis, always pay-as-you-go and based on the model assigned to the knowledge base.",
+    "explanation": "Foundry IQ (Azure AI Search) bills retrieval tokens consumed during subquery execution and semantic ranking, while Azure OpenAI bills the input and output tokens used in LLM-based query planning and answer synthesis, pay-as-you-go and based on the model assigned to the knowledge base. The preview Microsoft Retriever 1 planning path is metered separately from both.",
     "source": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
   },
   {

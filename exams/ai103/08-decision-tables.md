@@ -254,7 +254,7 @@ Canonical bundles: RAG → *Retrieval + Groundedness + Relevance + safety*. Agen
 | **100 per hour** | default cap on continuous evaluation runs (`max_hourly_runs`) |
 | **5 minutes** | shortest indexer schedule; faster means the push model |
 | **~50** | results the semantic ranker reranks |
-| **minimal / low / medium** | agentic retrieval reasoning effort (default **low**) |
+| **minimal / low / medium** | agentic retrieval reasoning effort (set it explicitly; don't assume a default) |
 | **4** | guardrail intervention points |
 | **0–7** | content-safety severity scale |
 | **30 Apr 2027** | groundedness detection retirement |

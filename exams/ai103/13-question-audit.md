@@ -1008,3 +1008,17 @@ Trigger: `page-dates.mjs` reported 37 cited Learn pages updated after the bank w
 - **Checked and unchanged:** reasoning, hosted agents, guardrails, private link, evaluators, RBAC, fine-tuning, MCP, OpenAPI tool, runtime components, SDK overview, hybrid search, indexer field mappings, analyzers, index projections, indexer monitoring, the GitHub evaluation action, custom speech lifecycle, Translator known issues.
 - **AI-103 scope:** all 475 items cite learn.microsoft.com, sit in the five AI-103 domains, and contain no reference to another exam code. `exams/ai200/` is a separate exam folder with its own bank and is not part of the AI-103 build.
 - **Re-baseline:** `page-changes.json` was re-baselined after this review, so the "re-check" badges are cleared.
+
+## 40. Content-drift and blueprint re-check (2026-11-30)
+
+Trigger: `page-dates.mjs` reported 12 cited Learn pages updated since §39 (63 questions), and `verify-sources.mjs` failed 1 of 475 quotes (GEN-59). Each of the 63 was re-read against the live page text.
+
+- **Study guide:** still "Skills measured as of April 16, 2026" (page updated 2026-10-31). All 64 live bullets have a checklist row in chapter 01, with matching counts per skill group.
+- **Outdated, fixed (no answer changed; built-options diff against HEAD: 0 of 475 moved):**
+  - GEN-59: hosted-agent billing is now on CPU and memory *allocated* to each active session, not consumed; explanation and quote updated.
+  - INFO-47 (and chapters 07 and 08): the agentic retrieval page says to set reasoning effort explicitly rather than assume a default, so "default (low)" was removed.
+  - INFO-42: retrieval tokens are now billed under the Foundry IQ name, and the preview Microsoft Retriever 1 planning path is metered separately; the stem now names an assigned gpt-4o-mini planning model so the key stays unambiguous.
+  - INFO-83: the explanation now rejects the option it sits beside (a managed identity principal ID), not a search service resource ID.
+- **Checked and unchanged:** Voice Live (tiers still model-driven; gpt-4.1 Pro, mini Standard, nano Lite), hosted agents (protocols, identity, sessions, one version per endpoint), Code Interpreter (one hour, 30-minute idle, no outbound network), OpenAPI tool, Foundry RBAC, reasoning models (the page adds a `max` effort, which GEN-115 doesn't offer), search RBAC, custom skill interface, security trimming, vectorizers, integrated vectorization.
+- **Gates:** `verify-sources.mjs` 475/475, `audit.mjs` and `length-bias.mjs` exit 0, 389 tests pass on four runs; `page-dates.mjs --save` re-baselined 104 pages.
+- **Thin official bullets (candidates for new questions, not errors):** indirect prompt injection through text embedded in images (0 direct questions; chapter 05 teaches it), watermarks and provenance metadata such as content credentials (1), inpainting and mask-based edits (2), Content Understanding single-task vs pro mode/agentic mode (1 agentic), captions and visual question answering (1 each by skill tag).

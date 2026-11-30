@@ -129,7 +129,7 @@
     "answer": [
       0
     ],
-    "explanation": "Hosted agents scale per session, with a VM-isolated sandbox for each, and there is no replica count to configure and no warm pool to size. The cpu and memory values describe a single session, and billing is based on cpu and memory consumed across all active sessions, so oversizing multiplies cost by your concurrency. Right-size from the peaks seen in Application Insights.",
+    "explanation": "Hosted agents scale per session, with a VM-isolated sandbox for each, and there is no replica count to configure and no warm pool to size. The cpu and memory values describe a single session, and billing is based on the CPU and memory allocated to each active session, not what your code actually uses, so oversizing multiplies cost by your concurrency. Right-size from the peaks seen in Application Insights.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents"
   }
 ]
