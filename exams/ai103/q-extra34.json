@@ -12,6 +12,12 @@
       "top, which sets how many of the vector matches are passed on to the semantic ranker",
       "skip, which sets how many text matches are dropped before the vector query is even run"
     ],
+    "why": [
+      null,
+      "k controls how many vector matches are returned, not how many BM25 results go to the ranking model.",
+      "top limits the results returned to the caller and does not set how many vector matches go to the semantic ranker.",
+      "skip drops results from the returned page and does not run before the vector query."
+    ],
     "explanation": "Setting maxTextRecallSize (preview) specifies how many BM25-ranked results are passed to the hybrid ranking model, which uses Reciprocal Rank Fusion. The guidance is to decrease it if vector similarity search is generally outperforming the text side of the hybrid query, and to increase it for a large index when the default doesn't capture enough results.",
     "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
     "answer": [
@@ -31,6 +37,12 @@
       "It reduces the keyword candidates and hands the freed slots to the vector query, so the vector side grows",
       "It has no effect on ranking, because it only changes how many results are counted in the response"
     ],
+    "why": [
+      null,
+      "Raising maxTextRecallSize adds only BM25 candidates; the vector contribution stays at k.",
+      "It does not reduce keyword candidates or give freed slots to the vector query.",
+      "It changes how many BM25-ranked documents are available for ranking, so it does affect the ranking."
+    ],
     "explanation": "Increasing maxTextRecallSize increases the number of BM25-ranked documents available for ranking, but it doesn't increase the vector contribution beyond k. Vector weighting is the separate option that increases the importance of the vector queries.",
     "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
     "answer": [
@@ -49,6 +61,12 @@
       "Set each of them to 5, because the semantic ranker reranks only the top ten of the merged list",
       "Set both to the size of the index, because the semantic ranker needs every document as input",
       "Set k to 0, because semantic ranking replaces the vector side of the query"
+    ],
+    "why": [
+      null,
+      "The semantic ranker takes up to 50 results, so 5 and 5 would give it far too few.",
+      "Matching the index size is unnecessary; the semantic ranker takes up to 50 results.",
+      "Semantic ranking does not replace the vector side, so k should not be 0."
     ],
     "explanation": "The semantic ranker can take up to 50 results. With semantic ranker in 2024-05-01-preview or later, the best practice is to set k and maxTextRecallSize to sum to at least 50 in total, and then restrict the results returned to the user with the top parameter.",
     "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
@@ -110,6 +128,12 @@
       "skip set to 100, because the counts always exclude the first page of the ranked results of the query",
       "k set to 100, because the vector setting also decides which text matches the counts include"
     ],
+    "why": [
+      null,
+      "Setting count to false turns counts off and does not scope them to the recall window.",
+      "skip drops results from the returned page and does not scope the counts.",
+      "k limits the vector matches and does not decide which text matches the counts include."
+    ],
     "explanation": "The default, countAllResults, uses the full hybrid result set, including all documents that match the text query even if they fall outside the maxTextRecallSize window and are not retrieved for RRF ranking. Use countRetrievableResults if you want count and facet calculations scoped to the documents retrieved for hybrid ranking. When you use maxTextRecallSize you might also want to set countAndFacetMode.",
     "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
     "answer": [
@@ -128,6 +152,12 @@
       "Any vector field, because facet counts are computed from the similarity score of each document",
       "Any searchable field, because facetable is only needed for keyword-only queries",
       "Only the key field, because facets of a hybrid query group results by document ID"
+    ],
+    "why": [
+      null,
+      "Vector fields aren't facetable, and facet counts are not computed from similarity scores.",
+      "A field must be marked facetable to be used for facets; searchable alone is not enough.",
+      "Facets can use any nonvector field marked facetable, not only the key field."
     ],
     "explanation": "If a hybrid request includes facets, use nonvector fields that are marked as facetable in the index. Vector fields aren't facetable, and the facet counts depend on the query's result set, which is why countAndFacetMode matters when maxTextRecallSize limits the text side.",
     "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
@@ -148,6 +178,12 @@
       "Use the recall-first pattern, but keep maxTextRecallSize at its default and raise k to the largest value",
       "Use the precision-first pattern, but set k and top to their largest values and keep semantic features on"
     ],
+    "why": [
+      null,
+      "Combining all three at the start is what the guidance warns against; tune in small steps instead.",
+      "Raising k to the largest value maximizes vector recall, which the guidance advises against for a new team.",
+      "Setting k and top to their largest values contradicts the precision-first pattern."
+    ],
     "explanation": "If you're new to hybrid search, pick one pattern and tune in small steps; don't start with maximum vector recall, large text recall and semantic reranking in the same request. The recall-first pattern raises maxTextRecallSize gradually and keeps vector settings moderate, while the precision-first pattern keeps k and top modest, so maximizing them contradicts both patterns.",
     "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",
     "answer": [
@@ -166,6 +202,12 @@
       "Raising top, which increases the importance of the vector queries in the request",
       "Switching to keyword-only mode, which keeps the vector queries but runs them first",
       "Lowering k to 1, which makes the single vector match count as much as the whole text side"
+    ],
+    "why": [
+      null,
+      "top limits the results returned and does not raise the importance of the vector queries.",
+      "Keyword-only mode drops the vector queries instead of running them first.",
+      "Lowering k to 1 reduces the vector candidates and does not make one match outweigh the text side."
     ],
     "explanation": "Another approach for hybrid query tuning is vector weighting, which is used to increase the importance of vector queries in the request. Increasing the lexical contribution instead, for example by weighting hybrid scoring toward BM25, increases the number of text candidates to merge with the vector candidates.",
     "source": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query",

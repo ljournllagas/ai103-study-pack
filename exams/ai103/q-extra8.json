@@ -12,6 +12,12 @@
       "A custom speech model, which adapts recognition to the caller's accent and vocabulary",
       "Noise suppression, which removes background sound from the caller's audio before recognition"
     ],
+    "why": [
+      null,
+      "A phrase list improves recognition of terms; it does not render a visual character.",
+      "A custom speech model adapts recognition; it does not render a visual character.",
+      "Noise suppression cleans the input audio; it does not render a visual character."
+    ],
     "answer": [
       0
     ],
@@ -30,6 +36,12 @@
       "An HTTPS REST call per utterance that returns the generated audio in the response body",
       "Server-sent events from a REST endpoint, with audio returned as event data",
       "An SDK-only protocol that is not available to backend or middle-tier server code"
+    ],
+    "why": [
+      null,
+      "A per-utterance REST call is not how the page says the service connects; it uses WebSocket events.",
+      "Server-sent events are not how the page says the service connects.",
+      "The service is reachable from backend and middle-tier code over WebSockets, so it is not SDK-only."
     ],
     "answer": [
       0
@@ -50,6 +62,12 @@
       "The number of speech to text locales enabled on the Voice Live resource",
       "Whether the agent shows a standard or customizable avatar to callers"
     ],
+    "why": [
+      null,
+      "You do not select a tier when creating the resource; the tier follows from the model you choose.",
+      "Speech to text locales do not set the tier; the generative AI model does.",
+      "The avatar type does not set the tier; the generative AI model does."
+    ],
     "answer": [
       0
     ],
@@ -68,6 +86,12 @@
       "Noise suppression",
       "Advanced end-of-turn detection",
       "A phrase list"
+    ],
+    "why": [
+      null,
+      "Noise suppression reduces environmental noise, not the agent hearing its own responses.",
+      "End-of-turn detection allows natural pauses and does not stop the agent hearing itself.",
+      "A phrase list customises recognition of specific terms and does not stop the agent hearing itself."
     ],
     "answer": [
       0
@@ -88,6 +112,12 @@
       "Custom voice for brand-aligned speech",
       "Avatar integration with video output"
     ],
+    "why": [
+      null,
+      "Echo cancellation stops the agent hearing itself, not answering too early.",
+      "A custom voice changes how the agent sounds, not when it decides the caller has finished.",
+      "An avatar adds visuals and does not affect when the agent starts answering."
+    ],
     "answer": [
       0
     ],
@@ -107,6 +137,12 @@
       "A custom speech model for the audio output, and a custom voice for the audio input",
       "A phrase list for both the audio input and the audio output, covering recognition and the brand voice"
     ],
+    "why": [
+      null,
+      "A custom voice applies to the audio output, and a phrase list applies to the input, so this pairing is reversed.",
+      "A custom speech model customises the input, and a custom voice customises the output, so this is reversed.",
+      "Each customisation applies to one side only; a phrase list covers recognition of input, not the brand voice."
+    ],
     "answer": [
       0
     ],
@@ -125,6 +161,12 @@
       "Custom voice is included in every Voice Live pricing tier at no additional charge",
       "Custom voice is billed only on the Standard tier, not on the Pro or Lite tiers",
       "Custom voice replaces the Voice Live rate, so only the custom voice is billed"
+    ],
+    "why": [
+      null,
+      "Custom voice is not bundled; training and hosting are charged separately from the Voice Live rate.",
+      "Custom voice charges are not tied to one tier; they are separate from the Voice Live rate.",
+      "Custom voice does not replace the Voice Live rate; both are charged."
     ],
     "answer": [
       0

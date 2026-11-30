@@ -11,6 +11,12 @@
       "Drops every second dimension of each embedding vector, halving the index at the cost of half the dimensions",
       "Stores the vectors as float16 instead of float32, reducing the index by only about 10 percent"
     ],
+    "why": [
+      null,
+      "A single bit per value, up to 28 times smaller, describes binary quantization, not scalar.",
+      "Scalar quantization narrows each value; it does not drop dimensions.",
+      "Float16 is not what scalar quantization uses, and int8 gives about a fourfold reduction, not about 10 percent."
+    ],
     "answer": [
       0
     ],
@@ -28,6 +34,12 @@
       "Exhaustive KNN",
       "A flat index without a graph structure",
       "A keyword-only index with no vector field"
+    ],
+    "why": [
+      null,
+      "Exhaustive KNN scans every vector, so rescoring and oversampling are not supported.",
+      "Rescoring needs an HNSW graph; a flat index without a graph does not allow it.",
+      "A keyword-only index has no vector field to quantize or rescore."
     ],
     "answer": [
       0
@@ -47,6 +59,12 @@
       "5 candidates are reranked, and 100 are returned",
       "100 candidates are reranked, and all 100 are returned"
     ],
+    "why": [
+      null,
+      "The candidate count is k times oversampling, so it is 100, not 20.",
+      "The candidate count is 100, and only the top k are returned, not 100.",
+      "Only the top k reranked results are returned, so 100 results do not come back."
+    ],
     "answer": [
       0
     ],
@@ -65,6 +83,12 @@
       "Set a quantization parameter in each query request, so stored vectors are compressed at query time with no index change",
       "Change the existing field's data type from float32 to int8 and reindex the documents so they are compressed in place"
     ],
+    "why": [
+      null,
+      "An existing profile and field are not compressed in place; a new profile and a new field are needed.",
+      "Quantization cannot be set at query time; only oversampling can.",
+      "The field type stays float32 or float16, so changing it to int8 does not compress in place."
+    ],
     "answer": [
       0
     ],
@@ -82,6 +106,12 @@
       "Enable binary quantization directly, since it gives the largest storage saving at any dimension count",
       "Pad each vector with zeros up to 1024 dimensions first, since binary needs that length to work",
       "Skip quantization, since neither scalar nor binary works on embeddings below 1024 dimensions"
+    ],
+    "why": [
+      null,
+      "Binary quantization is best above 1024 dimensions, so it is not the largest saving at any dimension count.",
+      "Padding vectors with zeros is not what Microsoft recommends; for smaller dimensions it advises testing binary quality or trying scalar.",
+      "Scalar quantization works below 1024 dimensions, so skipping quantization is not required."
     ],
     "answer": [
       0

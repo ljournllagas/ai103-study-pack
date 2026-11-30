@@ -12,6 +12,12 @@
       "Output only",
       "User input and tool response"
     ],
+    "why": [
+      null,
+      "User input and output apply to both models and agents.",
+      "Output applies to both models and agents.",
+      "User input applies to models as well, so this pair is not agent-only; the agent-only points are tool call and tool response."
+    ],
     "answer": [
       0
     ],
@@ -30,6 +36,12 @@
       "It is scanned at High, because the tool response falls back to the model deployment's guardrail",
       "It is scanned at Low, because the agent's Low setting covers tool responses as well as user input",
       "It is scanned at High on the way in and at Low on the way out, using both guardrails in turn"
+    ],
+    "why": [
+      null,
+      "The agent's guardrail fully overrides the model's, so there is no fallback to High.",
+      "The Low setting covers user input and output, not tool responses, which have no control.",
+      "Both guardrails are not applied in turn; the agent's guardrail overrides the model's."
     ],
     "answer": [
       0
@@ -50,6 +62,12 @@
       "No guardrail, until one is assigned to the agent",
       "A guardrail combining the model's and the default one"
     ],
+    "why": [
+      null,
+      "An agent starts with Microsoft.DefaultV2 only if its model deployment uses it or it is assigned explicitly.",
+      "An agent without its own guardrail inherits the model deployment's guardrail, so it is not unprotected.",
+      "Guardrails override rather than merge, so nothing is combined."
+    ],
     "answer": [
       0
     ],
@@ -68,6 +86,12 @@
       "Nothing extra; any customer can turn it off for outputs directly in the guardrail",
       "The Foundry Owner role on the project is enough on its own, with no approval step",
       "A second guardrail that applies to the output intervention point and has Hate set to off"
+    ],
+    "why": [
+      null,
+      "Turning content harms off for outputs is not open to every customer; approval is required.",
+      "A Foundry Owner role does not remove the approval requirement.",
+      "A second guardrail does not remove the approval requirement for turning a control off for outputs."
     ],
     "answer": [
       0
@@ -88,6 +112,12 @@
       "Annotate and block applies to models only; agents support annotate only",
       "Annotate applies only to tool calls, while annotate and block applies only to model outputs"
     ],
+    "why": [
+      null,
+      "The actions differ: Annotate applies to models but not to agents.",
+      "Annotate and block applies to both models and agents, not models only.",
+      "The actions are not split by tool calls and model outputs."
+    ],
     "answer": [
       0
     ],
@@ -106,6 +136,12 @@
       "The Hate and Violence controls set to block at the output intervention point",
       "A prompt-attack control set to annotate and block at the user input point",
       "The blocking level set to High on every content safety control in the guardrail"
+    ],
+    "why": [
+      null,
+      "Hate and Violence controls scan content for risks; they do not limit where an agent connects.",
+      "A prompt-attack control scans input and does not limit outbound connections.",
+      "A higher blocking level changes content safety sensitivity and does not limit outbound destinations."
     ],
     "answer": [
       0

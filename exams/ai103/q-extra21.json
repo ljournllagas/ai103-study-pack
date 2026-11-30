@@ -12,6 +12,12 @@
       "Text-to-video with the same prompt, which keeps every frame except the one that is described",
       "A reference image attached to a new job, which edits the original clip in place"
     ],
+    "why": [
+      null,
+      "Image-to-video animates a still or uses it as a starting frame, so it does not edit the clip you already have.",
+      "Text-to-video produces a new clip, so it does not keep the existing frames.",
+      "A reference image goes into a new job and does not edit the original clip in place; remix does."
+    ],
     "answer": [
       0
     ],
@@ -30,6 +36,12 @@
       "A still image plus a text prompt, which animates the image or uses it as a starting frame",
       "A text prompt alone, which generates a brand-new clip without using the existing footage",
       "Two text prompts, one for the original scene and one for the effect, sent as one request"
+    ],
+    "why": [
+      null,
+      "An image plus a prompt animates a still or sets the starting frame, so it ignores the existing footage.",
+      "A text prompt alone creates a new clip without the existing footage.",
+      "Two text prompts do not supply the existing footage; the input table pairs a video with a prompt."
     ],
     "answer": [
       0
@@ -50,6 +62,12 @@
       "Request a quota increase in the Azure portal, because failed means the rate limit was reached",
       "Assign the Cognitive Services User role again, because failed means the access token expired"
     ],
+    "why": [
+      null,
+      "A failed job is not a polling-timeout symptom; read failure_reason instead.",
+      "A failed job is not a rate-limit symptom; a rate limit shows as a 429.",
+      "A failed job is not a role-assignment symptom; a missing role assignment shows as 403 Forbidden."
+    ],
     "answer": [
       0
     ],
@@ -69,6 +87,12 @@
       "Image inputs are accepted only on deployments that use the Global Batch deployment type",
       "Reference photos need the caller to hold the Foundry Owner role before the API accepts them"
     ],
+    "why": [
+      null,
+      "Image size is not what rejects a photo of a face.",
+      "Deployment type is not what rejects a photo of a face.",
+      "The caller's role is not what rejects a photo of a face; the API rejects human faces in input images."
+    ],
     "answer": [
       0
     ],
@@ -87,6 +111,12 @@
       "Generation stops at one minute, so the polling loop should resubmit the same request every minute",
       "A timeout means the content filter held the job, so the prompt must be reworded to pass moderation",
       "A timeout means the quota was used up, so the deployment needs a higher tokens-per-minute limit"
+    ],
+    "why": [
+      null,
+      "Generation typically takes 1 to 5 minutes, so it does not stop at one minute and resubmitting is wrong.",
+      "A polling timeout does not mean the content filter held the job; filtering shows up as a failed job.",
+      "A polling timeout does not mean quota ran out; a rate limit appears as a 429."
     ],
     "answer": [
       0

@@ -11,6 +11,12 @@
       "prebuilt-invoice",
       "A custom classification model"
     ],
+    "why": [
+      null,
+      "prebuilt-read extracts lines, words, languages and handwriting, but not tables, selection marks or section structure.",
+      "prebuilt-invoice is a domain-specific model, and no business fields are needed here.",
+      "A custom classifier only labels the document type; it does not extract text and structure."
+    ],
     "answer": [
       0
     ],
@@ -28,6 +34,12 @@
       "A single class with one sample, as the model only needs one example",
       "At least ten classes and one hundred samples per class",
       "One sample per class, with no minimum number of classes"
+    ],
+    "why": [
+      null,
+      "Classification training needs at least two classes, so a single class is not enough.",
+      "Ten classes and a hundred samples each is far above the minimum of two classes and five samples.",
+      "At least five samples per class are needed, and at least two classes."
     ],
     "answer": [
       0
@@ -47,6 +59,12 @@
       "50",
       "1,000"
     ],
+    "why": [
+      null,
+      "The current limit is 200, not 10.",
+      "The current limit is 200, not 50.",
+      "The current limit is 200, not 1,000."
+    ],
     "answer": [
       0
     ],
@@ -64,6 +82,12 @@
       "A signature was found, but it does not match the signer named in the contract",
       "The field was not labeled in the training data",
       "The document failed OCR and must be resubmitted"
+    ],
+    "why": [
+      null,
+      "Signature detection checks for presence, not identity, so it cannot match a signer.",
+      "Unsigned means no signature was found in the field, not that the field was unlabeled in training.",
+      "Unsigned is a signature result; it does not indicate an OCR failure."
     ],
     "answer": [
       0
@@ -83,6 +107,12 @@
       "The invoice model with the queryFields add-on capability",
       "A custom neural model with the formulas add-on capability"
     ],
+    "why": [
+      null,
+      "ocrHighResolution improves OCR on small text, and searchablePDF is available only for the read model.",
+      "queryFields extracts extra fields, and searchable PDF output is for the read model alone.",
+      "formulas extracts math expressions, and searchablePDF is available only for the read model."
+    ],
     "answer": [
       0
     ],
@@ -100,6 +130,12 @@
       "The PDF is password-locked; the service silently skips later pages",
       "The layout model has a two-page limit; switch to the read model",
       "The text is below the minimum height; rescan at a higher resolution"
+    ],
+    "why": [
+      null,
+      "A password-locked PDF must be unlocked before submission; the service does not partly process it.",
+      "The two-page limit comes from the free tier, not the layout model.",
+      "Text height does not explain the cut-off at exactly two pages; the free tier does."
     ],
     "answer": [
       0

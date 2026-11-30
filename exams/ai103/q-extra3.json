@@ -11,6 +11,12 @@
       "Results are returned as plain text without any citations or source references",
       "Vector search is replaced by keyword search on every knowledge source"
     ],
+    "why": [
+      null,
+      "Minimal effort skips LLM query planning; it does not turn off the semantic ranker.",
+      "The page describes no change to citations or source references at minimal effort.",
+      "The page describes no switch from vector to keyword search at minimal effort."
+    ],
     "answer": [
       0
     ],
@@ -29,6 +35,12 @@
       "extractTokenAtPosition",
       "jsonArrayToStringCollection"
     ],
+    "why": [
+      null,
+      "base64Decode reverses an encoded string, so it does not make an unsafe key URL-safe.",
+      "extractTokenAtPosition splits a token and does not encode the key.",
+      "jsonArrayToStringCollection converts an array and does not encode the key."
+    ],
     "answer": [
       0
     ],
@@ -46,6 +58,12 @@
       "One integrated speech-to-speech API, such as the Voice Live API",
       "Batch transcription of the call audio, followed by translation of the transcript",
       "Text to speech only, driven by a pre-written script for every possible reply"
+    ],
+    "why": [
+      "Chaining speech to text, dialog management and text to speech adds engineering complexity and perceived latency.",
+      null,
+      "Batch transcription plus translation is not an interactive speech-to-speech solution.",
+      "Scripted text to speech cannot answer open replies and is not interactive speech-to-speech."
     ],
     "answer": [
       1

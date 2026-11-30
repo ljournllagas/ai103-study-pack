@@ -12,6 +12,12 @@
       "Both stages run the generative model, with the first stage working on frames and the second stage working on the audio track",
       "Segmentation runs first without a model, and transcription and field extraction then share a single generative pass"
     ],
+    "why": [
+      null,
+      "Field extraction does not come first; content extraction captures transcripts and shots first.",
+      "Only field extraction uses a generative model; content extraction captures metadata such as transcripts and shots.",
+      "Segmentation is part of field extraction, which runs after content extraction, not before."
+    ],
     "explanation": "The service works in two stages. Content extraction captures foundational metadata such as transcripts and shots, giving later steps a backbone to reason over. Field extraction then uses a generative model to produce custom fields and perform segmentation, which is where prompts become structured data.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
     "answer": [
@@ -30,6 +36,12 @@
       "Set enableSegment to true with one content category per second of footage, so that every moment is checked",
       "Set enableSegment to true and describe the issue as a segment, so that segments are created only around the violation",
       "Leave enableSegment unset and run a separate analyzer on each frame, because a video analyzer cannot summarize a whole clip"
+    ],
+    "why": [
+      null,
+      "One content category per second is not how enableSegment works; it slices a video into pieces rather than checking each second.",
+      "Segments created only around the violation would miss a full-length summary and issues elsewhere in the clip.",
+      "A video analyzer can summarise a whole clip; set enableSegment to false so the whole video is one segment."
     ],
     "explanation": "With enableSegment set to false, the service treats the entire video file as a single segment and extracts metadata across its full duration. The documented use cases are compliance checks that look for brand-safety issues anywhere in an ad and full-length descriptive summaries. Custom segmentation (true) is for slicing a video into pieces that you describe in natural language.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
@@ -50,6 +62,12 @@
       "enableSegment set to true, with one contentCategories entry per kind of segment, such as news, ads and promotions",
       "enableSegment left out, with a fieldSchema that has a classify field marking each frame as story or non-story"
     ],
+    "why": [
+      null,
+      "enableSegment false treats the whole video as one segment, so it cannot split stories.",
+      "Video supports only one contentCategories object in this version, so a separate entry per kind is not possible.",
+      "Segmentation is configured with enableSegment true, not a per-frame classify field."
+    ],
     "explanation": "Custom segmentation uses enableSegment: true. You describe the logic in natural language in contentCategories, for example segmenting a broadcast by each distinct news story and ignoring ads or promotion. In this version, video supports only one contentCategories object, so a separate entry per segment type is not possible.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
     "answer": [
@@ -68,6 +86,12 @@
       "Segmentation is free, so the tokens must come from the transcript, which is billed per generated word",
       "Tokens are charged only when fields are defined, so the analyzer must contain a hidden default field",
       "Segmentation runs on the speech model, so the tokens are speech tokens that are metered separately"
+    ],
+    "why": [
+      null,
+      "Segmentation uses the generative model and consumes tokens, so the charges are not a per-word transcript fee.",
+      "Segmentation consumes tokens even when no fields are defined, so no hidden default field is needed.",
+      "Segmentation uses the generative model, not the speech model, so these are not separately metered speech tokens."
     ],
     "explanation": "Setting segmentation uses the generative model, consuming tokens even if no fields are defined.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
@@ -132,6 +156,12 @@
       "As WebVTT cues in the transcript, returned only when diarization is also enabled for the analyzer",
       "As segment start and end times, returned only when enableSegment is set to true with a content category"
     ],
+    "why": [
+      null,
+      "Shot boundaries come back as millisecond timestamps in cameraShotTimesMs, not as thumbnails in the Markdown.",
+      "Shot times are not WebVTT cues, and diarization has nothing to do with returning them.",
+      "Segment times from enableSegment are a different, model-driven way of slicing the video, not shot detection."
+    ],
     "explanation": "Shot detection identifies segments aligned with shot boundaries, allowing precise editing and repackaging. The output is a list of timestamps in milliseconds in cameraShotTimesMs, and it is only returned when returnDetails is set to true. Segmentation with enableSegment is a different, model-driven way of slicing the video.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
     "answer": [
@@ -151,6 +181,12 @@
       "Remove the audio and rely on the visual analysis, because transcription is only reliable for the supported locales",
       "Enable diarization, because speaker separation repairs the transcript when the detected language is wrong"
     ],
+    "why": [
+      null,
+      "Unsupported locales produce a result based on the closest supported locale, so the service does not switch to a matching model.",
+      "Dropping the audio loses the spoken content; the documented fix is to configure the locale.",
+      "Diarization separates speakers and does not repair a transcript made with the wrong locale."
+    ],
     "explanation": "When multilingual transcription is used, files with unsupported locales produce a result based on the closest supported locale, which is likely incorrect. To avoid transcription quality issues, configure locales when you are not using a locale supported for multilingual transcription.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
     "answer": [
@@ -169,6 +205,12 @@
       "A single JSON blob of raw frame embeddings, which must be chunked and captioned before it can be indexed",
       "A plain text transcript only, with the visual content described by a separate image analyzer in a second pass",
       "A set of video clips cut at each shot, which the agent must transcribe with a speech model before indexing"
+    ],
+    "why": [
+      null,
+      "The pre-built analyzer gives Markdown with transcript and key frames, not a blob of raw frame embeddings to chunk and caption.",
+      "The output covers the visuals too, so a second image-analysis pass and a transcript-only result are not needed.",
+      "The output is Markdown with an inline WebVTT transcript, so no clips need separate speech transcription."
     ],
     "explanation": "The pre-built video analyzer outputs RAG-ready content: in Markdown it gives an inline transcript in standard WEBVTT format and ordered key-frame thumbnails, and the output can drop straight into a vector store for an agent or RAG workflow with no post-processing.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",

@@ -12,6 +12,12 @@
       "A hosted agent deployed in a container, with the branching logic written in its code",
       "A fine-tuned model trained on examples of the three roles and their order"
     ],
+    "why": [
+      null,
+      "A prompt agent is not the declarative visual builder; workflows are the documented tool for fixed-order orchestration, branching and approval without code.",
+      "A hosted agent means writing orchestration code, which the team wants to avoid.",
+      "Fine-tuning does not build a visual, repeatable orchestration with branching and approval steps."
+    ],
     "explanation": "Foundry workflows are UI-based tools for declarative, predefined sequences of actions that orchestrate agents and business logic in a visual builder. They suit repeatable multi-agent processes with if/else branching, variable handling and human-in-the-loop steps, without writing code. Retirement: Foundry retires workflows on 1 December 2026, and new workflows should use Microsoft Agent Framework. The other choices are not the visual, declarative builder described for this scenario.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
     "answer": [
@@ -75,6 +81,12 @@
       "Convert the hosted agent into a prompt agent first, because the designer accepts only agents that have no code of their own",
       "Create a second Foundry project for the hosted agent, because the designer lists agents only from the project that owns the canvas"
     ],
+    "why": [
+      null,
+      "The designer does not support hosted agents, so an Invoke agent node cannot select one.",
+      "Converting to a prompt agent is not the documented route; coordinate from the hosted agent's code with Agent Framework workflows.",
+      "A second project does not change the fact that the workflow designer does not support hosted agents."
+    ],
     "explanation": "The workflow designer does not support hosted agents. To coordinate tasks, call other agents or orchestrate workflows within a hosted agent, use Microsoft Agent Framework workflows, or another agent framework with workflow capabilities, from the hosted agent's code. Retirement: Foundry retires workflows, including the designer, on 1 December 2026.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
     "answer": [
@@ -93,6 +105,12 @@
       "Foundry saves a workflow only when the run succeeds, so a layout that was never run cannot be kept",
       "Foundry keeps edits in a draft that expires after the session, so the developer must switch to the YAML view to keep them",
       "Foundry saves each change as a new version automatically, so the earlier layout was simply selected from the Version list"
+    ],
+    "why": [
+      null,
+      "Saving is not tied to a successful run; Foundry does not save automatically, so you must select Save.",
+      "A draft expiring with the session and the YAML view are not how saving works; select Save after every change.",
+      "Foundry does not save each change automatically; a version exists only after you select Save."
     ],
     "explanation": "Foundry doesn't save workflows automatically; select Save after every change. Each save then creates a new, unchangeable version, and the Version list shows the history. Retirement: Foundry retires workflows on 1 December 2026, and new workflows should use Microsoft Agent Framework.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
@@ -157,6 +175,12 @@
       "Paste the YAML into a prompt agent's instructions, where the model interprets it as a set of steps to follow",
       "Import the YAML into a new project's workflow list, which accepts exported definitions after the retirement date"
     ],
+    "why": [
+      null,
+      "After the retirement date in-portal workflow execution is not supported, so Run Workflow is not available.",
+      "Pasting YAML into a prompt agent's instructions does not run the workflow; deploy the YAML as a hosted agent instead.",
+      "Importing into a workflow list is not the documented route; after the retirement, YAML definitions run as a hosted agent."
+    ],
     "explanation": "After December 1, 2026 the visual designer and in-portal workflow execution are not supported, but Foundry continues to run YAML-based workflow definitions when you deploy them as a hosted agent. The YAML definition is the portable artifact to export before the designer goes away.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
     "answer": [
@@ -175,6 +199,12 @@
       "That they hold the Owner role on the whole Azure subscription",
       "That the project's models are deployed with the Global Standard type",
       "That a private endpoint is attached to the project's resource"
+    ],
+    "why": [
+      null,
+      "The page names no subscription-wide Owner requirement; Contributor or higher on the project is what to confirm.",
+      "The page names no deployment-type condition for seeing Workflows.",
+      "The page names no private-endpoint condition for seeing Workflows."
     ],
     "explanation": "If the Workflows option is not visible, or workflows cannot be created or edited, confirm the Contributor role or higher on the project. The page names no subscription-wide Owner requirement, deployment type or private-endpoint condition. Retirement: Foundry retires workflows on 1 December 2026.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
@@ -195,6 +225,12 @@
       "Wrap the name in Text() so that the variable is converted to a string first",
       "Rename the variable to Conversation.Var01 so that it belongs to the current conversation"
     ],
+    "why": [
+      null,
+      "System. is for system variables, and a variable saved from a node is local.",
+      "Text() addresses a Type mismatch error, not the Name isn't valid error caused by the missing scope prefix.",
+      "A saved node variable is local, so it needs Local., not a Conversation. prefix."
+    ],
     "explanation": "A variable used in a Power Fx formula must carry a prefix for its scope: System. for system variables and Local. for local variables. A variable you save from a node is local, so Local.Var01 is valid. A missing prefix gives \"Name isn't valid\", whereas a type conversion such as Text() addresses the different \"Type mismatch\" error. Retirement: Foundry retires workflows on 1 December 2026.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
     "answer": [
@@ -213,6 +249,12 @@
       "Add a Logic node that splits the reply text at each comma and stores every piece as a separate local variable",
       "Ask for JSON in the agent's instructions and read the reply directly, since no response format setting exists",
       "Enable the YAML visualizer view, which converts every agent reply to JSON before the next node runs"
+    ],
+    "why": [
+      null,
+      "Splitting text at commas is parsing free text, which the team wants to avoid; use the JSON Schema Text format.",
+      "A response format setting does exist: set Text format to JSON Schema on the agent.",
+      "The YAML view only changes how the definition is stored and edited; it does not convert replies to JSON."
     ],
     "explanation": "To return structured output, open the agent's details, select the parameter icon, set Text format to JSON Schema and paste the schema. In the action settings, save the output (json_object or json_schema) as a new variable that later nodes can read. The YAML view only changes how the workflow definition is stored and edited. Retirement: Foundry retires workflows on 1 December 2026.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",

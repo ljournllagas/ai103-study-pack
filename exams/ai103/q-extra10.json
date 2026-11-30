@@ -12,6 +12,12 @@
       "One 240,000 TPM deployment in every resource, giving 240,000 TPM per resource",
       "Three deployments of 100,000 TPM each in that region, since each one is under the quota"
     ],
+    "why": [
+      null,
+      "The limit of one deployment of the same model per resource has been removed.",
+      "Quota is assigned to the subscription per region and model, not per resource.",
+      "Three deployments of 100,000 TPM total 300,000, which exceeds the 240,000 quota."
+    ],
     "answer": [
       0
     ],
@@ -30,6 +36,12 @@
       "Create a second resource in the same subscription and region, which carries its own fresh quota",
       "Wait for the monthly billing cycle, when the quota resets for every deployment in the subscription",
       "Assign the Cognitive Services Usages Reader role to the deployment's identity so that it can draw on unused quota"
+    ],
+    "why": [
+      null,
+      "A second resource in the same subscription and region adds no quota, since quota is per subscription.",
+      "Quota does not reset with the billing cycle.",
+      "The Usages Reader role only lets a caller view usage; it does not provide quota."
     ],
     "answer": [
       0
@@ -50,6 +62,12 @@
       "The deployment's max_tokens is set too high for the pool; lower max_tokens to restore the rate limit header value",
       "The API key has expired and the service now throttles its calls; rotate the key and redeploy the model"
     ],
+    "why": [
+      null,
+      "The pattern describes a temporary cut to the effective limit, not a permanent quota reduction by the owner.",
+      "max_tokens does not restore the lower rate limit header value.",
+      "An expired key would return authentication errors, not 429s with a lower rate limit."
+    ],
     "answer": [
       0
     ],
@@ -68,6 +86,12 @@
       "RPM is only enforced once the full minute has elapsed, so any 429s during the minute are a fault in the service rather than throttling",
       "The token limit counts the configured max_tokens of every request, so large max_tokens values on the requests trigger the 429s",
       "Quota resets only on the hour, so requests arriving in the first minutes of each hour are always throttled until the reset"
+    ],
+    "why": [
+      null,
+      "RPM is evaluated over short windows, not only after the full minute, so the 429s are throttling.",
+      "Token limits use actual tokens, and the burst pattern, not max_tokens, explains 429s here.",
+      "Quota does not reset only on the hour."
     ],
     "answer": [
       0
@@ -88,6 +112,12 @@
       "A saving only for the first request in each minute, after which the cap reverts",
       "It doubles the RPM limit, because RPM is derived from the max_tokens setting"
     ],
+    "why": [
+      null,
+      "The full maximum is not reserved against TPM; limits count actual tokens.",
+      "The cap does not revert after the first request in a minute.",
+      "RPM is not derived from max_tokens."
+    ],
     "answer": [
       0
     ],
@@ -107,6 +137,12 @@
       "The quota returns automatically after 15 minutes once the resource's deployments finish draining",
       "Quota can only be freed by deleting the whole subscription and recreating it in the same region"
     ],
+    "why": [
+      null,
+      "Quota is not lost permanently; it is freed after 48 hours or by purging the resource.",
+      "Quota does not return automatically after 15 minutes.",
+      "Deleting the subscription is not required; purging the deleted resource frees the quota."
+    ],
     "answer": [
       0
     ],
@@ -125,6 +161,12 @@
       "The Usages API, queried by location and quota name",
       "The Role Assignments API, queried for the subscription and model",
       "The Metrics API for each deployment and its processed tokens"
+    ],
+    "why": [
+      null,
+      "The Usages API reports consumption against limit for a region and does not list where capacity is available.",
+      "The Role Assignments API lists access grants and says nothing about model capacity.",
+      "The Metrics API reports usage of a deployment, not available capacity by location."
     ],
     "answer": [
       0

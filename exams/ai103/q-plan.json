@@ -11,6 +11,12 @@
       "Standard deployment",
       "Global Batch"
     ],
+    "why": [
+      "Global Standard can process prompts and responses in any geography where the model is deployed, so it breaks the EU zone rule.",
+      null,
+      "Standard is geography-based and has lower default quotas than Data Zone Standard.",
+      "Global Batch is discounted asynchronous processing, not an interactive pay-per-token type."
+    ],
     "answer": [
       1
     ],
@@ -28,6 +34,12 @@
       "Global Provisioned",
       "Global Batch deployment",
       "Developer tier"
+    ],
+    "why": [
+      "Global Standard is best-effort and shows greater latency variability at sustained high volume.",
+      null,
+      "Global Batch has no real-time SLA and is not for interactive latency.",
+      "The Developer tier is for fine-tuned model evaluation only and has no SLA."
     ],
     "answer": [
       1
@@ -47,6 +59,12 @@
       "Data Zone Standard",
       "Developer"
     ],
+    "why": [
+      "Global Provisioned is for interactive guaranteed throughput and costs more than a nightly batch needs.",
+      null,
+      "Data Zone Standard is pay-per-token real-time and costs more than Global Batch.",
+      "Developer is for fine-tune evaluation and is not a production type."
+    ],
     "answer": [
       1
     ],
@@ -64,6 +82,12 @@
       "Global Standard deployment type",
       "Global Provisioned",
       "A Global Batch deployment"
+    ],
+    "why": [
+      null,
+      "Global Standard is a production pay-per-token type, not the cheapest option for a few hours of evaluation.",
+      "Global Provisioned reserves capacity and costs more than a short evaluation needs.",
+      "Global Batch is for asynchronous workloads and not for trying a model interactively."
     ],
     "answer": [
       0
@@ -83,10 +107,16 @@
       "Disable the content filter to reduce per-request latency and token usage",
       "Delete and recreate the deployment in the same region to reset its rate limit"
     ],
+    "why": [
+      "The Developer tier is for fine-tuned model evaluation and does not address a rate limit.",
+      null,
+      "The content filter is unrelated to rate limiting, and disabling it does not stop 429 responses.",
+      "Recreating the deployment does not address a 429; the cause is the token or request rate limit being exceeded, which retry logic or more quota handles."
+    ],
     "answer": [
       1
     ],
-    "explanation": "429 means the token or request rate limit was exceeded. The documented handling is to respect Retry-After and use exponential backoff with jitter, then raise quota or spread load across deployments if it persists. Tiers and content filters are unrelated to rate limiting.",
+    "explanation": "429 means the token or request rate limit was exceeded. The documented handling is to respect Retry-After and use exponential backoff, then raise quota or spread load across deployments if it persists. Tiers and content filters are unrelated to rate limiting.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/quotas-limits"
   },
   {
@@ -100,6 +130,12 @@
       "Foundry Account Owner",
       "Foundry Owner",
       "Contributor"
+    ],
+    "why": [
+      "Foundry User alone cannot deploy, so it does not cover fine-tuning and deploying.",
+      "Foundry Account Owner alone has the control plane but cannot build, so it is not enough on its own.",
+      null,
+      "Contributor does not give the Foundry data-plane permissions needed for fine-tuning."
     ],
     "answer": [
       2
@@ -119,6 +155,12 @@
       "Foundry Project Manager",
       "Reader"
     ],
+    "why": [
+      "Foundry User can build and develop in the project, which is more than the partner needs.",
+      null,
+      "Foundry Project Manager can publish, which is more than the partner needs.",
+      "Reader has no data-plane access, so it cannot call the agent endpoint."
+    ],
     "answer": [
       1
     ],
@@ -136,6 +178,12 @@
       "Assign Cognitive Services Usages Reader at subscription scope",
       "Assign Foundry Owner on the Foundry project to every affected user",
       "Assign Reader at the resource group scope"
+    ],
+    "why": [
+      "Contributor on the resource and group cannot authorise the subscription-level quota API.",
+      null,
+      "Foundry Owner on the project cannot authorise the quota API and is far more than needed.",
+      "Reader at resource group scope cannot authorise the subscription-level quota API."
     ],
     "answer": [
       1
@@ -155,6 +203,12 @@
       "It cannot be assigned to service principals or managed identities",
       "It requires key-based authentication and cannot be combined with Microsoft Entra ID"
     ],
+    "why": [
+      "The page's objection is scope: Azure AI Developer targets Azure ML workspaces and Foundry hubs, not Foundry projects; read-only access is not the issue.",
+      null,
+      "Which principal types can hold the role is not the issue; the problem is its scope (ML workspaces and Foundry hubs, not Foundry projects).",
+      "Authentication method is not the issue; the problem is its scope (ML workspaces and Foundry hubs, not Foundry projects)."
+    ],
     "answer": [
       1
     ],
@@ -172,6 +226,12 @@
       "Enable a managed identity on the App Service and assign it Foundry User on the resource",
       "Enable local authentication on the Foundry resource and use the primary key",
       "Generate a long-lived SAS token for the model endpoint and store it in the app's settings"
+    ],
+    "why": [
+      "Key Vault removes the secret from code, but the key still exists and must be fetched.",
+      null,
+      "Local authentication with the primary key keeps a key in the solution.",
+      "A SAS token is a key-based credential and is long-lived."
     ],
     "answer": [
       1
@@ -191,6 +251,12 @@
       "A service endpoint on the app's subnet with no other network settings changed",
       "CORS with an explicit origin allow-list for the app's domain"
     ],
+    "why": [
+      "An IP allow-list still leaves the resource reachable from the public internet.",
+      null,
+      "A service endpoint alone does not disable the public endpoint.",
+      "CORS is a browser control, not a network boundary."
+    ],
     "answer": [
       1
     ],
@@ -208,6 +274,12 @@
       "Two Foundry projects in one Foundry resource",
       "Two subscriptions",
       "Two model deployments per team in one project"
+    ],
+    "why": [
+      "Two resources duplicate the network boundary and the deployments the teams must share.",
+      null,
+      "Two subscriptions duplicate the security boundary and the shared configuration.",
+      "Two deployments per team in one project does not separate their agents, evaluations and traces."
     ],
     "answer": [
       1
@@ -227,6 +299,13 @@
       "Tool response",
       "Embedding generation",
       "Model training job"
+    ],
+    "why": [
+      null,
+      null,
+      null,
+      "Embedding generation is not a guardrail intervention point.",
+      "A model training job is not a guardrail intervention point."
     ],
     "answer": [
       0,
@@ -248,6 +327,12 @@
       "The model's guardrail applies because agents inherit from their model",
       "Neither applies because the configurations conflict"
     ],
+    "why": [
+      "Guardrails do not combine; the agent's own guardrail fully overrides the model's.",
+      null,
+      "An agent inherits its model's guardrail only when none is assigned to the agent.",
+      "A conflict does not cancel both; the agent's guardrail applies."
+    ],
     "answer": [
       1
     ],
@@ -265,6 +350,12 @@
       "Medium and high severity",
       "High severity only",
       "Nothing is blocked"
+    ],
+    "why": [
+      "Blocking low, medium and high severity is the High level; Low blocks high-severity content only.",
+      "Medium and high severity is blocked at the Medium level, not Low.",
+      null,
+      "Off blocks nothing, but a Low blocking level still blocks high severity."
     ],
     "answer": [
       2
@@ -284,6 +375,12 @@
       "It is applied to the agent's tool calls only, and is skipped for the agent's messages to users",
       "It is automatically converted into an equivalent groundedness check that runs on the agent's responses"
     ],
+    "why": [
+      "The control is skipped for the agent; it does not block all output or return errors.",
+      null,
+      "Spotlighting is model-only, so it does not apply to an agent's tool calls.",
+      "Spotlighting is not converted into a groundedness check; both are model-only and skipped for agents."
+    ],
     "answer": [
       1
     ],
@@ -301,6 +398,12 @@
       "Protected material detection for code",
       "Groundedness detection",
       "PII detection"
+    ],
+    "why": [
+      "Prompt Shields detect attacks in prompts and do not detect reproduced licensed code.",
+      null,
+      "Groundedness checks whether output is supported by context, not whether code is licensed.",
+      "PII detection finds personal data and does not detect licensed source code."
     ],
     "answer": [
       1
@@ -320,6 +423,12 @@
       "Content harm classification for violence",
       "Protected material detection"
     ],
+    "why": [
+      null,
+      "User prompt attacks cover text the user types, but these instructions come from retrieved emails.",
+      "Violence is a content-harm category and does not detect manipulation instructions.",
+      "Protected material detection finds reproduced copyrighted content, not manipulation attempts."
+    ],
     "answer": [
       0
     ],
@@ -338,6 +447,12 @@
       "The content filter configuration, reviewed for the severity thresholds that were set",
       "The indexer execution history, reviewed for the run that last ingested the documents"
     ],
+    "why": [
+      "Aggregate metrics lose per-call attribution, so they cannot show which calls produced one answer.",
+      null,
+      "The content filter configuration says nothing about the calls behind a specific answer.",
+      "Indexer history concerns ingestion and says nothing about a specific request."
+    ],
     "answer": [
       1
     ],
@@ -355,6 +470,12 @@
       "Traces with a span per model call, tool call and retrieval",
       "The indexer execution history for the search index used by the agent",
       "The content filter configuration applied to the model deployment"
+    ],
+    "why": [
+      "Metrics give aggregates and cannot attribute time to a retrieval, tool call or model call.",
+      null,
+      "Indexer history is about ingestion, not request latency.",
+      "The content filter screens for unsafe content; it does not show where the time in a request is spent."
     ],
     "answer": [
       1
@@ -375,6 +496,12 @@
       "Increase the deployment quota so that requests are no longer throttled",
       "Enable semantic caching for repeated questions"
     ],
+    "why": [
+      "CPU and memory utilisation do not measure answer quality.",
+      null,
+      "A larger quota stops throttling and does not measure or restore answer quality.",
+      "Semantic caching reduces repeated calls and does not detect quality decline."
+    ],
     "answer": [
       1
     ],
@@ -392,6 +519,12 @@
       "An evaluation run against a golden dataset as a gate in the CI/CD pipeline",
       "A weekly quality report emailed to the team and discussed in the sprint review",
       "A manual sign-off checklist that a reviewer completes before each release"
+    ],
+    "why": [
+      "A monthly survey arrives after release, so it cannot stop a regression before production.",
+      null,
+      "A weekly report arrives after release and is not an automated gate.",
+      "A manual checklist is not an automated quality gate."
     ],
     "answer": [
       1
@@ -411,6 +544,12 @@
       "As a streaming connection that keeps each response open until the batch completes",
       "As an interactive chat session that runs each prompt in sequence"
     ],
+    "why": [
+      null,
+      "Batch does not take one synchronous request per document; requests go in a single file.",
+      "Batch does not use a streaming connection that stays open.",
+      "Batch is not an interactive chat session."
+    ],
     "answer": [
       0
     ],
@@ -428,6 +567,12 @@
       "Data at rest stays in the geography, but inference may be processed in any Azure region",
       "All data is processed and stored in the single region where the resource was created",
       "Data is processed only within the EU data zone, and never outside the European Union"
+    ],
+    "why": [
+      "Data at rest stays in the geography, but with Global types inference can be processed in other regions.",
+      null,
+      "Data is not all processed in one region with Global Standard; prompts may be processed in any region where the model is deployed.",
+      "Global Standard may process in any region where the model is deployed; only Data Zone types limit processing to a zone (US, EU or APAC), and Standard limits it to the geography."
     ],
     "answer": [
       1
@@ -447,6 +592,12 @@
       "Protected material detection",
       "Task adherence"
     ],
+    "why": [
+      "User prompt attacks detection looks for attacks in prompts and does not remove a national ID number.",
+      null,
+      "Protected material detection concerns reproduced copyrighted content, not personal data.",
+      "Task adherence checks whether an agent stays on task and does not handle personal data."
+    ],
     "answer": [
       1
     ],
@@ -465,6 +616,12 @@
       "Azure Application Gateway with path-based routing",
       "A second Foundry resource"
     ],
+    "why": [
+      "Front Door is an edge product without token-limit policies or semantic caching for models.",
+      null,
+      "Application Gateway provides routing, not AI-specific token limits or semantic caching.",
+      "A second Foundry resource does not aggregate token limits, load balancing or caching."
+    ],
     "answer": [
       1
     ],
@@ -482,6 +639,12 @@
       "Disable local authentication and require Microsoft Entra ID",
       "Regenerate both account keys and limit who may list them",
       "Restrict key use to the corporate network with an IP firewall rule"
+    ],
+    "why": [
+      "Rotating keys and storing them in Key Vault leaves key authentication enabled.",
+      null,
+      "Regenerating keys and limiting who lists them leaves key authentication enabled.",
+      "An IP firewall rule still leaves key authentication enabled."
     ],
     "answer": [
       1

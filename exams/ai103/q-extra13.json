@@ -12,6 +12,12 @@
       "Turn on the semantic ranker for every subquery",
       "Return the activity log with every response"
     ],
+    "why": [
+      null,
+      "More knowledge sources increase fan-out and token volume; fewer reduces them.",
+      "The semantic ranker is already applied to each subquery and does not reduce planning tokens.",
+      "The activity log helps review what was issued and does not reduce usage."
+    ],
     "answer": [
       0
     ],
@@ -30,6 +36,12 @@
       "A search index, an LLM deployment and a semantic configuration",
       "A knowledge base, an indexer and a skillset",
       "A Foundry agent and an MCP server"
+    ],
+    "why": [
+      null,
+      "A search index is needed only for indexed knowledge sources, and an LLM powers optional stages.",
+      "An indexer and a skillset are optional and depend on the knowledge source.",
+      "A Foundry agent and an MCP server are optional additions, not requirements."
     ],
     "answer": [
       0
@@ -50,6 +62,12 @@
       "A knowledge base, which orchestrates the pipeline and holds the content it retrieves for each query",
       "A search index with a semantic configuration, which stores the searchable text and vectors"
     ],
+    "why": [
+      null,
+      "An indexed knowledge source is backed by a search index on your service, so it stores a copy of the content.",
+      "A knowledge base orchestrates the pipeline and is not a content source.",
+      "A search index stores searchable text and vectors, which is the copy the team wants to avoid."
+    ],
     "answer": [
       0
     ],
@@ -69,6 +87,12 @@
       "Azure AI Search, per query at a flat uniform cost regardless of tokens used",
       "Microsoft Foundry, as part of the agent's hosting charge"
     ],
+    "why": [
+      null,
+      "Azure AI Search's free allowance covers its own retrieval tokens only; planning-model tokens are billed pay-as-you-go by Azure OpenAI.",
+      "Azure AI Search does not bill LLM planning tokens, and billing is not a flat per-query cost.",
+      "Planning tokens are billed by Azure OpenAI, not as part of an agent hosting charge."
+    ],
     "answer": [
       0
     ],
@@ -87,6 +111,12 @@
       "The merged content, the source references and the activity log, always",
       "Only the activity log, with the content fetched in a second call",
       "A fully generated answer with citations, produced by the knowledge base on every call"
+    ],
+    "why": [
+      null,
+      "Source references and the activity log are optional, so they are not always returned.",
+      "The merged content is always returned, so the response is not only the activity log.",
+      "The knowledge base returns grounding data and does not generate a full answer on every call."
     ],
     "answer": [
       0

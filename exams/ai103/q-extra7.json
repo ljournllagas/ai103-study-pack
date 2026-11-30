@@ -12,6 +12,12 @@
       "tool_choice set to \"none\" with get_current_time as the only tool defined",
       "Only a system message that says to always call the function"
     ],
+    "why": [
+      null,
+      "auto lets the model decide; listing the function first does not force a call.",
+      "none forces a user-facing message, so no function is called.",
+      "A system message is instruction text, not a setting that forces the call."
+    ],
     "answer": [
       0
     ],
@@ -30,6 +36,12 @@
       "It calls the first function in the tools list on every request",
       "It decides on its own whether to call a function and which one to call",
       "It returns an error because tools and tool_choice conflict"
+    ],
+    "why": [
+      null,
+      "none does not call the first function; it forces a user-facing message.",
+      "That describes auto, the default, where the model decides whether and which function to call.",
+      "none is a supported value that forces a user-facing message, so it does not conflict with tools."
     ],
     "answer": [
       0
@@ -50,6 +62,12 @@
       "Remove the descriptions from the function definitions so the model has less to misread",
       "Execute every call as the model emits it and ignore the ones that fail"
     ],
+    "why": [
+      null,
+      "Raising the temperature is not a documented mitigation for calls to undefined functions.",
+      "Removing descriptions is not a documented mitigation; the documented fix is a system-message line.",
+      "Running every call and ignoring failures is not a documented mitigation; the undefined calls are still emitted."
+    ],
     "answer": [
       0
     ],
@@ -69,6 +87,12 @@
       "Switch tool_choice to \"none\" for all requests so the model never has to guess a parameter value",
       "Fine-tune the model on the hotel catalogue so it learns which cities users usually mean"
     ],
+    "why": [
+      null,
+      "Making parameters optional is not the documented approach; the model should be told to ask rather than assume.",
+      "tool_choice none stops function calls altogether instead of fixing guessed parameter values.",
+      "Fine-tuning on the catalogue is not the documented approach to stopping assumed parameter values."
+    ],
     "answer": [
       0
     ],
@@ -87,6 +111,12 @@
       "Rely on the function definition not exposing write operations",
       "Give the application owner rights so queries never fail",
       "Let the model choose the database credentials per call"
+    ],
+    "why": [
+      null,
+      "The guidance warns against depending solely on leaving capabilities out of the function definition as a security control.",
+      "Owner rights go beyond the minimum access the function needs.",
+      "Credentials the model picks per call are not minimum access; the function should run with fixed read-only access."
     ],
     "answer": [
       0

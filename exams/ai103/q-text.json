@@ -11,6 +11,12 @@
       "Fine-tuning a model on redacted examples",
       "A higher temperature with few-shot examples"
     ],
+    "why": [
+      "A prompt is not a dedicated PII service and gives no categories and confidence scores to rely on at this volume.",
+      null,
+      "Fine-tuning on redacted examples is not a dedicated PII service and does not return entity categories and scores.",
+      "Temperature controls randomness and gives no structured PII categories or confidence scores."
+    ],
     "answer": [
       1
     ],
@@ -28,6 +34,12 @@
       "Use structured outputs with a strict JSON schema with an enum for the category",
       "Ask for a comma-separated line with fixed positions and split it in code",
       "Run the prompt three times and merge the outputs by majority vote"
+    ],
+    "why": [
+      "Prompt-only JSON is unreliable, because nothing enforces the shape or the allowed categories.",
+      null,
+      "A positional comma-separated line is brittle and not schema-enforced.",
+      "Running the prompt three times adds cost and does not guarantee the output shape."
     ],
     "answer": [
       1
@@ -47,6 +59,12 @@
       "Infer apologetic or urgent tone from the sentiment confidence score thresholds",
       "Use key phrase extraction to derive the tone from the extracted phrases"
     ],
+    "why": [
+      "The sentiment response gives positive, neutral or negative labels with confidence scores, not a tone label such as apologetic or urgent.",
+      null,
+      "A confidence score measures certainty in a sentiment label, not an apologetic or urgent tone.",
+      "Key phrases name topics and are not a reliable way to derive tone."
+    ],
     "answer": [
       1
     ],
@@ -64,6 +82,12 @@
       "Azure Translator document translation with a glossary",
       "An LLM prompt per paragraph, with the term list in the prompt",
       "Speech translation applied to audio versions of each document"
+    ],
+    "why": [
+      "A loop of text translation calls does not preserve document layout, which document translation does.",
+      null,
+      "A prompt per paragraph does not preserve layout across 400 Word files and leaves terminology to the prompt instead of a glossary.",
+      "Speech translation is for audio, and these are Word documents."
     ],
     "answer": [
       1
@@ -83,6 +107,12 @@
       "Both processes are synchronous: the service returns each translated document directly in the response body",
       "Only batch translation preserves the original formatting, while single-file translation returns plain text"
     ],
+    "why": [
+      null,
+      "Single-file translation is synchronous and needs no Blob containers, so not both processes are asynchronous.",
+      "Batch is asynchronous and writes to Blob containers, so not both processes are synchronous.",
+      "Both processes preserve document structure; single-file does not return plain text."
+    ],
     "answer": [
       0
     ],
@@ -100,6 +130,12 @@
       "Add the product names to a phrase list",
       "Switch to batch transcription for better accuracy",
       "Increase the audio sample rate only"
+    ],
+    "why": [
+      "A custom speech model needs labelled audio or text, and no training data is available yet.",
+      null,
+      "Batch transcription is not a recognition fix and does not suit a real-time call centre.",
+      "A higher sample rate does not teach the recogniser new product names."
     ],
     "answer": [
       1
@@ -119,6 +155,12 @@
       "Switch to a different neural voice for the output audio playback",
       "Translate the audio into English first, then transcribe the translated speech"
     ],
+    "why": [
+      "More phrase-list entries and a higher boost do not supply audio data, so they do not fix noisy recordings.",
+      null,
+      "A neural voice is for text to speech output and has no effect on recognition.",
+      "Translating first adds an unrelated step and does not fix recognition of noisy audio."
+    ],
     "answer": [
       1
     ],
@@ -136,6 +178,12 @@
       "SSML with speaking rate, break and style settings",
       "A custom speech model trained on spoken phone numbers",
       "A higher audio sample rate and bitrate for the output"
+    ],
+    "why": [
+      "A different voice only changes who reads the text; it does not give control of rate, pauses or style.",
+      null,
+      "Custom speech improves recognition, not how text is spoken.",
+      "A higher sample rate and bitrate change audio quality, not how a phrase is spoken."
     ],
     "answer": [
       1
@@ -155,6 +203,12 @@
       "Batch transcription",
       "Voice Live"
     ],
+    "why": [
+      "Real-time transcription is for live streams and does not suit 8,000 hours of recordings processed asynchronously.",
+      "Fast transcription is for individual files with quick turnaround, not large volumes processed asynchronously.",
+      null,
+      "Voice Live is for live conversation, not for transcribing stored recordings."
+    ],
     "answer": [
       2
     ],
@@ -172,6 +226,12 @@
       "Voice Live with turn detection and barge-in support",
       "Document translation with a glossary of call terms",
       "A custom neural voice trained on the agent's recordings"
+    ],
+    "why": [
+      "Batch transcription is asynchronous and cannot support a live call.",
+      null,
+      "Document translation handles files and does not respond to a live caller.",
+      "A custom neural voice changes how the agent sounds and gives no turn detection or barge-in."
     ],
     "answer": [
       1
@@ -191,6 +251,12 @@
       "Batch transcription, then a separate LLM call to translate the transcript",
       "Text to speech with a French neural voice on the audio file"
     ],
+    "why": [
+      "Text translation takes text, not audio bytes.",
+      null,
+      "Batch transcription followed by a separate LLM call takes two steps, not a single operation.",
+      "Text to speech produces audio and gives no French text."
+    ],
     "answer": [
       1
     ],
@@ -208,6 +274,12 @@
       "Custom voice is limited access, so the team must apply for approval through an intake form",
       "Custom voice is open to any subscription once the team uploads the spokesperson's speech samples",
       "SSML pitch, rate and intonation settings can turn a standard voice into a unique voice identity"
+    ],
+    "why": [
+      "Custom voice is limited access, so there is an eligibility check and an intake form.",
+      null,
+      "Custom voice is not open to any subscription; access is limited and approval is required.",
+      "SSML can adjust pitch, rate and intonation, but it cannot create a unique voice identity."
     ],
     "answer": [
       1

@@ -13,6 +13,12 @@
       "Rename the variable to AZURE_OPENAI_TOKEN, regenerate the key, and pass the new key in api_key",
       "Delete api_key and add the subscription ID and tenant ID to base_url as the caller identification"
     ],
+    "why": [
+      null,
+      "Key Vault still leaves a key in use; the app needs Entra ID tokens, not a stored key.",
+      "Renaming the variable and regenerating the key still uses a key, not Microsoft Entra ID.",
+      "A subscription ID and tenant ID are not credentials."
+    ],
     "answer": [
       0
     ],
@@ -32,6 +38,12 @@
       "Set the model of the second call to first.id",
       "Send the second call through client.chat.completions.create with the same input",
       "Print first.output_text before making the second call"
+    ],
+    "why": [
+      null,
+      "A response ID is not a model name; the model field names the model, so this does not link the two turns.",
+      "Chat Completions keeps no state between calls, so switching to it would not carry the first turn forward.",
+      "Printing output only changes your console; nothing the service sees changes."
     ],
     "answer": [
       0
@@ -53,6 +65,12 @@
       "additionalProperties must be true so the model can add fields",
       "The root object must use anyOf to allow several alternative schemas"
     ],
+    "why": [
+      null,
+      "Enum is on the supported-types list, so unit can stay an enum.",
+      "The page says additionalProperties must always be set to false for structured outputs, not true.",
+      "The page says root objects can't be the anyOf type."
+    ],
     "answer": [
       0
     ],
@@ -72,6 +90,12 @@
       "Set strict to true on the function definition so the service runs get_order_status itself and keeps the result",
       "Paste the function's source code into the agent's instructions so the agent can run it on its own next turn",
       "Replace print(result) with return result so the value flows back to the agent automatically without a further call"
+    ],
+    "why": [
+      null,
+      "Strict mode changes schema adherence only; the application, not the service, runs get_order_status.",
+      "Instructions cannot run code; the application must execute the function and submit its output.",
+      "A local return never reaches the agent; the result must be sent back as a function_call_output."
     ],
     "answer": [
       0
@@ -93,6 +117,12 @@
       "Call the MCP server directly from the app and paste its output into a new user message",
       "Change the tool's server_label so that the approval request no longer matches the tool"
     ],
+    "why": [
+      null,
+      "Nothing approves by itself; the call waits for your mcp_approval_response.",
+      "Calling the server by hand bypasses the approval control instead of satisfying it.",
+      "Renaming the label bypasses the control rather than satisfying it; approval is a response you send."
+    ],
     "answer": [
       0
     ],
@@ -112,6 +142,12 @@
       "Vector only: the search text is used as a filter on the vector results",
       "Keyword only: the vector is used afterwards to rerank the keyword results",
       "Semantic: any request that includes a vector automatically uses the semantic ranker"
+    ],
+    "why": [
+      null,
+      "The search text is a real keyword query running in parallel, not a filter on the vector results.",
+      "The keyword and vector queries run in parallel; the vector is not used afterwards to rerank.",
+      "Semantic ranking is a separate choice that needs queryType and a semantic configuration, so a vector alone does not trigger it."
     ],
     "answer": [
       0
@@ -133,6 +169,12 @@
       "top must be set to exactly 50 for the semantic ranker to run on the results",
       "A semantic configuration must be named default for the ranker to find it"
     ],
+    "why": [
+      null,
+      "Captions and answers are independent optional parameters, so captions do not require answers.",
+      "The semantic ranker accepts up to 50 results; top does not have to be exactly 50.",
+      "A semantic configuration can have any name, so it need not be called default."
+    ],
     "answer": [
       0
     ],
@@ -152,6 +194,12 @@
       "Change the field type to Edm.String so the vectors are stored as text",
       "Remove vectorSearchProfile, because it fixes the size at 1536",
       "Nothing: the service truncates longer vectors to fit the field"
+    ],
+    "why": [
+      null,
+      "A vector field needs a vector type such as Collection(Edm.Single); Edm.String cannot hold vectors.",
+      "The vector profile is required, and it does not fix the size at 1536; dimensions does.",
+      "The service does not truncate vectors; the dimensions value must match the model output."
     ],
     "answer": [
       0
@@ -173,6 +221,12 @@
       "Rename the index field to /document/language so it matches the skill output",
       "Add a knowledge store projection to the skillset so the language is written to the index"
     ],
+    "why": [
+      null,
+      "base64Encode changes a value, not which array is used, so it does not map an enrichment node to the index.",
+      "Renaming the index field to a node path does not map the skill output; outputFieldMappings does.",
+      "A knowledge store is a separate destination and does not write to the index."
+    ],
     "answer": [
       0
     ],
@@ -192,6 +246,12 @@
       "retrievable must be true",
       "searchable must be true",
       "The type must be Edm.String"
+    ],
+    "why": [
+      null,
+      "retrievable only controls whether the field is returned in results, and it can stay false.",
+      "A filter does not need searchable; the field must be filterable.",
+      "The field is already a Collection(Edm.String), which is the type the pattern uses."
     ],
     "answer": [
       0
@@ -213,6 +273,12 @@
       "Input images must be smaller than 5 MB each",
       "Input images must be JPEG files only"
     ],
+    "why": [
+      "The limit is 16 input images, not 4.",
+      null,
+      "The size limit is 50 MB per image, not 5 MB.",
+      "PNG is allowed alongside JPG, so the format is not what the request violates."
+    ],
     "answer": [
       1
     ],
@@ -232,6 +298,12 @@
       "extract",
       "classify",
       "translate"
+    ],
+    "why": [
+      null,
+      "extract pulls a value out of the content as it appears; the call-center sample uses generate for Summary because the model composes it.",
+      "classify chooses from a fixed set of values, as Sentiment does here, and a summary is free text.",
+      "translate is not a field method."
     ],
     "answer": [
       0
@@ -253,6 +325,12 @@
       "result.text holds only the first line of speech, so read result.lines to get the rest",
       "A custom speech model is needed to transcribe any recording longer than 15 seconds"
     ],
+    "why": [
+      null,
+      "The limit comes from the recognition mode, not the file format; converting to MP3 changes nothing.",
+      "result.text is not limited to the first line; the single-shot mode stops after one utterance or 15 seconds.",
+      "A custom speech model does not lift the single-shot limit; the limit comes from the recognition mode."
+    ],
     "answer": [
       0
     ],
@@ -273,6 +351,12 @@
       "phoneme, with an alphabet attribute",
       "lang, with an xml:lang attribute"
     ],
+    "why": [
+      null,
+      "break inserts a pause without changing the speaking rate.",
+      "phoneme sets pronunciation, not speed.",
+      "lang switches the language, not the speed."
+    ],
     "answer": [
       0
     ],
@@ -292,6 +376,12 @@
       "The Python SDK, using a small embedding model that is bundled with the package and runs on the client",
       "The indexer, which runs again for each incoming query and embeds the text before searching",
       "The semantic ranker, which turns the query text into a vector before it reranks the results"
+    ],
+    "why": [
+      null,
+      "No embedding model is bundled with the SDK; a vectorizer calls an embedding model at query time.",
+      "Indexers run at ingestion, not for each query.",
+      "The semantic ranker reranks results and does not embed the query text."
     ],
     "answer": [
       0

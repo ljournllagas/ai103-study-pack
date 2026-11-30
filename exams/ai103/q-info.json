@@ -11,6 +11,12 @@
       "One vector query whose vector is the average of the title and description embeddings",
       "A semantic configuration that applies the same vector to each vector field"
     ],
+    "why": [
+      "Separate requests lose the single merged ranking and push the merging to the application.",
+      null,
+      "One averaged vector is a single query that does not target each field; vectorQueries takes one query per vector field.",
+      "A semantic configuration reranks results; it does not apply one vector to several fields."
+    ],
     "answer": [
       1
     ],
@@ -28,6 +34,12 @@
       "A semantic configuration defined on the index",
       "A default scoring profile that boosts the text fields",
       "A synonym map attached to each searchable string field"
+    ],
+    "why": [
+      "Semantic ranking also works on text queries, so a vector field and vectorizer are not prerequisites.",
+      null,
+      "A scoring profile is not a prerequisite for semantic ranking.",
+      "A synonym map is not a prerequisite for semantic ranking."
     ],
     "answer": [
       1
@@ -47,6 +59,12 @@
       "The documents are indexed with zero padding, so queries are slower but still correct",
       "The field is ignored and queries against it fall back to keyword search instead"
     ],
+    "why": [
+      "The indexer does not silently truncate vectors; mismatched documents cause an error.",
+      null,
+      "Vectors are not zero padded; mismatched documents cause an error.",
+      "The field is not ignored and queries do not fall back to keyword search; the indexer reports an error."
+    ],
     "answer": [
       1
     ],
@@ -65,6 +83,12 @@
       "sortable",
       "retrievable"
     ],
+    "why": [
+      "searchable controls full-text search and does not decide whether a field is returned.",
+      "filterable must remain true so the field can be used for trimming.",
+      "sortable does not decide whether a field is returned.",
+      null
+    ],
     "answer": [
       3
     ],
@@ -82,6 +106,12 @@
       "The indexer execution history for errors and warnings",
       "The query's top parameter and how results are paged",
       "The vector dimensions of the embedding field in the schema"
+    ],
+    "why": [
+      "The semantic ranker affects result ordering and does not explain documents that never reached the index.",
+      null,
+      "top and paging affect what a query returns and do not explain documents missing from the index.",
+      "The embedding field's vector dimensions do not explain documents that never reached the index."
     ],
     "answer": [
       1
@@ -102,6 +132,12 @@
       "Language Detection then Key Phrase Extraction",
       "Image Analysis then Embedding"
     ],
+    "why": [
+      "Text Split and Entity Recognition work on existing text and do not extract text from images.",
+      null,
+      "Language Detection and Key Phrase Extraction work on existing text and do not extract text from images.",
+      "Image Analysis describes images and embeddings represent content; neither extracts printed text into the content field."
+    ],
     "answer": [
       1
     ],
@@ -119,6 +155,12 @@
       "A scoring profile that boosts documents by their assigned category",
       "A synonym map that expands domain terms into class names",
       "A second indexer scheduled to run after the first one"
+    ],
+    "why": [
+      null,
+      "A scoring profile affects ranking and does not classify documents during indexing.",
+      "A synonym map affects matching and does not classify documents during indexing.",
+      "A second indexer does not add domain-specific enrichment to the first run."
     ],
     "answer": [
       0
@@ -138,6 +180,12 @@
       "Add a vector field, assign it to a semantic configuration, then assign the configuration to the vectorizer",
       "Add a vectorizer, assign it to a scoring profile, then assign the scoring profile to the field"
     ],
+    "why": [
+      null,
+      "The field takes the vector profile, and the profile is what references the vectorizer, so this order inverts the containment.",
+      "A semantic configuration does not carry a vectorizer.",
+      "A scoring profile does not carry a vectorizer."
+    ],
     "answer": [
       0
     ],
@@ -155,6 +203,12 @@
       "A knowledge store with table projections in Azure Storage for the enriched output",
       "A replacement index that serves the analysts' queries directly from Blob storage",
       "A cache of recent query results that speeds up repeated searches for the analysts"
+    ],
+    "why": [
+      "A second search index that copies the source documents does not give analysts tables for Power BI.",
+      null,
+      "Blob storage does not serve queries as a replacement index, and the index remains the indexer's output.",
+      "A query cache does not store enriched output as tables."
     ],
     "answer": [
       1
@@ -174,6 +228,12 @@
       "A vector query with top set to 1 and no filters",
       "A scoring profile that boosts recent turns"
     ],
+    "why": [
+      "A single keyword query cannot break a multi-part, history-dependent question into subqueries.",
+      null,
+      "A vector query with top set to 1 returns one match and ignores the earlier turns.",
+      "A scoring profile boosts documents and does not plan queries from conversation history."
+    ],
     "answer": [
       1
     ],
@@ -191,6 +251,12 @@
       "Document Intelligence with the prebuilt invoice model",
       "Azure AI Search OCR skill run inside an indexer",
       "An LLM prompt with no schema, run once per invoice"
+    ],
+    "why": [
+      "A custom analyzer needs a schema you define, which is unnecessary for standard invoice fields.",
+      null,
+      "An OCR skill returns text rather than invoice fields.",
+      "A prompt with no schema gives no fixed set of invoice fields."
     ],
     "answer": [
       1
@@ -210,6 +276,12 @@
       "Drop every field that falls below a threshold from the output and never review it manually",
       "Average the scores across all fields and approve or reject the whole document on that average"
     ],
+    "why": [
+      "Reviewing every field regardless of score defeats the aim of minimizing manual review.",
+      null,
+      "Dropping low-score fields without review loses data that a reviewer could correct.",
+      "Scores apply per field, so averaging them hides low-confidence fields."
+    ],
     "answer": [
       1
     ],
@@ -228,6 +300,12 @@
       "As a single embedding vector computed over the whole video file",
       "As a thumbnail image of the first frame of each video plus its title"
     ],
+    "why": [
+      "One document per video can't point to the moment where a topic is discussed.",
+      null,
+      "A single vector over the whole video can't locate a moment.",
+      "A thumbnail and title can't locate where a topic is discussed."
+    ],
     "answer": [
       1
     ],
@@ -245,6 +323,12 @@
       "As a filter on an ACL field at query time, driven by the caller's identity",
       "By removing the document from the index in a nightly cleanup job",
       "By lowering the semantic ranker's strictness so fewer documents are returned"
+    ],
+    "why": [
+      "A system prompt is not a security boundary, and the model cannot know permissions it was never told.",
+      null,
+      "A nightly cleanup leaves a window where a disallowed document can be returned, and it removes the document for everyone.",
+      "Lowering the semantic ranker's strictness does not enforce permissions."
     ],
     "answer": [
       1

@@ -12,6 +12,12 @@
       "Invocations (WebSocket)",
       "Activity"
     ],
+    "why": [
+      null,
+      "Responses is the OpenAI-compatible /responses contract for conversational agents, not arbitrary JSON in and out.",
+      "Invocations (WebSocket) is for real-time two-way streaming, not one-off webhook payloads.",
+      "Activity is bridged for Teams and Microsoft 365 channels, not for webhook JSON."
+    ],
     "answer": [
       0
     ],
@@ -30,6 +36,12 @@
       "Responses",
       "Invocations over plain HTTP",
       "A2A"
+    ],
+    "why": [
+      null,
+      "Responses suits chat-style conversations, not a persistent two-way audio connection.",
+      "Invocations over plain HTTP streams one way with raw SSE; real-time voice belongs to Invocations (WebSocket).",
+      "A2A is for agent-to-agent delegation, not for streaming a user's voice."
     ],
     "answer": [
       0
@@ -50,6 +62,12 @@
       "The model deployment, which keeps the full history between calls for each session ID",
       "The Azure Container Registry that holds the image, which versions the state with each image"
     ],
+    "why": [
+      null,
+      "Platform-managed history through a conversation ID belongs to the Responses protocol, not Invocations.",
+      "With Invocations the platform keeps no conversation history; your agent code stores state against the session ID.",
+      "A container registry stores images, not session state; with Invocations your agent code keeps the state."
+    ],
     "answer": [
       0
     ],
@@ -68,6 +86,12 @@
       "The project's system-assigned managed identity, which the platform created for the whole project, so no extra role is needed",
       "The developer's user account that deployed the agent, through a delegated token cached in the container",
       "A shared storage account key baked into the container image so every session can reach the account"
+    ],
+    "why": [
+      null,
+      "The project managed identity is used by the platform for infrastructure operations, not as the agent's runtime identity.",
+      "A developer account is not the agent's runtime identity, and a cached delegated token would not suit production.",
+      "A storage key baked into an image puts a secret in the image; assign RBAC roles instead."
     ],
     "answer": [
       0
@@ -88,6 +112,12 @@
       "Editing the current version in place and changing its environment variables to point at the new code",
       "Two endpoints that share the same agent identity, load-balanced by the platform across versions"
     ],
+    "why": [
+      null,
+      "Weighted traffic percentages are not supported; an endpoint routes 100 percent of its traffic to one version.",
+      "Environment variables are fixed once a version exists, so editing them cannot redirect traffic; a change means a new version.",
+      "Traffic splitting between versions is not supported, so the platform does not load-balance across versions."
+    ],
     "answer": [
       0
     ],
@@ -107,6 +137,12 @@
       "The container keeps running and billing at full cost, holding its memory in place, until someone stops it manually",
       "The next request is given a brand new session ID and starts with empty state, with no files carried over"
     ],
+    "why": [
+      null,
+      "The session is not deleted at the idle timeout; its state persists and a session is deleted only after 30 days of inactivity.",
+      "At the idle timeout the platform deprovisions the compute rather than leaving the container running.",
+      "Referencing the same session ID restores the persisted state, so it does not start empty under a new ID."
+    ],
     "answer": [
       0
     ],
@@ -125,6 +161,12 @@
       "The platform keeps a fixed number of warm replicas running, and each replica is billed at the full allocation",
       "Each request is billed at the version's full allocation, regardless of how long the request runs or how much it uses",
       "The allocation is billed once per agent version, whatever the number of sessions or the actual usage"
+    ],
+    "why": [
+      null,
+      "The platform scales per session and has no warm replica count to configure.",
+      "Billing is not per request at the full allocation; it covers the CPU and memory allocated to each active session.",
+      "The allocation is not billed once per version; billing grows with active sessions."
     ],
     "answer": [
       0

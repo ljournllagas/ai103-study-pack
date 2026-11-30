@@ -12,6 +12,12 @@
       "In the input_tokens_details.cached_tokens field of the usage object",
       "In a separate reasoning log that is enabled by setting reasoning_effort to high"
     ],
+    "why": [
+      null,
+      "Reasoning tokens never appear in the message content, so the model does not list its reasoning there.",
+      "cached_tokens is under input_tokens_details and counts cached input, not reasoning tokens.",
+      "reasoning_effort controls how much the model thinks and does not enable a log; the count is always in output_tokens_details.reasoning_tokens."
+    ],
     "explanation": "Reasoning tokens never appear in the message content, but they occupy space in the context window and are billed as output tokens. The count is in completion_tokens_details.reasoning_tokens for a Chat Completions response and in output_tokens_details.reasoning_tokens for a Responses API response.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
     "answer": [
@@ -30,6 +36,12 @@
       "max_tokens, which caps only the visible output text and leaves reasoning tokens uncapped",
       "max_reasoning_tokens, which caps only the reasoning tokens and leaves the visible answer to the context window",
       "temperature, where a lower value makes the model stop its reasoning earlier and so caps the total"
+    ],
+    "why": [
+      null,
+      "Reasoning models other than GPT-6 Astra don't support max_tokens; use max_output_tokens with the Responses API.",
+      "max_reasoning_tokens is not the documented parameter; max_output_tokens caps reasoning, visible output and formatting together.",
+      "Temperature does not cap generation; max_output_tokens does."
     ],
     "explanation": "Reasoning tokens are billed as output tokens, so to cap the total the model generates you set max_output_tokens with the Responses API (max_completion_tokens with Chat Completions). Both limits cover reasoning, visible output and formatting tokens. Reasoning models other than GPT-6 Astra don't support max_tokens, and temperature does not cap generation.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
@@ -50,6 +62,12 @@
       "The model refused the prompt, so the status describes a content filter result and the prompt must be rewritten by the team",
       "The deployment ran out of quota, so the status is a rate limit and the app should wait for the quota to refill first"
     ],
+    "why": [
+      null,
+      "The request was processed, and you pay for input and reasoning tokens even though no answer came back.",
+      "The status is incomplete with the reason max_output_tokens, a token cap, not a content-filter refusal.",
+      "The status is incomplete because of the token cap, not a rate limit from quota."
+    ],
     "explanation": "If generation reaches the context window limit or the token cap you set, the response comes back with status incomplete and incomplete_details.reason max_output_tokens. This can occur before any visible output; you pay for input and reasoning tokens but receive no answer. Check status on every response instead of treating it as an empty result, and reserve enough room for reasoning.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
     "answer": [
@@ -69,6 +87,12 @@
       "Exactly the size of the prompt, because reasoning uses as many tokens as the input does for every request",
       "No buffer at all, because reasoning tokens are stored outside the context window and are never billed"
     ],
+    "why": [
+      null,
+      "500 tokens is far below the suggested starting point; reasoning needs room, so reserve at least 25,000 while tuning.",
+      "Reasoning token use is not tied to prompt size; reserve at least 25,000 tokens while learning the workload.",
+      "Reasoning tokens occupy context-window space and are billed as output tokens, so the cap must leave room for them."
+    ],
     "explanation": "Reasoning tokens occupy space in the context window and are billed as output tokens, so the output cap must leave room for them. While getting a feel for a workload, reserve at least 25,000 tokens for reasoning and output, then tune the buffer once you know how many reasoning tokens your prompts typically use.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
     "answer": [
@@ -87,6 +111,12 @@
       "Only the function call output item, because reasoning items are discarded by the API after each turn of the conversation",
       "A summary of the reasoning that the app writes by itself, placed in a developer message at the start of the next request",
       "The full chain of thought as visible text, copied from the message content of the earlier response into the next user message"
+    ],
+    "why": [
+      null,
+      "Reasoning items are passed back with the function output; sending only the call output loses the line of reasoning.",
+      "An app-written summary is not the documented approach; pass the reasoning items from the previous response.",
+      "Reasoning tokens never appear in the message content, so there is no visible chain of thought to copy."
     ],
     "explanation": "When a reasoning model calls functions through the Responses API, pass the reasoning items from the previous response back along with your function output; if several functions were called, send every reasoning, function call and function call output item since the last user message. The simplest approach is to pass all output items with previous_response_id or by copying them into the next input array.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
@@ -181,6 +211,12 @@
       "Developer messages replace the reasoning effort setting, so no other setting is needed",
       "Developer messages are visible to the end user in the response, unlike system messages"
     ],
+    "why": [
+      null,
+      "Developer messages are functionally the same as system messages, so they are not ignored.",
+      "Developer messages do not replace the reasoning effort setting; they carry instructions like a system message.",
+      "Developer messages are functionally the same as system messages; they are instructions to the model, not a different level of visibility."
+    ],
     "explanation": "Developer messages, with \"role\": \"developer\", are functionally the same as system messages, so instructions that would go in a system message can go in a developer message for a reasoning model.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
     "answer": [
@@ -199,6 +235,12 @@
       "Reasoning tokens are free of charge, so the bill must come from the input tokens that are resent on every turn of a conversation",
       "Reasoning tokens are billed at the input rate, so the bill grows only when the size of the prompt itself grows",
       "Short answers are billed at a higher per-token rate, so a shorter output always raises the total bill for the request"
+    ],
+    "why": [
+      null,
+      "Reasoning tokens are billed as output tokens, not free of charge.",
+      "Reasoning tokens are billed as output tokens, not at the input rate.",
+      "A shorter answer is not billed at a higher per-token rate; the cost comes from the reasoning tokens."
     ],
     "explanation": "Reasoning tokens are billed as output tokens, so a request that thinks longer costs more even if the answer is short. A higher reasoning effort generally produces more reasoning tokens. Reasoning models also resend a growing conversation on every turn, which is why prompt caching is suggested for the repeated input tokens.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
@@ -219,6 +261,12 @@
       "Raise reasoning_effort to xhigh, because more reasoning produces the first token sooner",
       "Switch to the developer role, because developer messages are processed before system messages"
     ],
+    "why": [
+      null,
+      "A very small cap does not turn reasoning off; reasoning tokens count against it, so the response can end incomplete before any visible output.",
+      "Higher effort generally means a longer time on the request, not a sooner first token.",
+      "Developer messages are functionally the same as system messages, so switching the role does not change how the model reasons or how fast it answers."
+    ],
     "explanation": "For a faster first visible token in latency-sensitive applications, prompt the model to produce a short preamble before it reasons more deeply. A higher effort generally means a longer time on the request, and a very small cap can end the response as incomplete before any visible output.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
     "answer": [
@@ -237,6 +285,12 @@
       "They reason once at the start of a conversation and reuse that reasoning for every later turn",
       "They stream the reasoning tokens to the client in the message content so a person can read them live",
       "They alternate between two deployments, one for reasoning and one for the visible answer"
+    ],
+    "why": [
+      null,
+      "Interleaved thinking means reasoning between tool calls, not reasoning once and reusing it for later turns.",
+      "Reasoning tokens never appear in the message content, so they are not streamed to a reader.",
+      "Interleaving happens within one model's response; it does not alternate between two deployments."
     ],
     "explanation": "The gpt-5.4 and gpt-5.5 models support interleaved thinking with the Responses API. They can produce visible output before and between periods of reasoning, and they can reason between tool calls. Reasoning tokens never appear in the message content.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",

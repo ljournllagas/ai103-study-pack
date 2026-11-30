@@ -1009,7 +1009,11 @@ Trigger: `page-dates.mjs` reported 37 cited Learn pages updated after the bank w
 - **AI-103 scope:** all 475 items cite learn.microsoft.com, sit in the five AI-103 domains, and contain no reference to another exam code. `exams/ai200/` is a separate exam folder with its own bank and is not part of the AI-103 build.
 - **Re-baseline:** `page-changes.json` was re-baselined after this review, so the "re-check" badges are cleared.
 
-## 40. Content-drift and blueprint re-check (2026-11-30)
+## 40. Wrong-option notes coverage (2026-11-19)
+
+Every single- and multi-answer question in the main bank, and all 25 case-study questions, now carry a `why` note on each wrong option (one line, 220 characters or fewer). Each batch was fact-checked by an independent audit against Microsoft Learn; notes marked as checked only against the explanation are the ones whose cited page was not fetched.
+
+## 41. Content-drift and blueprint re-check (2026-11-30)
 
 Trigger: `page-dates.mjs` reported 12 cited Learn pages updated since §39 (63 questions), and `verify-sources.mjs` failed 1 of 475 quotes (GEN-59). Each of the 63 was re-read against the live page text.
 

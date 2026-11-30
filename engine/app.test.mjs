@@ -4701,6 +4701,47 @@ test("built notes line up with the built options: wrong options only (R3)", () =
   }
 });
 
+test("review lists say why each wrong pick failed", () => {
+  const app = load();
+  const id = app.json("QUESTIONS.find(q => q.why && q.type === 'single').id");
+  const q = `QUESTION_BY_ID.get(${JSON.stringify(id)})`;
+  const wrong = app.json(`${q}.why.findIndex(n => n)`);
+  const right = app.json(`${q}.answer[0]`);
+  const note = app.json(`${q}.why[${wrong}]`);
+  const html = app.run(`reviewDetails([{ q: ${q}, picked: [${wrong}] }])`);
+  assert.ok(html.includes("Why not ") && html.includes(note.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;")), "the picked wrong option's note is shown");
+  assert.doesNotMatch(app.run(`reviewDetails([{ q: ${q}, picked: [${right}] }])`), /Why not/, "a correct pick shows no note");
+  assert.doesNotMatch(app.run(`reviewDetails([{ q: ${q}, picked: [] }])`), /Why not/, "an unanswered question shows no note");
+  assert.doesNotMatch(app.run(`reviewDetails([{ q: { ...${q}, why: undefined }, picked: [${wrong}] }])`), /Why not/, "no notes, none shown");
+  const multi = `{ id: 'X', type: 'multi', stem: 's', options: ['a','b','c','d'], answer: [0, 1], why: [null, null, '<b>&"', 'second'] }`;
+  const two = app.run(`reviewDetails([{ q: ${multi}, picked: [0, 2, 3] }])`);
+  assert.equal((two.match(/Why not /g) || []).length, 2, "one line per wrong pick, none for the right one");
+  assert.ok(two.includes("Why not C: &lt;b&gt;&amp;&quot;") && two.includes("Why not D: second"), "letters match and notes are escaped");
+});
+
+test("wrong-pick notes reach the re-learn prompt and the mistakes export", () => {
+  const app = load();
+  const id = app.json("QUESTIONS.find(q => q.why && q.type === 'single').id");
+  const q = `QUESTION_BY_ID.get(${JSON.stringify(id)})`;
+  const wrong = app.json(`${q}.why.findIndex(n => n)`);
+  const right = app.json(`${q}.answer[0]`);
+  const note = app.json(`${q}.why[${wrong}]`);
+  const prompt = app.run(`buildLearnPrompt(${q}, [${wrong}])`);
+  assert.ok(prompt.includes("STUDY-PACK NOTE ON MY WRONG PICK") && prompt.includes(note), "the prompt carries the note");
+  assert.ok(prompt.indexOf(note) > prompt.indexOf("OFFICIAL EXPLANATION") && prompt.indexOf(note) < prompt.indexOf("SOURCE:"), "after the explanation, before the source");
+  assert.doesNotMatch(app.run(`buildLearnPrompt(${q}, [${right}])`), /STUDY-PACK NOTE/, "a right pick adds nothing");
+  assert.doesNotMatch(app.run(`buildLearnPrompt(${q}, [])`), /STUDY-PACK NOTE/, "no pick adds nothing");
+  app.run("download = (name, body) => { globalThis.__out = body; }");
+  app.run(`recordAnswer(${JSON.stringify(id)}, [${wrong}], false); exportMistakes()`);
+  assert.ok(app.run("globalThis.__out").includes(`**Why not ${String.fromCharCode(65 + wrong)}:** ${note}`), "the export carries the note");
+  const multi = app.json("QUESTIONS.find(q => q.type === 'multi' && q.why && q.why.filter(n => n).length >= 2).id");
+  const m = `QUESTION_BY_ID.get(${JSON.stringify(multi)})`;
+  const two = app.json(`${m}.why.map((n, i) => n ? i : -1).filter(i => i >= 0).slice(0, 2)`);
+  const mp = app.run(`buildLearnPrompt(${m}, ${JSON.stringify(two)})`);
+  assert.match(mp, /STUDY-PACK NOTE ON MY WRONG PICKS /, "plural heading for two noted picks");
+  assert.equal((mp.match(/^[A-Z]. .*$/gm) || []).filter(l => two.some(i => l.endsWith(app.json(`${m}.why[${i}]`)))).length, 2, "both notes listed");
+});
+
 test("notes render under wrong options only after feedback (R4)", () => {
   const app = load();
   const id = app.json("QUESTIONS.find(q => q.why && q.type === 'single').id");
@@ -4724,8 +4765,7 @@ test("notes render under wrong options only after feedback (R4)", () => {
   const hostile = app.run(`optionRows({ ...${q}, why: ${q}.why.map(n => n && '<b>&"') }, [${wrong}], { feedback: true })`);
   assert.ok(hostile.includes('<span class="opt-why">&lt;b&gt;&amp;&quot;</span>'), "notes are escaped");
 
-  const plain = app.json("QUESTIONS.find(q => !q.why && q.type === 'single').id");
-  assert.doesNotMatch(app.run(`optionRows(QUESTION_BY_ID.get(${JSON.stringify(plain)}), [0], { feedback: true })`), /opt-why/);
+  assert.doesNotMatch(app.run(`optionRows({ ...${q}, why: undefined }, [0], { feedback: true })`), /opt-why/, "a question without notes renders none");
 });
 
 /* ---------- source-changed badge ---------- */
@@ -5899,4 +5939,50 @@ test("AI-103's payload labs carry no cost or cleanup keys and its tracker shows 
   const app = load();
   assert.ok(app.json("DATA.labs").every(l => !("cost" in l) && !("cleanup" in l)));
   assert.doesNotMatch(app.run("labsPanel()"), /Cost: |Cleanup: /);
+});
+
+/* ---- Ready to book? ---- */
+const bookExam = (pct, extra = {}) => ({ at: 1, correct: pct, total: 100, answered: 100, domains: { plan: [pct, 100], genai: [pct, 100] }, missed: [], expiredAway: false, ...extra });
+const bookChecks = app => app.json("bookingCheck()").checks.map(c => c.ok);
+
+test("booking check: a fresh profile meets nothing except the empty sure-and-wrong list", () => {
+  const app = load();
+  assert.deepEqual(bookChecks(app), [false, false, false, false, true]);
+  assert.equal(app.json("bookingCheck().ready"), false);
+  assert.match(app.run("progressView()"), /Ready to book\?[\s\S]*1 of 5 met/);
+});
+
+test("booking check: only closed-book full-draw exams count, and every bar must clear", () => {
+  const app = load();
+  // three strong exams, but two of them are open-book / weak-spot papers: only one is fair
+  app.run(`saved.exams.push(${JSON.stringify(bookExam(90))}, ${JSON.stringify(bookExam(90, { openBook: true }))}, ${JSON.stringify(bookExam(90, { focus: true }))})`);
+  assert.deepEqual(bookChecks(app).slice(0, 2), [false, false]);
+  app.run(`saved.exams.push(${JSON.stringify(bookExam(85))}, ${JSON.stringify(bookExam(80))})`);
+  assert.deepEqual(bookChecks(app).slice(0, 2), [true, true], "80% is exactly pass mark + 10");
+  app.run(`saved.exams.push(${JSON.stringify(bookExam(79))})`);
+  assert.equal(bookChecks(app)[1], false, "one score under the bar fails the last-three check");
+});
+
+test("booking check: a weak domain in the latest exam, unseen questions and sure-and-wrong each block it", () => {
+  const app = load();
+  app.run(`saved.exams.push(${JSON.stringify(bookExam(95, { domains: { plan: [95, 100], genai: [60, 100] } }))})`);
+  assert.equal(bookChecks(app)[2], false);
+  assert.match(app.json("bookingCheck().checks[2].detail"), /Generative AI/);
+  app.run(`saved.exams.push(${JSON.stringify(bookExam(95))})`);
+  assert.equal(bookChecks(app)[2], true);
+  app.run("QUESTIONS.forEach(q => { saved.questions[q.id] = { box: 2, due: 0, attempts: 1, wrongs: 0, lastPicked: [0], lastAnswered: 1, lastCorrect: true, lastGuessed: false, lastSure: true, note: '' }; })");
+  assert.equal(bookChecks(app)[3], true);
+  assert.equal(bookChecks(app)[4], true);
+  app.run("saved.questions[QUESTIONS[0].id].lastCorrect = false");
+  assert.equal(bookChecks(app)[4], false);
+});
+
+test("booking check: all five met reads 'All checks met' with the study-checklist caveat", () => {
+  const app = load();
+  app.run(`saved.exams.push(${JSON.stringify(bookExam(90))}, ${JSON.stringify(bookExam(90))}, ${JSON.stringify(bookExam(90))})`);
+  app.run("QUESTIONS.forEach(q => { saved.questions[q.id] = { box: 2, due: 0, attempts: 1, wrongs: 0, lastPicked: [0], lastAnswered: 1, lastCorrect: true, lastGuessed: false, lastSure: false, note: '' }; })");
+  assert.equal(app.json("bookingCheck().ready"), true);
+  const view = app.run("progressView()");
+  assert.match(view, /All checks met/);
+  assert.match(view, /not a predicted score/);
 });

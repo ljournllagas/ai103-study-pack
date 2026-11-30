@@ -11,6 +11,12 @@
       "An IP firewall rule on the Foundry resource that allows the application's outbound public IP address",
       "A second private endpoint in another region, which gives the same resource a failover address"
     ],
+    "why": [
+      "A service endpoint does not change how the hostname resolves; the private endpoint needs private DNS.",
+      null,
+      "An IP firewall rule does not fix name resolution, and public network access is disabled anyway.",
+      "A second private endpoint in another region does not fix name resolution for this network."
+    ],
     "answer": [
       1
     ],
@@ -28,6 +34,12 @@
       "Deploy at 80,000 TPM or less, or request a quota increase",
       "Recreate the resource in a different subscription",
       "Retry the deployment until the quota check eventually succeeds"
+    ],
+    "why": [
+      "Deleting the existing deployments would stop workloads that must keep running.",
+      null,
+      "Recreating the resource is needlessly disruptive; sizing within the remaining 80,000 TPM or requesting an increase solves it without that.",
+      "Retrying fails each time, because the request exceeds the remaining quota."
     ],
     "answer": [
       1
@@ -47,6 +59,12 @@
       "Instruct the model in the system prompt not to publish anything without human approval",
       "Rotate the publishing credential every day while leaving it available to the generation component"
     ],
+    "why": [
+      "A held publishing credential lets the component publish, whatever its self-critique score says.",
+      null,
+      "A system prompt instruction is not an access control; the component could still publish.",
+      "Daily rotation leaves the credential available to the generation component."
+    ],
     "answer": [
       1
     ],
@@ -64,6 +82,12 @@
       "Keep it off the SLA-bound path: use a GA alternative or accept the risk explicitly",
       "Ship it and add detailed logging and alerting so any outage can be shown to the customer",
       "Ship it after a load test shows the feature stays up under the expected production traffic"
+    ],
+    "why": [
+      "Preview features come without an SLA and aren't recommended for production, so they are not assumed stable.",
+      null,
+      "Logging and alerting show outages but do not create an SLA.",
+      "A load test does not create an SLA, and preview behavior can change."
     ],
     "answer": [
       1
@@ -83,6 +107,12 @@
       "It can only view metrics and object definitions, with no key access",
       "It has no data-plane access at all because it is a control-plane role"
     ],
+    "why": [
+      null,
+      "Data Reader, not Search Service Contributor, grants querying content; this role covers object management.",
+      "The role is not view-only; it has full control-plane access and can retrieve keys.",
+      "The role does have data-plane access limited to object management."
+    ],
     "answer": [
       0
     ],
@@ -100,6 +130,12 @@
       "Training type sets where the job runs; data zone training currently supports only the US data zone",
       "Any deployment type automatically keeps training data in the same zone as the deployment",
       "Global training guarantees that data stays within the geography of the resource"
+    ],
+    "why": [
+      "Training type and deployment type are separate settings, so choosing a data zone deployment does not set training.",
+      null,
+      "A deployment type does not move training data; training type decides where the job runs.",
+      "Global training offers no residency guarantee, since data and weights are copied to the training region."
     ],
     "answer": [
       1
@@ -119,6 +155,12 @@
       "A new search service per project, each with its own connection set up by the team",
       "Embed the search admin key in each application's settings and rotate it by hand each quarter"
     ],
+    "why": [
+      "A project-level connection repeats the setup in each project and spreads a shared key around.",
+      null,
+      "A new search service per project repeats the setup and defeats the reuse goal.",
+      "Embedding the admin key in each application scatters the credential and relies on manual rotation."
+    ],
     "answer": [
       1
     ],
@@ -136,6 +178,12 @@
       "A per-user scope keyed to the end user's identity",
       "A per-model scope keyed to the deployment",
       "A per-agent scope shared across conversations"
+    ],
+    "why": [
+      "A global scope is shared by all users, so one customer's preferences could be retrieved in another customer's conversation.",
+      null,
+      "The deployment is not a user boundary; a per-model scope does not separate customers.",
+      "A per-agent scope is shared by all the agent's users, so it leaks across customers."
     ],
     "answer": [
       1
@@ -155,6 +203,12 @@
       "A global memory scope shared across all customers, with a short retention prompt",
       "Fine-tuning a model on the order number so it can recall the value later"
     ],
+    "why": [
+      "Durable memory stores the value in the service and persists it into later chats, which the team does not want.",
+      null,
+      "A global scope is shared across customers and persists by design, the wrong boundary for one chat's order number.",
+      "Fine-tuning would bake the value into a model rather than hold it for one chat."
+    ],
     "answer": [
       1
     ],
@@ -172,6 +226,12 @@
       "Remove the web-search tool from that tenant's agent",
       "Lower the temperature so the model is less likely to browse",
       "Lower max_output_tokens so fewer web searches fit in each response"
+    ],
+    "why": [
+      "A prompt instruction leaves the web-search tool attached, so it is not a hard boundary.",
+      null,
+      "Temperature does not change which tools an agent has.",
+      "Lowering max_output_tokens does not remove the tool or prevent web searches."
     ],
     "answer": [
       1
@@ -192,6 +252,12 @@
       "Remove authentication from the API so the agent can call either operation",
       "Convert the OpenAPI tool to function calling and keep the same two operations"
     ],
+    "why": [
+      "A larger model does not make vague, similar operationId values easier to tell apart.",
+      null,
+      "Removing authentication does nothing to help the model tell the two operations apart.",
+      "Switching to function calling with the same two operations leaves the same ambiguity."
+    ],
     "answer": [
       1
     ],
@@ -209,6 +275,12 @@
       "Run each call in the output array and return all results in a single responses.create call",
       "Merge both calls into one request by combining their arguments and run the function once",
       "Discard both calls and ask the model to choose a single function for the turn"
+    ],
+    "why": [
+      "Running only the first call adds a round trip; the guidance is to handle every call in the output array.",
+      null,
+      "Combining the arguments changes what both calls asked for; the function must run for each call.",
+      "Discarding the calls ignores the model's request, which needs both lookups."
     ],
     "answer": [
       1
@@ -228,6 +300,12 @@
       "Lower max_output_tokens so the answer returns faster",
       "Increase the deployment's TPM quota so tokens are generated faster"
     ],
+    "why": [
+      "Polling adds latency and does not show text as it is generated.",
+      null,
+      "A lower max_output_tokens changes the content by shortening it, not when the text starts to appear.",
+      "Quota affects throttling, not how fast tokens are generated or displayed."
+    ],
     "answer": [
       1
     ],
@@ -245,6 +323,12 @@
       "Sequential orchestration",
       "Group chat",
       "Magentic orchestration"
+    ],
+    "why": [
+      "Concurrent orchestration runs stages in parallel, so validation would not wait for extraction's saved output.",
+      null,
+      "Group chat relies on a speaker-selection loop, which adds nondeterminism to a fixed order.",
+      "Magentic orchestration plans dynamically, which adds nondeterminism to a process that must be ordered."
     ],
     "answer": [
       1
@@ -264,6 +348,12 @@
       "Keep the base model and add many more few-shot examples to every single request",
       "Raise the temperature so the model produces cheaper and faster answers"
     ],
+    "why": [
+      "A larger reasoning model increases both cost and latency, the opposite of the goal.",
+      null,
+      "More few-shot examples raise the token cost of every request.",
+      "Temperature adjusts randomness; the overview gets lower cost and latency by specializing a smaller model."
+    ],
     "answer": [
       1
     ],
@@ -281,6 +371,12 @@
       "Prompt authoring history, playground session counts, and the number of saved prompt templates",
       "Model benchmark leaderboard rankings, training dataset sizes, and published model release dates",
       "Model version list, region list, SKU list, and the catalog of available deployments"
+    ],
+    "why": [
+      null,
+      "Authoring history and template counts describe authoring activity, not the runtime health of the deployed agent.",
+      "Leaderboards, dataset sizes and release dates describe models, not how the deployed agent is running.",
+      "Version, region and SKU lists describe the catalog of deployments, not runtime health."
     ],
     "answer": [
       0
