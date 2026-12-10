@@ -1849,7 +1849,7 @@ The same identity model applies to text-based and voice-based prompt agents. In 
 
 ### PLAN-96 · AI gateway policies
 
-You manage several model deployments in Microsoft Foundry behind Azure API Management. You need to cap each application's token consumption over a set period. Reuse earlier completions for semantically similar prompts to cut backend calls. Stop forwarding requests to a backend that is not responding. Which three capabilities should you use? (Choose three.)
+You manage several model deployments in Microsoft Foundry behind Azure API Management. You need to cap each application's token consumption over a set period. You also need to reuse earlier completions for semantically similar prompts to cut backend calls. You also need to stop forwarding requests to a backend that is not responding. Which three capabilities should you use? (Choose three.)
 
 - **A.** Managed identity authentication to the model deployments
 - **B.** The llm-emit-token-metric policy with custom dimensions
@@ -5971,7 +5971,7 @@ A phrase list is a runtime recognition feature, so you can add the surnames to t
 
 ### TXT-56 · Document translation
 
-You are building a web app that translates one document at a time by using Azure Translator document translation. The translated file must be returned directly to the calling client without using Azure Blob Storage. The company glossary must be applied. The Translator resource must meet the prerequisite for this approach. Which three actions should you perform? (Choose three.)
+You are building a web app that translates one document at a time by using Azure Translator document translation. The translated file must be returned directly to the calling client without using Azure Blob Storage. You must apply the company glossary. The Translator resource must meet the prerequisite for this approach. Which three actions should you perform? (Choose three.)
 
 - **A.** Create source and target Blob containers and authorize them with SAS tokens
 - **B.** Use the synchronous single file translation process

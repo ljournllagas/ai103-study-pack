@@ -3129,7 +3129,7 @@
       "id": "PLAN-96",
       "skill": "AI gateway policies",
       "type": "multi",
-      "stem": "You manage several model deployments in Microsoft Foundry behind Azure API Management. You need to cap each application's token consumption over a set period. Reuse earlier completions for semantically similar prompts to cut backend calls. Stop forwarding requests to a backend that is not responding. Which three capabilities should you use? (Choose three.)",
+      "stem": "You manage several model deployments in Microsoft Foundry behind Azure API Management. You need to cap each application's token consumption over a set period. You also need to reuse earlier completions for semantically similar prompts to cut backend calls. You also need to stop forwarding requests to a backend that is not responding. Which three capabilities should you use? (Choose three.)",
       "options": [
         "Managed identity authentication to the model deployments",
         "The llm-emit-token-metric policy with custom dimensions",
@@ -9891,7 +9891,7 @@
       "skill": "Document translation",
       "type": "multi",
       "late": true,
-      "stem": "You are building a web app that translates one document at a time by using Azure Translator document translation. The translated file must be returned directly to the calling client without using Azure Blob Storage. The company glossary must be applied. The Translator resource must meet the prerequisite for this approach. Which three actions should you perform? (Choose three.)",
+      "stem": "You are building a web app that translates one document at a time by using Azure Translator document translation. The translated file must be returned directly to the calling client without using Azure Blob Storage. You must apply the company glossary. The Translator resource must meet the prerequisite for this approach. Which three actions should you perform? (Choose three.)",
       "explanation": "Synchronous single file translation handles one document per request and returns the translated document directly to the client, with no storage account needed. The request carries the document plus an optional glossary, and the Translator resource needs a custom domain endpoint. Source and target containers with SAS tokens, and monitoring a job, belong to the asynchronous batch process.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/document-translation/overview",
       "options": [
