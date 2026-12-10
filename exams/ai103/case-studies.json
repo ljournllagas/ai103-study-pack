@@ -16,7 +16,7 @@
       {
         "id": "CS1-Q1",
         "type": "single",
-        "stem": "Which memory configuration satisfies R1?",
+        "stem": "Which memory configuration keeps each customer's durable preferences private across conversations?",
         "options": [
           "One global memory scope shared by the agent so any representative can help any customer",
           "A memory scope keyed to the end user's identity, isolating each customer's preferences",
@@ -38,7 +38,7 @@
       {
         "id": "CS1-Q2",
         "type": "single",
-        "stem": "Which design satisfies R2?",
+        "stem": "Which telemetry design lets investigators reconstruct a call without keeping raw transcripts?",
         "options": [
           "Write the raw transcript to telemetry first, then run PII detection on the stored copy afterwards",
           "Redact PII before anything is persisted, and log redacted text plus metadata to reconstruct the call",
@@ -60,7 +60,7 @@
       {
         "id": "CS1-Q3",
         "type": "single",
-        "stem": "The account-change operation is exposed to the agent as a remote MCP tool. Which mechanism satisfies R3?",
+        "stem": "The account-change operation is exposed as a remote MCP tool. Which mechanism requires approval of the exact customer, operation and arguments before it runs?",
         "options": [
           "Instruct the model in its system prompt to double-check carefully before making account changes",
           "Require pre-execution approval on the account-change tool, showing the tool name and its arguments",
@@ -82,7 +82,7 @@
       {
         "id": "CS1-Q4",
         "type": "single",
-        "stem": "Which design satisfies R4?",
+        "stem": "Which design prevents the reply generator from publishing to the customer portal?",
         "options": [
           "Give the generation component its own publishing credential and rely on a self-critique score step to block unapproved output",
           "Grant the generator's agent identity no publish role; the publishing service checks the caller's RBAC role assignments",
@@ -104,7 +104,7 @@
       {
         "id": "CS1-Q5",
         "type": "single",
-        "stem": "Which configuration satisfies R5?",
+        "stem": "Which setup gives operations quality and safety scores for a sampled share of production interactions?",
         "options": [
           "Run the preproduction evaluation suite once more on a test dataset immediately before go-live",
           "Enable continuous evaluation with quality and safety evaluators over a sampled percentage of production traffic",
@@ -186,7 +186,7 @@
       {
         "id": "CS2-Q3",
         "type": "single",
-        "stem": "Which approach satisfies R3?",
+        "stem": "Which approach transcribes 8,000 hours of recordings asynchronously with speaker separation and then translates them to English?",
         "options": [
           "Real-time transcription of each call as it is submitted, one call at a time",
           "Batch transcription with diarization, then translation of the transcripts",
@@ -208,7 +208,7 @@
       {
         "id": "CS2-Q4",
         "type": "single",
-        "stem": "The mobile assistant calls a model deployment directly, not a Foundry agent. Which combination addresses R4 while keeping the image usable?",
+        "stem": "The mobile assistant calls a model deployment directly. Which combination blocks instructions printed in partner images while keeping the image usable?",
         "options": [
           "Reject every partner image that contains any printed text, even when the image is otherwise legitimate and came from a known partner",
           "Enable the indirect attacks and spotlighting (preview) risks in a guardrail applied to the model deployment the assistant calls",
@@ -230,7 +230,7 @@
       {
         "id": "CS2-Q5",
         "type": "single",
-        "stem": "Which Content Understanding configuration satisfies R5?",
+        "stem": "Which Content Understanding configuration makes every extracted field reviewable with its source evidence?",
         "options": [
           "An analyzer that returns only the free-text OCR output of the whole document, with no fields",
           "An analyzer with a field schema returning each field with a confidence score and source grounding",
@@ -290,7 +290,7 @@
       {
         "id": "CS3-Q2",
         "type": "single",
-        "stem": "Contoso retrieves catalogue content through agentic retrieval. Which combination best satisfies R2?",
+        "stem": "Contoso retrieves catalogue content through agentic retrieval. Which combination makes every answer cite its source and refuse unsupported answers?",
         "options": [
           "Ask the model in the system prompt to be accurate, then trust its answer without checking it against any retrieved source",
           "Use agentic retrieval so each response carries grounding data and citations, and answer only from that content",
@@ -334,7 +334,7 @@
       {
         "id": "CS3-Q4",
         "type": "single",
-        "stem": "Which implementation satisfies R4?",
+        "stem": "Which implementation guarantees that a partner never receives another partner's product content?",
         "options": [
           "Instruct the model in the system prompt to respect partner boundaries and never reveal another partner's products",
           "Make the partner ID a filterable field and pre-filter the vector query by the caller's tenant before scoring",
@@ -356,7 +356,7 @@
       {
         "id": "CS3-Q5",
         "type": "single",
-        "stem": "Which process satisfies R5?",
+        "stem": "Which process stops a prompt or model change from reaching production when answer quality regresses?",
         "options": [
           "Manual review of the prompt and code diff by a second engineer before merge",
           "An evaluation run on a golden dataset as a pipeline gate, blocking promotion on regression",
@@ -416,7 +416,7 @@
       {
         "id": "CS4-Q2",
         "type": "single",
-        "stem": "Which approach satisfies R2?",
+        "stem": "Which approach handles multi-part questions that depend on earlier turns and can show the source manuals?",
         "options": [
           "Agentic retrieval through a knowledge base, called with the query and conversation history, with source references requested",
           "One keyword query per turn that uses only the last message, with the citations parsed from the model's own text",
@@ -438,7 +438,7 @@
       {
         "id": "CS4-Q3",
         "type": "single",
-        "stem": "Which deployment type satisfies R3?",
+        "stem": "Which deployment type keeps prompts and responses in the EU data zone, lets any EU region serve a request, and bills per token?",
         "options": [
           "Data Zone Standard in an EU region, which routes within the EU data zone and bills per token",
           "Global Standard, which routes traffic to any available Azure region and bills per token",
@@ -482,7 +482,7 @@
       {
         "id": "CS4-Q5",
         "type": "single",
-        "stem": "Which configuration satisfies R5?",
+        "stem": "Which configuration scores a sample of live traffic continuously and caps evaluation runs per hour?",
         "options": [
           "A continuous evaluation rule with a capped hourly run limit",
           "A scheduled evaluation on the agent that runs once a day at a fixed time against a fixed set of test prompts",
@@ -542,7 +542,7 @@
       {
         "id": "CS5-Q2",
         "type": "single",
-        "stem": "Which design satisfies R2?",
+        "stem": "Which design keeps the web front end responsive while a video render runs for several minutes?",
         "options": [
           "Create the video job, return its ID to the front end, then poll the job status and retrieve the video when it succeeds",
           "Keep the create call open until the video comes back in the response, with a long timeout on the web request",
@@ -586,7 +586,7 @@
       {
         "id": "CS5-Q4",
         "type": "single",
-        "stem": "Which design satisfies R4?",
+        "stem": "Which design lets the agent's functions run under the application's control with only the access they need?",
         "options": [
           "The application checks each call the model proposes, runs the function itself with read-only data access, and returns the result",
           "The model's service identity gets write access to the product database so that the model can run the function directly",
@@ -608,7 +608,7 @@
       {
         "id": "CS5-Q5",
         "type": "single",
-        "stem": "Which setup satisfies R5?",
+        "stem": "Which setup shows token usage and latency per job while letting security control telemetry retention?",
         "options": [
           "The agent's Monitor tab, with its data held in the connected Application Insights resource under that resource's settings",
           "The model deployment's metrics page, which keeps the agent's telemetry for as long as the deployment exists",

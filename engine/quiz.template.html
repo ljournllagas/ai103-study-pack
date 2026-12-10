@@ -3471,7 +3471,7 @@ function buildCoachPrompt(){
   const skills = skillStats();
   const trouble = troubleList().slice(0, 5);
   const lines = [
-    'You are my study coach for the {{sourceLabel}} {{shortName}} exam ({{coachTitle}}). This practice paper has ' + EXAM_TOTAL + ' questions in ' + EXAM_MINUTES + ' minutes; the real paper\'s question count. The study threshold is {{passMark}}%. Below is a snapshot of my practice progress. Use only this snapshot and {{sourceLabel}} Learn; do not invent exam content.',
+    'You are my study coach for the {{sourceLabel}} {{shortName}} exam ({{coachTitle}}). This practice paper has ' + EXAM_TOTAL + ' questions in ' + EXAM_MINUTES + ' minutes; the real paper\'s question count is not published. The study threshold is {{passMark}}%. Below is a snapshot of my practice progress. Use only this snapshot and {{sourceLabel}} Learn; do not invent exam content.',
     '',
     '## Where I stand',
     '- Exam date: ' + (date ? date + (left === null ? '' : left < 0 ? ' (already passed)' : left === 0 ? ' (today)' : ' (' + left + ' day' + (left === 1 ? '' : 's') + ' away)') : 'not set'),

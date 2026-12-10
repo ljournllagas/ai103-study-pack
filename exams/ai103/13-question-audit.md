@@ -4,7 +4,7 @@
 
 This page records the audit so the claims are checkable rather than asserted.
 
-**Current state (2026-12-10):** 462 bank questions + 25 case questions = **487 items**. All five exam-alignment criteria pass, with 0 unsupported answers, 0 ambiguous distractors, 0 misfiled domains and 0 duplicate items — see §37. The sections below are the historical audit log, kept as it was written at each round.
+**Current state (2026-12-10):** 463 bank questions + 25 case questions = **488 items**. All five exam-alignment criteria pass, with 0 unsupported answers, 0 ambiguous distractors, 0 misfiled domains and 0 duplicate items — see §37. The sections below are the historical audit log, kept as it was written at each round.
 
 ---
 
@@ -21,7 +21,7 @@ This page records the audit so the claims are checkable rather than asserted.
 
 ## 2. Automated checks
 
-Historical command block: `practice/` was renamed to `engine/`, so the current equivalents run from the repository root as `node engine/build-quiz.mjs`, `node engine/audit.mjs`, and `node engine/coverage.mjs`.
+Historical command block: `practice/` was renamed to `engine/`, and the question files now live in `exams/ai103/`; the current commands run from the repository root as `node engine/build-quiz.mjs`, `node engine/audit.mjs`, and `node engine/coverage.mjs`.
 
 ```powershell
 node build-quiz.mjs     # validation gate
@@ -115,7 +115,7 @@ Five factual issues were found and fixed. Only one was a wrong answer; the rest 
 | 2 | `03-generative-ai-apps.md` §8 | Same BOM/512 MB claim in prose. | Replaced with "file-size and minimum-example limits are model-specific". Also corrected the role line: **Foundry User is enough to train**; Foundry Owner is needed only if you also deploy. |
 | 3 | `08-decision-tables.md` §10 | Numbers table repeated the BOM/512 MB row as if universal. | Row replaced with the JSONL/one-conversation-per-line fact. |
 | 4 | `02-foundry-platform.md` | **Missing concept:** fine-tuning has its own *training types* (Standard / Data Zone / Global / Developer) which are a different axis from deployment types. The sample-exam stems test this distinction. | Added a training-types table, including that **Data Zone training currently supports only the US data zone** and Global training offers no residency guarantee. |
-| 5 | `practice/q-vision.json`, `case-studies.json` | Answer-position bias (see 2.4). | Deterministic shuffle + balance in the builder. |
+| 5 | `exams/ai103/q-vision.json`, `case-studies.json` | Answer-position bias (see 2.4). | Deterministic shuffle + balance in the builder. |
 
 ### Claims re-verified against fresh documentation during this audit
 
@@ -541,7 +541,7 @@ Every one of the 159 items (144 bank + 15 case) was read in full, with its optio
 
 ## 11. Code-reading round (2026-11-04)
 
-`12-exam-day.md` lists code comprehension as an exam archetype, and the bank had no question containing code. Sixteen original single-answer questions were added (`practice/q-code.json`, `CODE-01` to `CODE-16`), each with a Python, JSON or XML block that the stem depends on. Code adapts Microsoft's own samples with different names and values.
+`12-exam-day.md` lists code comprehension as an exam archetype, and the bank had no question containing code. Sixteen original single-answer questions were added (`exams/ai103/q-code.json`, `CODE-01` to `CODE-16`), each with a Python, JSON or XML block that the stem depends on. Code adapts Microsoft's own samples with different names and values.
 
 **How they were validated**
 
@@ -562,7 +562,7 @@ Every one of the 159 items (144 bank + 15 case) was read in full, with its optio
 
 ## 12. Information-extraction round (2026-11-05)
 
-Ten original single-answer questions were added to the Information extraction domain (`practice/q-extra4.json`, `INFO-24` to `INFO-27`, and `practice/q-extra5.json`, `INFO-28` to `INFO-33`): four on index projections (the default `projectionMode`, the parent key field rules, the ban on mapping the parent key, explicit child mappings) and six on Document Intelligence (layout against read, custom classifier minimums, the composed-model limit, signature detection, `searchablePDF`, and the free-tier page limit). The domain was chosen because it sorts last, so no existing question's option order moved: the bank grew from 160 to 170 and the existing items kept their options.
+Ten original single-answer questions were added to the Information extraction domain (`exams/ai103/q-extra4.json`, `INFO-24` to `INFO-27`, and `exams/ai103/q-extra5.json`, `INFO-28` to `INFO-33`): four on index projections (the default `projectionMode`, the parent key field rules, the ban on mapping the parent key, explicit child mappings) and six on Document Intelligence (layout against read, custom classifier minimums, the composed-model limit, signature detection, `searchablePDF`, and the free-tier page limit). The domain was chosen because it sorts last, so no existing question's option order moved: the bank grew from 160 to 170 and the existing items kept their options.
 
 **How they were validated**
 
@@ -580,7 +580,7 @@ Ten original single-answer questions were added to the Information extraction do
 
 ## 13. Vector-compression round (2026-11-05)
 
-Five more original single-answer Information extraction questions were added (`practice/q-extra6.json`, `INFO-34` to `INFO-38`) from `vector-search-how-to-quantization`: what scalar quantization stores and saves, why rescoring needs HNSW, how `k` and oversampling combine, that a new quantization configuration needs a new vector profile and a new field, and the guidance on binary quantization for small embeddings. The bank is now 175 questions and 190 items.
+Five more original single-answer Information extraction questions were added (`exams/ai103/q-extra6.json`, `INFO-34` to `INFO-38`) from `vector-search-how-to-quantization`: what scalar quantization stores and saves, why rescoring needs HNSW, how `k` and oversampling combine, that a new quantization configuration needs a new vector profile and a new field, and the guidance on binary quantization for small embeddings. The bank is now 175 questions and 190 items.
 
 - `source-evidence.json` holds a verbatim quote for each, and `verify-sources.mjs` found all 190 quotes on 87 live pages.
 - A separate reviewer fetched the page and judged each question: **2 of 5 OK, 3 explanation-wording fixes, 0 rejected, no duplicates**, and the keyed answer was correct and unique in all five. The fixes removed three sentences that the cited page does not state (a semantic-ranker aside, the word "only" for query-time oversampling, and an inference about support at any size).
@@ -588,7 +588,7 @@ Five more original single-answer Information extraction questions were added (`p
 
 ## 14. Function-calling round (2026-11-05)
 
-Five original questions were added to the Generative AI and agents domain (`practice/q-extra7.json`, `GEN-48` to `GEN-52`) from the Foundry function-calling page: forcing a specific function with a named `tool_choice` object, `tool_choice` set to none, the system-message fix for calls to undefined functions, the system-message fix for guessed parameters, and least privilege for a function that queries a database. The bank is now 180 questions and 195 items.
+Five original questions were added to the Generative AI and agents domain (`exams/ai103/q-extra7.json`, `GEN-48` to `GEN-52`) from the Foundry function-calling page: forcing a specific function with a named `tool_choice` object, `tool_choice` set to none, the system-message fix for calls to undefined functions, the system-message fix for guessed parameters, and least privilege for a function that queries a database. The bank is now 180 questions and 195 items.
 
 This reopens a topic §5 left out. Its "46 of the 48 topics" statement records forced tool use as removed because no Microsoft page documented it well enough (§7.4); the current function-calling page states it directly ("To force the model to call a specific function, set `tool_choice` to a named tool object"). Idempotency is still unsourced and still not covered.
 
@@ -599,7 +599,7 @@ This reopens a topic §5 left out. Its "46 of the 48 topics" statement records f
 
 ## 15. Voice Live round (2026-11-05)
 
-Seven original questions were added to the Text analysis and speech domain (`practice/q-extra8.json`, `TXT-22` to `TXT-28`) from the Voice Live API overview: what it replaces, its WebSocket transport, that the pricing tier follows the chosen model, echo cancellation, end-of-turn detection, which customisations apply to input and which to output, and the limited access to custom voice. Voice Live had two questions before. The bank is now 187 questions and 202 items.
+Seven original questions were added to the Text analysis and speech domain (`exams/ai103/q-extra8.json`, `TXT-22` to `TXT-28`) from the Voice Live API overview: what it replaces, its WebSocket transport, that the pricing tier follows the chosen model, echo cancellation, end-of-turn detection, which customisations apply to input and which to output, and the limited access to custom voice. Voice Live had two questions before. The bank is now 187 questions and 202 items.
 
 - All seven are marked `"late": true`, so none of the existing questions' options moved (checked against the previous build: 0 of 180 bank and 0 of 15 case-study questions changed).
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 202 quotes on 88 live pages.
@@ -608,7 +608,7 @@ Seven original questions were added to the Text analysis and speech domain (`pra
 
 ## 16. Vision-chat round (2026-11-05)
 
-Six original questions were added to the Computer vision domain (`practice/q-extra9.json`, `VIS-20` to `VIS-25`) from the vision-enabled chat models page: the default `detail` value, the documented limit of low detail, why a private-endpoint image URL fails, the 10-images-per-request limit, GIFs read as their first frame only, and truncated output from a small `max_tokens`. The bank is now 193 questions and 208 items. Image Analysis 4.0 was looked at and left out: the service is deprecated and retires on 25 September 2028, and this pack's vision chapter does not teach it.
+Six original questions were added to the Computer vision domain (`exams/ai103/q-extra9.json`, `VIS-20` to `VIS-25`) from the vision-enabled chat models page: the default `detail` value, the documented limit of low detail, why a private-endpoint image URL fails, the 10-images-per-request limit, GIFs read as their first frame only, and truncated output from a small `max_tokens`. The bank is now 193 questions and 208 items. Image Analysis 4.0 was looked at and left out: the service is deprecated and retires on 25 September 2028, and this pack's vision chapter does not teach it.
 
 - All six are marked `"late": true`; compared with the previous build none of the 187 existing bank questions and none of the case-study questions changed options.
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 208 quotes on 88 live pages.
@@ -617,7 +617,7 @@ Six original questions were added to the Computer vision domain (`practice/q-ext
 
 ## 17. Quota and rate-limit round (2026-11-05)
 
-Seven original questions were added to the Plan and manage domain (`practice/q-extra10.json`, `PLAN-39` to `PLAN-45`) from the Azure OpenAI quota page: how quota is scoped and split across deployments, what to do when it is used up, the temporary reduction of a standard deployment's rate limit, why bursts cause 429s below the per-minute total, that `max_tokens` does not reserve TPM, the 48-hour wait after deleting a resource through the API, and the Model Capacities API. The bank is now 200 questions and 215 items.
+Seven original questions were added to the Plan and manage domain (`exams/ai103/q-extra10.json`, `PLAN-39` to `PLAN-45`) from the Azure OpenAI quota page: how quota is scoped and split across deployments, what to do when it is used up, the temporary reduction of a standard deployment's rate limit, why bursts cause 429s below the per-minute total, that `max_tokens` does not reserve TPM, the 48-hour wait after deleting a resource through the API, and the Model Capacities API. The bank is now 200 questions and 215 items.
 
 - All seven are marked `"late": true`; compared with the previous build none of the 193 existing bank questions and none of the case-study questions changed options.
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 215 quotes on 89 live pages.
@@ -630,7 +630,7 @@ Seven original questions were added to the Plan and manage domain (`practice/q-e
 
 ## 18. Hosted-agents round (2026-11-05)
 
-Seven original questions were added to the Generative AI and agents domain (`practice/q-extra11.json`, `GEN-53` to `GEN-59`) from the hosted agents concept page: which protocol fits a webhook (Invocations) and a real-time voice agent (Invocations over WebSocket), who keeps conversation state under Invocations, the per-agent Microsoft Entra identity, that traffic cannot be split between versions, what the idle timeout does, and why oversizing multiplies cost. The bank is now 207 questions and 222 items.
+Seven original questions were added to the Generative AI and agents domain (`exams/ai103/q-extra11.json`, `GEN-53` to `GEN-59`) from the hosted agents concept page: which protocol fits a webhook (Invocations) and a real-time voice agent (Invocations over WebSocket), who keeps conversation state under Invocations, the per-agent Microsoft Entra identity, that traffic cannot be split between versions, what the idle timeout does, and why oversizing multiplies cost. The bank is now 207 questions and 222 items.
 
 - All seven are marked `"late": true` and sit in a higher-numbered file, so they append to the late sequence: none of the earlier questions changed options (checked against the previous build).
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 222 quotes on 90 live pages.
@@ -640,7 +640,7 @@ Seven original questions were added to the Generative AI and agents domain (`pra
 
 ## 19. Guardrails round (2026-11-05)
 
-Six original questions were added to the Plan and manage domain (`practice/q-extra12.json`, `PLAN-46` to `PLAN-48`, `PLAN-50`, `PLAN-52`, `PLAN-53`) from the guardrails overview: which intervention points apply only to agents, what an agent guardrail does and does not scan when it overrides the model's, which guardrail an agent inherits, the approval needed to turn content harms off for outputs, where annotate and annotate-and-block apply, and network egress controls for hosted agents. The bank is now 213 questions and 228 items.
+Six original questions were added to the Plan and manage domain (`exams/ai103/q-extra12.json`, `PLAN-46` to `PLAN-48`, `PLAN-50`, `PLAN-52`, `PLAN-53`) from the guardrails overview: which intervention points apply only to agents, what an agent guardrail does and does not scan when it overrides the model's, which guardrail an agent inherits, the approval needed to turn content harms off for outputs, where annotate and annotate-and-block apply, and network egress controls for hosted agents. The bank is now 213 questions and 228 items.
 
 - All are marked `"late": true` in a higher-numbered file, so none of the earlier questions changed options (checked against the previous commit, exit code included).
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 228 quotes on 90 live pages.
@@ -650,7 +650,7 @@ Six original questions were added to the Plan and manage domain (`practice/q-ext
 
 ## 20. Agentic-retrieval round (2026-11-05)
 
-Five original questions were added to the Information extraction domain (`practice/q-extra13.json`, `INFO-39` to `INFO-43`) from the agentic retrieval overview: the cost lever for query planning, the minimum components, indexed against remote knowledge sources, which service bills the planning model, and what a retrieve response always contains. Agentic retrieval had two questions before (`INFO-10`, `INFO-21`), and the bank was searched for the topic before drafting. The bank is now 218 questions and 233 items.
+Five original questions were added to the Information extraction domain (`exams/ai103/q-extra13.json`, `INFO-39` to `INFO-43`) from the agentic retrieval overview: the cost lever for query planning, the minimum components, indexed against remote knowledge sources, which service bills the planning model, and what a retrieve response always contains. Agentic retrieval had two questions before (`INFO-10`, `INFO-21`), and the bank was searched for the topic before drafting. The bank is now 218 questions and 233 items.
 
 - All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options (the stability script's exit code gated the commit).
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 233 quotes on 90 live pages.
@@ -659,7 +659,7 @@ Five original questions were added to the Information extraction domain (`practi
 
 ## 21. Evaluators round (2026-11-05)
 
-Six original questions were added to the Generative AI and agents domain (`practice/q-extra14.json`, `GEN-60` to `GEN-65`) from the built-in evaluators reference: the turn and conversation evaluation levels and the `messages` format they need, the evaluators suggested for a translation application, and four agent evaluators (Tool Output Utilization, Tool Call Success, Task Navigation Efficiency, Prohibited Actions). The existing evaluator questions (`GEN-09`, `GEN-28`, `GEN-29`, `GEN-30`) were read first and none of these repeats them. The bank is now 224 questions and 239 items.
+Six original questions were added to the Generative AI and agents domain (`exams/ai103/q-extra14.json`, `GEN-60` to `GEN-65`) from the built-in evaluators reference: the turn and conversation evaluation levels and the `messages` format they need, the evaluators suggested for a translation application, and four agent evaluators (Tool Output Utilization, Tool Call Success, Task Navigation Efficiency, Prohibited Actions). The existing evaluator questions (`GEN-09`, `GEN-28`, `GEN-29`, `GEN-30`) were read first and none of these repeats them. The bank is now 224 questions and 239 items.
 
 - All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options (the stability script's exit code gated the commit).
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 239 quotes on 90 live pages. The quote for `GEN-61` keeps the rendered page's spacing ("Translation applications : BLEU + ..."), because the page bolds the label.
@@ -668,7 +668,7 @@ Six original questions were added to the Generative AI and agents domain (`pract
 
 ## 22. Fine-tuning round (2026-11-05)
 
-Five original questions were added to the Generative AI and agents domain (`practice/q-extra15.json`, `GEN-66` to `GEN-70`) from the supervised fine-tuning how-to: reading a rising validation loss, the learning rate multiplier against overfitting, choosing among checkpoints, that cancelling a job does not stop deployment charges, and where to deploy. Fine-tuning already had `GEN-12`, `GEN-13`, `GEN-14`, `GEN-31`, `GEN-42` and the plan-domain `PLAN-04`, `PLAN-06` and `PLAN-34`; they were read first and none of these repeats them. The bank is now 229 questions and 244 items.
+Five original questions were added to the Generative AI and agents domain (`exams/ai103/q-extra15.json`, `GEN-66` to `GEN-70`) from the supervised fine-tuning how-to: reading a rising validation loss, the learning rate multiplier against overfitting, choosing among checkpoints, that cancelling a job does not stop deployment charges, and where to deploy. Fine-tuning already had `GEN-12`, `GEN-13`, `GEN-14`, `GEN-31`, `GEN-42` and the plan-domain `PLAN-04`, `PLAN-06` and `PLAN-34`; they were read first and none of these repeats them. The bank is now 229 questions and 244 items.
 
 - All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options (the stability script's exit code gated the commit).
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 244 quotes on 90 live pages.
@@ -678,7 +678,7 @@ Five original questions were added to the Generative AI and agents domain (`prac
 
 ## 23. Responses API round (2026-11-05)
 
-Five original questions were added to the Generative AI and agents domain (`practice/q-extra16.json`, `GEN-71` to `GEN-75`) from the Responses API how-to: where the structured-output schema goes (`text.format`, against `response_format` in Chat Completions), the default 30-day retention and deletion by ID, how a mid-stream failure shows up (an error event in a stream whose HTTP status stays 200), the combined 50 MB file limit, and the 20-minute Code Interpreter container timeout. Chaining, structured outputs and streaming already had `GEN-03`, `GEN-05`, `CODE-02`, `CODE-03` and `GEN-40`; none of these repeats them. The bank is now 234 questions and 249 items.
+Five original questions were added to the Generative AI and agents domain (`exams/ai103/q-extra16.json`, `GEN-71` to `GEN-75`) from the Responses API how-to: where the structured-output schema goes (`text.format`, against `response_format` in Chat Completions), the default 30-day retention and deletion by ID, how a mid-stream failure shows up (an error event in a stream whose HTTP status stays 200), the combined 50 MB file limit, and the 20-minute Code Interpreter container timeout. Chaining, structured outputs and streaming already had `GEN-03`, `GEN-05`, `CODE-02`, `CODE-03` and `GEN-40`; none of these repeats them. The bank is now 234 questions and 249 items.
 
 - All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options (the stability script's exit code gated the commit).
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 249 quotes on 90 live pages. The first quote for `GEN-71` failed because the page renders a space before the full stop after the code span; it was matched to the page text, not the fetch summary.
@@ -687,7 +687,7 @@ Five original questions were added to the Generative AI and agents domain (`prac
 
 ## 24. PII-detection round (2026-11-05)
 
-Five original questions were added to the Text analysis and speech domain (`practice/q-extra17.json`, `TXT-29` to `TXT-33`) from the Azure Language PII how-to: the English default when no language is set, that synchronous use is stateless and stores nothing, the 24-hour availability of asynchronous results, the `piiCategories` parameter, and `valueExclusionPolicy`. PII already had `TXT-01`, `TXT-16` and `PLAN-25` (use, ordering and the guardrail control); none of these repeats them. The bank is now 239 questions and 254 items.
+Five original questions were added to the Text analysis and speech domain (`exams/ai103/q-extra17.json`, `TXT-29` to `TXT-33`) from the Azure Language PII how-to: the English default when no language is set, that synchronous use is stateless and stores nothing, the 24-hour availability of asynchronous results, the `piiCategories` parameter, and `valueExclusionPolicy`. PII already had `TXT-01`, `TXT-16` and `PLAN-25` (use, ordering and the guardrail control); none of these repeats them. The bank is now 239 questions and 254 items.
 
 - All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options.
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 254 quotes on 91 live pages.
@@ -696,7 +696,7 @@ Five original questions were added to the Text analysis and speech domain (`prac
 
 ## 13. Ordering and per-row formats (2026-11-05)
 
-The app gained two question formats from the exam's own repertoire (`type: "order"` and `type: "rows"`), and five original questions use them (`practice/q-extra18.json`): `INFO-44` (indexer stages in order), `GEN-76` (function-calling round trip in order), `GEN-77` (Yes/No series on function calling), `PLAN-54` (deployment type for each requirement) and `INFO-45` (indexer feature for each requirement). They come from two pages the bank had not cited before (`search-indexer-overview`) or had cited for other facts (`function-calling`, `deployment-types`). The bank is now 244 questions and 259 items.
+The app gained two question formats from the exam's own repertoire (`type: "order"` and `type: "rows"`), and five original questions use them (`exams/ai103/q-extra18.json`): `INFO-44` (indexer stages in order), `GEN-76` (function-calling round trip in order), `GEN-77` (Yes/No series on function calling), `PLAN-54` (deployment type for each requirement) and `INFO-45` (indexer feature for each requirement). They come from two pages the bank had not cited before (`search-indexer-overview`) or had cited for other facts (`function-calling`, `deployment-types`). The bank is now 244 questions and 259 items.
 
 - All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options or answers (0 moved against the previous commit).
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 259 quotes on 92 live pages. One quote backs the whole item, so the other statements in `GEN-77` and `PLAN-54` rest on neighbouring sentences of the same page, listed in their explanations.
@@ -704,14 +704,14 @@ The app gained two question formats from the exam's own repertoire (`type: "orde
 
 ## 14. More ordering and per-row questions (2026-11-05)
 
-Five more original questions in the two new formats (`practice/q-extra19.json`): `INFO-46` (agentic retrieval flow in order), `INFO-47` (Yes/No series on a request at low reasoning effort), `GEN-78` (SFT workflow in order), `GEN-79` (Sora video job in order) and `PLAN-55` (Yes/No series on guardrails). The agentic-retrieval, video and guardrail facts were already tested as single-answer questions (`INFO-21`, `INFO-43`, `CODE-12`, `VIS-03`, `PLAN-14`); these test the sequence or the whole set of statements rather than one fact, and the SFT workflow is new. The bank is now 249 questions and 264 items.
+Five more original questions in the two new formats (`exams/ai103/q-extra19.json`): `INFO-46` (agentic retrieval flow in order), `INFO-47` (Yes/No series on a request at low reasoning effort), `GEN-78` (SFT workflow in order), `GEN-79` (Sora video job in order) and `PLAN-55` (Yes/No series on guardrails). The agentic-retrieval, video and guardrail facts were already tested as single-answer questions (`INFO-21`, `INFO-43`, `CODE-12`, `VIS-03`, `PLAN-14`); these test the sequence or the whole set of statements rather than one fact, and the SFT workflow is new. The bank is now 249 questions and 264 items.
 
 - All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options or answers (0 moved against the previous commit).
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 264 quotes on 92 live pages. One quote backs each item; the other statements rest on neighbouring sentences of the same page.
 
 ## 15. Agent monitoring and continuous evaluation (2026-11-05)
 
-Continuous evaluation had one question in `node practice/coverage.mjs`. Five original Plan-and-manage questions were added from the Foundry agent-monitoring how-to (`practice/q-extra20.json`, `PLAN-56` to `PLAN-60`): continuous against scheduled evaluation, the 100-runs-an-hour default and `max_hourly_runs`, where Monitor data lives (Application Insights, with its retention and billing), the Log Analytics Reader and Privileged Monitoring Data Reader roles, and what a custom agent running outside Foundry must send. `PLAN-32` and `CS1-Q5` already cover the Foundry User role for the project managed identity; none of these repeats them. The bank is now 254 questions and 269 items.
+Continuous evaluation had one question in `node practice/coverage.mjs`. Five original Plan-and-manage questions were added from the Foundry agent-monitoring how-to (`exams/ai103/q-extra20.json`, `PLAN-56` to `PLAN-60`): continuous against scheduled evaluation, the 100-runs-an-hour default and `max_hourly_runs`, where Monitor data lives (Application Insights, with its retention and billing), the Log Analytics Reader and Privileged Monitoring Data Reader roles, and what a custom agent running outside Foundry must send. `PLAN-32` and `CS1-Q5` already cover the Foundry User role for the project managed identity; none of these repeats them. The bank is now 254 questions and 269 items.
 
 - All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options or answers (0 moved against the previous commit).
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 269 quotes on 93 live pages.
@@ -730,7 +730,7 @@ Continuous evaluation had one question in `node practice/coverage.mjs`. Five ori
 
 ## 17. Video editing and Sora 2 failure handling (2026-11-05)
 
-`practice/bullet-coverage.mjs` compares the 64 official skill bullets in `01-exam-blueprint.md` with the bank. Its word-overlap heuristic is crude (it shows zero for CI/CD, which has many questions) but it pointed at the bullet "Implement workflows to edit generated videos", which had two loosely related questions. Five original Computer-vision questions were added from the Sora 2 video-generation page (`practice/q-extra21.json`, `VIS-26` to `VIS-30`): remix (targeted edits instead of regenerating), the video-plus-text input for modifying footage, what to do for a failed job, the rejected-input restrictions (human faces), and the 5-minute generation time against a short polling timeout. `VIS-03`, `CODE-12` and `GEN-79` already cover the asynchronous create-poll-retrieve flow; none of these repeats it. The bank is now 259 questions and 274 items.
+`practice/bullet-coverage.mjs` compares the 64 official skill bullets in `01-exam-blueprint.md` with the bank. Its word-overlap heuristic is crude (it shows zero for CI/CD, which has many questions) but it pointed at the bullet "Implement workflows to edit generated videos", which had two loosely related questions. Five original Computer-vision questions were added from the Sora 2 video-generation page (`exams/ai103/q-extra21.json`, `VIS-26` to `VIS-30`): remix (targeted edits instead of regenerating), the video-plus-text input for modifying footage, what to do for a failed job, the rejected-input restrictions (human faces), and the 5-minute generation time against a short polling timeout. `VIS-03`, `CODE-12` and `GEN-79` already cover the asynchronous create-poll-retrieve flow; none of these repeats it. The bank is now 259 questions and 274 items.
 
 - All are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options or answers (0 moved against the previous commit).
 - `source-evidence.json` holds a verbatim quote for each; `verify-sources.mjs` found all 274 quotes on 93 live pages.
@@ -738,7 +738,7 @@ Continuous evaluation had one question in `node practice/coverage.mjs`. Five ori
 
 ## 18. Two more case studies (2026-11-05)
 
-The real exam's case studies make you hold a whole scenario's requirements in mind across several questions, and the pack had three (15 questions). Two more were written (`practice/case-studies.json`): **Tailspin Field Manuals** (`CS4-Q1` to `CS4-Q5`: output field mappings, agentic retrieval with source references, Data Zone Standard, a five-minute indexer schedule, continuous evaluation) and **Wingtip Studio** (`CS5-Q1` to `CS5-Q5`: Sora 2 remix, the asynchronous job pattern, rejected face images, application-controlled function calling with least privilege, Monitor data in Application Insights). Each requirement R1 to R5 has one question, and each wrong option fails the requirement it is paired with. The pack now has 5 case studies and 25 linked questions; the bank is 259 questions and 284 items.
+The real exam's case studies make you hold a whole scenario's requirements in mind across several questions, and the pack had three (15 questions). Two more were written (`exams/ai103/case-studies.json`): **Tailspin Field Manuals** (`CS4-Q1` to `CS4-Q5`: output field mappings, agentic retrieval with source references, Data Zone Standard, a five-minute indexer schedule, continuous evaluation) and **Wingtip Studio** (`CS5-Q1` to `CS5-Q5`: Sora 2 remix, the asynchronous job pattern, rejected face images, application-controlled function calling with least privilege, Monitor data in Application Insights). Each requirement R1 to R5 has one question, and each wrong option fails the requirement it is paired with. The pack now has 5 case studies and 25 linked questions; the bank is 259 questions and 284 items.
 
 - Facts come from pages already read for questions in sections 13 to 17, so each case question repeats a documented fact in a scenario setting; the new content is the multi-requirement framing and the distractors.
 - `source-evidence.json` holds a verbatim quote for each case question; `verify-sources.mjs` found all 284 quotes on 93 live pages.
@@ -753,7 +753,7 @@ The question batches in sections 13 to 17 tested facts the study chapters did no
 
 ## 20. Ordering and per-row questions for speech (2026-11-05)
 
-The two new formats had no questions in the text and speech domain. Two were added (`practice/q-extra22.json`): `TXT-34` puts the six custom speech steps in the overview's order (create a project, upload test data, train, test recognition quality, test quantitatively, deploy) and `TXT-35` chooses real-time, fast or batch transcription for four scenarios from the speech-to-text page's scenario table. Transcription mode and the custom speech lifecycle were already tested as single answers (`TXT-10`, `TXT-17`, `TXT-20`, `TXT-18`, `TXT-21`); these test the whole sequence and four scenarios at once. The bank is now 261 questions and 286 items.
+The two new formats had no questions in the text and speech domain. Two were added (`exams/ai103/q-extra22.json`): `TXT-34` puts the six custom speech steps in the overview's order (create a project, upload test data, train, test recognition quality, test quantitatively, deploy) and `TXT-35` chooses real-time, fast or batch transcription for four scenarios from the speech-to-text page's scenario table. Transcription mode and the custom speech lifecycle were already tested as single answers (`TXT-10`, `TXT-17`, `TXT-20`, `TXT-18`, `TXT-21`); these test the whole sequence and four scenarios at once. The bank is now 261 questions and 286 items.
 
 - Both are marked `"late": true` in a higher-numbered file; none of the earlier questions changed options or answers (0 moved against the previous commit). `verify-sources.mjs` found all 286 quotes on 93 live pages.
 - The overview says testing a model before and after training is optional but recommended, so the order lists the test step after training, where the overview's diagram puts it.
@@ -764,33 +764,33 @@ The two new formats had no questions in the text and speech domain. Two were add
 
 ## 21. Foundry workflows (2026-11-05)
 
-The pack had no questions on Foundry's visual workflows (the audit in section 6 had set Power Fx aside as a single stem). The skills outline asks for "workflows, tool-augmented flows, and multistep reasoning pipelines" and "orchestrated multi-agent solutions", and the workflow page is current, so nine questions were added (`practice/q-extra23.json`, `GEN-80` to `GEN-88`, two of them in the per-row format): when to use a workflow, the three templates, hosted agents not being supported in the designer, no autosave, the three migration paths, what keeps running after the December 1, 2026 retirement, the Contributor role, Power Fx scope prefixes, and structured output.
+The pack had no questions on Foundry's visual workflows (the audit in section 6 had set Power Fx aside as a single stem). The skills outline asks for "workflows, tool-augmented flows, and multistep reasoning pipelines" and "orchestrated multi-agent solutions", and the workflow page is current, so nine questions were added (`exams/ai103/q-extra23.json`, `GEN-80` to `GEN-88`, two of them in the per-row format): when to use a workflow, the three templates, hosted agents not being supported in the designer, no autosave, the three migration paths, what keeps running after the December 1, 2026 retirement, the Contributor role, Power Fx scope prefixes, and structured output.
 
 - All are marked `"late": true` in a new, higher-numbered file; the diff of `questions.json` against the previous commit is additions only (0 moved). `verify-sources.mjs` found all nine quotes on the live page.
 - The page is a preview that Microsoft is retiring, so the chapter (`04-agents.md` §5) says so and two decision-table rows carry the date.
 
 ## 22. Azure AI Search analyzers (2026-11-05)
 
-The coverage table showed one question on search analyzers. Seven were added (`practice/q-extra24.json`, `INFO-48` to `INFO-54`), all from the search analyzers page: replacing an analyzer on a populated field (new field plus `mergeOrUpload`), `searchAnalyzer` being the one property that can change later, language analyzers using only `analyzer`, `allowIndexDowntime`, filters and fuzzy search skipping query-side analysis, token mismatches and the Analyze API, and the lack of a global override. `07-information-extraction.md` §2 now teaches them.
+The coverage table showed one question on search analyzers. Seven were added (`exams/ai103/q-extra24.json`, `INFO-48` to `INFO-54`), all from the search analyzers page: replacing an analyzer on a populated field (new field plus `mergeOrUpload`), `searchAnalyzer` being the one property that can change later, language analyzers using only `analyzer`, `allowIndexDowntime`, filters and fuzzy search skipping query-side analysis, token mismatches and the Analyze API, and the lack of a global override. `07-information-extraction.md` §2 now teaches them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all seven quotes on the live page.
 
 ## 23. Content Understanding for video (2026-11-05)
 
-The bullet report listed "implement video analysis workflows that interpret video segments" among the thinnest, with one question touching it. Eight were added (`practice/q-extra25.json`, `VIS-31` to `VIS-38`, one in the per-row format) from the video overview page: the two stages, whole-video versus custom segmentation (`enableSegment`, `contentCategories`), tokens consumed by segmentation, shot boundaries needing `returnDetails`, locale fallback, the RAG-ready output, and the 1 FPS / 512 px / speech-only limits. `05-computer-vision.md` §4 now teaches them.
+The bullet report listed "implement video analysis workflows that interpret video segments" among the thinnest, with one question touching it. Eight were added (`exams/ai103/q-extra25.json`, `VIS-31` to `VIS-38`, one in the per-row format) from the video overview page: the two stages, whole-video versus custom segmentation (`enableSegment`, `contentCategories`), tokens consumed by segmentation, shot boundaries needing `returnDetails`, locale fallback, the RAG-ready output, and the 1 FPS / 512 px / speech-only limits. `05-computer-vision.md` §4 now teaches them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all eight quotes on the live page.
 - Adding a rows question to the vision domain exposed a test that assumed none existed (the weak-spot draw test); it now sorts ordering and rows questions out of the seeded set.
 
 ## 24. Network isolation (2026-11-05)
 
-The bullet report listed "design Azure infrastructure for AI apps" with no touching question, and the pack had two private-endpoint questions. Thirteen were added (`practice/q-extra26.json`, `PLAN-61` to `PLAN-73`, one in the per-row format) from the network isolation page: the three areas, the public network access settings, VNet injection (subnet delegation and size, private endpoints not auto-created, the project-level capability host), tool traffic flows, public-endpoint tools, trusted services, removing versus enabling endpoints, the indexer execution environment, the access methods for a private resource, the Pending approval state, and Azure Firewall. `02-foundry-platform.md` §6 now teaches them.
+The bullet report listed "design Azure infrastructure for AI apps" with no touching question, and the pack had two private-endpoint questions. Thirteen were added (`exams/ai103/q-extra26.json`, `PLAN-61` to `PLAN-73`, one in the per-row format) from the network isolation page: the three areas, the public network access settings, VNet injection (subnet delegation and size, private endpoints not auto-created, the project-level capability host), tool traffic flows, public-endpoint tools, trusted services, removing versus enabling endpoints, the indexer execution environment, the access methods for a private resource, the Pending approval state, and Azure Firewall. `02-foundry-platform.md` §6 now teaches them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all thirteen quotes on the live page. The tool-support table on that page marks several tools "under development", so no question depends on a not-supported entry.
 
 ## 25. Translator text translation, API 2026-06-06 (2026-11-05)
 
-The chapter said tone and style needed a separate LLM flow, but the current text translation overview makes NMT-or-LLM a per-request choice inside Translator, with tone and gender controls and adaptive custom translation. Nine questions were added (`practice/q-extra27.json`, `TXT-36` to `TXT-44`, two in the per-row format): the breaking-change migration, tone and gender controls, the Foundry resource requirement, adaptive custom translation, billing and routing, the LLM size limits, the three operations, the troubleshooting table and the container. `06-language-speech.md` §3 now carries the update, so a learner no longer reads that tone always needs a hand-built flow.
+The chapter said tone and style needed a separate LLM flow, but the current text translation overview makes NMT-or-LLM a per-request choice inside Translator, with tone and gender controls and adaptive custom translation. Nine questions were added (`exams/ai103/q-extra27.json`, `TXT-36` to `TXT-44`, two in the per-row format): the breaking-change migration, tone and gender controls, the Foundry resource requirement, adaptive custom translation, billing and routing, the LLM size limits, the three operations, the troubleshooting table and the container. `06-language-speech.md` §3 now carries the update, so a learner no longer reads that tone always needs a hand-built flow.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all nine quotes on the live page.
 
@@ -800,13 +800,13 @@ The limits section warns that preview and GA status change monthly, and several 
 
 ## 27. Agent Framework orchestration details (2026-11-05)
 
-The bullet report listed "implement orchestrated multi-agent solutions" with no touching question and "design workflows ... and multistep reasoning pipelines" with two; the pack had one question per pattern page and none citing the group chat page. Nine were added (`practice/q-extra28.json`, `GEN-89` to `GEN-97`) from the handoff, group chat, Magentic and sequential pages: the handoff requirement and mesh topology, the group chat star topology, its shared history and its speaker-selection strategies, Magentic versus group chat, its stall and plan-review controls, and the default context of a sequential pipeline. `04-agents.md` §5 now carries them.
+The bullet report listed "implement orchestrated multi-agent solutions" with no touching question and "design workflows ... and multistep reasoning pipelines" with two; the pack had one question per pattern page and none citing the group chat page. Nine were added (`exams/ai103/q-extra28.json`, `GEN-89` to `GEN-97`) from the handoff, group chat, Magentic and sequential pages: the handoff requirement and mesh topology, the group chat star topology, its shared history and its speaker-selection strategies, Magentic versus group chat, its stall and plan-review controls, and the default context of a sequential pipeline. `04-agents.md` §5 now carries them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all nine quotes on the four live pages. The Magentic builder limits are quoted from the page's prose, not from sample parameter names.
 
 ## 28. Agent tool details: file search, Code Interpreter, computer use, A2A (2026-11-05)
 
-Four tool pages had one question each. Twelve were added (`practice/q-extra29.json`, `GEN-98` to `GEN-109`, one in the per-row format): the file search limits, vector store expiry, the standard setup keeping files in your storage, the upload and run roles, extra charges, Code Interpreter sessions, time limits and network behaviour, the missing user isolation in a hosted-agent toolbox, computer use safety checks and troubleshooting, and A2A authentication errors. `04-agents.md` §5 now carries them.
+Four tool pages had one question each. Twelve were added (`exams/ai103/q-extra29.json`, `GEN-98` to `GEN-109`, one in the per-row format): the file search limits, vector store expiry, the standard setup keeping files in your storage, the upload and run roles, extra charges, Code Interpreter sessions, time limits and network behaviour, the missing user isolation in a hosted-agent toolbox, computer use safety checks and troubleshooting, and A2A authentication errors. `04-agents.md` §5 now carries them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all twelve quotes on the live pages.
 
@@ -814,43 +814,43 @@ Four tool pages had one question each. Twelve were added (`practice/q-extra29.js
 
 ## 29. CI/CD: the agent evaluation task and Bicep (2026-11-05)
 
-The bullet report listed "integrate Foundry projects with CI/CD pipelines" with no touching question (the topic table counts CI/CD stems loosely, but none came from the evaluation task pages). Ten were added (`practice/q-extra30.json`, `PLAN-74` to `PLAN-83`, one in the per-row format) from the GitHub Action page, the Azure DevOps page and the Bicep guide: offline evaluation, Entra ID authentication, the cost tip, the baseline agent and statistical comparison, dataset size, `data_mapping`, the evaluator categories, the report, exporting a resource to Bicep and the role needed to deploy it. `02-foundry-platform.md` §6 now teaches them.
+The bullet report listed "integrate Foundry projects with CI/CD pipelines" with no touching question (the topic table counts CI/CD stems loosely, but none came from the evaluation task pages). Ten were added (`exams/ai103/q-extra30.json`, `PLAN-74` to `PLAN-83`, one in the per-row format) from the GitHub Action page, the Azure DevOps page and the Bicep guide: offline evaluation, Entra ID authentication, the cost tip, the baseline agent and statistical comparison, dataset size, `data_mapping`, the evaluator categories, the report, exporting a resource to Bicep and the role needed to deploy it. `02-foundry-platform.md` §6 now teaches them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all ten quotes on the live pages; `page-dates.json` gained the three new pages.
 
 ## 30. Agent identity (2026-11-05)
 
-The bullet report listed "govern agent behavior with oversight modes, constraints, and tool-access controls" with two touching questions, and the agent identity page had one. Twelve were added (`practice/q-extra31.json`, `PLAN-84` to `PLAN-95`, one ordering and one per-row): the two needs, the starting permissions, the blueprint and identity relationship, the credential-free federated trust, the four-stage token exchange, authentication versus authorization, least-privilege scope, data-plane roles, hosted-agent token behaviour, application-only versus delegated access, project managed identity connections and voice agents. `02-foundry-platform.md` §6 now teaches them.
+The bullet report listed "govern agent behavior with oversight modes, constraints, and tool-access controls" with two touching questions, and the agent identity page had one. Twelve were added (`exams/ai103/q-extra31.json`, `PLAN-84` to `PLAN-95`, one ordering and one per-row): the two needs, the starting permissions, the blueprint and identity relationship, the credential-free federated trust, the four-stage token exchange, authentication versus authorization, least-privilege scope, data-plane roles, hosted-agent token behaviour, application-only versus delegated access, project managed identity connections and voice agents. `02-foundry-platform.md` §6 now teaches them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all twelve quotes on the live page.
 
 ## 31. Reasoning models (2026-11-05)
 
-The reasoning page had two questions on a single sampling-parameter fact. Ten were added (`practice/q-extra32.json`, `GEN-110` to `GEN-119`, one in the per-row format): where reasoning tokens are reported, the output caps and what they cover, incomplete responses, the 25,000-token buffer, passing reasoning items back with function output, the `reasoning_effort` values, developer messages, the cost of long thinking, the preamble tip and interleaved thinking. `03-generative-ai-apps.md` §4 now teaches them. The interleaved-thinking question names two model versions (gpt-5.4 and gpt-5.5), which the page ties to the Responses API, so it is the one most likely to date; `page-dates.mjs` will flag the page when it moves.
+The reasoning page had two questions on a single sampling-parameter fact. Ten were added (`exams/ai103/q-extra32.json`, `GEN-110` to `GEN-119`, one in the per-row format): where reasoning tokens are reported, the output caps and what they cover, incomplete responses, the 25,000-token buffer, passing reasoning items back with function output, the `reasoning_effort` values, developer messages, the cost of long thinking, the preamble tip and interleaved thinking. `03-generative-ai-apps.md` §4 now teaches them. The interleaved-thinking question names two model versions (gpt-5.4 and gpt-5.5), which the page ties to the Responses API, so it is the one most likely to date; `page-dates.mjs` will flag the page when it moves.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all ten quotes on the live page.
 
 ## 32. SSML rules and visemes (2026-11-05)
 
-The SSML reference had one question; the pack had none on `mstts:backgroundaudio`, `mstts:express-as` failure behaviour, visemes or the `audio` element's hosting rules. Nine were added (`practice/q-extra33.json`, `TXT-45` to `TXT-53`, one in the per-row format): the required voice element, background audio placement, an invalid style being ignored, the two viseme types and their locales, HTTPS audio hosting, the duration limits, resetting settings with a new voice element, unsupported prosody values and what a viseme is. `06-language-speech.md` §4 now teaches them.
+The SSML reference had one question; the pack had none on `mstts:backgroundaudio`, `mstts:express-as` failure behaviour, visemes or the `audio` element's hosting rules. Nine were added (`exams/ai103/q-extra33.json`, `TXT-45` to `TXT-53`, one in the per-row format): the required voice element, background audio placement, an invalid style being ignored, the two viseme types and their locales, HTTPS audio hosting, the duration limits, resetting settings with a new voice element, unsupported prosody values and what a viseme is. `06-language-speech.md` §4 now teaches them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all nine quotes on the live page.
 
 ## 33. Hybrid query tuning (2026-11-05)
 
-Hybrid search had several questions on the pattern itself but none on the preview tuning parameters of the how-to page. Eight were added (`practice/q-extra34.json`, `INFO-55` to `INFO-62`, one in the per-row format): `maxTextRecallSize` and what it does and does not raise, the 50-result semantic ranker budget and the `k` plus `maxTextRecallSize` rule, `top` versus `k` and the default of 50, `countAndFacetMode`, facetable fields, starting in small steps, and vector weighting. `07-information-extraction.md` §3 now teaches them. The parameters are marked preview on the page, so `page-dates.mjs` is the signal to recheck them.
+Hybrid search had several questions on the pattern itself but none on the preview tuning parameters of the how-to page. Eight were added (`exams/ai103/q-extra34.json`, `INFO-55` to `INFO-62`, one in the per-row format): `maxTextRecallSize` and what it does and does not raise, the 50-result semantic ranker budget and the `k` plus `maxTextRecallSize` rule, `top` versus `k` and the default of 50, `countAndFacetMode`, facetable fields, starting in small steps, and vector weighting. `07-information-extraction.md` §3 now teaches them. The parameters are marked preview on the page, so `page-dates.mjs` is the signal to recheck them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all eight quotes on the live page.
 
 ## 34. Content Understanding for audio (2026-11-05)
 
-The pack had question coverage of Content Understanding for documents and video but almost none for audio. Eight were added (`practice/q-extra35.json`, `INFO-63` to `INFO-70`) from the audio overview: diarization, speaker role detection, the prebuilt post-call analyzer, the WebVTT output, multilingual transcription versus language detection, the locale fallback and the file size and latency table. `07-information-extraction.md` §6 now teaches them.
+The pack had question coverage of Content Understanding for documents and video but almost none for audio. Eight were added (`exams/ai103/q-extra35.json`, `INFO-63` to `INFO-70`) from the audio overview: diarization, speaker role detection, the prebuilt post-call analyzer, the WebVTT output, multilingual transcription versus language detection, the locale fallback and the file size and latency table. `07-information-extraction.md` §6 now teaches them.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all eight quotes on the live page, and `page-dates.json` gained the page.
 
 ## 35. Indexer field mappings and monitoring (2026-11-05)
 
-The field mapping, indexer monitoring and custom skill pages had one question each. Twelve were added (`practice/q-extra36.json`, `INFO-71` to `INFO-82`) from the field mapping and monitoring pages: implicit versus explicit mappings, the underscore name mismatch, type mismatch, the one-to-many fork, the complex-type target error, case-insensitive names, overriding defaults, Success versus Failed and the Max failed items setting, Reset, high-volume indexers that always show In Progress, warnings, and Get Indexer Status. `07-information-extraction.md` §1 now teaches them. The custom skill interface page was not used and stays at one question.
+The field mapping, indexer monitoring and custom skill pages had one question each. Twelve were added (`exams/ai103/q-extra36.json`, `INFO-71` to `INFO-82`) from the field mapping and monitoring pages: implicit versus explicit mappings, the underscore name mismatch, type mismatch, the one-to-many fork, the complex-type target error, case-insensitive names, overriding defaults, Success versus Failed and the Max failed items setting, Reset, high-volume indexers that always show In Progress, warnings, and Get Indexer Status. `07-information-extraction.md` §1 now teaches them. The custom skill interface page was not used and stays at one question.
 
 - All are `"late": true` in a new file; `questions.json` against the previous commit is additions only. `verify-sources.mjs` found all twelve quotes on the live pages (exit code checked).
 
@@ -1039,7 +1039,7 @@ Trigger: an independent AI-103 reviewer audit of the built app, plus a live re-f
 - **Readiness wording:** Home now calls the weighted solid share **bank mastery** and shows the latest closed-book mock score beside it, so a passing candidate is not told their exam readiness is 0%.
 - **Official calibration links:** the Exam home links the free Microsoft Practice Assessment and exam sandbox.
 - **Length bias:** the eight 1.2x-longest flagged items and the two new vision items were trimmed; the check now has no flagged items (right option longest in 26% of singles).
-- **Gates:** build 462 bank questions + 25 case questions; `verify-sources.mjs` 487/487 quotes on 110 live pages; `audit-criteria.mjs` all five criteria pass; `audit.mjs` 67 lexical flags, none a wrong key; `length-bias.mjs` 0 flagged; 405 tests pass.
+- **Gates:** build 463 bank questions + 25 case questions; `verify-sources.mjs` 488/488 quotes on 110 live pages; `audit-criteria.mjs` all five criteria pass; `audit.mjs` 67 lexical flags, none a wrong key; `length-bias.mjs` 0 flagged; 405 tests pass.
 
 ## 44. Second independent audit pass (2026-12-10)
 
@@ -1048,4 +1048,4 @@ Trigger: an independent AI-103 reviewer audit of the built app, plus a live re-f
 - **Practice mix:** a plain all-domain set is now weighted to the exam's domain percentages (20 questions about 6 plan / 7 genai / 3 vision / 2 text / 2 info). The bank itself deliberately carries extra information-extraction depth; a domain or skill filter still draws evenly.
 - **Speech teaching:** chapter 06 gained a 400-word "Speech decisions in one page" table covering STT modes, phrase lists, custom speech, Content Understanding audio, speech translation, SSML, Voice Live and the custom-speech lifecycle.
 - **Labels and gates:** the exam header, fact block, results and trend now call 70% a raw study threshold, not the official 700/1000 score. `page-dates.mjs` prints an explicit "coverage incomplete" line when a page cannot be read, keeps the baseline, and exits 0; its doc says so.
-- **Gates:** build 462 bank + 25 case; 487/487 quotes on 110 live pages; all five criteria pass; 405 tests; length-bias 0 flagged.
+- **Gates:** build 463 bank + 25 case; 488/488 quotes on 110 live pages; all five criteria pass; 405 tests; length-bias 0 flagged.

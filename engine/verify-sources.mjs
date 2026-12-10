@@ -19,11 +19,17 @@ const norm = s => s
   .replace(/\s+/g, " ").toLowerCase();
 
 const pages = new Map();
+const unread = new Set();
 const urls = [...new Set(all.map(q => q.source))];
 for (let i = 0; i < urls.length; i += 8) {
   await Promise.all(urls.slice(i, i + 8).map(async url => {
-    const res = await fetch(url, { headers: { "user-agent": "Mozilla/5.0" } });
-    pages.set(url, { status: res.status, text: norm(await res.text()) });
+    try {
+      const res = await fetch(url, { headers: { "user-agent": "Mozilla/5.0" } });
+      if (res.status === 429) { unread.add(url); return; }   // a rate limit says nothing about the quote
+      pages.set(url, { status: res.status, text: norm(await res.text()) });
+    } catch (_) {
+      unread.add(url);   // a transport failure is not a changed quote
+    }
   }));
 }
 
@@ -31,7 +37,8 @@ const problems = [];
 for (const q of all) {
   const quote = evidence[q.id], page = pages.get(q.source);
   if (!quote) problems.push(`${q.id}: no evidence quote`);
-  else if (page.status !== 200) problems.push(`${q.id}: HTTP ${page.status} ${q.source}`);
+  else if (unread.has(q.source)) continue;
+  else if (!page || page.status !== 200) problems.push(`${q.id}: HTTP ${page ? page.status : "unread"} ${q.source}`);
   else if (!page.text.includes(norm(quote))) problems.push(`${q.id}: quote not on page: "${quote}" ${q.source}`);
 }
 const ids = new Set(all.map(q => q.id));
@@ -39,6 +46,8 @@ for (const id of Object.keys(evidence)) if (!ids.has(id)) problems.push(`${id}: 
 
 console.log(`checked ${all.length} questions against ${urls.length} live pages`);
 for (const p of problems) console.log(" - " + p);
-console.log(problems.length ? `FAILED: ${problems.length}` : "OK: every question's quote was found on its cited page");
+if (unread.size) console.log(` - coverage incomplete: ${unread.size} page(s) could not be read (rate limit or transport); their quotes were not judged this run`);
+if (!problems.length && unread.size) console.log("OK: no quote failures among readable pages; re-run when every page is readable");
+else console.log(problems.length ? `FAILED: ${problems.length}` : "OK: every question's quote was found on its cited page");
 process.exit(problems.length ? 1 : 0);
 });

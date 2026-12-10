@@ -873,7 +873,7 @@
       "options": [
         "A stronger system prompt telling the model to check the amount",
         "A content filter that blocks the word refund",
-        "Agent controls return allow, deny or approval at the tool call",
+        "Agent controls return allow, deny or an approval request",
         "A higher temperature so the model considers the policy"
       ],
       "why": [
@@ -8372,6 +8372,31 @@
       ]
     },
     {
+      "id": "VIS-56",
+      "domain": "vision",
+      "skill": "Visual question answering",
+      "type": "single",
+      "late": true,
+      "stem": "A visual review app must let a reviewer check each answer against the exact image region that supports it. Which Content Understanding capability provides that?",
+      "options": [
+        "A content filter on the output",
+        "A single caption for the whole image",
+        "One confidence score for the whole analyzer",
+        "Grounding with page and region coordinates"
+      ],
+      "why": [
+        "A content filter classifies harm; it does not locate evidence.",
+        "A whole-image caption cannot point to the source region.",
+        "An analyzer-level confidence score does not locate the evidence.",
+        null
+      ],
+      "explanation": "Content Understanding grounding identifies the specific regions in the content where each value was extracted or generated, with page numbers and bounding-region coordinates. That lets a reviewer trace an answer to the image or document region behind it. A confidence score, a caption or a content filter does not provide that location.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/overview",
+      "answer": [
+        3
+      ]
+    },
+    {
       "id": "CODE-14",
       "domain": "text",
       "skill": "Speech to text",
@@ -12480,7 +12505,7 @@
         {
           "id": "CS1-Q1",
           "type": "single",
-          "stem": "Which memory configuration satisfies R1?",
+          "stem": "Which memory configuration keeps each customer's durable preferences private across conversations?",
           "options": [
             "A memory scope keyed to the end user's identity, isolating each customer's preferences",
             "A conversation-scoped memory that is discarded at the end of each call",
@@ -12502,7 +12527,7 @@
         {
           "id": "CS1-Q2",
           "type": "single",
-          "stem": "Which design satisfies R2?",
+          "stem": "Which telemetry design lets investigators reconstruct a call without keeping raw transcripts?",
           "options": [
             "Write the raw transcript to telemetry first, then run PII detection on the stored copy afterwards",
             "Redact PII before anything is persisted, and log redacted text plus metadata to reconstruct the call",
@@ -12524,7 +12549,7 @@
         {
           "id": "CS1-Q3",
           "type": "single",
-          "stem": "The account-change operation is exposed to the agent as a remote MCP tool. Which mechanism satisfies R3?",
+          "stem": "The account-change operation is exposed as a remote MCP tool. Which mechanism requires approval of the exact customer, operation and arguments before it runs?",
           "options": [
             "Instruct the model in its system prompt to double-check carefully before making account changes",
             "Require pre-execution approval on the account-change tool, showing the tool name and its arguments",
@@ -12546,7 +12571,7 @@
         {
           "id": "CS1-Q4",
           "type": "single",
-          "stem": "Which design satisfies R4?",
+          "stem": "Which design prevents the reply generator from publishing to the customer portal?",
           "options": [
             "Give the generation component its own publishing credential and rely on a self-critique score step to block unapproved output",
             "Keep the publishing role on the generator's identity but rotate its credential every 30 days and log each use of it",
@@ -12568,7 +12593,7 @@
         {
           "id": "CS1-Q5",
           "type": "single",
-          "stem": "Which configuration satisfies R5?",
+          "stem": "Which setup gives operations quality and safety scores for a sampled share of production interactions?",
           "options": [
             "Watch the service CPU and memory dashboards and alert when utilisation passes a threshold",
             "Ask representatives to report bad answers in a shared spreadsheet that the team reviews each week",
@@ -12650,7 +12675,7 @@
         {
           "id": "CS2-Q3",
           "type": "single",
-          "stem": "Which approach satisfies R3?",
+          "stem": "Which approach transcribes 8,000 hours of recordings asynchronously with speaker separation and then translates them to English?",
           "options": [
             "Real-time transcription of each call as it is submitted, one call at a time",
             "Speech translation straight to English without producing a transcript first",
@@ -12672,7 +12697,7 @@
         {
           "id": "CS2-Q4",
           "type": "single",
-          "stem": "The mobile assistant calls a model deployment directly, not a Foundry agent. Which combination addresses R4 while keeping the image usable?",
+          "stem": "The mobile assistant calls a model deployment directly. Which combination blocks instructions printed in partner images while keeping the image usable?",
           "options": [
             "Raise the model temperature and top-p so the model becomes less likely to follow any printed text in the image",
             "Reject every partner image that contains any printed text, even when the image is otherwise legitimate and came from a known partner",
@@ -12694,7 +12719,7 @@
         {
           "id": "CS2-Q5",
           "type": "single",
-          "stem": "Which Content Understanding configuration satisfies R5?",
+          "stem": "Which Content Understanding configuration makes every extracted field reviewable with its source evidence?",
           "options": [
             "An analyzer with a field schema returning each field with a confidence score and source grounding",
             "A summariser that rewrites the document into a shorter plain-language version",
@@ -12754,7 +12779,7 @@
         {
           "id": "CS3-Q2",
           "type": "single",
-          "stem": "Contoso retrieves catalogue content through agentic retrieval. Which combination best satisfies R2?",
+          "stem": "Contoso retrieves catalogue content through agentic retrieval. Which combination makes every answer cite its source and refuse unsupported answers?",
           "options": [
             "Raise the temperature so the model explores a wider range of sources and phrasings before answering",
             "Use agentic retrieval so each response carries grounding data and citations, and answer only from that content",
@@ -12798,7 +12823,7 @@
         {
           "id": "CS3-Q4",
           "type": "single",
-          "stem": "Which implementation satisfies R4?",
+          "stem": "Which implementation guarantees that a partner never receives another partner's product content?",
           "options": [
             "Instruct the model in the system prompt to respect partner boundaries and never reveal another partner's products",
             "Return the top 50 results and let the application discard other partners' rows before display",
@@ -12820,7 +12845,7 @@
         {
           "id": "CS3-Q5",
           "type": "single",
-          "stem": "Which process satisfies R5?",
+          "stem": "Which process stops a prompt or model change from reaching production when answer quality regresses?",
           "options": [
             "A weekly quality report emailed to the team after each release has gone live",
             "An evaluation run on a golden dataset as a pipeline gate, blocking promotion on regression",
@@ -12880,7 +12905,7 @@
         {
           "id": "CS4-Q2",
           "type": "single",
-          "stem": "Which approach satisfies R2?",
+          "stem": "Which approach handles multi-part questions that depend on earlier turns and can show the source manuals?",
           "options": [
             "A shorter indexer schedule, so that the index already holds the answers to the earlier turns of each conversation",
             "The semantic ranker on a single query, because reranking splits a multi-part question into separate subqueries",
@@ -12902,7 +12927,7 @@
         {
           "id": "CS4-Q3",
           "type": "single",
-          "stem": "Which deployment type satisfies R3?",
+          "stem": "Which deployment type keeps prompts and responses in the EU data zone, lets any EU region serve a request, and bills per token?",
           "options": [
             "Data Zone Standard in an EU region, which routes within the EU data zone and bills per token",
             "Data Zone Provisioned in an EU region, which reserves PTU capacity inside the EU data zone",
@@ -12946,7 +12971,7 @@
         {
           "id": "CS4-Q5",
           "type": "single",
-          "stem": "Which configuration satisfies R5?",
+          "stem": "Which configuration scores a sample of live traffic continuously and caps evaluation runs per hour?",
           "options": [
             "A continuous evaluation rule with a capped hourly run limit",
             "A red team scan on the agent that runs adversarial tests on a schedule and reports the failed scans",
@@ -13006,7 +13031,7 @@
         {
           "id": "CS5-Q2",
           "type": "single",
-          "stem": "Which design satisfies R2?",
+          "stem": "Which design keeps the web front end responsive while a video render runs for several minutes?",
           "options": [
             "Poll the job for thirty seconds and treat a timeout as a failed render so that the front end can resubmit it",
             "Request a lower output resolution so that the create call returns the finished video straight away to the browser",
@@ -13050,7 +13075,7 @@
         {
           "id": "CS5-Q4",
           "type": "single",
-          "stem": "Which design satisfies R4?",
+          "stem": "Which design lets the agent's functions run under the application's control with only the access they need?",
           "options": [
             "The model validates its own proposed calls, and the application runs them under a shared service principal with contributor rights",
             "The application verifies each proposed call, then runs it under a contributor-level identity so that any function can succeed",
@@ -13072,7 +13097,7 @@
         {
           "id": "CS5-Q5",
           "type": "single",
-          "stem": "Which setup satisfies R5?",
+          "stem": "Which setup shows token usage and latency per job while letting security control telemetry retention?",
           "options": [
             "The Monitor settings panel, which holds the agent's telemetry itself and applies a fixed retention period of its own",
             "The Foundry project's storage account, which stores the agent's telemetry with a retention period that Microsoft fixes",

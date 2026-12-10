@@ -28,7 +28,7 @@ Two additional constraints shape the design. Every outbound action must be attri
 
 ### CS1-Q1
 
-Which memory configuration satisfies R1?
+Which memory configuration keeps each customer's durable preferences private across conversations?
 
 - **A.** A memory scope keyed to the end user's identity, isolating each customer's preferences
 - **B.** A conversation-scoped memory that is discarded at the end of each call
@@ -43,7 +43,7 @@ R1 requires both durability across conversations and isolation between customers
 
 ### CS1-Q2
 
-Which design satisfies R2?
+Which telemetry design lets investigators reconstruct a call without keeping raw transcripts?
 
 - **A.** Write the raw transcript to telemetry first, then run PII detection on the stored copy afterwards
 - **B.** Redact PII before anything is persisted, and log redacted text plus metadata to reconstruct the call
@@ -58,7 +58,7 @@ Text PII detection returns redaction results synchronously, and the page says to
 
 ### CS1-Q3
 
-The account-change operation is exposed to the agent as a remote MCP tool. Which mechanism satisfies R3?
+The account-change operation is exposed as a remote MCP tool. Which mechanism requires approval of the exact customer, operation and arguments before it runs?
 
 - **A.** Instruct the model in its system prompt to double-check carefully before making account changes
 - **B.** Require pre-execution approval on the account-change tool, showing the tool name and its arguments
@@ -73,7 +73,7 @@ The page says to require approval for high-risk operations, especially tools tha
 
 ### CS1-Q4
 
-Which design satisfies R4?
+Which design prevents the reply generator from publishing to the customer portal?
 
 - **A.** Give the generation component its own publishing credential and rely on a self-critique score step to block unapproved output
 - **B.** Keep the publishing role on the generator's identity but rotate its credential every 30 days and log each use of it
@@ -88,7 +88,7 @@ A new agent identity starts with no permissions, and the downstream resource che
 
 ### CS1-Q5
 
-Which configuration satisfies R5?
+Which setup gives operations quality and safety scores for a sampled share of production interactions?
 
 - **A.** Watch the service CPU and memory dashboards and alert when utilisation passes a threshold
 - **B.** Ask representatives to report bad answers in a shared spreadsheet that the team reviews each week
@@ -151,7 +151,7 @@ OCR alone returns text without page structure and says nothing about diagrams. L
 
 ### CS2-Q3
 
-Which approach satisfies R3?
+Which approach transcribes 8,000 hours of recordings asynchronously with speaker separation and then translates them to English?
 
 - **A.** Real-time transcription of each call as it is submitted, one call at a time
 - **B.** Speech translation straight to English without producing a transcript first
@@ -166,7 +166,7 @@ R3 is a bulk asynchronous workload: the page says to use batch transcription to 
 
 ### CS2-Q4
 
-The mobile assistant calls a model deployment directly, not a Foundry agent. Which combination addresses R4 while keeping the image usable?
+The mobile assistant calls a model deployment directly. Which combination blocks instructions printed in partner images while keeping the image usable?
 
 - **A.** Raise the model temperature and top-p so the model becomes less likely to follow any printed text in the image
 - **B.** Reject every partner image that contains any printed text, even when the image is otherwise legitimate and came from a known partner
@@ -181,7 +181,7 @@ Guardrails list indirect attacks and spotlighting (preview) as risks that apply 
 
 ### CS2-Q5
 
-Which Content Understanding configuration satisfies R5?
+Which Content Understanding configuration makes every extracted field reviewable with its source evidence?
 
 - **A.** An analyzer with a field schema returning each field with a confidence score and source grounding
 - **B.** A summariser that rewrites the document into a shorter plain-language version
@@ -229,7 +229,7 @@ Keyword matching handles exact SKUs and part numbers; vector search handles para
 
 ### CS3-Q2
 
-Contoso retrieves catalogue content through agentic retrieval. Which combination best satisfies R2?
+Contoso retrieves catalogue content through agentic retrieval. Which combination makes every answer cite its source and refuse unsupported answers?
 
 - **A.** Raise the temperature so the model explores a wider range of sources and phrasings before answering
 - **B.** Use agentic retrieval so each response carries grounding data and citations, and answer only from that content
@@ -259,7 +259,7 @@ Steady, predictable volume with a strict requirement on latency variance is the 
 
 ### CS3-Q4
 
-Which implementation satisfies R4?
+Which implementation guarantees that a partner never receives another partner's product content?
 
 - **A.** Instruct the model in the system prompt to respect partner boundaries and never reveal another partner's products
 - **B.** Return the top 50 results and let the application discard other partners' rows before display
@@ -274,7 +274,7 @@ Tenant isolation must be enforced in the query, before content reaches the model
 
 ### CS3-Q5
 
-Which process satisfies R5?
+Which process stops a prompt or model change from reaching production when answer quality regresses?
 
 - **A.** A weekly quality report emailed to the team after each release has gone live
 - **B.** An evaluation run on a golden dataset as a pipeline gate, blocking promotion on regression
@@ -322,7 +322,7 @@ Skill output lives in an internal enriched document, and an output field mapping
 
 ### CS4-Q2
 
-Which approach satisfies R2?
+Which approach handles multi-part questions that depend on earlier turns and can show the source manuals?
 
 - **A.** A shorter indexer schedule, so that the index already holds the answers to the earlier turns of each conversation
 - **B.** The semantic ranker on a single query, because reranking splits a multi-part question into separate subqueries
@@ -337,7 +337,7 @@ Agentic retrieval (at low and medium reasoning effort) uses the conversation his
 
 ### CS4-Q3
 
-Which deployment type satisfies R3?
+Which deployment type keeps prompts and responses in the EU data zone, lets any EU region serve a request, and bills per token?
 
 - **A.** Data Zone Standard in an EU region, which routes within the EU data zone and bills per token
 - **B.** Data Zone Provisioned in an EU region, which reserves PTU capacity inside the EU data zone
@@ -367,7 +367,7 @@ Indexers can run on a recurring schedule as often as every five minutes, and cha
 
 ### CS4-Q5
 
-Which configuration satisfies R5?
+Which configuration scores a sample of live traffic continuously and caps evaluation runs per hour?
 
 - **A.** A continuous evaluation rule with a capped hourly run limit
 - **B.** A red team scan on the agent that runs adversarial tests on a schedule and reports the failed scans
@@ -415,7 +415,7 @@ Sora 2 supports remix, which makes targeted adjustments to an existing video ins
 
 ### CS5-Q2
 
-Which design satisfies R2?
+Which design keeps the web front end responsive while a video render runs for several minutes?
 
 - **A.** Poll the job for thirty seconds and treat a timeout as a failed render so that the front end can resubmit it
 - **B.** Request a lower output resolution so that the create call returns the finished video straight away to the browser
@@ -445,7 +445,7 @@ The page states that input images with faces of humans are currently rejected, a
 
 ### CS5-Q4
 
-Which design satisfies R4?
+Which design lets the agent's functions run under the application's control with only the access they need?
 
 - **A.** The model validates its own proposed calls, and the application runs them under a shared service principal with contributor rights
 - **B.** The application verifies each proposed call, then runs it under a contributor-level identity so that any function can succeed
@@ -460,7 +460,7 @@ The model only generates function calls, so the application runs the functions a
 
 ### CS5-Q5
 
-Which setup satisfies R5?
+Which setup shows token usage and latency per job while letting security control telemetry retention?
 
 - **A.** The Monitor settings panel, which holds the agent's telemetry itself and applies a fixed retention period of its own
 - **B.** The Foundry project's storage account, which stores the agent's telemetry with a retention period that Microsoft fixes

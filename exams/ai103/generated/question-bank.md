@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**462 questions.** Plan and manage: 122 · Generative AI and agents: 132 · Computer vision: 55 · Text analysis and speech: 62 · Information extraction: 91
+**463 questions.** Plan and manage: 122 · Generative AI and agents: 132 · Computer vision: 56 · Text analysis and speech: 62 · Information extraction: 91
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -515,7 +515,7 @@ A support agent may refund up to $100. A $75 refund should run without human app
 
 - **A.** A stronger system prompt telling the model to check the amount
 - **B.** A content filter that blocks the word refund
-- **C.** Agent controls return allow, deny or approval at the tool call
+- **C.** Agent controls return allow, deny or an approval request
 - **D.** A higher temperature so the model considers the policy
 
 **Answer:** C
@@ -5045,6 +5045,21 @@ A team only needs clean text and tables from scanned PDFs for search. They do no
 For straightforward field and layout extraction, use a standard document analyzer. Agentic mode is the advanced option for multistep reasoning, calculations and validation, and it costs more and takes longer. A classifier or an image analyzer does not produce the clean text and tables this search pipeline needs.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/agentic-mode)
+
+### VIS-56 · Visual question answering
+
+A visual review app must let a reviewer check each answer against the exact image region that supports it. Which Content Understanding capability provides that?
+
+- **A.** A content filter on the output
+- **B.** A single caption for the whole image
+- **C.** One confidence score for the whole analyzer
+- **D.** Grounding with page and region coordinates
+
+**Answer:** D
+
+Content Understanding grounding identifies the specific regions in the content where each value was extracted or generated, with page numbers and bounding-region coordinates. That lets a reviewer trace an answer to the image or document region behind it. A confidence score, a caption or a content filter does not provide that location.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/overview)
 
 ## Text analysis and speech (10–15%)
 

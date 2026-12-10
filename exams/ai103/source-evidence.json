@@ -485,5 +485,6 @@
   "PLAN-111": "This GitHub Action enables offline evaluation of Microsoft Foundry Agents within your CI/CD pipelines.",
   "PLAN-112": "This Azure DevOps extension enables offline evaluation of Microsoft Foundry Agents within your CI/CD pipelines.",
   "VIS-54": "Summarize in three sentences the optimal features of the listing, based on only what is visible in the image.",
-  "VIS-55": "For straightforward field extraction, use a standard document analyzer."
+  "VIS-55": "For straightforward field extraction, use a standard document analyzer.",
+  "VIS-56": "Identifies the specific regions in the content where each value was extracted or generated."
 }

@@ -5384,6 +5384,7 @@ test("coach prompt and the new-exam dialog state the real paper size without lit
   const app = load();
   const text = app.run("buildCoachPrompt()");
   assert.match(text, /has 56 questions in 100 minutes/);
+  assert.match(text, /question count is not published/);
   assert.doesNotMatch(text, /\$\{/);
 
   app.run("ask = async o => { globalThis.__ask = o; return false; }");
