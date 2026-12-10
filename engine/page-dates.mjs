@@ -61,11 +61,22 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) await runScript(async ex
   const read = url => isHash(base[url]) || (base[url] === undefined && adapter === "text-hash") ? textHash : lastUpdated;
 
   const now = {};
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const getPage = async url => {
+    let res;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      res = await fetch(url, { headers: { "user-agent": "Mozilla/5.0" } });
+      if (res.status !== 429) return res;
+      await sleep(1500 * (attempt + 1));
+    }
+    return res;
+  };
   for (let i = 0; i < urls.length; i += 8) {
     await Promise.all(urls.slice(i, i + 8).map(async url => {
-      const res = await fetch(url, { headers: { "user-agent": "Mozilla/5.0" } });
+      const res = await getPage(url);
       now[url] = res.status === 200 ? read(url)(await res.text()) : `HTTP ${res.status}`;
     }));
+    if (i + 8 < urls.length) await sleep(600);   // keep the burst under Learn's rate limit
   }
 
   const changed = urls.filter(u => base[u] !== undefined && judged(now[u]) && base[u] !== now[u]);
