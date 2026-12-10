@@ -3440,7 +3440,7 @@ function buildCoachPrompt(){
   const skills = skillStats();
   const trouble = troubleList().slice(0, 5);
   const lines = [
-    'You are my study coach for the {{sourceLabel}} {{shortName}} exam ({{coachTitle}}). The exam has about {{questionCount}} questions in {{examMinutes}} minutes and passes at {{passMark}}%. Below is a snapshot of my practice progress. Use only this snapshot and {{sourceLabel}} Learn; do not invent exam content.',
+    'You are my study coach for the {{sourceLabel}} {{shortName}} exam ({{coachTitle}}). The exam has ${EXAM_TOTAL} questions in ${EXAM_MINUTES} minutes and passes at {{passMark}}%. Below is a snapshot of my practice progress. Use only this snapshot and {{sourceLabel}} Learn; do not invent exam content.',
     '',
     '## Where I stand',
     '- Exam date: ' + (date ? date + (left === null ? '' : left < 0 ? ' (already passed)' : left === 0 ? ' (today)' : ' (' + left + ' day' + (left === 1 ? '' : 's') + ' away)') : 'not set'),
@@ -5597,7 +5597,7 @@ app.addEventListener('click', async e => {
   if (act === 'new-exam'){
     const ok = await ask({
       title: 'Start a new exam?',
-      text: 'This clears the shown result and starts a fresh {{questionCount}}-question draw with a new {{examMinutes}}-minute clock.',
+      text: 'This clears the shown result and starts a fresh ${EXAM_TOTAL}-question draw with a new ${EXAM_MINUTES}-minute clock.',
       ok: 'New exam'
     });
     if (ok) startExam();

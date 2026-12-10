@@ -3447,7 +3447,7 @@ function buildCoachPrompt(){
   const skills = skillStats();
   const trouble = troubleList().slice(0, 5);
   const lines = [
-    'You are my study coach for the Microsoft AI-103 exam (Azure AI Apps and Agents Developer Associate). The exam has about 51 questions in 100 minutes and passes at 70%. Below is a snapshot of my practice progress. Use only this snapshot and Microsoft Learn; do not invent exam content.',
+    'You are my study coach for the Microsoft AI-103 exam (Azure AI Apps and Agents Developer Associate). The exam has ${EXAM_TOTAL} questions in ${EXAM_MINUTES} minutes and passes at 70%. Below is a snapshot of my practice progress. Use only this snapshot and Microsoft Learn; do not invent exam content.',
     '',
     '## Where I stand',
     '- Exam date: ' + (date ? date + (left === null ? '' : left < 0 ? ' (already passed)' : left === 0 ? ' (today)' : ' (' + left + ' day' + (left === 1 ? '' : 's') + ' away)') : 'not set'),
@@ -5604,7 +5604,7 @@ app.addEventListener('click', async e => {
   if (act === 'new-exam'){
     const ok = await ask({
       title: 'Start a new exam?',
-      text: 'This clears the shown result and starts a fresh 51-question draw with a new 100-minute clock.',
+      text: 'This clears the shown result and starts a fresh ${EXAM_TOTAL}-question draw with a new ${EXAM_MINUTES}-minute clock.',
       ok: 'New exam'
     });
     if (ok) startExam();
