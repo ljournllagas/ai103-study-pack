@@ -548,6 +548,17 @@ test("exam keys only act on the question view", () => {
   assert.deepEqual(app.json("S.exam.picks"), before, "results cannot be changed by a key");
 });
 
+test("the exam clock is the official 100 minutes, budgeted over 56 items", () => {
+  const app = load();
+  assert.equal(app.run("EXAM_MINUTES"), 100);
+  assert.equal(app.run("EXAM_TOTAL"), 56);
+  assert.equal(app.run("SECS_PER_QUESTION"), 107);
+  const before = Date.now();
+  app.run("startExam()");
+  const left = app.run("S.exam.endsAt") - before;
+  assert.ok(left >= 6000000 && left <= 6005000, "a 100-minute absolute deadline: " + left);
+});
+
 test("the paper ends with one five-question case study, outside practice progress", () => {
   const app = load();
   app.run("startExam()");

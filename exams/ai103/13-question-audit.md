@@ -1037,4 +1037,4 @@ Trigger: an independent AI-103 reviewer audit of the built app, plus a live re-f
 - **Readiness wording:** Home now calls the weighted solid share **bank mastery** and shows the latest closed-book mock score beside it, so a passing candidate is not told their exam readiness is 0%.
 - **Official calibration links:** the Exam home links the free Microsoft Practice Assessment and exam sandbox.
 - **Length bias:** the eight 1.2x-longest flagged items and the two new vision items were trimmed; the check now has no flagged items (right option longest in 26% of singles).
-- **Gates:** build 455 bank questions + 25 case questions; `verify-sources.mjs` 480/480 quotes on 106 live pages; `audit-criteria.mjs` all five criteria pass; `audit.mjs` 65 lexical flags, none a wrong key; `length-bias.mjs` 0 flagged; 400 tests pass.
+- **Gates:** build 455 bank questions + 25 case questions; `verify-sources.mjs` 480/480 quotes on 106 live pages; `audit-criteria.mjs` all five criteria pass; `audit.mjs` 65 lexical flags, none a wrong key; `length-bias.mjs` 0 flagged; 401 tests pass.
