@@ -469,8 +469,8 @@ test("the history panel shows rows, totals and the no-prediction footer", () => 
   assert.equal(html.match(/class="rowcard"/g).length, 5, "newest 5");
   assert.ok(html.indexOf("2026-01-06") < html.indexOf("2026-01-05"), "newest first");
   assert.ok(!html.includes("2026-01-01"), "oldest not listed");
-  assert.match(html, /Pass/);
-  assert.match(html, /Below pass/);
+  assert.match(html, /At\/above threshold/);
+  assert.match(html, /Below threshold/);
   assert.match(html, /Plan and manage 50%/);
   assert.match(html, /Practise 1 missed/);
   assert.equal(html.match(/practise-missed/g).length, 1, "rows with no surviving id have no button");

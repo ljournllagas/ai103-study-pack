@@ -3350,7 +3350,7 @@ function examHistoryPanel(){
           <div class="rowcard-main">
             <div class="row gap-2">
               <span>${new Date(e.at).toLocaleDateString('en-CA')}</span>
-              <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'Pass' : 'Below pass'}</span>
+              <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'At/above threshold' : 'Below threshold'}</span>
               ${e.expiredAway ? '<span class="badge warn">time expired</span>' : ''}
               ${e.focus ? '<span class="badge accent">Weak-spot paper</span>' : ''}
               ${e.openBook ? '<span class="badge warn">Open book</span>' : ''}
