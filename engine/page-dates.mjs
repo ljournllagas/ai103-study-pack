@@ -68,7 +68,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) await runScript(async ex
     }));
   }
 
-  const changed = urls.filter(u => base[u] !== undefined && base[u] !== now[u]);
+  const changed = urls.filter(u => base[u] !== undefined && judged(now[u]) && base[u] !== now[u]);
   const fresh = urls.filter(u => base[u] === undefined);
   console.log(`checked ${urls.length} pages against a baseline of ${Object.keys(base).length}`);
   for (const u of changed) console.log(` - CHANGED ${base[u]} -> ${now[u]}  ${u}`);
@@ -89,5 +89,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) await runScript(async ex
     for (const [u, c] of Object.entries(list)) console.log(` - RE-CHECK ${c.kind === "hash" ? "page text changed" : `${c.was} -> ${c.now}`}  ${u}`);
     console.log(`page-changes.json: ${Object.keys(list).length} page(s); rebuild to show the badge`);
   }
-  process.exit(changed.length || none.length ? 1 : 0);
+  process.exit(changed.length ? 1 : 0);   // an unread page (429, offline) is a warning, not a source change
 });
