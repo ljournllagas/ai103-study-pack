@@ -276,7 +276,7 @@ test("the substituted template for ai103 has no {{ left, and texts is required",
   // Still fixed on purpose (task 5 report): "no Azure background", the 11-labs.md / 12-exam-day.md links, "Study Desk".
   for (const gone of ["AI-103", "AI103", "ai103", "141", "14 / 17"]) assert.ok(!page.includes(gone), `${gone} left in the page`);
   assert.ok(!/microsoft/i.test(page), "Microsoft left in the page");
-  for (const want of ["25 / 15", "135 s per question", "CONTOSO SOURCE: ", "/^CB100(-[A-Z0-9]{4}){4}$/"]) assert.ok(page.includes(want), want);
+  for (const want of ["25 / 15", "SECS_PER_QUESTION", "CONTOSO SOURCE: ", "/^CB100(-[A-Z0-9]{4}){4}$/"]) assert.ok(page.includes(want), want);
   assert.match(validateExamConfig({ ...ai103, name: "Pay $5" }, []).join("\n"), /name may not contain/);
   assert.match(validateExamConfig({ ...ai103, name: "a\\b" }, []).join("\n"), /name may not contain/, "a backslash fails at load");
   assert.throws(() => tokensFor({ ...other, texts: { ...other.texts, fullTitle: "a\\b" } }), /fullTitle/, "a backslash fails at build");

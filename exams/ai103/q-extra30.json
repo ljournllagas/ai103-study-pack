@@ -107,7 +107,7 @@
     "late": true,
     "stem": "A team wants an evaluation run that supports confidence interval calculation and the statistical test, but its dataset has only two queries. What should it do?",
     "options": [
-      "Use a larger dataset with enough queries for those calculations, such as the sample dataset.json",
+      "Use a larger dataset with enough queries",
       "Add more evaluators to the evaluators list while keeping the same two queries",
       "List the same two queries twice in the data array of the data file",
       "Switch the judge model deployment to a larger model while keeping the two queries"

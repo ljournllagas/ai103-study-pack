@@ -123,7 +123,7 @@
     "late": true,
     "stem": "A hybrid query sets maxTextRecallSize to 100. The team wants the count and facet numbers to describe only the documents that were retrieved for hybrid ranking, not every text match. What should the team use?",
     "options": [
-      "countAndFacetMode set to countRetrievableResults, since the default also counts text matches outside the recall window",
+      "countAndFacetMode set to countRetrievableResults",
       "Set count to false, because disabling counts limits them to the recall window",
       "skip set to 100, because the counts always exclude the first page of the ranked results of the query",
       "k set to 100, because the vector setting also decides which text matches the counts include"

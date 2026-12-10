@@ -2,7 +2,7 @@
 
 **Source of truth:** [Study guide for Exam AI-103](https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-103) — *Skills measured as of April 16, 2026*.
 **Certification:** Microsoft Certified: Azure AI Apps and Agents Developer Associate.
-**Pass:** 700/1000 · **Time:** 120 min · **Level:** Intermediate · **Prerequisites:** none.
+**Pass:** 700/1000 · **Time:** 100 min · **Level:** Intermediate · **Prerequisites:** none.
 
 Use this page as a checklist. Tick a box only when you can explain the item out loud, without notes, to a colleague. That is a much harder bar than recognising the words, and it is the bar the exam uses.
 

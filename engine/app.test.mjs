@@ -380,7 +380,7 @@ test("finishing records one attempt with per-domain scores and missed ids", () =
   const list = app.json("saved.exams");
   assert.equal(list.length, 1);
   const e = list[0];
-  assert.equal(e.total, 51);
+  assert.equal(e.total, 56, "51 bank questions plus the five-question case study");
   assert.equal(e.correct, 1);
   assert.equal(e.answered, 2);
   assert.equal(e.missed.length, 50);
@@ -491,20 +491,29 @@ test("review lists show full option text, and Not answered", () => {
   assert.match(app.run(mk("multi", "[0,2]", "[1,2]")), /B\. beta &lt;b&gt;<br>C\. gamma[\s\S]*A\. alpha<br>C\. gamma/);
 });
 
-test("the last question leads to the grid, which holds Finish exam", () => {
+test("the last bank question opens the case section, and the last case question leads to the grid", () => {
   const app = load();
   startExamWith(app);
+  app.run("S.exam.idx = S.exam.caseStart - 1; S.exam.picks[S.exam.queue[S.exam.idx].id] = [0]");
+  assert.match(app.run("examQuestion(S.exam)"), /Save & next/);
+  app.run("advanceExam()");
+  assert.equal(app.run("S.exam.idx"), app.run("S.exam.caseStart"), "the next question is the case study");
+  assert.equal(app.run("S.exam.finished"), false);
+  assert.equal(app.run("S.exam.recorded[S.exam.queue[S.exam.idx - 1].id]"), 1, "the last bank answer is recorded");
+  assert.match(app.run("examQuestion(S.exam)"), /Case study/);
+  assert.match(app.run("examQuestion(S.exam)"), /data-act="prev" disabled/);
+
   app.run("S.exam.idx = S.exam.queue.length - 1; S.exam.picks[S.exam.queue[S.exam.idx].id] = [0]");
   assert.match(app.run("examQuestion(S.exam)"), /Review and finish/);
   app.run("advanceExam()");
   assert.equal(app.run("S.exam.view"), "grid");
   assert.equal(app.run("S.exam.finished"), false);
-  assert.equal(app.run("S.exam.recorded[S.exam.queue[S.exam.idx].id]"), 1, "the last answer is recorded");
-  assert.equal(JSON.parse(app.store.get("ai103.exam.v1")).idx, 50);
+  assert.equal(JSON.parse(app.store.get("ai103.exam.v1")).idx, 55);
 
   const grid = app.run("examGrid(S.exam)");
   assert.match(grid, /data-act="finish-exam"/);
-  assert.match(grid, /50 unanswered · 0 flagged · unanswered questions count wrong/);
+  assert.match(grid, /54 unanswered · 0 flagged · unanswered questions count wrong/);
+  assert.match(grid, /Case study:/);
   assert.match(grid, /id="clock"/);
   assert.doesNotMatch(grid, /Time left/);
   app.run("S.exam.queue.forEach(q => { S.exam.picks[q.id] = [0]; })");
@@ -537,6 +546,67 @@ test("exam keys only act on the question view", () => {
   const before = app.json("S.exam.picks");
   app.run(key("2"));
   assert.deepEqual(app.json("S.exam.picks"), before, "results cannot be changed by a key");
+});
+
+test("the paper ends with one five-question case study, outside practice progress", () => {
+  const app = load();
+  app.run("startExam()");
+  assert.equal(app.run("S.exam.caseStart"), 51);
+  assert.equal(app.run("S.exam.queue.length"), 56);
+  const caseIds = app.json("S.exam.queue.filter(q => q.caseId).map(q => q.id)");
+  assert.equal(caseIds.length, 5);
+  assert.equal(new Set(caseIds).size, 5, "no case question twice");
+  assert.equal(app.run("new Set(S.exam.queue.filter(q => q.caseId).map(q => q.caseId)).size"), 1, "one case per paper");
+  assert.equal(app.run("S.exam.queue.filter(q => q.caseId).every(q => !QUESTION_BY_ID.has(q.id))"), true);
+
+  app.run("S.exam.idx = S.exam.caseStart; render()");
+  const html = app.html();
+  assert.match(html, /Case study:/);
+  assert.match(html, /Requirements/);
+  assert.match(html, /data-act="prev" disabled/);
+
+  app.run("S.exam.queue.filter(q => q.caseId).forEach(q => { S.exam.picks[q.id] = q.answer.slice(); })");
+  app.run("finishExam()");
+  assert.equal(app.run("Object.keys(saved.questions).length"), 0, "case answers are not practice answers");
+  const cid = app.run("S.exam.queue.find(q => q.caseId).caseId");
+  assert.equal(app.run(`saved.cases['${cid}'].best`), 5);
+  assert.equal(app.run("saved.exams[0].total"), 56);
+  assert.equal(app.run("saved.exams[0].missed.length"), 51, "the case is tracked with the case studies, not missed");
+});
+
+test("a case-study result opens that case in the study view", async () => {
+  const app = load();
+  app.run("startExam(); const cs = S.exam.queue.find(q => q.caseId); S.exam.picks[cs.id] = cs.answer.slice(); finishExam()");
+  const id = app.run("S.exam.queue.find(q => q.caseId).caseId");
+  assert.match(app.html(), /Open this case study/);
+  await app.click({ act: "open-case", id });
+  assert.equal(app.run("S.mode"), "case");
+  assert.equal(app.run("S.caseId"), id);
+  assert.match(app.html(), /Scenario and requirements/);
+});
+
+test("the case section is one-way: the map cannot jump into it or back out", async () => {
+  const app = load();
+  app.run("startExam()");
+  assert.equal(app.run("examJumpAllowed(S.exam, 0)"), true);
+  assert.equal(app.run("examJumpAllowed(S.exam, S.exam.caseStart)"), false, "locked before the last bank question");
+  app.run("S.exam.idx = S.exam.caseStart");
+  assert.equal(app.run("examJumpAllowed(S.exam, 0)"), false, "no return to the bank questions");
+  assert.equal(app.run("examJumpAllowed(S.exam, S.exam.caseStart + 1)"), true);
+  await app.click({ act: "prev" });
+  assert.equal(app.run("S.exam.idx"), app.run("S.exam.caseStart"), "Previous is refused at the section boundary");
+});
+
+test("a snapshot resumes the case section and its answers", () => {
+  const app = load();
+  app.run("startExam()");
+  app.run("S.exam.idx = S.exam.caseStart; S.exam.picks[S.exam.queue[S.exam.caseStart].id] = [0]; saveExam()");
+  const snap = JSON.parse(app.store.get("ai103.exam.v1"));
+  const again = load({ "ai103.exam.v1": JSON.stringify(snap) });
+  assert.equal(again.run("S.exam.caseStart"), 51);
+  assert.equal(again.run("S.exam.queue.filter(q => q.caseId).length"), 5);
+  assert.equal(again.run("S.exam.idx"), 51);
+  assert.equal(again.run("Object.keys(S.exam.picks).length"), 1);
 });
 
 test("a recorded attempt survives sanitize and reload unchanged", () => {
@@ -899,9 +969,23 @@ test("My guesses filters, combines, and clears", () => {
   assert.equal(app.run("S.filters.guesses"), false, "practiseIds clears it");
 });
 
+test("Home labels bank mastery and shows the latest closed-book mock", () => {
+  const app = load();
+  assert.match(app.html(), /Bank mastery/);
+  assert.match(app.html(), /Latest closed-book mock/);
+  assert.match(app.html(), /Latest closed-book mock: none yet/);
+
+  app.run("saved.exams = ["
+    + "{ at: 1, correct: 40, total: 56, answered: 56, domains: {}, missed: [], expiredAway: false },"
+    + "{ at: 2, correct: 10, total: 56, answered: 56, domains: {}, missed: [], expiredAway: false, openBook: true },"
+    + "{ at: 3, correct: 50, total: 56, answered: 56, domains: {}, missed: [], expiredAway: false, focus: true }"
+    + "]; render()");
+  assert.match(app.html(), /Latest closed-book mock: 71%/);
+});
+
 test("the note explains guesses, and guesses are not mistakes", () => {
   const app = load();
-  assert.match(app.run("progressView()"), /takes the question out of solid until you get it right unmarked\. This is a study indicator/);
+  assert.match(app.run("progressView()"), /takes the question out of solid until you get it right unmarked\. Bank mastery is a study indicator/);
   app.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true, true)");
   assert.equal(app.run("mistakeCount()"), 0);
   assert.match(app.run("drillHome()"), /A correct answer marked as a guess comes back the next day/);
@@ -1089,7 +1173,7 @@ test("the Code reading chip filters, combines and clears", async () => {
 test("the exam draw keeps the real domain weights", () => {
   const app = load();
   for (let i = 0; i < 20; i++) {
-    const counts = app.json("drawExam().reduce((m, q) => (m[q.domain] = (m[q.domain] || 0) + 1, m), {})");
+    const counts = app.json("drawExam().filter(q => !q.caseId).reduce((m, q) => (m[q.domain] = (m[q.domain] || 0) + 1, m), {})");
     assert.deepEqual(counts, { plan: 14, genai: 17, vision: 7, text: 7, info: 6 });
   }
 });
@@ -1099,10 +1183,10 @@ test("every exam paper carries the minimum mix of non-single formats", () => {
   for (const focus of [false, true]) for (let i = 0; i < 40; i++) {
     const paper = app.json(`drawExamReal(${focus}).map(q => ({ id: q.id, domain: q.domain, f: formatOf(q) }))`);
     const n = f => paper.filter(q => q.f === f).length;
-    assert.equal(paper.length, 51);
-    assert.equal(new Set(paper.map(q => q.id)).size, 51, "no question twice");
+    assert.equal(paper.length, 56, "51 bank questions plus the five-question case study");
+    assert.equal(new Set(paper.map(q => q.id)).size, 56, "no question twice");
     assert.ok(n('multi') >= 2 && n('yn') >= 1 && n('rows') >= 1 && n('order') >= 1, JSON.stringify(paper.map(q => q.f)));
-    assert.deepEqual(app.json(`drawExamReal(${focus}).reduce((m, q) => (m[q.domain] = (m[q.domain] || 0) + 1, m), {})`), { plan: 14, genai: 17, vision: 7, text: 7, info: 6 });
+    assert.deepEqual(app.json(`drawExamReal(${focus}).filter(q => !q.caseId).reduce((m, q) => (m[q.domain] = (m[q.domain] || 0) + 1, m), {})`), { plan: 14, genai: 17, vision: 7, text: 7, info: 6 });
   }
 });
 
@@ -1562,7 +1646,7 @@ test("the summary reports pace, slowest first, and Clear all keeps Pace on", asy
   const answer = secs => { tickBy(app, secs); app.run("S.practice.picked = S.practice.queue[S.practice.idx].answer.slice(); submitAnswer(); advance()"); };
   answer(20); answer(120); answer(95);
   const html = app.run("practiceSummary(S.practice)");
-  assert.match(html, /Average 78 s per question · 2 over 90 s · exam budget is 141 s per question\./);
+  assert.match(html, /Average 78 s per question · 2 over 90 s · exam budget is 107 s per question\./);
   const ids = app.json("QUESTIONS.slice(0, 3).map(q => q.id)");
   assert.ok(html.indexOf(ids[1] + " · 120 s") < html.indexOf(ids[2] + " · 95 s"), "slowest first");
   assert.match(html, new RegExp('data-act="practise-missed" data-ids="' + ids[1] + '"'));
@@ -1720,7 +1804,7 @@ const prev = (correct, domains, at = new Date(2026, 9, 1, 9).getTime(), answered
   ({ at, correct, total: 51, answered, domains, missed: [], expiredAway: false });
 
 test("results compare the overall score with the previous answered attempt", () => {
-  const all = Array.from({ length: 51 }, (_, i) => i);
+  const all = Array.from({ length: 56 }, (_, i) => i);
   let html = finishWith(load(), [prev(20, { plan: [5, 14] })], all);           // 100% vs 39%
   assert.match(html, /\+61 points since your attempt on 2026-10-01\./);
   html = finishWith(load(), [prev(51, { plan: [14, 14] })], [-1]);            // 0% vs 100%
@@ -1732,7 +1816,7 @@ test("results compare the overall score with the previous answered attempt", () 
 });
 
 test("domain rows show the change, skip absent domains, and skip an unanswered previous attempt", () => {
-  const all = Array.from({ length: 51 }, (_, i) => i);
+  const all = Array.from({ length: 56 }, (_, i) => i);
   const history = [
     prev(30, { plan: [7, 14], genai: [17, 17] }),
     prev(0, { plan: [0, 14], genai: [0, 17], vision: [0, 7], text: [0, 7], info: [0, 6] }, new Date(2026, 9, 2, 9).getTime(), 0),
@@ -2095,30 +2179,30 @@ test("one remaining gap uses singular copy", async () => {
 
 /* ---------- exam pace ---------- */
 
-test("exam pace compares the answered count with the 141-second budget", () => {
+test("exam pace compares the answered count with the 107-second budget", () => {
   const app = load();
-  app.run("startExam(); S.exam.endsAt = 7200000;");
+  app.run("startExam(); S.exam.endsAt = 6000000;");
   const onPace = app.json("examPace(S.exam, 0)");
   assert.equal(onPace.label, "On pace");
-  assert.equal(onPace.detail, "141 s per unanswered question");
+  assert.equal(onPace.detail, "107 s per unanswered question");
   assert.equal(onPace.cls, "good");
 
   app.run("S.exam.picks = Object.fromEntries(S.exam.queue.slice(0, 10).map(q => [q.id, [0]]))");
   const ahead = app.json("examPace(S.exam, 600000)");
-  assert.equal(ahead.label, "+14 min");
-  assert.equal(ahead.detail, "161 s per unanswered question");
+  assert.equal(ahead.label, "+8 min");
+  assert.equal(ahead.detail, "117 s per unanswered question");
   assert.equal(ahead.cls, "good");
 
   app.run("S.exam.picks = Object.fromEntries(S.exam.queue.slice(0, 2).map(q => [q.id, [0]]))");
   const behind = app.json("examPace(S.exam, 600000)");
-  assert.equal(behind.label, "−5 min");
-  assert.equal(behind.detail, "135 s per unanswered question");
+  assert.equal(behind.label, "−6 min");
+  assert.equal(behind.detail, "100 s per unanswered question");
   assert.equal(behind.cls, "warn");
 
   app.run("S.exam.picks = Object.fromEntries(S.exam.queue.map(q => [q.id, [0]]))");
   const done = app.json("examPace(S.exam, 3600000)");
   assert.equal(done.label, "All answered");
-  assert.equal(done.detail, "01:00:00 left");
+  assert.equal(done.detail, "00:40:00 left");
   assert.equal(done.cls, "good");
   assert.equal(done.delta, 0);
 
@@ -2127,22 +2211,22 @@ test("exam pace compares the answered count with the 141-second budget", () => {
 
 test("the pace badge renders in the question and grid views and updates in place", () => {
   const app = load();
-  app.run("startExam(); S.exam.endsAt = 7200000; Date.now = () => 600000;");
+  app.run("startExam(); S.exam.endsAt = 6000000; Date.now = () => 600000;");
   app.run("S.exam.picks = Object.fromEntries(S.exam.queue.slice(0, 10).map(q => [q.id, [0]]))");
   app.run("render()");
 
   const html = app.html();
   assert.match(html, /id="paceBadge"/);
   assert.match(html, /id="paceDetail"/);
-  assert.match(html, /\+14 min/);
+  assert.match(html, /\+8 min/);
   assert.equal(app.run("document.querySelector('#paceBadge').className"), "badge good");
-  assert.equal(app.run("document.querySelector('#paceDetail').textContent"), "161 s per unanswered question");
+  assert.equal(app.run("document.querySelector('#paceDetail').textContent"), "117 s per unanswered question");
 
   app.run("S.exam.picks = Object.fromEntries(S.exam.queue.slice(0, 2).map(q => [q.id, [0]]))");
   app.run("paintClock()");
-  assert.equal(app.run("document.querySelector('#paceBadge').textContent"), "−5 min");
+  assert.equal(app.run("document.querySelector('#paceBadge').textContent"), "−6 min");
   assert.equal(app.run("document.querySelector('#paceBadge').className"), "badge warn");
-  assert.equal(app.run("document.querySelector('#paceDetail').textContent"), "135 s per unanswered question");
+  assert.equal(app.run("document.querySelector('#paceDetail').textContent"), "100 s per unanswered question");
 
   app.run("S.exam.view = 'grid'; render()");
   assert.match(app.html(), /id="paceBadge"/);
@@ -4564,7 +4648,7 @@ test("a weak-spot draw fills each domain with unseen, then missed, then lowest-b
     assert.equal(vision.filter(id => missed.includes(id)).length, 4, "missed ones fill the remaining slots");
     assert.equal(vision.filter(id => solid.includes(id)).length, 0, "solid ones are not drawn while weaker ones remain");
   }
-  assert.equal(app.run("drawExam(true).length"), 51);
+  assert.equal(app.run("drawExam(true).filter(q => !q.caseId).length"), 51);
 });
 
 test("a weak-spot paper is flagged in its snapshot and history, and compared only with its own kind", () => {

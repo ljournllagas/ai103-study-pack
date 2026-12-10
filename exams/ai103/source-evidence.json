@@ -322,10 +322,10 @@
   "PLAN-72": "the private endpoint connection stays in a Pending state until the resource owner approves it.",
   "PLAN-73": "To secure egress (outbound) traffic through network injection, configure an Azure Firewall or another firewall solution.",
   "TXT-36": "plan migration and validation before rollout because 2026-06-06 includes breaking changes.",
-  "TXT-37": "LLM-based translation supports tone variants (formal, informal, neutral) and gender-specific output controls.",
+  "TXT-37": "Translation using supported generative AI models, including LLMs, supports tone variants (formal, informal, neutral) and gender-specific output controls.",
   "TXT-38": "Using LLM-based translation requires a Microsoft Foundry resource.",
-  "TXT-39": "to influence LLM output style and terminology.",
-  "TXT-40": "LLM translation is billed by processed input and output tokens.",
+  "TXT-39": "You can provide up to five reference translations or an adaptive dataset index ID to influence the output style and terminology of a supported Generative AI model including a LLM.",
+  "TXT-40": "Translation using a supported generative AI model, including LLM is billed by processed input and output tokens.",
   "TXT-41": "Translate 1,000 50,000 50 5,000",
   "TXT-42": "Converts script or character sets from one writing system to another.",
   "TXT-43": "403 Forbidden Valid credentials but unsupported operation or configuration.",
@@ -473,5 +473,10 @@
   "INFO-86": "Data chunking isn't a hard requirement, but unless your raw documents are small, chunking is necessary for meeting the token input requirements of embedding models.",
   "INFO-87": "The optical character recognition (OCR) skill recognizes printed and handwritten text in image files.",
   "INFO-88": "We recommend repeating parent fields in a single index because having different document shapes or splitting content into two indexes can be difficult to query, especially in classic search where index joins aren't supported.",
-  "INFO-89": "Some modifications require an index drop and rebuild, replacing a current index with a new one."
+  "INFO-89": "Some modifications require an index drop and rebuild, replacing a current index with a new one.",
+  "VIS-49": "All AI-generated images from Azure OpenAI in Microsoft Foundry Models include Content Credentials, a tamper-evident way to disclose the origin and history of content.",
+  "VIS-50": "Watermark signals might remain available even when metadata is removed or unavailable.",
+  "VIS-51": "Document attacks — Hidden instructions embedded in document content (documents, emails, web pages) that try to hijack the model session.",
+  "VIS-52": "Spotlighting tags input documents with special formatting to indicate lower trust to the model.",
+  "VIS-53": "The initial preview has these limitations: Each analysis request supports one input file. Agentic mode supports document analyzers only."
 }

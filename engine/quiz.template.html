@@ -179,10 +179,15 @@ const RECALL_CAP = 20;
 const EXAM_HISTORY_CAP = 20;
 const ACTIVITY_DAYS = 400;   // answers per day kept; older days drop off
 const QUESTION_BY_ID = new Map(QUESTIONS.map(q => [q.id, q]));
+/* Case questions are exam-paper items only: they are not part of practice, the bank counts, or readiness. */
+const CASE_Q_BY_ID = new Map(CASES.flatMap(c => c.questions.map(q => [q.id, Object.assign({}, q, { caseId: c.id })])));
 const CODE_COUNT = QUESTIONS.filter(q => q.code).length;
 const FORMAT_COUNT = QUESTIONS.filter(q => q.type === 'order' || q.type === 'rows').length;
 const EXAM_SIZE = {{questionCount}};
 const EXAM_MINUTES = {{examMinutes}};
+/* The real paper can carry a case-study section; the budget and the advertised size include it. */
+const EXAM_TOTAL = EXAM_SIZE + (PART('caseStudies') && CASES.length ? CASES[0].questions.length : 0);
+const SECS_PER_QUESTION = Math.round(EXAM_MINUTES * 60 / EXAM_TOTAL);
 const PASS_MARK = {{passMark}};
 const BOX_DAYS = [0, 1, 3, 7, 21];   // box index = consecutive correct answers
 const DRAW = {{draw}};
@@ -1318,7 +1323,7 @@ function recordExam(){
     total: r.total,
     answered: r.answered,
     domains,
-    missed: ex.queue.filter(q => !isRight(q, ex.picks[q.id] || [])).map(q => q.id),
+    missed: ex.queue.filter(q => !q.caseId && !isRight(q, ex.picks[q.id] || [])).map(q => q.id),
     expiredAway: r.expiredAway,
     ...(ex.focus ? { focus: true } : {}),
     ...(ex.openBook ? { openBook: true } : {})
@@ -1331,6 +1336,15 @@ function recordCase(caseId, correct, answered = 0){
   const prev = saved.cases[caseId] || { best: 0, last: 0, attempts: 0 };
   saved.cases[caseId] = { best: Math.max(prev.best, correct), last: correct, attempts: prev.attempts + 1 };
   saveProgress();
+}
+/* The case section's five answers live in the exam snapshot, not in practice progress:
+   a finished paper updates the same case record the Case studies screen keeps. */
+function recordCaseInExam(ex){
+  const qs = ex.queue.filter(q => q.caseId);
+  if (!qs.length) return;
+  const answered = qs.filter(q => (ex.picks[q.id] || []).length).length;
+  if (!answered) return;
+  recordCase(qs[0].caseId, qs.filter(q => isRight(q, ex.picks[q.id] || [])).length, answered);
 }
 function saveNote(qid, value){
   const note = String(value).trim().slice(0, 500);
@@ -1642,6 +1656,8 @@ function clearExamSnapshot(){
   try { localStorage.removeItem(KEY_EXAM); }
   catch (_) { storageOk = false; }
 }
+/* Index where the case-study section begins; queue.length when the paper has none. */
+function caseStartOf(queue){ const i = queue.findIndex(q => q.caseId); return i < 0 ? queue.length : i; }
 function saveExam(){
   const ex = S.exam;
   if (!ex || ex.finished) return;
@@ -1673,7 +1689,7 @@ function loadExamSnapshot(raw = null){
     clearExamSnapshot();
     return null;
   }
-  const queue = p.ids.map(id => QUESTION_BY_ID.get(id)).filter(Boolean);
+  const queue = p.ids.map(id => QUESTION_BY_ID.get(id) || CASE_Q_BY_ID.get(id)).filter(Boolean);
   if (queue.length !== p.ids.length){ clearExamSnapshot(); return null; }
 
   const picks = {}, flags = {}, recorded = {};
@@ -1711,6 +1727,7 @@ function loadExamSnapshot(raw = null){
   }
   return {
     queue,
+    caseStart: caseStartOf(queue),
     focus: p.focus === true,
     picks,
     flags,
@@ -1912,7 +1929,14 @@ function drawExam(focus = false){
       short--;
     }
   }
-  return shuffle(picked).slice(0, EXAM_SIZE);
+  const paper = shuffle(picked).slice(0, EXAM_SIZE);
+  // The real exam's case-study section: five linked questions after the bank questions, locked once entered.
+  if (PART('caseStudies') && CASES.length){
+    const best = c => (saved.cases[c.id] ? saved.cases[c.id].best : -1);
+    const c = shuffle(CASES).sort((a, b) => best(a) - best(b))[0];
+    for (const q of c.questions) paper.push(Object.assign({}, q, { caseId: c.id }));
+  }
+  return paper;
 }
 function beginDwell(){
   if (S.status === LOOKUP_EMPTY){ S.status = ''; S.statusKind = ''; }   // the hint belongs to the question it was shown on
@@ -1959,7 +1983,7 @@ function syncExamProgress(){
   if (!ex || ex.finished || ex.openBook) return;   // open book records on finish (recordOpenBook)
   const q = ex.queue[ex.idx];
   const picked = q ? (ex.picks[q.id] || []) : [];
-  if (!q || !picked.length) return;
+  if (!q || q.caseId || !picked.length) return;   // case answers are recorded with the case, not as practice
   const correct = isRight(q, picked);
   if (ex.recorded[q.id]){ amendAnswer(q.id, picked.slice(), correct); return; }
   ex.recorded[q.id] = 1;   // recorded set: a resumed attempt cannot double-count
@@ -2030,6 +2054,7 @@ function lookup(raw){
 /* Open-book answers reach practice progress once, on finish; a looked-up answer is a guess. */
 function recordOpenBook(ex){
   for (const q of ex.queue){
+    if (q.caseId) continue;   // case answers update the case record, not practice progress
     const picked = ex.picks[q.id] || [];
     if (!picked.length) continue;
     const looked = !!ex.lookups[q.id] || (ex.away[q.id] || 0) >= 10;
@@ -2037,10 +2062,12 @@ function recordOpenBook(ex){
   }
 }
 function startExam(focus = false){
+  const queue = drawExam(focus);
   S.exam = {
     focus,
     ...(S.openBook ? { openBook: true, lookups: {}, away: {}, awayFrom: 0, awayQ: null } : {}),
-    queue: drawExam(focus),
+    queue,
+    caseStart: caseStartOf(queue),
     picks: {},
     flags: {},
     recorded: {},
@@ -2077,6 +2104,7 @@ function finishExam({ expiredAway = false, expired = false } = {}){
   try { gone = storageOk && localStorage.getItem(KEY_EXAM) === null; } catch (_) {}
   clearExamSnapshot();
   if (ex.openBook && !gone) recordOpenBook(ex);
+  recordCaseInExam(ex);
   recordExam();
   S.mode = 'exam';
   S.status = expiredAway ? 'time expired while you were away' : expired ? 'time expired' : '';
@@ -3416,7 +3444,7 @@ function buildCoachPrompt(){
     '',
     '## Where I stand',
     '- Exam date: ' + (date ? date + (left === null ? '' : left < 0 ? ' (already passed)' : left === 0 ? ' (today)' : ' (' + left + ' day' + (left === 1 ? '' : 's') + ' away)') : 'not set'),
-    '- Readiness (questions solid, weighted by exam domain): ' + solid + '%. This is a study indicator, not a predicted score.',
+    '- Bank mastery (questions solid, weighted by exam domain): ' + solid + '%. This is a study indicator, not a predicted score.',
     '- Questions seen: ' + trackedCount() + ' of ' + QUESTIONS.length + '; due to review today: ' + drillDue().length,
     '- Recent full exam scores (oldest first): ' + (exams.length ? exams.join(', ') : 'none yet'),
     '- Study streak: ' + st.streak + ' day(s); active on ' + st.activeDays + ' of the last ' + st.cells.filter(c => !c.future).length + ' days',
@@ -3673,6 +3701,10 @@ function progressView(){
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const next = nextAction();
+  const fair = saved.exams.filter(e => !e.openBook && !e.focus && e.total > 0 && e.answered > 0);
+  const latestFair = fair[fair.length - 1];
+  const latestPct = latestFair ? Math.round(latestFair.correct / latestFair.total * 100) : null;
+  const mockText = latestPct == null ? 'none yet' : latestPct + '%' + (latestFair ? ' on ' + todayKey(new Date(latestFair.at)) : '');
 
   const domainPanel = `<div class="panel">
     <div class="row between">
@@ -3686,7 +3718,7 @@ function progressView(){
         <b>${Math.round(d.solid / d.total * 100)}%</b>
       </div>`).join('')}
     </div>
-    <p class="small muted m-0 mt-3">Solid = answered correctly twice in a row. Marking an answer as a guess takes the question out of solid until you get it right unmarked. This is a study indicator, not a predicted exam score.</p>
+    <p class="small muted m-0 mt-3">Solid = answered correctly twice in a row. Marking an answer as a guess takes the question out of solid until you get it right unmarked. Bank mastery is a study indicator; your latest closed-book mock score is the other half of the evidence.</p>
     ${readinessTrend()}
   </div>`;
 
@@ -3707,7 +3739,7 @@ function progressView(){
       <button class="btn primary" type="button" ${next.act ? `data-act="${next.act}"` : `data-act="go" data-mode="${next.mode}"`}>${esc(next.label)}</button>
     </div>
     <div class="stats">
-      <div class="stat"><strong>${solid}%</strong><span>Exam readiness · weighted by domain</span></div>
+      <div class="stat"><strong>${solid}%</strong><span>Bank mastery · solid, weighted by domain</span><div class="tiny muted">Latest closed-book mock: ${mockText}</div></div>
       <div class="stat"><strong>${rows.reduce((n, d) => n + d.seen, 0)}/${QUESTIONS.length}</strong><span>Questions seen</span></div>
       <div class="stat"><strong>${due}</strong><span>Due to review today</span></div>
     </div>
@@ -3994,7 +4026,7 @@ function paceSummary(sess){
   if (!timed.length) return '';
   const avg = Math.round(timed.reduce((n, x) => n + x.a.secs, 0) / timed.length);
   const slow = timed.filter(x => x.a.secs > 90).sort((a, b) => b.a.secs - a.a.secs || a.q.id.localeCompare(b.q.id));
-  return `<p class="small muted">Pace: Average ${avg} s per question · ${slow.length} over 90 s · exam budget is {{secsPerQuestion}} s per question.</p>
+  return `<p class="small muted">Pace: Average ${avg} s per question · ${slow.length} over 90 s · exam budget is ${SECS_PER_QUESTION} s per question.</p>
     ${slow.length ? `<ul class="rows">${slow.map(x => `<li class="rowcard"><div class="rowcard-main small">${esc(x.q.id)} · ${x.a.secs} s</div>
       <div><button class="btn sm" type="button" data-act="practise-missed" data-ids="${esc(x.q.id)}" aria-label="Practise ${esc(x.q.id)} again">Practise</button></div></li>`).join('')}</ul>` : ''}`;
 }
@@ -4047,23 +4079,26 @@ function openBookToggle(){
   return `<button class="btn" type="button" data-act="open-book" aria-pressed="${S.openBook}">${S.openBook ? '✓ Open book' : 'Open book'}</button>`;
 }
 function examHome(){
-  return pageHead('Exam simulation', 'Sit a clean {{questionCount}}-question simulation.',
-      '{{questionCount}} questions · {{examMinutes}} minutes · {{passMark}}% to pass. The draw follows the real domain weights.') +
+  const hasCase = PART('caseStudies') && CASES.length > 0;
+  const caseN = hasCase ? CASES[0].questions.length : 0;
+  const links = DATA.resources || [];
+  return pageHead('Exam simulation', `Sit a clean ${EXAM_TOTAL}-question simulation.`,
+      `${EXAM_TOTAL} questions · ${EXAM_MINUTES} minutes · {{passMark}}% to pass. The draw follows the real domain weights${hasCase ? ', then a ' + caseN + '-question case study' : ''}.`) +
     `<div class="layout">
       <div class="maincol">
         <div class="panel">
           <div class="row between items-start">
             <div>
               <h2 class="mb-1.5">New exam</h2>
-              <p class="muted max-w-[56ch]">A fresh paper drawn at {{drawSplit}} by domain. Your practice progress and notes are not affected; exam answers are saved as you go.</p>
+              <p class="muted max-w-[56ch]">A fresh paper drawn at {{drawSplit}} by domain${hasCase ? ', plus one case study whose five linked questions come last and lock once entered' : ''}. Your practice progress and notes are not affected; exam answers are saved as you go.</p>
             </div>
             <span class="badge accent">Timed</span>
           </div>
           <div class="examfacts">
-            <div class="examfact"><b>{{questionCount}}</b><span>questions</span></div>
-            <div class="examfact"><b>{{examMinutes}}</b><span>minutes</span></div>
+            <div class="examfact"><b>${EXAM_TOTAL}</b><span>questions${hasCase ? ' incl. case study' : ''}</span></div>
+            <div class="examfact"><b>${EXAM_MINUTES}</b><span>minutes</span></div>
             <div class="examfact"><b>{{passMark}}%</b><span>to pass</span></div>
-            <div class="examfact"><b>{{secsPerQuestion}} s</b><span>per question</span></div>
+            <div class="examfact"><b>${SECS_PER_QUESTION} s</b><span>per question</span></div>
           </div>
           <div class="row mt-4.5">
             ${openBookToggle()}
@@ -4074,11 +4109,17 @@ function examHome(){
           </div>
           <p class="small muted mt-3">An <b>open-book exam</b> lets you search {{sourceLabel}} Learn from each question, as the real exam does. The clock keeps running while you read, and the results show which lookups changed an answer and what they cost. Its answers count as guesses in practice, and its score is kept out of Best, the trend and weak-spot advice.</p>
           <p class="small muted mt-3">A <b>weak-spot exam</b> has the same size, clock and domain weights, but fills each domain with the questions you have not answered yet, then the ones you last missed, then your lowest-scoring. It is harder than a random paper, so its result is compared only with other weak-spot papers.</p>
+          ${hasCase ? '<p class="small muted mt-3">The <b>case study</b> section comes after the bank questions. Once you enter it you cannot return to the earlier questions, and all five linked questions count toward the score.</p>' : ''}
           <div class="callout mt-4">Only answer, flag, and jump actions save the snapshot. Finishing or abandoning clears it.</div>
         </div>
         ${examHistoryPanel()}
       </div>
       <aside class="sidecol">
+        ${links.length ? `<div class="panel">
+          <h3>Official practice</h3>
+          <p class="small muted m-0 mt-2">The two free official tools are the only authoritative calibration of style and interface.</p>
+          <ul class="rows mt-2">${links.map(l => `<li class="rowcard"><div class="rowcard-main"><a class="linkbtn" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a><div class="rowcard-meta">${esc(l.note || '')}</div></div></li>`).join('')}</ul>
+        </div>` : ''}
         <div class="panel">
           <h3>Before you start</h3>
           <ul class="rows mt-2">
@@ -4090,7 +4131,7 @@ function examHome(){
         </div>
         <div class="panel">
           <h3>Scoring</h3>
-          <p class="small muted m-0 mt-2.5">Each question is worth one point. The pass mark is ${PASS_MARK}%. Results show the domain breakdown, pacing, and every missed question. It is a practice indicator, not a predicted exam score.</p>
+          <p class="small muted m-0 mt-2.5">Each question is worth one point. ${PASS_MARK}% is this app's practice equivalent of the official 700/1000 scaled score. Results show the domain breakdown, pacing, and every missed question. This is a practice indicator, not a predicted exam score.</p>
         </div>
       </aside>
     </div>`;
@@ -4103,22 +4144,43 @@ function examClockBlock(ex){
     <div class="timer ${state.cls}" id="clock">${fmtClock(left)}</div>
   </div>`;
 }
+function examCaseOf(q){ return q.caseId ? CASES.find(c => c.id === q.caseId) : null; }
+/* The case section is one scenario with five linked questions; the requirements stay on screen, as in the exam. */
+function examCasePanel(ex, q){
+  const c = examCaseOf(q);
+  if (!c) return '';
+  const n = ex.queue.filter(x => x.caseId).findIndex(x => x.id === q.id) + 1;
+  return `<details class="panel reading-details" id="examCase" open>
+    <summary><h3>Case study: ${esc(c.title)}</h3><span class="small muted">Question ${n} of ${c.questions.length}</span></summary>
+    <p class="prose" style="max-width:var(--reading);color:var(--muted-foreground);margin-top:12px">${esc(c.background)}</p>
+    <h4 class="mt-4">Requirements</h4>
+    ${c.requirements.map((r, i) => {
+      const text = String(r).replace(/^R\d+\s*[—–-]\s*/, '');
+      return `<div class="case-req"><b>R${i + 1}</b><span>${esc(text)}</span></div>`;
+    }).join('')}
+    <p class="tiny muted m-0 mt-2">The case section locks once entered: you cannot return to the earlier questions.</p>
+  </details>`;
+}
 function examQuestion(ex){
   const q = ex.queue[ex.idx];
   const picked = ex.picks[q.id] || [];
   const answered = examAnswered(ex);
   const flagged = Object.keys(ex.flags).length;
+  const c = examCaseOf(q);
+  const caseN = c ? ex.queue.filter(x => x.caseId).findIndex(x => x.id === q.id) + 1 : 0;
 
   return pageHead('Exam simulation · question ' + (ex.idx + 1) + ' of ' + ex.queue.length,
-      'Stay focused on the question.',
-      '{{questionCount}} questions · {{examMinutes}} minutes · {{passMark}}% to pass',
+      c ? 'Answer from the case study requirements.' : 'Stay focused on the question.',
+      `${ex.queue.length} questions · {{examMinutes}} minutes · {{passMark}}% to pass`,
       examClockBlock(ex)) +
     `<div class="layout">
       <div class="maincol">
+        ${c ? examCasePanel(ex, q) : ''}
         <div class="panel">
           <div class="row between">
             <div class="question-meta m-0">
-              <span class="badge accent">${esc(domainLabelOf(q.domain))}</span>
+              ${c ? `<span class="badge accent">Case study · question ${caseN} of ${c.questions.length}</span>`
+                  : `<span class="badge accent">${esc(domainLabelOf(q.domain))}</span>`}
               <span class="badge">${esc(q.id)}</span>
               <span class="small muted">Question ${ex.idx + 1} / ${ex.queue.length}</span>
               ${ex.openBook ? '<span class="badge warn">Open book</span>' : ''}
@@ -4140,7 +4202,7 @@ function examQuestion(ex){
             <p class="tiny muted m-0 mt-1">Opens a Learn search in a new tab. The clock keeps running while you are away.</p>
           </form>` : ''}
           <div class="actionbar exambar">
-            <button class="btn" type="button" data-act="prev"${ex.idx === 0 ? ' disabled' : ''}>← Previous</button>
+            <button class="btn" type="button" data-act="prev"${ex.idx === 0 || (c && ex.idx === ex.caseStart) ? ' disabled' : ''}>← Previous</button>
             <div class="actions">
               <button class="btn" type="button" data-act="flag" aria-pressed="${!!ex.flags[q.id]}">${ex.flags[q.id] ? '⚑ Flagged' : 'Flag for review'}</button>
               <button class="btn" type="button" data-act="grid">Question map</button>
@@ -4168,12 +4230,35 @@ function examQuestion(ex){
       </aside>
     </div>`;
 }
+function examJumpAllowed(ex, i){
+  if (!ex || i < 0 || i >= ex.queue.length) return false;
+  const caseStart = ex.caseStart == null ? ex.queue.length : ex.caseStart;
+  return (ex.idx >= caseStart) === (i >= caseStart);
+}
 function examGrid(ex){
   const answered = examAnswered(ex);
   const flagged = Object.keys(ex.flags).length;
   const unanswered = ex.queue.length - answered;
+  const caseStart = ex.caseStart == null ? ex.queue.length : ex.caseStart;
+  const inCase = ex.idx >= caseStart;
+  const caseQs = ex.queue.map((q, i) => ({ q, i })).filter(x => x.q.caseId);
+  const caseDone = caseQs.filter(x => pickComplete(x.q, ex.picks[x.q.id] || [])).length;
+  const caseTitle = caseQs.length ? (CASES.find(c => c.id === caseQs[0].q.caseId) || {}).title : '';
+  const cell = ({ q, i }) => {
+    const done = pickComplete(q, ex.picks[q.id] || []);
+    const flag = !!ex.flags[q.id];
+    const isCase = i >= caseStart;
+    const locked = isCase !== inCase;
+    const lockNote = locked ? (isCase ? ', opens after the last question' : ', locked by the case section') : '';
+    return `<button class="jump${done ? ' done' : ''}${flag ? ' flagged' : ''}${i === ex.idx ? ' current' : ''}"
+      type="button" data-act="jump" data-i="${i}" ${locked ? 'disabled' : ''}
+      aria-label="${isCase ? 'Case study question ' + (i - caseStart + 1) : 'Question ' + (i + 1)}${done ? ', answered' : ', not answered'}${flag ? ', flagged' : ''}${i === ex.idx ? ', current' : ''}${lockNote}"
+      ${i === ex.idx ? 'aria-current="true"' : ''}>
+      ${done ? '<span class="jump-mark" aria-hidden="true">✓</span>' : ''}${flag ? '<span class="jump-flag" aria-hidden="true">⚑</span>' : ''}${i + 1}
+    </button>`;
+  };
   return pageHead('Exam navigation', 'Question map',
-      'Jump to any question. Shape and text state carry the meaning, not colour alone.',
+      'Jump to any question in the open section. Shape and text state carry the meaning, not colour alone.',
       examClockBlock(ex)) +
     `<div class="layout">
       <div class="maincol">
@@ -4183,25 +4268,25 @@ function examGrid(ex){
             <span class="small muted">${answered} answered · ${flagged} flagged</span>
           </div>
           <div class="grid51 mt-4">
-            ${ex.queue.map((q, i) => {
-              const done = pickComplete(q, ex.picks[q.id] || []);
-              const flag = !!ex.flags[q.id];
-              return `<button class="jump${done ? ' done' : ''}${flag ? ' flagged' : ''}${i === ex.idx ? ' current' : ''}"
-                type="button" data-act="jump" data-i="${i}"
-                aria-label="Question ${i + 1}${done ? ', answered' : ', not answered'}${flag ? ', flagged' : ''}${i === ex.idx ? ', current' : ''}"
-                ${i === ex.idx ? 'aria-current="true"' : ''}>
-                ${done ? '<span class="jump-mark" aria-hidden="true">✓</span>' : ''}${flag ? '<span class="jump-flag" aria-hidden="true">⚑</span>' : ''}${i + 1}
-              </button>`;
-            }).join('')}
+            ${ex.queue.map((q, i) => ({ q, i })).filter(x => x.i < caseStart).map(cell).join('')}
           </div>
+          ${caseQs.length ? `<div class="mt-4.5">
+            <div class="row between">
+              <h3 class="m-0">Case study: ${esc(caseTitle)}</h3>
+              <span class="small muted">${caseDone}/${caseQs.length} answered</span>
+            </div>
+            <p class="small muted m-0 mt-1.5">${inCase ? 'You are in the case section: the earlier questions are locked.' : 'Locked until you finish the last bank question. Answer all five before finishing.'}</p>
+            <div class="grid51 mt-3">${caseQs.map(cell).join('')}</div>
+          </div>` : ''}
           <div class="row between mt-4.5">
             <span class="small muted">${unanswered} unanswered · ${flagged} flagged${unanswered ? ' · unanswered questions count wrong' : ''}</span>
             <button class="btn primary" type="button" data-act="finish-exam">Finish exam</button>
           </div>
+          ${caseQs.length && !inCase ? '<p class="tiny muted m-0 mt-2">The case study has not been opened. Finishing now scores its five questions wrong.</p>' : ''}
           <div class="legend">
-            <span>○ <b>Not answered</b></span>
+            <span>□ <b>Not answered</b></span>
             <span>✓ <b>Answered</b></span>
-            <span>▢ <b>Current (outline)</b></span>
+            <span>▣ <b>Current (outline)</b></span>
             <span>⚑ <b>Flagged</b></span>
           </div>
         </div>
@@ -4247,6 +4332,7 @@ function examSkillRows(ex){
   const order = Object.fromEntries(DOMAINS.map((d, i) => [d.id, i]));
   const map = new Map();
   for (const q of ex.queue){
+    if (q.caseId) continue;   // case questions belong to the case record, not a blueprint skill
     const key = q.domain + '|' + q.skill;
     const row = map.get(key) || { domain: q.domain, skill: q.skill, total: 0, correct: 0, missed: 0 };
     row.total++;
@@ -4380,7 +4466,7 @@ function examResults(ex){
   const dwellN = dwellRows.reduce((n, x) => n + x.n, 0);
   const slow = dwellRows.slice().sort((a, b) => (b.s / b.n) - (a.s / a.n))[0];
   const pacing = dwellN && dwellSecs >= 1
-    ? `<p class="small muted">Pacing: ${Math.round(dwellSecs / dwellN)}s per question${slow ? ' · slowest domain: ' + esc(slow.label) + ' (' + Math.round(slow.s / slow.n) + 's)' : ''} · exam budget is {{secsPerQuestion}}s per question.</p>`
+    ? `<p class="small muted">Pacing: ${Math.round(dwellSecs / dwellN)}s per question${slow ? ' · slowest domain: ' + esc(slow.label) + ' (' + Math.round(slow.s / slow.n) + 's)' : ''} · exam budget is ${SECS_PER_QUESTION}s per question.</p>`
     : '';
 
   const missed = ex.queue
@@ -4389,6 +4475,10 @@ function examResults(ex){
       return !picked.length || !isRight(q, picked);
     })
     .map(q => ({ q, picked: ex.picks[q.id] || [] }));
+  const missedBank = missed.filter(m => !m.q.caseId);   // Practise cannot open case items
+  const caseQs = ex.queue.filter(q => q.caseId);
+  const caseRight = caseQs.filter(q => isRight(q, ex.picks[q.id] || [])).length;
+  const caseCase = caseQs.length ? examCaseOf(caseQs[0]) : null;
   // A flagged miss is already in the missed list; only the "unsure but right" ones are new here.
   const missedIds = new Set(missed.map(m => m.q.id));
   const flagged = ex.queue
@@ -4431,8 +4521,8 @@ function examResults(ex){
         <div class="callout max-w-[300px]">This result is not a prediction of your official exam score.</div>
       </div>
       <div class="row mt-4">
-        ${missed.length
-          ? `<button class="btn primary" type="button" data-act="practise-missed" data-ids="${missed.map(m => m.q.id).join(',')}">Practise ${missed.length} missed</button>
+        ${missedBank.length
+          ? `<button class="btn primary" type="button" data-act="practise-missed" data-ids="${missedBank.map(m => m.q.id).join(',')}">Practise ${missedBank.length} missed</button>
              <button class="btn" type="button" data-act="new-exam">New exam${obLabel()}</button>`
           : `<button class="btn primary" type="button" data-act="new-exam">New exam${obLabel()}</button>`}
         ${openBookToggle()}
@@ -4447,6 +4537,14 @@ function examResults(ex){
           ${pacing}
         </div>
         ${lookupsPanel(ex)}
+        ${caseCase ? `<div class="panel">
+          <div class="row between">
+            <h2 class="m-0">Case study: ${esc(caseCase.title)}</h2>
+            <span class="badge ${caseRight === caseQs.length ? 'good' : 'bad'}">${caseRight}/${caseQs.length}</span>
+          </div>
+          <p class="small muted m-0 mt-2">The case section is scored and recorded with the other case studies; it is not part of practice progress. ${caseRight === caseQs.length ? 'Every linked question was right.' : 'Review the scenario, then retry the case at your own pace.'}</p>
+          <button class="btn mt-3" type="button" data-act="open-case" data-id="${esc(caseCase.id)}">Open this case study</button>
+        </div>` : ''}
         ${examSkillPanel(ex)}
         <div class="panel">
           <h2>Questions to review</h2>
@@ -5143,7 +5241,7 @@ function docTitle(){
   if (S.mode === 'exam'){
     if (S.exam && S.exam.finished) return 'Exam results · ' + base;
     if (S.exam && S.exam.view === 'grid') return 'Exam navigation · Question map · ' + base;
-    return (S.exam ? 'Exam · question ' + (S.exam.idx + 1) + ' of {{questionCount}}' : 'Exam simulation') + ' · ' + base;
+    return (S.exam ? 'Exam · question ' + (S.exam.idx + 1) + ' of ' + (S.exam.queue ? S.exam.queue.length : {{questionCount}}) : 'Exam simulation') + ' · ' + base;
   }
   if (S.mode === 'case') return 'Case study · ' + ((CASES.find(c => c.id === S.caseId) || CASES[0]).title) + ' · ' + base;
   if (S.mode === 'drill') return 'Drill · ' + base;
@@ -5423,6 +5521,7 @@ app.addEventListener('click', async e => {
   if (act === 'prev'){
     const ex = S.exam;
     if (!ex || ex.idx === 0) return;
+    if (ex.caseStart != null && ex.idx >= ex.caseStart && ex.idx - 1 < ex.caseStart) return;   // the case section is one-way
     syncExamProgress();
     pauseDwell();
     ex.idx--;
@@ -5460,6 +5559,7 @@ app.addEventListener('click', async e => {
     if (!ex) return;
     const i = Number(el.dataset.i);
     if (!Number.isInteger(i) || i < 0 || i >= ex.queue.length) return;
+    if (!examJumpAllowed(ex, i)) return;   // never cross into or out of the locked case section
     syncExamProgress();
     pauseDwell();
     ex.idx = i;
@@ -5727,6 +5827,16 @@ app.addEventListener('click', async e => {
   if (act === 'case'){
     S.caseId = el.dataset.id;
     S.caseCurrent = 0;
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (act === 'open-case'){
+    S.caseId = el.dataset.id;
+    S.caseCurrent = 0;
+    S.mode = 'case';
+    S.status = '';
+    pendingFocus = '#pageHeading';
     render();
     window.scrollTo(0, 0);
     return;

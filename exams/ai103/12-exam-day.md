@@ -6,9 +6,9 @@
 |---|---|
 | Exam | AI-103: Developing AI Apps and Agents on Azure |
 | Credential | Microsoft Certified: Azure AI Apps and Agents Developer Associate |
-| Length | **120 minutes** |
+| Length | **100 minutes** |
 | Pass | **700 / 1000** |
-| Format | Proctored; may include interactive components and/or labs; case studies possible |
+| Format | Proctored; may include interactive components; case studies possible |
 | Languages | English first; other languages lag ~8 weeks |
 | Delivery | Pearson VUE (online proctored or test centre) |
 | Prerequisites | None |
@@ -17,18 +17,20 @@
 
 **Register with a personal Microsoft account.** An organisational (work/school) account loses exam records if you leave the organisation, unrecoverably.
 
+**Before exam week, use both free official tools:** the [Practice Assessment](https://aka.ms/AI103-PA) (AI Skills Navigator sign-in) is the only authoritative calibration of style and difficulty, and the [exam sandbox](https://aka.ms/examdemo) removes interface surprises. One run of each is worth more than a fourth mock in this app.
+
 ---
 
-## The 120 minutes
+## The 100 minutes
 
 Rough budget for a ~50-question exam:
 
 | Activity | Time |
 |---|---|
-| Read the intro / any lab instructions | 5 min |
-| First pass, answering everything you know | 55 min |
-| Second pass over flagged questions | 35 min |
-| Case studies (they lock when you leave) | 20 min |
+| Read the intro / any interactive instructions | 5 min |
+| First pass, answering everything you know | 50 min |
+| Second pass over flagged questions | 25 min |
+| Case studies (they lock when you leave) | 15 min |
 | Review + submit | 5 min |
 
 Rules that actually move the score:

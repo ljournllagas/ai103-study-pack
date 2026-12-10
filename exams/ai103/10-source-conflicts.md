@@ -129,9 +129,9 @@ This page records every material disagreement I found between the five sources a
 
 **Claim (S5):** *"Typically 40 to 60 questions… multiple choice, multiple select, drag and drop, build list, hot area, case studies, possibly labs"*, *"Microsoft Learn is available within the exam"*.
 
-**Microsoft:** the certification page confirms **120 minutes**, **700 to pass**, **proctored**, **may contain interactive components**, and 10 languages. Question count and format mix are **not** published per exam.
+**Microsoft:** the certification page confirms **100 minutes**, **700 to pass**, **proctored**, **may contain interactive components**, and 10 languages. Question count and format mix are **not** published per exam.
 
-**Ruling:** treat question count as an estimate, not a fact. The 120-minute and 700/1000 figures are official. "Microsoft Learn available during the exam" is true for role-based exams and is a real strategy lever — but the timer keeps running (see `12-exam-day.md`).
+**Ruling:** treat question count as an estimate, not a fact. The 100-minute and 700/1000 figures are official. "Microsoft Learn available during the exam" is true for role-based exams and is a real strategy lever — but the timer keeps running (see `12-exam-day.md`).
 
 ---
 

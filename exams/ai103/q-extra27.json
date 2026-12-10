@@ -107,7 +107,7 @@
     "late": true,
     "stem": "A team estimates translation costs for a high-volume pipeline that mostly needs plain, consistent output, with a small share of content needing adaptive terminology or tone control. How are the two Translator model options billed, and how should traffic be routed?",
     "options": [
-      "NMT is billed by source-text characters and LLM by input and output tokens; reserve the LLM for adaptive, tone or contextual needs",
+      "NMT bills source characters and LLM bills input and output tokens; keep LLM for adaptive needs",
       "NMT is billed per request and LLM per document; route both to the LLM to avoid character charges",
       "Both are billed by source-text characters; send everything to the LLM because the quality is higher at the same price",
       "Both are billed by the hour of deployment; send everything to NMT because it needs no deployment of its own"

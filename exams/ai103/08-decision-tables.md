@@ -241,7 +241,7 @@ Canonical bundles: RAG → *Retrieval + Groundedness + Relevance + safety*. Agen
 | Number | Meaning |
 |---|---|
 | **700 / 1000** | pass score |
-| **120 min** | exam time |
+| **100 min** | exam time |
 | **25–35%** gen AI + agents / 25–30% plan / 10–15% × 3 | domain weights |
 | **50%** | batch discount |
 | **24 h** | batch target turnaround · developer-tier lifetime |

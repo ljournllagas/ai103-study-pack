@@ -269,7 +269,7 @@
     "code": "import requests\n\nfiles = {\n    f\"image[{i}]\": (f\"ref{i}.png\", open(f\"ref{i}.png\", \"rb\"), \"image/png\")\n    for i in range(20)\n}\nbody = {\"prompt\": \"combine these reference shots into one scene\", \"model\": \"gpt-image-1\"}\nresult = requests.post(edit_url, headers=headers, data=body, files=files)",
     "options": [
       "At most 4 input images can be supplied in one edit request",
-      "At most 16 input images can be supplied in one edit request",
+      "At most 16 input images per edit request",
       "Input images must be smaller than 5 MB each",
       "Input images must be JPEG files only"
     ],

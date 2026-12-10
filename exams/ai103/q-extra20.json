@@ -107,7 +107,7 @@
     "late": true,
     "stem": "An agent runs outside Foundry. The team registers it as an external agent so Foundry can show its traces and run trace-based evaluations on them. What must the agent do first?",
     "options": [
-      "Emit OpenTelemetry spans, with the agent ID on the top-level invoke_agent span, to the Application Insights resource connected to the project",
+      "Emit OpenTelemetry spans to the project's Application Insights",
       "Export its raw traces to a storage account in the Foundry project once a day for batch evaluation",
       "Call the Foundry evaluators directly from its own code on every response and upload the scores to the project",
       "Be redeployed as a hosted agent in the same Foundry project so that the platform can instrument it"

@@ -1,7 +1,7 @@
 // Fills quiz.template.html's {{token}} placeholders from exam.json before the CSS and data are inlined.
 
 export const TOKENS = ["examId", "name", "shortName", "keyProgress", "keyExam", "keyPrefs", "keySync", "syncRe", "syncPlaceholder",
-  "syncPrefix", "examMinutes", "questionCount", "passMark", "secsPerQuestion", "draw", "drawSplit", "domainPages", "urlBase",
+  "syncPrefix", "examMinutes", "questionCount", "passMark", "draw", "drawSplit", "domainPages", "urlBase",
   "manifestHref", "iconHrefs", "swHref", "pagePath", "sourceLabel", "sourceLabelUpper", "learnSearch", "outlineDate", "fullTitle",
   "coachTitle", "accentCss", "legacyImport"];
 
@@ -25,7 +25,6 @@ export function tokensFor(exam, eol = "\n") {
     keyProgress: `${id}.progress.v1`, keyExam: `${id}.exam.v1`, keyPrefs: `${id}.prefs.v1`, keySync: `${id}.sync.v1`,
     syncRe: `^${prefix}(-[A-Z0-9]{4}){4}$`, syncPlaceholder: `${prefix}-XXXX-XXXX-XXXX-XXXX`, syncPrefix: prefix,
     examMinutes: exam.examMinutes, questionCount: exam.questionCount, passMark: exam.passMarkPercent,
-    secsPerQuestion: Math.round(exam.examMinutes * 60 / exam.questionCount),
     drawSplit: drawn.map(d => d.draw).join(" / "),
     urlBase, manifestHref: urlBase + "manifest.webmanifest", iconHrefs: urlBase + "icon", swHref: urlBase + "sw.js", pagePath: urlBase + "quiz",
     sourceLabel: source.label, sourceLabelUpper: source.label.toUpperCase(), learnSearch: source.searchUrl,

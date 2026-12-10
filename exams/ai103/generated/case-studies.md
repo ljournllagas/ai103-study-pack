@@ -341,7 +341,7 @@ Indexers can run on a recurring schedule as often as every five minutes, and cha
 
 Which configuration satisfies R5?
 
-- **A.** A continuous evaluation rule on the agent that evaluates responses as they complete, with max_hourly_runs set to the chosen cap
+- **A.** A continuous evaluation rule with a capped hourly run limit
 - **B.** A red team scan on the agent that runs adversarial tests on a schedule and reports the failed scans
 - **C.** A scheduled evaluation on the agent that runs once a day at a fixed time against a fixed set of test prompts
 - **D.** An alert on the agent's latency and token usage that notifies operations when either value looks unusual

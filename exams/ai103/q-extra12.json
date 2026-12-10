@@ -132,7 +132,7 @@
     "late": true,
     "stem": "A team wants a hosted agent to make outbound connections only to destinations it has approved. Which control addresses this?",
     "options": [
-      "Network egress controls, set in the same guardrail (RAI policy) that is assigned to the hosted agent",
+      "Network egress controls in the same guardrail",
       "The Hate and Violence controls set to block at the output intervention point",
       "A prompt-attack control set to annotate and block at the user input point",
       "The blocking level set to High on every content safety control in the guardrail"

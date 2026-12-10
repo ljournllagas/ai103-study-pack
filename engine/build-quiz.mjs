@@ -341,7 +341,7 @@ for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {
 }
 const outlineChange = pageChangeList[exam.outline.url];
 
-const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections, finalWeek, labs, ...(Object.values(parts).includes(false) && { parts }), ...(outlineChange && { outlineChanged: changeOf(outlineChange) }) };   // parts and outlineChanged only when set, so ai103's payload is unchanged
+const payload = { generated: new Date().toISOString().slice(0, 10), domains: DOMAINS.map(({ id, label, weight }) => ({ id, label, weight })), questions, cases, cards, cardSections, finalWeek, labs, ...(exam.resources && { resources: exam.resources }), ...(Object.values(parts).includes(false) && { parts }), ...(outlineChange && { outlineChanged: changeOf(outlineChange) }) };   // parts and outlineChanged only when set, so ai103's payload is unchanged
 
 /* Post-transform guard: balancing must never leave an invalid answer index. */
 for (const q of [...questions, ...cases.flatMap(c => c.questions)]) {

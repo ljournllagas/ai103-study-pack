@@ -82,7 +82,7 @@
     "late": true,
     "stem": "A team adds a custom analyzer to an index that already exists. Update Index fails with the error \"Index update not allowed because it would cause downtime.\" How should the team proceed, and what does it cost?",
     "options": [
-      "Set the allowIndexDowntime query parameter to true, which puts the index offline for at least a few seconds so indexing and query requests fail",
+      "Set allowIndexDowntime=true; the index is briefly offline",
       "Set allowIndexDowntime to false and retry once the running indexer finishes",
       "Delete the semantic configuration first, because the error is raised whenever an index has a semantic ranker attached",
       "Wait until the next scheduled indexer run, because analyzers can only be added to an index while it is being refreshed"
