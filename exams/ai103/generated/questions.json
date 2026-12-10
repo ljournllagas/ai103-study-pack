@@ -12971,7 +12971,7 @@
         {
           "id": "CS4-Q5",
           "type": "single",
-          "stem": "Which configuration scores a sample of live traffic continuously and caps evaluation runs per hour?",
+          "stem": "Which configuration enforces an hourly cap on continuous evaluation runs?",
           "options": [
             "A continuous evaluation rule with a capped hourly run limit",
             "A red team scan on the agent that runs adversarial tests on a schedule and reports the failed scans",

@@ -482,7 +482,7 @@
       {
         "id": "CS4-Q5",
         "type": "single",
-        "stem": "Which configuration scores a sample of live traffic continuously and caps evaluation runs per hour?",
+        "stem": "Which configuration enforces an hourly cap on continuous evaluation runs?",
         "options": [
           "A continuous evaluation rule with a capped hourly run limit",
           "A scheduled evaluation on the agent that runs once a day at a fixed time against a fixed set of test prompts",

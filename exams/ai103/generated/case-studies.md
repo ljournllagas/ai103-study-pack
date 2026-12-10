@@ -367,7 +367,7 @@ Indexers can run on a recurring schedule as often as every five minutes, and cha
 
 ### CS4-Q5
 
-Which configuration scores a sample of live traffic continuously and caps evaluation runs per hour?
+Which configuration enforces an hourly cap on continuous evaluation runs?
 
 - **A.** A continuous evaluation rule with a capped hourly run limit
 - **B.** A red team scan on the agent that runs adversarial tests on a schedule and reports the failed scans
