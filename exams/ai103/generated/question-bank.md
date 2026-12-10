@@ -565,7 +565,7 @@ A team wants an offline evaluation of a Foundry agent on every pull request, bef
 
 **Answer:** B
 
-The Foundry evaluation GitHub Action is the GitHub CI/CD integration that runs offline evaluation of Foundry agents with a supplied test dataset, so a pull request can fail before release. Continuous evaluation watches production traffic, a trace dashboard is retrospective, and a production-only scan is too late to gate the merge.
+The Foundry evaluation GitHub Action is the GitHub CI/CD integration that runs offline evaluation of Foundry agents with a supplied test dataset, so a pull request can fail before release. Continuous evaluation watches production traffic, a trace dashboard is retrospective, and a production-only scan is too late to gate the merge. It integrates a Foundry project with CI/CD pipelines.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action)
 
@@ -580,7 +580,7 @@ An Azure DevOps pipeline must run the same offline agent evaluation before promo
 
 **Answer:** A
 
-The Foundry evaluation Azure DevOps extension is the Azure Pipelines CI/CD integration that runs offline evaluation of Foundry agents with the supplied test data. The GitHub Action is the equivalent for GitHub workflows, while continuous evaluation and dashboards observe production rather than gate a promotion.
+The Foundry evaluation Azure DevOps extension is the Azure Pipelines CI/CD integration that runs offline evaluation of Foundry agents with the supplied test data. The GitHub Action is the equivalent for GitHub workflows, while continuous evaluation and dashboards observe production rather than gate a promotion. It integrates a Foundry project with CI/CD pipelines.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-azure-devops)
 
@@ -1351,7 +1351,7 @@ An agent calls a tool endpoint outside Foundry through the team's virtual networ
 
 **Answer:** A
 
-Before agents call tool endpoints outside Foundry through the virtual network, a valid capability host must be provisioned at the Foundry project level. Provisioning one only at the account level is currently insufficient, and without the project-level host these calls fail with network connectivity errors such as "name or host unknown".
+Before agents call tool endpoints outside Foundry through the virtual network, a valid capability host must be provisioned at the Foundry project level. Provisioning one only at the account level is currently insufficient, and without the project-level host these calls fail with network connectivity errors such as "name or host unknown". This is part of designing the Azure infrastructure for an agent-based solution.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link)
 
@@ -3028,7 +3028,7 @@ A support flow must transfer the conversation, including all context, from a gen
 
 **Answer:** A
 
-Handoff transfers control and full context to another agent, which takes ownership of the task. In agent-as-tool delegation the caller keeps ownership and control returns to it.
+Handoff transfers control and full context to another agent, which takes ownership of the task. In agent-as-tool delegation the caller keeps ownership and control returns to it. That is an orchestrated multi-agent solution.
 
 [Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff)
 
@@ -3043,7 +3043,7 @@ Three agents must each translate the same text into a different language, and th
 
 **Answer:** A
 
-Concurrent orchestration fans the same input out to multiple agents in parallel and aggregates their results — the canonical translation example. Sequential would chain them; handoff would transfer ownership; magentic is for dynamic planning.
+Concurrent orchestration fans the same input out to multiple agents in parallel and aggregates their results — the canonical translation example. Sequential would chain them; handoff would transfer ownership; magentic is for dynamic planning. That is an orchestrated multi-agent solution.
 
 [Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/concurrent)
 
@@ -5023,11 +5023,11 @@ A vision app must answer a question about a photo without inventing detail. Whic
 - **A.** Use general knowledge to fill gaps in the photo
 - **B.** Raise the temperature so the model explores alternatives
 - **C.** Describe what images like this usually contain
-- **D.** Answer only from what is visible; say when it is not shown
+- **D.** Answer only from what is visible in the image
 
 **Answer:** D
 
-Microsoft's image-prompt guidance asks for output based on only what is visible in the image, and an explicit abstain path when the detail is not shown. That is question-answering grounded in visual evidence: it removes the pressure to invent a plausible answer. Typical-content prompts, general knowledge and higher temperature do not.
+Microsoft's image-prompt guidance asks for output based on only what is visible in the image. That is question-answering grounded in visual evidence: it removes the pressure to invent a plausible answer. Typical-content prompts, general knowledge and higher temperature do not.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/gpt-4-v-prompt-engineering)
 

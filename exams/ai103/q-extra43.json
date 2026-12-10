@@ -68,7 +68,7 @@
       "A dashboard is a review after the fact, not an offline gate.",
       "A production-only scan cannot block the pull request."
     ],
-    "explanation": "The Foundry evaluation GitHub Action is the GitHub CI/CD integration that runs offline evaluation of Foundry agents with a supplied test dataset, so a pull request can fail before release. Continuous evaluation watches production traffic, a trace dashboard is retrospective, and a production-only scan is too late to gate the merge.",
+    "explanation": "The Foundry evaluation GitHub Action is the GitHub CI/CD integration that runs offline evaluation of Foundry agents with a supplied test dataset, so a pull request can fail before release. Continuous evaluation watches production traffic, a trace dashboard is retrospective, and a production-only scan is too late to gate the merge. It integrates a Foundry project with CI/CD pipelines.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
     "answer": [
       0
@@ -93,7 +93,7 @@
       "Continuous evaluation is post-deployment traffic sampling.",
       "A manual review is not an automated promotion gate."
     ],
-    "explanation": "The Foundry evaluation Azure DevOps extension is the Azure Pipelines CI/CD integration that runs offline evaluation of Foundry agents with the supplied test data. The GitHub Action is the equivalent for GitHub workflows, while continuous evaluation and dashboards observe production rather than gate a promotion.",
+    "explanation": "The Foundry evaluation Azure DevOps extension is the Azure Pipelines CI/CD integration that runs offline evaluation of Foundry agents with the supplied test data. The GitHub Action is the equivalent for GitHub workflows, while continuous evaluation and dashboards observe production rather than gate a promotion. It integrates a Foundry project with CI/CD pipelines.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-azure-devops",
     "answer": [
       0
@@ -107,7 +107,7 @@
     "late": true,
     "stem": "A vision app must answer a question about a photo without inventing detail. Which instruction best follows Microsoft's image-prompt guidance?",
     "options": [
-      "Answer only from what is visible; say when it is not shown",
+      "Answer only from what is visible in the image",
       "Describe what images like this usually contain",
       "Use general knowledge to fill gaps in the photo",
       "Raise the temperature so the model explores alternatives"
@@ -118,7 +118,7 @@
       "General knowledge is exactly the failure the instruction prevents.",
       "Higher temperature makes an unsupported answer less repeatable, not more grounded."
     ],
-    "explanation": "Microsoft's image-prompt guidance asks for output based on only what is visible in the image, and an explicit abstain path when the detail is not shown. That is question-answering grounded in visual evidence: it removes the pressure to invent a plausible answer. Typical-content prompts, general knowledge and higher temperature do not.",
+    "explanation": "Microsoft's image-prompt guidance asks for output based on only what is visible in the image. That is question-answering grounded in visual evidence: it removes the pressure to invent a plausible answer. Typical-content prompts, general knowledge and higher temperature do not.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/gpt-4-v-prompt-engineering",
     "answer": [
       0

@@ -118,7 +118,7 @@
       "A public IP on the agent subnet is not the documented fix for this error.",
       "A private DNS zone for the tool's provider is not the documented fix; the project-level capability host is."
     ],
-    "explanation": "Before agents call tool endpoints outside Foundry through the virtual network, a valid capability host must be provisioned at the Foundry project level. Provisioning one only at the account level is currently insufficient, and without the project-level host these calls fail with network connectivity errors such as \"name or host unknown\".",
+    "explanation": "Before agents call tool endpoints outside Foundry through the virtual network, a valid capability host must be provisioned at the Foundry project level. Provisioning one only at the account level is currently insufficient, and without the project-level host these calls fail with network connectivity errors such as \"name or host unknown\". This is part of designing the Azure infrastructure for an agent-based solution.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
     "answer": [
       0

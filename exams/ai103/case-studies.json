@@ -128,19 +128,21 @@
   {
     "id": "CS-FABRIKAM",
     "title": "Fabrikam Field Ops",
-    "background": "Fabrikam equips 2,000 field technicians with a mobile assistant. Technicians photograph equipment and upload scanned service manuals. The manuals are scanned PDFs that mix text with diagrams. A nightly job ingests recorded customer calls. Partner-supplied images sometimes contain printed text that was not written by Fabrikam.",
+    "background": "Fabrikam Field Ops supports 2,000 technicians who service industrial equipment across remote sites. The mobile assistant runs on phones and tablets that are often offline or on a weak connection. Technicians photograph nameplates, damaged parts and wiring, and they upload scanned service manuals: about 40,000 pages that mix text, tables and diagrams. Partner suppliers also send product images, and some of those images contain printed instructions that Fabrikam did not write.\n\nA typical day brings 12,000 photos and a nightly ingestion of 8,000 hours of recorded customer calls. The manuals are revised weekly, and a technician may be looking at a page that was superseded yesterday. The mobile client must keep the last synced manual available offline and show clearly when a page is not synced; a safety-critical answer must never be invented from a page the device does not have.\n\nSupplier images are untrusted. Their printed text must not be able to change the assistant's instructions, and a partner image that is unreadable should produce a request for a clearer photo rather than a guess. Every answer must record the model deployment, the manual revision and the page it used, so a safety review can reconstruct what the technician saw. Field supervisors also need a weekly report of the questions technicians asked and the pages the assistant cited, so they can spot a manual that is unclear. A photo may contain a serial number or a customer name, so the service must not send the raw image to a partner system without a data-handling review.",
     "requirements": [
       "R1 — The assistant must answer only from what is visible in the photo and must say when the answer cannot be determined.",
       "R2 — Scanned manuals, including their diagrams, must be searchable with citations to the manual and page.",
       "R3 — 8,000 hours of recordings must be transcribed asynchronously with speaker separation, then translated to English.",
       "R4 — Printed instructions inside partner images must not be able to steer the assistant.",
-      "R5 — Extracted fields must be reviewable, with evidence of where each value came from."
+      "R5 — Extracted fields must be reviewable, with evidence of where each value came from.",
+      "R6 — A technician working offline must still see the last synced manual, with a clear 'not synced' state; no answer may be invented from a missing page.",
+      "R7 — Every answer must record the model deployment, manual revision and page used, so a safety review can reconstruct it."
     ],
     "questions": [
       {
         "id": "CS2-Q1",
         "type": "single",
-        "stem": "A technician asks whether a connector is damaged, but the connector is outside the frame. Under R1, what should the assistant do?",
+        "stem": "A technician asks whether a connector is damaged, but the connector is outside the frame. What should the assistant do?",
         "options": [
           "Infer the most likely connector condition from the surrounding equipment that is visible",
           "State that the connector is not visible and ask for a photo that includes it",
@@ -162,7 +164,7 @@
       {
         "id": "CS2-Q2",
         "type": "single",
-        "stem": "Which pipeline satisfies R2 for scanned manuals that mix text with diagrams?",
+        "stem": "Which pipeline makes scanned manuals, including their diagrams, searchable with page citations?",
         "options": [
           "OCR text extraction only, with each whole PDF indexed as a single document and no page metadata",
           "Layout-aware extraction with figures verbalised, chunked with manual ID and page metadata kept",
@@ -252,19 +254,21 @@
   {
     "id": "CS-CONTOSO",
     "title": "Contoso Retail",
-    "background": "Contoso runs a product Q&A assistant over 2 million catalogue items, including exact SKUs and part numbers. Tenants are separate retail partners, and each partner may only see its own assortment. Traffic is steady and highly predictable at peak, and the business cannot tolerate latency variance during campaigns. Legal requires every answer to be traceable to a source document.",
+    "background": "Contoso Retail runs a product question-and-answer assistant for 50 retail partners over a catalogue of 2 million items. The catalogue includes exact SKUs, part numbers and variant codes, and partners often ask in their own words rather than by code. Each partner sees only its own assortment, and partner staff may ask about stock, price, compatibility and substitutions.\n\nTraffic is steady and predictable in normal weeks, but campaign days can bring ten times the usual load. The business has a strict p95 latency target and cannot tolerate a wide latency spread during a campaign. Catalogue prices and availability change hourly, and legal requires every answer to be traceable to the source document that supported it; an unsupported answer is treated as a defect.\n\nThe platform team owns the deployment, the evaluation pipeline and the shared cache. A prompt or model change must pass an offline quality gate before promotion, and the team reviews a sample of real answers every day. Partner isolation is a contractual requirement: a partner must never receive another partner's product content, and shared infrastructure must not become a side channel. Partners onboard with their own assortment file and their own brand rules, and a new partner can go live in a day. Support staff need a way to see why an answer was given, including the exact catalogue document and revision. The shared cache is operated by the platform team, not by any one partner.",
     "requirements": [
       "R1 — Exact SKUs and part numbers must match, and paraphrased questions must also retrieve the right item.",
       "R2 — Every answer must cite the source it came from; unsupported answers are unacceptable.",
       "R3 — Peak traffic is steady and predictable, and latency variance must stay low.",
       "R4 — A partner must never receive another partner's product content.",
-      "R5 — A prompt or model change must not reach production if answer quality regresses."
+      "R5 — A prompt or model change must not reach production if answer quality regresses.",
+      "R6 — Price and availability changes must be reflected within 15 minutes of the catalogue update.",
+      "R7 — A partner's content must never appear in another partner's answer or in a shared cache."
     ],
     "questions": [
       {
         "id": "CS3-Q1",
         "type": "single",
-        "stem": "Which retrieval configuration satisfies R1?",
+        "stem": "Which retrieval configuration handles exact SKUs and paraphrased questions?",
         "options": [
           "Keyword search only, using full-text matching on the SKU and description fields",
           "Hybrid keyword and vector search, with the semantic ranker applied on top",
@@ -308,7 +312,7 @@
       {
         "id": "CS3-Q3",
         "type": "single",
-        "stem": "Which deployment choice satisfies R3?",
+        "stem": "Which deployment choice keeps latency variance low at steady peak traffic?",
         "options": [
           "Global Standard, shared pay-as-you-go capacity",
           "Provisioned throughput sized for the steady peak",
@@ -376,19 +380,21 @@
   {
     "id": "CS-TAILSPIN",
     "title": "Tailspin Field Manuals",
-    "background": "Tailspin Heavy Machinery wants a chat assistant for its technicians, built as a Foundry agent over 40,000 maintenance manuals in Azure Blob Storage. Many manuals are scans, and technicians update them every day. Technicians ask multi-part questions that depend on earlier turns, and each answer must show which manuals it came from. Tailspin is in the EU and its security team restricts where prompts are processed.",
+    "background": "Tailspin Heavy Machinery provides a chat assistant to 600 field technicians. The assistant is a Foundry agent over 40,000 maintenance manuals stored in Azure Blob Storage. Many manuals are scans of older documents, and technicians update them every day as procedures change. The manuals also contain diagrams, parts tables and safety warnings that must remain searchable, not only the recognised text.\n\nTechnicians ask multi-part questions that depend on earlier turns, for example asking for a torque value and then asking what to do if the bolt is seized. Every answer must be able to show which manuals and pages it came from. Tailspin is in the EU, and its security team restricts where prompts and responses may be processed; the company also wants pay-per-token billing rather than a fixed provisioned commitment.\n\nThe service runs on a modest network in workshops, so answers must be short and useful on a phone. A manual revision can be superseded mid-shift, and a technician must not be given a procedure from an obsolete revision without a clear warning. Operations samples real technician traffic for quality and safety, and the evaluation budget is capped per hour. Technicians often work in noisy workshops and ask follow-up questions by voice, but the current release is text-only. A procedure may include a diagram that is more important than the prose, and a missing diagram is treated as an incomplete answer. The security team also requires an audit trail of which revision was served.",
     "requirements": [
       "R1 — Text recognised from scanned pages must land in searchable index fields, not only in the skillset's internal output.",
       "R2 — Multi-part questions that depend on earlier turns must be handled, and each answer must be able to show its source documents.",
       "R3 — Prompts and responses must stay inside the EU data zone, and any EU region must be able to serve a request, so capacity is not limited to the regions of a single geography; billing must be pay-per-token.",
       "R4 — Changes to manuals must be searchable within about five minutes, without writing code that pushes documents into the index.",
-      "R5 — Operations needs evaluator scores on a sample of real technician traffic as it happens, with a cap on how many evaluation runs execute per hour."
+      "R5 — Operations needs evaluator scores on a sample of real technician traffic as it happens, with a cap on how many evaluation runs execute per hour.",
+      "R6 — Diagrams, parts tables and safety warnings must be searchable, not only recognised text.",
+      "R7 — An answer must name the manual revision and must not cite a superseded revision without a warning."
     ],
     "questions": [
       {
         "id": "CS4-Q1",
         "type": "single",
-        "stem": "What must the indexer definition include to satisfy R1?",
+        "stem": "What must the indexer definition include so recognised text lands in searchable index fields?",
         "options": [
           "Output field mappings that map the skills' enriched document to the index fields",
           "Field mappings from the source file's content to the index field, which copy the value as-is",
@@ -454,7 +460,7 @@
       {
         "id": "CS4-Q4",
         "type": "single",
-        "stem": "Which approach satisfies R4?",
+        "stem": "Which approach makes manual changes searchable within about five minutes without custom push code?",
         "options": [
           "An indexer on a recurring schedule of five minutes, with change detection picking up new and updated blobs",
           "A custom push application that sends each changed manual to both the search index and the source store",
@@ -500,19 +506,21 @@
   {
     "id": "CS-WINGTIP",
     "title": "Wingtip Studio",
-    "background": "Wingtip Studio makes short product videos with Sora 2 on Azure. A web front end submits requests, and a Foundry agent calls internal functions that read product data and prices. Some product photos used as reference images show staff members. A platform team runs the service and a security team governs its telemetry.",
+    "background": "Wingtip Studio produces short product videos with Sora 2 on Azure. A web front end submits a request, and a Foundry agent calls internal functions that read product data and prices. The studio runs up to 20 renders at once during a campaign, and a render can take several minutes. The web front end must stay responsive while a job runs, and a failed job must be reported with enough detail to support the customer.\n\nSome product photos used as reference images show staff members, and others show supplier products with strict brand rules. Approved clips often need a small targeted change, such as replacing a background or adjusting a product colour, without regenerating the whole clip. Every published clip must keep its content credentials and the visible policy watermark.\n\nA platform team runs the service and a security team governs its telemetry. The agent's functions run under the application's control and must have only the access they need. The platform team needs token usage and latency per job, and the security team sets how long that telemetry is retained. A brand reviewer approves each clip before it is published, and a rejected clip must be revised rather than silently re-rendered. Renders are stored in the studio's own storage account, and the agent must not be able to read another customer's project. The security team reviews telemetry access quarterly.",
     "requirements": [
       "R1 — Approved clips need small targeted changes without being regenerated from scratch.",
       "R2 — The web front end must not hold a request open while a video renders, because renders take minutes.",
       "R3 — Reference photos that show people's faces must not be the cause of failed jobs.",
       "R4 — The agent's functions must run under the application's control and with only the access they need.",
-      "R5 — The platform team must see the agent's token usage and latency, and the security team must control how long that telemetry is kept."
+      "R5 — The platform team must see the agent's token usage and latency, and the security team must control how long that telemetry is kept.",
+      "R6 — Every published clip must keep its C2PA content credentials and the policy watermark.",
+      "R7 — A failed render must be reported with the job ID and must not be retried blindly more than once."
     ],
     "questions": [
       {
         "id": "CS5-Q1",
         "type": "single",
-        "stem": "Which capability satisfies R1?",
+        "stem": "Which capability makes a small targeted change to an approved clip without regenerating it?",
         "options": [
           "Remix, which submits a remix ID for the approved video together with a prompt describing the change",
           "Re-prompt, which submits the original prompt again with the changed wording to produce a new clip",
@@ -556,7 +564,7 @@
       {
         "id": "CS5-Q3",
         "type": "single",
-        "stem": "What should the application do to satisfy R3?",
+        "stem": "What should the application do so reference photos with staff faces do not fail jobs?",
         "options": [
           "Screen reference images and replace any that show human faces, because the Sora 2 API rejects them",
           "Retry the rejected job with a longer polling timeout, because face images only need more render time",

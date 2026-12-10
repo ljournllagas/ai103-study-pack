@@ -21,7 +21,7 @@ This page records the audit so the claims are checkable rather than asserted.
 
 ## 2. Automated checks
 
-Run from `practice/`:
+Historical command block: `practice/` was renamed to `engine/`, so the current equivalents run from the repository root as `node engine/build-quiz.mjs`, `node engine/audit.mjs`, and `node engine/coverage.mjs`.
 
 ```powershell
 node build-quiz.mjs     # validation gate
@@ -1043,7 +1043,7 @@ Trigger: an independent AI-103 reviewer audit of the built app, plus a live re-f
 
 ## 44. Second independent audit pass (2026-12-10)
 
-- **Case realism:** the Northwind case now runs to 360 words with seven requirements; R6 (attribution and approved-toolbox only) and R7 (long-running lookup latency) are context, not one-to-one question prompts. `12-exam-day.md` now says most requirements map to a question while some are context.
+- **Case realism:** all five cases now run to 229-360 words with seven requirements each (Northwind 360); R6 (attribution and approved-toolbox only) and R7 (long-running lookup latency) are context, not one-to-one question prompts. `12-exam-day.md` now says most requirements map to a question while some are context.
 - **Six items added:** PLAN-109 (runtime agent-control verdicts), PLAN-110 (project toolControls allow list), PLAN-111 (GitHub Action offline evaluation), PLAN-112 (Azure DevOps extension), VIS-54 (answer only from visible evidence), VIS-55 (standard analyzer vs agentic mode). All are sourced and independently verdicted; coverage is 50 topics, 0 uncovered.
 - **Practice mix:** a plain all-domain set is now weighted to the exam's domain percentages (20 questions about 6 plan / 7 genai / 3 vision / 2 text / 2 info). The bank itself deliberately carries extra information-extraction depth; a domain or skill filter still draws evenly.
 - **Speech teaching:** chapter 06 gained a 400-word "Speech decisions in one page" table covering STT modes, phrase lists, custom speech, Content Understanding audio, speech translation, SSML, Voice Live and the custom-speech lifecycle.

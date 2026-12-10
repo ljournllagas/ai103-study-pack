@@ -216,7 +216,7 @@
     ],
     "explanation": "Good grounding combines appropriate content, smart queries, and query logic that can identify the best chunks for answering a question, and chunking at indexing lets portions of large documents be matched on independently. If the right passage is in the index but not surfaced, retrieval is the weak point. Model size, fine-tuning and token limits do not change which chunks are retrieved.",
     "source": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview",
-      "diagram": "flowchart TD\n  D[Documents] --> C[Chunked at indexing]\n  C --> I[Index]\n  I -->|question| R[Retrieve: hybrid search and semantic ranking]\n  R --> T[Top chunks go into the prompt]\n  T --> M[Model answers and cites passages]"
+    "diagram": "flowchart TD\n  D[Documents] --> C[Chunked at indexing]\n  C --> I[Index]\n  I -->|question| R[Retrieve: hybrid search and semantic ranking]\n  R --> T[Top chunks go into the prompt]\n  T --> M[Model answers and cites passages]"
   },
   {
     "id": "GEN-11",
@@ -527,7 +527,7 @@
     "answer": [
       2
     ],
-    "explanation": "Handoff transfers control and full context to another agent, which takes ownership of the task. In agent-as-tool delegation the caller keeps ownership and control returns to it.",
+    "explanation": "Handoff transfers control and full context to another agent, which takes ownership of the task. In agent-as-tool delegation the caller keeps ownership and control returns to it. That is an orchestrated multi-agent solution.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff"
   },
   {
@@ -551,7 +551,7 @@
     "answer": [
       1
     ],
-    "explanation": "Concurrent orchestration fans the same input out to multiple agents in parallel and aggregates their results — the canonical translation example. Sequential would chain them; handoff would transfer ownership; magentic is for dynamic planning.",
+    "explanation": "Concurrent orchestration fans the same input out to multiple agents in parallel and aggregates their results — the canonical translation example. Sequential would chain them; handoff would transfer ownership; magentic is for dynamic planning. That is an orchestrated multi-agent solution.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/concurrent"
   },
   {
