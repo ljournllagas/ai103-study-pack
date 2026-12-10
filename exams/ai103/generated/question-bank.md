@@ -257,7 +257,7 @@ Fine-tuning needs both data-plane and control-plane permissions. Only Foundry Ow
 
 ### PLAN-07 · RBAC
 
-A partner service only needs to call an agent endpoint inside a Foundry project (not a published Agent Application). It must not be able to create or modify agents. Which role is the least privilege fit?
+A partner service only needs to call an agent endpoint inside a Foundry project (not a published Agent Application). The generation agent's identity must not be able to create or modify agents. Which role is the least privilege fit?
 
 - **A.** Foundry User
 - **B.** Reader
@@ -291,7 +291,7 @@ An architect proposes assigning the Azure AI Developer role so the team can buil
 
 - **A.** It only grants read access to model deployments and no write access
 - **B.** It requires key-based authentication and cannot be combined with Microsoft Entra ID
-- **C.** It is scoped to Azure ML workspaces and Foundry hubs, not Foundry projects
+- **C.** The Azure AI Developer role is scoped to ML workspaces and hubs, not projects
 - **D.** It cannot be assigned to service principals or managed identities
 
 **Answer:** C
@@ -649,10 +649,10 @@ Blocking levels work from least to most restrictive: Low blocks only high-severi
 
 A guardrail that contains a spotlighting control is assigned to an agent. What happens to that control?
 
-- **A.** It is automatically converted into an equivalent groundedness check that runs on the agent's responses
-- **B.** It is applied to the agent's tool calls only, and is skipped for the agent's messages to users
+- **A.** The spotlighting control is automatically converted into an equivalent groundedness check that runs on the agent's responses
+- **B.** The control is applied to the agent's tool calls only, and is skipped for the agent's messages to users
 - **C.** It blocks all agent output, so the agent returns an error to every caller until the control is removed
-- **D.** It is skipped for the agent because spotlighting is model-only, but still applies to models sharing the guardrail
+- **D.** The control is skipped for the agent because spotlighting is model-only, but still applies to models sharing the guardrail
 
 **Answer:** D
 
@@ -874,10 +874,10 @@ Preview features, including long-running MCP operations, are provided without a 
 
 A team grants a principal Search Service Contributor to manage indexes and assumes the principal cannot reach index content. Which capability does the role still provide?
 
-- **A.** It can retrieve admin and query API keys through control-plane operations
-- **B.** It can only view metrics and object definitions, with no key access
-- **C.** It has no data-plane access at all because it is a control-plane role
-- **D.** It can query and load documents directly through role-based access
+- **A.** The role can retrieve admin and query API keys through control-plane operations
+- **B.** The role can only view metrics and object definitions, with no key access
+- **C.** The role has no data-plane access at all because it is a control-plane role
+- **D.** The role can query and load documents directly through role-based access
 
 **Answer:** A
 
@@ -1084,10 +1084,10 @@ User input and output apply to both models and agents. The tool call point scans
 
 A model deployment's guardrail has Violence set to High for input and output. An agent on that deployment is assigned its own guardrail with Violence set to Low for input and output and no Violence control for tool calls or tool responses. How is a tool's response scanned for Violence?
 
-- **A.** It is scanned at High, because the tool response falls back to the model deployment's guardrail
-- **B.** It is scanned at High on the way in and at Low on the way out, using both guardrails in turn
-- **C.** It is scanned at Low, because the agent's Low setting covers tool responses as well as user input
-- **D.** It is not scanned, because the agent's guardrail fully overrides the model's and has no control there
+- **A.** The tool response is scanned at High, because it falls back to the model deployment's guardrail
+- **B.** The tool response is scanned at High on the way in and at Low on the way out, using both guardrails in turn
+- **C.** The tool response is scanned at Low, because the agent's Low setting covers tool responses as well as user input
+- **D.** The tool response is not scanned, because the agent's guardrail fully overrides the model's and has no control there
 
 **Answer:** D
 
@@ -1382,7 +1382,7 @@ In a network-isolated Foundry deployment, choose how each agent tool's traffic f
 
 **Answer:** 1B, 2D, 3C, 4B
 
-MCP, OpenAPI, Azure Functions and A2A tools use your virtual network subnet; File Search uses a private endpoint (Azure AI Search appears under both the private endpoint and the virtual network subnet flows on the page, so it is not asked here); Code Interpreter and function calling stay on the Microsoft backbone network and need no private endpoints; Bing Grounding, web search and SharePoint grounding use public endpoints.
+MCP, OpenAPI, Azure Functions and A2A tools use your virtual network subnet. File Search uses a private endpoint. (Azure AI Search appears under both flows on the page, so it is not asked here.) Code Interpreter and function calling stay on the Microsoft backbone network and need no private endpoints. Bing Grounding, web search and SharePoint grounding use public endpoints.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link)
 
@@ -1693,7 +1693,7 @@ A developer must explain the relationship between an agent identity blueprint an
 
 - **A.** The blueprint is a user account for the developer, and the agent identity is that account's managed device
 - **B.** The blueprint is the parent and governing template; each agent identity is a service principal created under it
-- **C.** They are the same object, which is called a blueprint at design time and an identity once the agent runs
+- **C.** The blueprint and the identity are the same object, called a blueprint at design time and an identity once the agent runs
 - **D.** The agent identity is the parent object, and the blueprint is a role definition that is assigned to that identity
 
 **Answer:** B
@@ -1730,7 +1730,7 @@ _Put these in order._
 
 **Answer:** B → D → C → A
 
-The OAuth 2.0 exchange runs automatically through four stages: blueprint authentication, agent identity token issuance, a scoped token request for the downstream service's audience, and the authenticated tool call, where the downstream resource validates the token and checks the agent identity's RBAC role assignments before granting or denying access.
+The OAuth 2.0 exchange runs automatically through four stages: blueprint authentication, agent identity token issuance, a scoped token request for the downstream service's audience, and the authenticated tool call. The downstream resource then validates the token and checks the agent identity's RBAC role assignments before granting or denying access.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity)
 
@@ -1849,7 +1849,7 @@ The same identity model applies to text-based and voice-based prompt agents. In 
 
 ### PLAN-96 · AI gateway policies
 
-You manage several model deployments in Microsoft Foundry behind Azure API Management. You need to cap each application's token consumption over a set period, reuse earlier completions for semantically similar prompts to cut backend calls, and stop forwarding requests to a backend that is not responding. Which three capabilities should you use? (Choose three.)
+You manage several model deployments in Microsoft Foundry behind Azure API Management. You need to cap each application's token consumption over a set period. Reuse earlier completions for semantically similar prompts to cut backend calls. Stop forwarding requests to a backend that is not responding. Which three capabilities should you use? (Choose three.)
 
 - **A.** Managed identity authentication to the model deployments
 - **B.** The llm-emit-token-metric policy with custom dimensions
@@ -2447,7 +2447,7 @@ For a reasoning model that supports all of these values, choose the reasoning_ef
 
 **Answer:** 1C, 2A, 3E, 4D, 5C
 
-The reasoning_effort parameter controls how much the model thinks before it answers; supported values vary by model. none suits latency-critical work, low suits tool use, search and multistep decisions where speed and cost matter, medium is the balanced starting point, high is for hard reasoning where quality beats latency, and xhigh is for deep research and long agentic runs when evaluations justify the extra latency and cost.
+The reasoning_effort parameter controls how much the model thinks before it answers; supported values vary by model. none suits latency-critical work. Low suits tool use, search and multistep decisions where speed and cost matter. Medium is the balanced starting point. High is for hard reasoning where quality beats latency. xhigh is for deep research and long agentic runs when evaluations justify the extra latency and cost.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning)
 
@@ -2503,7 +2503,7 @@ Which behaviour describes interleaved thinking for the gpt-5.4 and gpt-5.5 model
 - **A.** They stream the reasoning tokens to the client in the message content so a person can read them live
 - **B.** They alternate between two deployments, one for reasoning and one for the visible answer
 - **C.** They reason once at the start of a conversation and reuse that reasoning for every later turn
-- **D.** They can produce visible output before and between periods of reasoning, and reason between tool calls
+- **D.** Reasoning models show output before and between reasoning periods and between tool calls
 
 **Answer:** D
 
@@ -2528,7 +2528,7 @@ Fine-tuning teaches behaviour, style and format. It is a poor way to add facts o
 
 ### GEN-120 · Memory scope
 
-You are building a customer support agent that uses the memory search tool in Foundry Agent Service (preview). Your backend service calls the API on behalf of signed-in customers. You need each customer's memories isolated from other customers without hard-coding customer identifiers in the agent definition, and the end user's identity must come from your service rather than from the service's own token. Which two actions should you perform? (Choose two.)
+You are building a customer support agent that uses the memory search tool in Foundry Agent Service (preview). Your backend service calls the API on behalf of signed-in customers. You need each customer's memories isolated from other customers without hard-coding customer identifiers in the agent definition. The end user's identity must come from your service rather than from the service's own token. Which two actions should you perform? (Choose two.)
 
 - **A.** Set default_ttl_seconds to 0 so that each customer's memories are kept apart
 - **B.** Call the low-level memory APIs and rely on automatic identity extraction to resolve the user
@@ -2560,7 +2560,7 @@ TTL applies to all memories, including those from direct memory commands, extrac
 
 ### GEN-122 · Toolbox tool search
 
-A Foundry toolbox contains several hundred tools and has tool search enabled, so the model sees only the tool_search and call_tool meta-tools by default. You need a small set of critical tools to be always available to the model, discovery to work with the internal terminology your organization uses, and frequently used tools to be surfaced without manual curation. Which three actions should you perform? (Choose three.)
+A Foundry toolbox contains several hundred tools and has tool search enabled, so the model sees only the tool_search and call_tool meta-tools by default. You need a small set of critical tools to be always available to the model. Discovery must work with the internal terminology your organization uses. Frequently used tools must surface without manual curation. Which three actions should you perform? (Choose three.)
 
 - **A.** Add context to the tools by using the terms your organization uses
 - **B.** Pin the critical tools
@@ -2576,7 +2576,7 @@ Tool search hides tools by default, and you control how they are surfaced: pin c
 
 ### GEN-123 · Toolbox governance
 
-Several agents built with Microsoft Agent Framework and LangGraph consume tools from one Foundry toolbox. You need to apply Responsible AI guardrails to tool inputs and outputs for all of the agents in one place, and you need to roll out an updated tool configuration to every consuming agent without changing or redeploying any of them. Which two actions should you perform? (Choose two.)
+Several agents built with Microsoft Agent Framework and LangGraph consume tools from one Foundry toolbox. You need to apply Responsible AI guardrails to tool inputs and outputs for all agents in one place. You also need to roll out an updated tool configuration to every consuming agent without changing or redeploying any of them. Which two actions should you perform? (Choose two.)
 
 - **A.** Update each consuming agent's code to reference the new tool configuration and then redeploy the agents
 - **B.** Configure the guardrails separately in each consuming agent's own definition
@@ -3842,7 +3842,7 @@ Choose the Foundry workflow template that fits each requirement.
 
 **Answer:** 1B, 2B, 3C
 
-Foundry's workflow templates are Human in the loop (asks the user a question and awaits input before proceeding), Sequential (passes the result from one agent to the next in a defined order) and Group chat (dynamically passes control between agents based on context or rules, for escalation, fallback or expert hand-off). Retirement: Foundry retires workflows on 1 December 2026; new workflows should use Microsoft Agent Framework.
+Foundry's workflow templates are Human in the loop, Sequential and Group chat. Human in the loop asks the user a question and awaits input before it proceeds. Sequential passes each result to the next agent in a defined order. Group chat passes control between agents based on context or rules, for escalation, fallback or expert hand-off. Retirement: Foundry retires workflows on 1 December 2026; new workflows should use Microsoft Agent Framework.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
 
@@ -4347,7 +4347,7 @@ A scanned-document summariser is protected by a Foundry guardrail whose controls
 
 - **A.** The guardrail can't be assigned to an agent while it holds that control
 - **B.** It takes effect on the model deployment but not on the agent
-- **C.** It is enforced on the agent but skipped on the model deployment
+- **C.** The control is enforced on the agent but skipped on the model deployment
 - **D.** It takes effect on both, at a lower blocking level on the agent
 
 **Answer:** B
@@ -4467,7 +4467,7 @@ A team sets the image detail to low for a vision-enabled chat model to save toke
 
 - **A.** It disables streaming of the response, so output arrives only once complete
 - **B.** It limits each request to a single image, so multi-image prompts are rejected
-- **C.** It can reduce the accuracy of object and text recognition in the image
+- **C.** Low detail can reduce the accuracy of object and text recognition in the image
 - **D.** It makes the model ignore the system message and follow only the user prompt
 
 **Answer:** C
@@ -4883,7 +4883,7 @@ A Python app calls a Sora 2 (preview) deployment and logs HTTP errors. Select th
 
 **Answer:** 1A, 2D, 3B, 4C
 
-The troubleshooting table pairs 401 Unauthorized (invalid or expired credentials) with refreshing the Entra ID token, 403 Forbidden (missing role assignment) with the Cognitive Services User role, 404 Not Found with checking the endpoint and deployment name, and 429 Too Many Requests with waiting, retrying or requesting more quota.
+The troubleshooting table pairs each status with a fix. 401 Unauthorized means invalid or expired credentials; refresh the Entra ID token. 403 Forbidden means a missing role assignment; grant the Cognitive Services User role. 404 Not Found means a wrong endpoint or deployment name. 429 Too Many Requests means waiting, retrying or requesting more quota.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
 
@@ -5065,7 +5065,7 @@ Content Understanding grounding identifies the specific regions in the content w
 
 ### CODE-14 · Speech to text
 
-This is run on a 40-minute recording and prints only the opening words. Why, and what should be used instead?
+The code is run on a 40-minute recording and prints only the opening words. Why, and what should be used instead?
 
 ```python
 audio = speechsdk.AudioConfig(filename="call-40min.wav")
@@ -5576,7 +5576,7 @@ The optional piiCategories parameter specifies which entities are detected and r
 
 ### TXT-33 · PII detection
 
-A police department wants personal identifiers redacted in most cases, but terms such as police officer, suspect and witness kept in the text even though they fall into a PII category. Which PII adaptation option fits?
+A police department wants personal identifiers redacted in most cases. It wants terms such as police officer, suspect and witness kept in the text even though they fall into a PII category. Which PII adaptation option fits?
 
 - **A.** entitySynonyms, so that custom synonyms are defined for an entity type
 - **B.** valueExclusionPolicy, so that chosen terms are not detected and redacted
@@ -5866,10 +5866,10 @@ The mstts:viseme element requests viseme output, and its required type attribute
 
 A team adds an audio element to its SSML so that a recorded jingle plays between sentences, pointing at a file on an internal HTTP server. The audio is skipped. What must be true of the hosted audio?
 
-- **A.** It must be hosted on an internet-accessible HTTPS endpoint whose domain presents a valid, trusted TLS/SSL certificate
-- **B.** It must be a base64 string inside the SSML document, because the audio element accepts no URL
-- **C.** It must be hosted on any reachable endpoint, because the service only checks that the file is a valid audio file
-- **D.** It must be uploaded to the Speech resource's own storage, because SSML cannot reference external URLs
+- **A.** The audio must be hosted on an internet-accessible HTTPS endpoint whose domain presents a valid, trusted TLS/SSL certificate
+- **B.** The audio must be a base64 string inside the SSML document, because the audio element accepts no URL
+- **C.** The audio must be hosted on any reachable endpoint, because the service only checks that the file is a valid audio file
+- **D.** The audio must be uploaded to the Speech resource's own storage, because SSML cannot reference external URLs
 
 **Answer:** A
 
@@ -5971,7 +5971,7 @@ A phrase list is a runtime recognition feature, so you can add the surnames to t
 
 ### TXT-56 · Document translation
 
-You are building a web app that translates one document at a time by using Azure Translator document translation. The translated file must be returned directly to the calling client without using Azure Blob Storage, the company glossary must be applied, and the Translator resource must meet the prerequisite for this approach. Which three actions should you perform? (Choose three.)
+You are building a web app that translates one document at a time by using Azure Translator document translation. The translated file must be returned directly to the calling client without using Azure Blob Storage. The company glossary must be applied. The Translator resource must meet the prerequisite for this approach. Which three actions should you perform? (Choose three.)
 
 - **A.** Create source and target Blob containers and authorize them with SAS tokens
 - **B.** Use the synchronous single file translation process
@@ -6541,7 +6541,7 @@ Index projections let one enriched parent document produce many child documents,
 
 ### INFO-17 · Index fields
 
-An existing index has a tenantId field created with filterable set to false. It must now support authorization filters. What is required?
+An existing index has a tenantId field created with filterable set to false. The field must now support authorization filters. What is required?
 
 - **A.** Nothing; filterable can be switched on at query time without changing the index schema
 - **B.** Add a new filterable field or rebuild the index, then reindex the documents
@@ -6664,7 +6664,7 @@ The field associating each chunk with its parent must be Edm.String, must have f
 A developer working with index projections adds an indexer field mapping for the parent key field, to be safe. What is the consequence?
 
 - **A.** It speeds up indexing because the key is no longer generated
-- **B.** It is required; without it the indexer rejects the skillset
+- **B.** The mapping is required; without it the indexer rejects the skillset
 - **C.** It converts the index to the two-index pattern
 - **D.** It disrupts change tracking and synchronized data refresh
 
@@ -7140,7 +7140,7 @@ A team raises maxTextRecallSize hoping to give the vector side of its hybrid que
 - **A.** It increases the BM25-ranked documents available for ranking but doesn't increase the vector contribution beyond k
 - **B.** It increases both the keyword and the vector candidates equally, so the vector side gains the same share as before
 - **C.** It reduces the keyword candidates and hands the freed slots to the vector query, so the vector side grows
-- **D.** It has no effect on ranking, because it only changes how many results are counted in the response
+- **D.** The setting has no effect on ranking, because it only changes how many results are counted in the response
 
 **Answer:** A
 

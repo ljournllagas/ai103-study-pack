@@ -35,7 +35,7 @@
       "It increases the BM25-ranked documents available for ranking but doesn't increase the vector contribution beyond k",
       "It increases both the keyword and the vector candidates equally, so the vector side gains the same share as before",
       "It reduces the keyword candidates and hands the freed slots to the vector query, so the vector side grows",
-      "It has no effect on ranking, because it only changes how many results are counted in the response"
+      "The setting has no effect on ranking, because it only changes how many results are counted in the response"
     ],
     "why": [
       null,

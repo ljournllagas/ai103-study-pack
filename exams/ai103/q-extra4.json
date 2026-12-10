@@ -56,7 +56,7 @@
     "options": [
       "It disrupts change tracking and synchronized data refresh",
       "It speeds up indexing because the key is no longer generated",
-      "It is required; without it the indexer rejects the skillset",
+      "The mapping is required; without it the indexer rejects the skillset",
       "It converts the index to the two-index pattern"
     ],
     "why": [

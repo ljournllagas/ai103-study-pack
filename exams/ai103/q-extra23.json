@@ -61,7 +61,7 @@
         "answer": 2
       }
     ],
-    "explanation": "Foundry's workflow templates are Human in the loop (asks the user a question and awaits input before proceeding), Sequential (passes the result from one agent to the next in a defined order) and Group chat (dynamically passes control between agents based on context or rules, for escalation, fallback or expert hand-off). Retirement: Foundry retires workflows on 1 December 2026; new workflows should use Microsoft Agent Framework.",
+    "explanation": "Foundry's workflow templates are Human in the loop, Sequential and Group chat. Human in the loop asks the user a question and awaits input before it proceeds. Sequential passes each result to the next agent in a defined order. Group chat passes control between agents based on context or rules, for escalation, fallback or expert hand-off. Retirement: Foundry retires workflows on 1 December 2026; new workflows should use Microsoft Agent Framework.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
     "answer": [
       1,

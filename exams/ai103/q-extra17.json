@@ -105,7 +105,7 @@
     "skill": "PII detection",
     "type": "single",
     "late": true,
-    "stem": "A police department wants personal identifiers redacted in most cases, but terms such as police officer, suspect and witness kept in the text even though they fall into a PII category. Which PII adaptation option fits?",
+    "stem": "A police department wants personal identifiers redacted in most cases. It wants terms such as police officer, suspect and witness kept in the text even though they fall into a PII category. Which PII adaptation option fits?",
     "options": [
       "valueExclusionPolicy, so that chosen terms are not detected and redacted",
       "entitySynonyms, so that custom synonyms are defined for an entity type",

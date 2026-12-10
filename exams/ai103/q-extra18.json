@@ -38,10 +38,42 @@
     "late": true,
     "stem": "Decide whether each statement about function calling with Foundry Models is true.",
     "rows": [
-      { "label": "The model runs the function and returns its output to your application.", "options": ["Yes", "No"], "answer": 1, "fixed": true },
-      { "label": "Your application runs the function and returns the result to the model.", "options": ["Yes", "No"], "answer": 0, "fixed": true },
-      { "label": "Function definitions consume tokens in your prompt.", "options": ["Yes", "No"], "answer": 0, "fixed": true },
-      { "label": "When the model makes three parallel calls, you return one combined tool message.", "options": ["Yes", "No"], "answer": 1, "fixed": true }
+      {
+        "label": "The model runs the function and returns its output to your application.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "Your application runs the function and returns the result to the model.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Function definitions consume tokens in your prompt.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "When the model makes three parallel calls, you return one combined tool message.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
     ],
     "explanation": "The model only generates function calls and arguments; your application executes the functions and returns the results. Definitions are injected into the system message, so they use prompt tokens. For parallel calls you add one tool message per call, each with the tool_call_id of its call.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling"
@@ -54,10 +86,42 @@
     "late": true,
     "stem": "Choose the Foundry deployment type that fits each requirement.",
     "rows": [
-      { "label": "Variable traffic, no residency limit, newest models at the lowest price", "options": ["Global Standard", "Global Provisioned", "Data Zone Standard"], "answer": 0 },
-      { "label": "Predictable high throughput, with processing kept inside the EU data zone", "options": ["Global Provisioned", "Data Zone Provisioned", "Data Zone Batch"], "answer": 1 },
-      { "label": "A large asynchronous job that can take up to 24 hours, kept inside the US data zone", "options": ["Data Zone Batch", "Data Zone Standard", "Standard"], "answer": 0 },
-      { "label": "A temporary test of a fine-tuned model with no SLA", "options": ["Global Batch", "Developer", "Standard"], "answer": 1 }
+      {
+        "label": "Variable traffic, no residency limit, newest models at the lowest price",
+        "options": [
+          "Global Standard",
+          "Global Provisioned",
+          "Data Zone Standard"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "Predictable high throughput, with processing kept inside the EU data zone",
+        "options": [
+          "Global Provisioned",
+          "Data Zone Provisioned",
+          "Data Zone Batch"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "A large asynchronous job that can take up to 24 hours, kept inside the US data zone",
+        "options": [
+          "Data Zone Batch",
+          "Data Zone Standard",
+          "Standard"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "A temporary test of a fine-tuned model with no SLA",
+        "options": [
+          "Global Batch",
+          "Developer",
+          "Standard"
+        ],
+        "answer": 1
+      }
     ],
     "explanation": "Global Standard is the default for general workloads. Data Zone Provisioned combines data zone compliance with predictable throughput. Data Zone Batch gives the 50% saving and 24-hour turnaround while staying in the zone. Developer is for fine-tuned model evaluation only, with a 24-hour lifetime and no SLA.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
@@ -70,10 +134,42 @@
     "late": true,
     "stem": "For each requirement, choose the indexer feature that meets it.",
     "rows": [
-      { "label": "Open PDF files and extract their text and images", "options": ["Document cracking", "Field mappings", "Output field mappings"], "answer": 0 },
-      { "label": "Store a source field under a different field name in the index, with no change to its value", "options": ["Skillset execution", "Field mappings", "Output field mappings"], "answer": 1 },
-      { "label": "Get key phrases from a skill into an index field", "options": ["Document cracking", "Field mappings", "Output field mappings"], "answer": 2 },
-      { "label": "Run OCR over embedded images", "options": ["Skillset execution", "Document cracking", "Field mappings"], "answer": 0 }
+      {
+        "label": "Open PDF files and extract their text and images",
+        "options": [
+          "Document cracking",
+          "Field mappings",
+          "Output field mappings"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "Store a source field under a different field name in the index, with no change to its value",
+        "options": [
+          "Skillset execution",
+          "Field mappings",
+          "Output field mappings"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "Get key phrases from a skill into an index field",
+        "options": [
+          "Document cracking",
+          "Field mappings",
+          "Output field mappings"
+        ],
+        "answer": 2
+      },
+      {
+        "label": "Run OCR over embedded images",
+        "options": [
+          "Skillset execution",
+          "Document cracking",
+          "Field mappings"
+        ],
+        "answer": 0
+      }
     ],
     "explanation": "Document cracking opens files and extracts content. Field mappings rename or retype source fields and send the value as-is. Skillset execution runs the AI enrichment, such as OCR. Skill outputs sit in an enriched document, and an output field mapping is required for any transformed content that should be in the index.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-overview"

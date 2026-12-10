@@ -115,7 +115,7 @@
     "why": [
       null,
       "The initial preview accepts one input file per request and is limited to document analyzers, so images and audio are out of scope.",
-      "It is limited to one file per request and to document analyzers; video is not a supported agentic input.",
+      "The preview is limited to one file per request and to document analyzers; video is not a supported agentic input.",
       "It accepts one file per request, and fields that use the extract method are not supported."
     ],
     "explanation": "The initial agentic mode preview accepts one input file per analysis request and supports document analyzers only. That file can hold several logically related documents, which is why a contract and its amendment can be analysed together. Fields that use the extract method and labeled-sample improvement are not supported in this preview.",

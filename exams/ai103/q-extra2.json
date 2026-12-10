@@ -292,7 +292,7 @@
     "domain": "info",
     "skill": "Index fields",
     "type": "single",
-    "stem": "An existing index has a tenantId field created with filterable set to false. It must now support authorization filters. What is required?",
+    "stem": "An existing index has a tenantId field created with filterable set to false. The field must now support authorization filters. What is required?",
     "options": [
       "Nothing; filterable can be switched on at query time without changing the index schema",
       "Add a new filterable field or rebuild the index, then reindex the documents",

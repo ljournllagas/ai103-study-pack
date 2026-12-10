@@ -7,7 +7,7 @@ Offline-first exam study apps, one folder per exam under `exams/` (chapters, que
 
 ```
 node engine/build-quiz.mjs --exam ai103   # build the quiz (draft exams build to .draft/<id>/, never site/)
-node --test engine/app.test.mjs engine/page-dates.test.mjs engine/engine.test.mjs engine/parity.test.mjs   # all tests
+node --test engine/app.test.mjs engine/page-dates.test.mjs engine/engine.test.mjs engine/parity.test.mjs engine/ste100.test.mjs   # all tests
 ```
 
 ## Cloud sync and accounts

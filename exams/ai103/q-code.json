@@ -316,7 +316,7 @@
     "domain": "text",
     "skill": "Speech to text",
     "type": "single",
-    "stem": "This is run on a 40-minute recording and prints only the opening words. Why, and what should be used instead?",
+    "stem": "The code is run on a 40-minute recording and prints only the opening words. Why, and what should be used instead?",
     "lang": "python",
     "code": "audio = speechsdk.AudioConfig(filename=\"call-40min.wav\")\nrecognizer = speechsdk.SpeechRecognizer(speech_config=cfg, audio_config=audio)\n\nresult = recognizer.recognize_once()\nprint(result.text)",
     "options": [

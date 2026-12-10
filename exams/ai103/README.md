@@ -234,8 +234,9 @@ node engine/coverage.mjs       # topic coverage table
 node engine/verify-sources.mjs # needs internet: each question's quote is still on its cited page
 node engine/page-dates.mjs     # needs internet: cited Learn pages whose 'Last updated' date moved since page-dates.json; writes page-changes.json, and the next build shows 'Source changed — re-check' beside those questions' source link (--save re-baselines after you recheck them and clears the list)
 node engine/bullet-coverage.mjs # official skill bullets with the fewest questions touching them (a heuristic prompt, not proof of a gap)
+node engine/ste100-lint.mjs # advisory STE100-style clarity review (long sentences, unclear pronouns, passive stems)
 node engine/length-bias.mjs    # the right option must not be the longest far more often than chance (--list names the offenders)
-node --test engine/app.test.mjs engine/page-dates.test.mjs engine/engine.test.mjs engine/parity.test.mjs # app logic (run against the built site/quiz.html) and the engine
+node --test engine/app.test.mjs engine/page-dates.test.mjs engine/engine.test.mjs engine/parity.test.mjs engine/ste100.test.mjs # app logic (run against the built site/quiz.html) and the engine
 ```
 
 Editing a row in `08-decision-tables.md` or the naming table updates its recall card on the next build. Changing a card's prompt resets that card's schedule.

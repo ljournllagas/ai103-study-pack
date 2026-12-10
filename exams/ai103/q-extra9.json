@@ -32,7 +32,7 @@
     "late": true,
     "stem": "A team sets the image detail to low for a vision-enabled chat model to save tokens. What trade-off should they expect?",
     "options": [
-      "It can reduce the accuracy of object and text recognition in the image",
+      "Low detail can reduce the accuracy of object and text recognition in the image",
       "It limits each request to a single image, so multi-image prompts are rejected",
       "It disables streaming of the response, so output arrives only once complete",
       "It makes the model ignore the system message and follow only the user prompt"

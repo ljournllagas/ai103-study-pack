@@ -148,7 +148,7 @@
     "domain": "plan",
     "skill": "RBAC",
     "type": "single",
-    "stem": "A partner service only needs to call an agent endpoint inside a Foundry project (not a published Agent Application). It must not be able to create or modify agents. Which role is the least privilege fit?",
+    "stem": "A partner service only needs to call an agent endpoint inside a Foundry project (not a published Agent Application). The generation agent's identity must not be able to create or modify agents. Which role is the least privilege fit?",
     "options": [
       "Foundry User",
       "Foundry Agent Consumer",
@@ -199,7 +199,7 @@
     "stem": "An architect proposes assigning the Azure AI Developer role so the team can build agents in a Foundry project. Why is this a poor choice?",
     "options": [
       "It only grants read access to model deployments and no write access",
-      "It is scoped to Azure ML workspaces and Foundry hubs, not Foundry projects",
+      "The Azure AI Developer role is scoped to ML workspaces and hubs, not projects",
       "It cannot be assigned to service principals or managed identities",
       "It requires key-based authentication and cannot be combined with Microsoft Entra ID"
     ],
@@ -371,9 +371,9 @@
     "stem": "A guardrail that contains a spotlighting control is assigned to an agent. What happens to that control?",
     "options": [
       "It blocks all agent output, so the agent returns an error to every caller until the control is removed",
-      "It is skipped for the agent because spotlighting is model-only, but still applies to models sharing the guardrail",
-      "It is applied to the agent's tool calls only, and is skipped for the agent's messages to users",
-      "It is automatically converted into an equivalent groundedness check that runs on the agent's responses"
+      "The control is skipped for the agent because spotlighting is model-only, but still applies to models sharing the guardrail",
+      "The control is applied to the agent's tool calls only, and is skipped for the agent's messages to users",
+      "The spotlighting control is automatically converted into an equivalent groundedness check that runs on the agent's responses"
     ],
     "why": [
       "The control is skipped for the agent; it does not block all output or return errors.",

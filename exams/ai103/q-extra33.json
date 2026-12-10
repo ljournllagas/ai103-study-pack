@@ -132,10 +132,10 @@
     "late": true,
     "stem": "A team adds an audio element to its SSML so that a recorded jingle plays between sentences, pointing at a file on an internal HTTP server. The audio is skipped. What must be true of the hosted audio?",
     "options": [
-      "It must be hosted on an internet-accessible HTTPS endpoint whose domain presents a valid, trusted TLS/SSL certificate",
-      "It must be hosted on any reachable endpoint, because the service only checks that the file is a valid audio file",
-      "It must be uploaded to the Speech resource's own storage, because SSML cannot reference external URLs",
-      "It must be a base64 string inside the SSML document, because the audio element accepts no URL"
+      "The audio must be hosted on an internet-accessible HTTPS endpoint whose domain presents a valid, trusted TLS/SSL certificate",
+      "The audio must be hosted on any reachable endpoint, because the service only checks that the file is a valid audio file",
+      "The audio must be uploaded to the Speech resource's own storage, because SSML cannot reference external URLs",
+      "The audio must be a base64 string inside the SSML document, because the audio element accepts no URL"
     ],
     "why": [
       null,

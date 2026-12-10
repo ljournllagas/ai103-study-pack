@@ -62,7 +62,7 @@
     "skill": "Document translation",
     "type": "multi",
     "late": true,
-    "stem": "You are building a web app that translates one document at a time by using Azure Translator document translation. The translated file must be returned directly to the calling client without using Azure Blob Storage, the company glossary must be applied, and the Translator resource must meet the prerequisite for this approach. Which three actions should you perform? (Choose three.)",
+    "stem": "You are building a web app that translates one document at a time by using Azure Translator document translation. The translated file must be returned directly to the calling client without using Azure Blob Storage. The company glossary must be applied. The Translator resource must meet the prerequisite for this approach. Which three actions should you perform? (Choose three.)",
     "explanation": "Synchronous single file translation handles one document per request and returns the translated document directly to the client, with no storage account needed. The request carries the document plus an optional glossary, and the Translator resource needs a custom domain endpoint. Source and target containers with SAS tokens, and monitoring a job, belong to the asynchronous batch process.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/document-translation/overview",
     "options": [

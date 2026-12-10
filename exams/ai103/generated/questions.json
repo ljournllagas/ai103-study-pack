@@ -428,7 +428,7 @@
       "domain": "plan",
       "skill": "RBAC",
       "type": "single",
-      "stem": "A partner service only needs to call an agent endpoint inside a Foundry project (not a published Agent Application). It must not be able to create or modify agents. Which role is the least privilege fit?",
+      "stem": "A partner service only needs to call an agent endpoint inside a Foundry project (not a published Agent Application). The generation agent's identity must not be able to create or modify agents. Which role is the least privilege fit?",
       "options": [
         "Foundry User",
         "Reader",
@@ -480,7 +480,7 @@
       "options": [
         "It only grants read access to model deployments and no write access",
         "It requires key-based authentication and cannot be combined with Microsoft Entra ID",
-        "It is scoped to Azure ML workspaces and Foundry hubs, not Foundry projects",
+        "The Azure AI Developer role is scoped to ML workspaces and hubs, not projects",
         "It cannot be assigned to service principals or managed identities"
       ],
       "why": [
@@ -1094,10 +1094,10 @@
       "type": "single",
       "stem": "A guardrail that contains a spotlighting control is assigned to an agent. What happens to that control?",
       "options": [
-        "It is automatically converted into an equivalent groundedness check that runs on the agent's responses",
-        "It is applied to the agent's tool calls only, and is skipped for the agent's messages to users",
+        "The spotlighting control is automatically converted into an equivalent groundedness check that runs on the agent's responses",
+        "The control is applied to the agent's tool calls only, and is skipped for the agent's messages to users",
         "It blocks all agent output, so the agent returns an error to every caller until the control is removed",
-        "It is skipped for the agent because spotlighting is model-only, but still applies to models sharing the guardrail"
+        "The control is skipped for the agent because spotlighting is model-only, but still applies to models sharing the guardrail"
       ],
       "why": [
         "Spotlighting is not converted into a groundedness check; both are model-only and skipped for agents.",
@@ -1479,10 +1479,10 @@
       "type": "single",
       "stem": "A team grants a principal Search Service Contributor to manage indexes and assumes the principal cannot reach index content. Which capability does the role still provide?",
       "options": [
-        "It can retrieve admin and query API keys through control-plane operations",
-        "It can only view metrics and object definitions, with no key access",
-        "It has no data-plane access at all because it is a control-plane role",
-        "It can query and load documents directly through role-based access"
+        "The role can retrieve admin and query API keys through control-plane operations",
+        "The role can only view metrics and object definitions, with no key access",
+        "The role has no data-plane access at all because it is a control-plane role",
+        "The role can query and load documents directly through role-based access"
       ],
       "why": [
         null,
@@ -1824,10 +1824,10 @@
       "late": true,
       "stem": "A model deployment's guardrail has Violence set to High for input and output. An agent on that deployment is assigned its own guardrail with Violence set to Low for input and output and no Violence control for tool calls or tool responses. How is a tool's response scanned for Violence?",
       "options": [
-        "It is scanned at High, because the tool response falls back to the model deployment's guardrail",
-        "It is scanned at High on the way in and at Low on the way out, using both guardrails in turn",
-        "It is scanned at Low, because the agent's Low setting covers tool responses as well as user input",
-        "It is not scanned, because the agent's guardrail fully overrides the model's and has no control there"
+        "The tool response is scanned at High, because it falls back to the model deployment's guardrail",
+        "The tool response is scanned at High on the way in and at Low on the way out, using both guardrails in turn",
+        "The tool response is scanned at Low, because the agent's Low setting covers tool responses as well as user input",
+        "The tool response is not scanned, because the agent's guardrail fully overrides the model's and has no control there"
       ],
       "why": [
         "The agent's guardrail fully overrides the model's, so there is no fallback to High.",
@@ -2320,7 +2320,7 @@
           "n": 4
         }
       ],
-      "explanation": "MCP, OpenAPI, Azure Functions and A2A tools use your virtual network subnet; File Search uses a private endpoint (Azure AI Search appears under both the private endpoint and the virtual network subnet flows on the page, so it is not asked here); Code Interpreter and function calling stay on the Microsoft backbone network and need no private endpoints; Bing Grounding, web search and SharePoint grounding use public endpoints.",
+      "explanation": "MCP, OpenAPI, Azure Functions and A2A tools use your virtual network subnet. File Search uses a private endpoint. (Azure AI Search appears under both flows on the page, so it is not asked here.) Code Interpreter and function calling stay on the Microsoft backbone network and need no private endpoints. Bing Grounding, web search and SharePoint grounding use public endpoints.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
       "answer": [
         1,
@@ -2863,7 +2863,7 @@
       "options": [
         "The blueprint is a user account for the developer, and the agent identity is that account's managed device",
         "The blueprint is the parent and governing template; each agent identity is a service principal created under it",
-        "They are the same object, which is called a blueprint at design time and an identity once the agent runs",
+        "The blueprint and the identity are the same object, called a blueprint at design time and an identity once the agent runs",
         "The agent identity is the parent object, and the blueprint is a role definition that is assigned to that identity"
       ],
       "why": [
@@ -2916,7 +2916,7 @@
         "Agent Service presents the agent identity token and requests a new token scoped to the downstream service's audience",
         "Microsoft Entra ID validates the blueprint credentials and issues a token for the specific agent identity"
       ],
-      "explanation": "The OAuth 2.0 exchange runs automatically through four stages: blueprint authentication, agent identity token issuance, a scoped token request for the downstream service's audience, and the authenticated tool call, where the downstream resource validates the token and checks the agent identity's RBAC role assignments before granting or denying access.",
+      "explanation": "The OAuth 2.0 exchange runs automatically through four stages: blueprint authentication, agent identity token issuance, a scoped token request for the downstream service's audience, and the authenticated tool call. The downstream resource then validates the token and checks the agent identity's RBAC role assignments before granting or denying access.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
       "answer": [
         1,
@@ -3129,7 +3129,7 @@
       "id": "PLAN-96",
       "skill": "AI gateway policies",
       "type": "multi",
-      "stem": "You manage several model deployments in Microsoft Foundry behind Azure API Management. You need to cap each application's token consumption over a set period, reuse earlier completions for semantically similar prompts to cut backend calls, and stop forwarding requests to a backend that is not responding. Which three capabilities should you use? (Choose three.)",
+      "stem": "You manage several model deployments in Microsoft Foundry behind Azure API Management. You need to cap each application's token consumption over a set period. Reuse earlier completions for semantically similar prompts to cut backend calls. Stop forwarding requests to a backend that is not responding. Which three capabilities should you use? (Choose three.)",
       "options": [
         "Managed identity authentication to the model deployments",
         "The llm-emit-token-metric policy with custom dimensions",
@@ -3944,7 +3944,7 @@
           "n": 5
         }
       ],
-      "explanation": "The reasoning_effort parameter controls how much the model thinks before it answers; supported values vary by model. none suits latency-critical work, low suits tool use, search and multistep decisions where speed and cost matter, medium is the balanced starting point, high is for hard reasoning where quality beats latency, and xhigh is for deep research and long agentic runs when evaluations justify the extra latency and cost.",
+      "explanation": "The reasoning_effort parameter controls how much the model thinks before it answers; supported values vary by model. none suits latency-critical work. Low suits tool use, search and multistep decisions where speed and cost matter. Medium is the balanced starting point. High is for hard reasoning where quality beats latency. xhigh is for deep research and long agentic runs when evaluations justify the extra latency and cost.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
       "answer": [
         2,
@@ -4067,7 +4067,7 @@
         "They stream the reasoning tokens to the client in the message content so a person can read them live",
         "They alternate between two deployments, one for reasoning and one for the visible answer",
         "They reason once at the start of a conversation and reuse that reasoning for every later turn",
-        "They can produce visible output before and between periods of reasoning, and reason between tool calls"
+        "Reasoning models show output before and between reasoning periods and between tool calls"
       ],
       "why": [
         "Reasoning tokens never appear in the message content, so they are not streamed to a reader.",
@@ -4111,7 +4111,7 @@
       "skill": "Memory scope",
       "type": "multi",
       "late": true,
-      "stem": "You are building a customer support agent that uses the memory search tool in Foundry Agent Service (preview). Your backend service calls the API on behalf of signed-in customers. You need each customer's memories isolated from other customers without hard-coding customer identifiers in the agent definition, and the end user's identity must come from your service rather than from the service's own token. Which two actions should you perform? (Choose two.)",
+      "stem": "You are building a customer support agent that uses the memory search tool in Foundry Agent Service (preview). Your backend service calls the API on behalf of signed-in customers. You need each customer's memories isolated from other customers without hard-coding customer identifiers in the agent definition. The end user's identity must come from your service rather than from the service's own token. Which two actions should you perform? (Choose two.)",
       "options": [
         "Set default_ttl_seconds to 0 so that each customer's memories are kept apart",
         "Call the low-level memory APIs and rely on automatic identity extraction to resolve the user",
@@ -4168,7 +4168,7 @@
       "skill": "Toolbox tool search",
       "type": "multi",
       "late": true,
-      "stem": "A Foundry toolbox contains several hundred tools and has tool search enabled, so the model sees only the tool_search and call_tool meta-tools by default. You need a small set of critical tools to be always available to the model, discovery to work with the internal terminology your organization uses, and frequently used tools to be surfaced without manual curation. Which three actions should you perform? (Choose three.)",
+      "stem": "A Foundry toolbox contains several hundred tools and has tool search enabled, so the model sees only the tool_search and call_tool meta-tools by default. You need a small set of critical tools to be always available to the model. Discovery must work with the internal terminology your organization uses. Frequently used tools must surface without manual curation. Which three actions should you perform? (Choose three.)",
       "options": [
         "Add context to the tools by using the terms your organization uses",
         "Pin the critical tools",
@@ -4197,7 +4197,7 @@
       "skill": "Toolbox governance",
       "type": "multi",
       "late": true,
-      "stem": "Several agents built with Microsoft Agent Framework and LangGraph consume tools from one Foundry toolbox. You need to apply Responsible AI guardrails to tool inputs and outputs for all of the agents in one place, and you need to roll out an updated tool configuration to every consuming agent without changing or redeploying any of them. Which two actions should you perform? (Choose two.)",
+      "stem": "Several agents built with Microsoft Agent Framework and LangGraph consume tools from one Foundry toolbox. You need to apply Responsible AI guardrails to tool inputs and outputs for all agents in one place. You also need to roll out an updated tool configuration to every consuming agent without changing or redeploying any of them. Which two actions should you perform? (Choose two.)",
       "options": [
         "Update each consuming agent's code to reference the new tool configuration and then redeploy the agents",
         "Configure the guardrails separately in each consuming agent's own definition",
@@ -6330,7 +6330,7 @@
           "n": 3
         }
       ],
-      "explanation": "Foundry's workflow templates are Human in the loop (asks the user a question and awaits input before proceeding), Sequential (passes the result from one agent to the next in a defined order) and Group chat (dynamically passes control between agents based on context or rules, for escalation, fallback or expert hand-off). Retirement: Foundry retires workflows on 1 December 2026; new workflows should use Microsoft Agent Framework.",
+      "explanation": "Foundry's workflow templates are Human in the loop, Sequential and Group chat. Human in the loop asks the user a question and awaits input before it proceeds. Sequential passes each result to the next agent in a defined order. Group chat passes control between agents based on context or rules, for escalation, fallback or expert hand-off. Retirement: Foundry retires workflows on 1 December 2026; new workflows should use Microsoft Agent Framework.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
       "answer": [
         1,
@@ -7163,7 +7163,7 @@
       "options": [
         "The guardrail can't be assigned to an agent while it holds that control",
         "It takes effect on the model deployment but not on the agent",
-        "It is enforced on the agent but skipped on the model deployment",
+        "The control is enforced on the agent but skipped on the model deployment",
         "It takes effect on both, at a lower blocking level on the agent"
       ],
       "why": [
@@ -7382,7 +7382,7 @@
       "options": [
         "It disables streaming of the response, so output arrives only once complete",
         "It limits each request to a single image, so multi-image prompts are rejected",
-        "It can reduce the accuracy of object and text recognition in the image",
+        "Low detail can reduce the accuracy of object and text recognition in the image",
         "It makes the model ignore the system message and follow only the user prompt"
       ],
       "why": [
@@ -8075,7 +8075,7 @@
       "type": "rows",
       "late": true,
       "stem": "A Python app calls a Sora 2 (preview) deployment and logs HTTP errors. Select the documented solution for each error.",
-      "explanation": "The troubleshooting table pairs 401 Unauthorized (invalid or expired credentials) with refreshing the Entra ID token, 403 Forbidden (missing role assignment) with the Cognitive Services User role, 404 Not Found with checking the endpoint and deployment name, and 429 Too Many Requests with waiting, retrying or requesting more quota.",
+      "explanation": "The troubleshooting table pairs each status with a fix. 401 Unauthorized means invalid or expired credentials; refresh the Entra ID token. 403 Forbidden means a missing role assignment; grant the Cognitive Services User role. 404 Not Found means a wrong endpoint or deployment name. 429 Too Many Requests means waiting, retrying or requesting more quota.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation",
       "rows": [
         {
@@ -8310,7 +8310,7 @@
         "One input file per request, with document analyzers only"
       ],
       "why": [
-        "It is limited to one file per request and to document analyzers; video is not a supported agentic input.",
+        "The preview is limited to one file per request and to document analyzers; video is not a supported agentic input.",
         "The initial preview accepts one input file per request and is limited to document analyzers, so images and audio are out of scope.",
         "It accepts one file per request, and fields that use the extract method are not supported.",
         null
@@ -8401,7 +8401,7 @@
       "domain": "text",
       "skill": "Speech to text",
       "type": "single",
-      "stem": "This is run on a 40-minute recording and prints only the opening words. Why, and what should be used instead?",
+      "stem": "The code is run on a 40-minute recording and prints only the opening words. Why, and what should be used instead?",
       "lang": "python",
       "code": "audio = speechsdk.AudioConfig(filename=\"call-40min.wav\")\nrecognizer = speechsdk.SpeechRecognizer(speech_config=cfg, audio_config=audio)\n\nresult = recognizer.recognize_once()\nprint(result.text)",
       "options": [
@@ -9209,7 +9209,7 @@
       "skill": "PII detection",
       "type": "single",
       "late": true,
-      "stem": "A police department wants personal identifiers redacted in most cases, but terms such as police officer, suspect and witness kept in the text even though they fall into a PII category. Which PII adaptation option fits?",
+      "stem": "A police department wants personal identifiers redacted in most cases. It wants terms such as police officer, suspect and witness kept in the text even though they fall into a PII category. Which PII adaptation option fits?",
       "options": [
         "entitySynonyms, so that custom synonyms are defined for an entity type",
         "valueExclusionPolicy, so that chosen terms are not detected and redacted",
@@ -9711,10 +9711,10 @@
       "late": true,
       "stem": "A team adds an audio element to its SSML so that a recorded jingle plays between sentences, pointing at a file on an internal HTTP server. The audio is skipped. What must be true of the hosted audio?",
       "options": [
-        "It must be hosted on an internet-accessible HTTPS endpoint whose domain presents a valid, trusted TLS/SSL certificate",
-        "It must be a base64 string inside the SSML document, because the audio element accepts no URL",
-        "It must be hosted on any reachable endpoint, because the service only checks that the file is a valid audio file",
-        "It must be uploaded to the Speech resource's own storage, because SSML cannot reference external URLs"
+        "The audio must be hosted on an internet-accessible HTTPS endpoint whose domain presents a valid, trusted TLS/SSL certificate",
+        "The audio must be a base64 string inside the SSML document, because the audio element accepts no URL",
+        "The audio must be hosted on any reachable endpoint, because the service only checks that the file is a valid audio file",
+        "The audio must be uploaded to the Speech resource's own storage, because SSML cannot reference external URLs"
       ],
       "why": [
         null,
@@ -9891,7 +9891,7 @@
       "skill": "Document translation",
       "type": "multi",
       "late": true,
-      "stem": "You are building a web app that translates one document at a time by using Azure Translator document translation. The translated file must be returned directly to the calling client without using Azure Blob Storage, the company glossary must be applied, and the Translator resource must meet the prerequisite for this approach. Which three actions should you perform? (Choose three.)",
+      "stem": "You are building a web app that translates one document at a time by using Azure Translator document translation. The translated file must be returned directly to the calling client without using Azure Blob Storage. The company glossary must be applied. The Translator resource must meet the prerequisite for this approach. Which three actions should you perform? (Choose three.)",
       "explanation": "Synchronous single file translation handles one document per request and returns the translated document directly to the client, with no storage account needed. The request carries the document plus an optional glossary, and the Translator resource needs a custom domain endpoint. Source and target containers with SAS tokens, and monitoring a job, belong to the asynchronous batch process.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/document-translation/overview",
       "options": [
@@ -10676,7 +10676,7 @@
       "domain": "info",
       "skill": "Index fields",
       "type": "single",
-      "stem": "An existing index has a tenantId field created with filterable set to false. It must now support authorization filters. What is required?",
+      "stem": "An existing index has a tenantId field created with filterable set to false. The field must now support authorization filters. What is required?",
       "options": [
         "Nothing; filterable can be switched on at query time without changing the index schema",
         "Add a new filterable field or rebuild the index, then reindex the documents",
@@ -10896,7 +10896,7 @@
       "stem": "A developer working with index projections adds an indexer field mapping for the parent key field, to be safe. What is the consequence?",
       "options": [
         "It speeds up indexing because the key is no longer generated",
-        "It is required; without it the indexer rejects the skillset",
+        "The mapping is required; without it the indexer rejects the skillset",
         "It converts the index to the two-index pattern",
         "It disrupts change tracking and synchronized data refresh"
       ],
@@ -11680,7 +11680,7 @@
         "It increases the BM25-ranked documents available for ranking but doesn't increase the vector contribution beyond k",
         "It increases both the keyword and the vector candidates equally, so the vector side gains the same share as before",
         "It reduces the keyword candidates and hands the freed slots to the vector query, so the vector side grows",
-        "It has no effect on ranking, because it only changes how many results are counted in the response"
+        "The setting has no effect on ranking, because it only changes how many results are counted in the response"
       ],
       "why": [
         null,

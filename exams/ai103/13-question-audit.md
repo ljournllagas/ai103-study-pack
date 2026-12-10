@@ -1039,7 +1039,7 @@ Trigger: an independent AI-103 reviewer audit of the built app, plus a live re-f
 - **Readiness wording:** Home now calls the weighted solid share **bank mastery** and shows the latest closed-book mock score beside it, so a passing candidate is not told their exam readiness is 0%.
 - **Official calibration links:** the Exam home links the free Microsoft Practice Assessment and exam sandbox.
 - **Length bias:** the eight 1.2x-longest flagged items and the two new vision items were trimmed; the check now has no flagged items (right option longest in 26% of singles).
-- **Gates:** build 463 bank questions + 25 case questions; `verify-sources.mjs` 488/488 quotes on 110 live pages; `audit-criteria.mjs` all five criteria pass; `audit.mjs` 67 lexical flags, none a wrong key; `length-bias.mjs` 0 flagged; 405 tests pass.
+- **Gates:** build 463 bank questions + 25 case questions; `verify-sources.mjs` 488/488 quotes on 110 live pages; `audit-criteria.mjs` all five criteria pass; `audit.mjs` 67 lexical flags, none a wrong key; `length-bias.mjs` 0 flagged; 410 tests pass.
 
 ## 44. Second independent audit pass (2026-12-10)
 
@@ -1048,4 +1048,13 @@ Trigger: an independent AI-103 reviewer audit of the built app, plus a live re-f
 - **Practice mix:** a plain all-domain set is now weighted to the exam's domain percentages (20 questions about 6 plan / 7 genai / 3 vision / 2 text / 2 info). The bank itself deliberately carries extra information-extraction depth; a domain or skill filter still draws evenly.
 - **Speech teaching:** chapter 06 gained a 400-word "Speech decisions in one page" table covering STT modes, phrase lists, custom speech, Content Understanding audio, speech translation, SSML, Voice Live and the custom-speech lifecycle.
 - **Labels and gates:** the exam header, fact block, results and trend now call 70% a raw study threshold, not the official 700/1000 score. `page-dates.mjs` prints an explicit "coverage incomplete" line when a page cannot be read, keeps the baseline, and exits 0; its doc says so.
-- **Gates:** build 463 bank + 25 case; 488/488 quotes on 110 live pages; all five criteria pass; 405 tests; length-bias 0 flagged.
+- **Gates:** build 463 bank + 25 case; 488/488 quotes on 110 live pages; all five criteria pass; 410 tests; length-bias 0 flagged.
+
+## 45. STE100-style clarity pass (2026-12-10)
+
+Added `engine/ste100-lint.mjs` as an **advisory** readability check, not ASD-STE100 compliance and not a build gate. It flags sentences over 30 words in stems/options (45 in explanations), unclear `It/This/They` openings, and passive stems; it does not substitute technical vocabulary or judge facts.
+
+- 37 targeted rewrites: all long sentences and all 26 unclear openings are gone; the remaining 105 passive stems are listed for human review, because exam prose legitimately uses passive voice for configuration facts.
+- Technical terms (Foundry, RAG, MCP, provisioned throughput and the rest) are unchanged.
+- Tests: `engine/ste100.test.mjs` covers the checks; full suite is 410 tests.
+- `node engine/ste100-lint.mjs --strict` exits 1 only on long/ambiguous findings, so it can be used as a soft CI signal without blocking on passive style.

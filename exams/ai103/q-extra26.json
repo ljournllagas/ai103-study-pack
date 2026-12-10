@@ -173,7 +173,7 @@
         "answer": 3
       }
     ],
-    "explanation": "MCP, OpenAPI, Azure Functions and A2A tools use your virtual network subnet; File Search uses a private endpoint (Azure AI Search appears under both the private endpoint and the virtual network subnet flows on the page, so it is not asked here); Code Interpreter and function calling stay on the Microsoft backbone network and need no private endpoints; Bing Grounding, web search and SharePoint grounding use public endpoints.",
+    "explanation": "MCP, OpenAPI, Azure Functions and A2A tools use your virtual network subnet. File Search uses a private endpoint. (Azure AI Search appears under both flows on the page, so it is not asked here.) Code Interpreter and function calling stay on the Microsoft backbone network and need no private endpoints. Bing Grounding, web search and SharePoint grounding use public endpoints.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
     "answer": [
       0,

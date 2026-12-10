@@ -188,7 +188,7 @@
         "answer": 4
       }
     ],
-    "explanation": "The reasoning_effort parameter controls how much the model thinks before it answers; supported values vary by model. none suits latency-critical work, low suits tool use, search and multistep decisions where speed and cost matter, medium is the balanced starting point, high is for hard reasoning where quality beats latency, and xhigh is for deep research and long agentic runs when evaluations justify the extra latency and cost.",
+    "explanation": "The reasoning_effort parameter controls how much the model thinks before it answers; supported values vary by model. none suits latency-critical work. Low suits tool use, search and multistep decisions where speed and cost matter. Medium is the balanced starting point. High is for hard reasoning where quality beats latency. xhigh is for deep research and long agentic runs when evaluations justify the extra latency and cost.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning",
     "answer": [
       0,
@@ -281,7 +281,7 @@
     "late": true,
     "stem": "Which behaviour describes interleaved thinking for the gpt-5.4 and gpt-5.5 models with the Responses API?",
     "options": [
-      "They can produce visible output before and between periods of reasoning, and reason between tool calls",
+      "Reasoning models show output before and between reasoning periods and between tool calls",
       "They reason once at the start of a conversation and reuse that reasoning for every later turn",
       "They stream the reasoning tokens to the client in the message content so a person can read them live",
       "They alternate between two deployments, one for reasoning and one for the visible answer"

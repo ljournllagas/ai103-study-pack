@@ -5,7 +5,7 @@
     "id": "PLAN-96",
     "skill": "AI gateway policies",
     "type": "multi",
-    "stem": "You manage several model deployments in Microsoft Foundry behind Azure API Management. You need to cap each application's token consumption over a set period, reuse earlier completions for semantically similar prompts to cut backend calls, and stop forwarding requests to a backend that is not responding. Which three capabilities should you use? (Choose three.)",
+    "stem": "You manage several model deployments in Microsoft Foundry behind Azure API Management. You need to cap each application's token consumption over a set period. Reuse earlier completions for semantically similar prompts to cut backend calls. Stop forwarding requests to a backend that is not responding. Which three capabilities should you use? (Choose three.)",
     "options": [
       "The llm-token-limit policy with a counter key per application",
       "The llm-emit-token-metric policy with custom dimensions",

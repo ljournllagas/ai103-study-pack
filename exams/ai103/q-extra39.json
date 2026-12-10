@@ -234,7 +234,7 @@
     "type": "rows",
     "late": true,
     "stem": "A Python app calls a Sora 2 (preview) deployment and logs HTTP errors. Select the documented solution for each error.",
-    "explanation": "The troubleshooting table pairs 401 Unauthorized (invalid or expired credentials) with refreshing the Entra ID token, 403 Forbidden (missing role assignment) with the Cognitive Services User role, 404 Not Found with checking the endpoint and deployment name, and 429 Too Many Requests with waiting, retrying or requesting more quota.",
+    "explanation": "The troubleshooting table pairs each status with a fix. 401 Unauthorized means invalid or expired credentials; refresh the Entra ID token. 403 Forbidden means a missing role assignment; grant the Cognitive Services User role. 404 Not Found means a wrong endpoint or deployment name. 429 Too Many Requests means waiting, retrying or requesting more quota.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation",
     "rows": [
       {

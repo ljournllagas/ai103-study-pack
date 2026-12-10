@@ -102,10 +102,10 @@
     "type": "single",
     "stem": "A team grants a principal Search Service Contributor to manage indexes and assumes the principal cannot reach index content. Which capability does the role still provide?",
     "options": [
-      "It can retrieve admin and query API keys through control-plane operations",
-      "It can query and load documents directly through role-based access",
-      "It can only view metrics and object definitions, with no key access",
-      "It has no data-plane access at all because it is a control-plane role"
+      "The role can retrieve admin and query API keys through control-plane operations",
+      "The role can query and load documents directly through role-based access",
+      "The role can only view metrics and object definitions, with no key access",
+      "The role has no data-plane access at all because it is a control-plane role"
     ],
     "why": [
       null,

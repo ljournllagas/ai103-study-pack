@@ -1,6 +1,6 @@
 # Night features report (2026-11-05)
 
-> Historical report. The suite has grown since; the current count is in the build/test output (405 tests on 2026-12-10).
+> Historical report. The suite has grown since; the current count is in the build/test output (410 tests on 2026-12-10).
 
 Branch `goal/night-features`, merged into `main` by fast-forward (the repo has no remote). Every feature was built test-first-ish, committed on its own, then read by a separate review agent; blockers and should-fix items went into a "review fix" commit before the next feature began. The suite grew from 257 to 279 tests (all passing) over the diagram and export work; every earlier feature added its own.
 

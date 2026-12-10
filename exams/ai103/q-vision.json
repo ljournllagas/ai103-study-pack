@@ -271,7 +271,7 @@
     "type": "single",
     "stem": "A scanned-document summariser is protected by a Foundry guardrail whose controls include Spotlighting (preview). The same guardrail is applied to a model deployment and to an agent in Foundry Agent Service. What happens to that control?",
     "options": [
-      "It is enforced on the agent but skipped on the model deployment",
+      "The control is enforced on the agent but skipped on the model deployment",
       "It takes effect on the model deployment but not on the agent",
       "It takes effect on both, at a lower blocking level on the agent",
       "The guardrail can't be assigned to an agent while it holds that control"

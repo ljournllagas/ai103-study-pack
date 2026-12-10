@@ -59,7 +59,7 @@
     "options": [
       "The blueprint is the parent and governing template; each agent identity is a service principal created under it",
       "The agent identity is the parent object, and the blueprint is a role definition that is assigned to that identity",
-      "They are the same object, which is called a blueprint at design time and an identity once the agent runs",
+      "The blueprint and the identity are the same object, called a blueprint at design time and an identity once the agent runs",
       "The blueprint is a user account for the developer, and the agent identity is that account's managed device"
     ],
     "why": [
@@ -112,7 +112,7 @@
       "Agent Service presents the agent identity token and requests a new token scoped to the downstream service's audience",
       "Agent Service passes the scoped token to the MCP server or A2A endpoint, which checks the agent identity's role assignments"
     ],
-    "explanation": "The OAuth 2.0 exchange runs automatically through four stages: blueprint authentication, agent identity token issuance, a scoped token request for the downstream service's audience, and the authenticated tool call, where the downstream resource validates the token and checks the agent identity's RBAC role assignments before granting or denying access.",
+    "explanation": "The OAuth 2.0 exchange runs automatically through four stages: blueprint authentication, agent identity token issuance, a scoped token request for the downstream service's audience, and the authenticated tool call. The downstream resource then validates the token and checks the agent identity's RBAC role assignments before granting or denying access.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity",
     "answer": [
       0,

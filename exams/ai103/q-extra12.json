@@ -32,10 +32,10 @@
     "late": true,
     "stem": "A model deployment's guardrail has Violence set to High for input and output. An agent on that deployment is assigned its own guardrail with Violence set to Low for input and output and no Violence control for tool calls or tool responses. How is a tool's response scanned for Violence?",
     "options": [
-      "It is not scanned, because the agent's guardrail fully overrides the model's and has no control there",
-      "It is scanned at High, because the tool response falls back to the model deployment's guardrail",
-      "It is scanned at Low, because the agent's Low setting covers tool responses as well as user input",
-      "It is scanned at High on the way in and at Low on the way out, using both guardrails in turn"
+      "The tool response is not scanned, because the agent's guardrail fully overrides the model's and has no control there",
+      "The tool response is scanned at High, because it falls back to the model deployment's guardrail",
+      "The tool response is scanned at Low, because the agent's Low setting covers tool responses as well as user input",
+      "The tool response is scanned at High on the way in and at Low on the way out, using both guardrails in turn"
     ],
     "why": [
       null,
