@@ -2561,7 +2561,7 @@ function practiseIds(ids){
   if (!set.length) return;
   S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: '' };
   pacePause();
-  S.practice = { queue: shuffle(set), idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false };
+  S.practice = { queue: shuffle(set), idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false, external: set.some(q => q.caseId) };
   S.mode = 'practice';
   S.status = '';
   pendingFocus = '#qHeading';
@@ -4561,7 +4561,7 @@ function examResults(ex){
             <h2 class="m-0">Case study: ${esc(caseCase.title)}</h2>
             <span class="badge ${caseRight === caseQs.length ? 'good' : 'bad'}">${caseRight}/${caseQs.length}</span>
           </div>
-          <p class="small muted m-0 mt-2">The case section is scored and recorded with the other case studies; it is not part of practice progress. ${caseRight === caseQs.length ? 'Every linked question was right.' : 'Review the scenario, then retry the case at your own pace.'}</p>
+          <p class="small muted m-0 mt-2">The case section is scored and recorded with the other case studies; it does not change bank mastery, but its answered items become review records. ${caseRight === caseQs.length ? 'Every linked question was right.' : 'Review the scenario, then retry the case at your own pace.'}</p>
           <button class="btn mt-3" type="button" data-act="open-case" data-id="${esc(caseCase.id)}">Open this case study</button>
           ${caseMissed.length ? `<button class="btn mt-3" type="button" data-act="practise-missed" data-ids="${caseMissed.join(',')}">Practise ${caseMissed.length} case miss${caseMissed.length === 1 ? '' : 'es'}</button>` : ''}
         </div>` : ''}
