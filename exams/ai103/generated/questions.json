@@ -428,7 +428,7 @@
       "domain": "plan",
       "skill": "RBAC",
       "type": "single",
-      "stem": "A partner service only needs to call an agent endpoint inside a Foundry project (not a published Agent Application). The generation agent's identity must not be able to create or modify agents. Which role is the least privilege fit?",
+      "stem": "A partner service only needs to call an agent endpoint inside a Foundry project (not a published Agent Application). The partner service must not be able to create or modify agents. Which role is the least privilege fit?",
       "options": [
         "Foundry User",
         "Reader",
@@ -4067,7 +4067,7 @@
         "They stream the reasoning tokens to the client in the message content so a person can read them live",
         "They alternate between two deployments, one for reasoning and one for the visible answer",
         "They reason once at the start of a conversation and reuse that reasoning for every later turn",
-        "Reasoning models show output before and between reasoning periods and between tool calls"
+        "Reasoning models show output before and between reasoning periods, and reason between tool calls"
       ],
       "why": [
         "Reasoning tokens never appear in the message content, so they are not streamed to a reader.",

@@ -1,5 +1,5 @@
 // Advisory STE100-style review: node engine/ste100-lint.mjs [--exam ai103] [--strict]
-// Flags long sentences, ambiguous openings and passive stems/options. A human decides.
+// Flags long sentences, ambiguous openings and passive stems. A human decides.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { runScript } from "./exam.mjs";
@@ -32,7 +32,7 @@ await runScript(async exam => {
   }
   const passive = findings.filter(f => f.kind === "passive");
   if (passive.length) {
-    console.log("\nPassive stems/options:");
+    console.log("\nPassive stems:");
     for (const f of passive.slice(0, 12)) console.log(` ${f.id} [${f.where}]: ${f.text.slice(0, 120)}`);
   }
   console.log("\nAdvisory only: rewrite or keep for exam realism, then rerun. Technical terms are not flagged.");

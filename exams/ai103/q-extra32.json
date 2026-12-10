@@ -281,7 +281,7 @@
     "late": true,
     "stem": "Which behaviour describes interleaved thinking for the gpt-5.4 and gpt-5.5 models with the Responses API?",
     "options": [
-      "Reasoning models show output before and between reasoning periods and between tool calls",
+      "Reasoning models show output before and between reasoning periods, and reason between tool calls",
       "They reason once at the start of a conversation and reuse that reasoning for every later turn",
       "They stream the reasoning tokens to the client in the message content so a person can read them live",
       "They alternate between two deployments, one for reasoning and one for the visible answer"

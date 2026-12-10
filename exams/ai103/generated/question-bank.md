@@ -257,7 +257,7 @@ Fine-tuning needs both data-plane and control-plane permissions. Only Foundry Ow
 
 ### PLAN-07 · RBAC
 
-A partner service only needs to call an agent endpoint inside a Foundry project (not a published Agent Application). The generation agent's identity must not be able to create or modify agents. Which role is the least privilege fit?
+A partner service only needs to call an agent endpoint inside a Foundry project (not a published Agent Application). The partner service must not be able to create or modify agents. Which role is the least privilege fit?
 
 - **A.** Foundry User
 - **B.** Reader
@@ -2503,7 +2503,7 @@ Which behaviour describes interleaved thinking for the gpt-5.4 and gpt-5.5 model
 - **A.** They stream the reasoning tokens to the client in the message content so a person can read them live
 - **B.** They alternate between two deployments, one for reasoning and one for the visible answer
 - **C.** They reason once at the start of a conversation and reuse that reasoning for every later turn
-- **D.** Reasoning models show output before and between reasoning periods and between tool calls
+- **D.** Reasoning models show output before and between reasoning periods, and reason between tool calls
 
 **Answer:** D
 

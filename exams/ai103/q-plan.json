@@ -148,7 +148,7 @@
     "domain": "plan",
     "skill": "RBAC",
     "type": "single",
-    "stem": "A partner service only needs to call an agent endpoint inside a Foundry project (not a published Agent Application). The generation agent's identity must not be able to create or modify agents. Which role is the least privilege fit?",
+    "stem": "A partner service only needs to call an agent endpoint inside a Foundry project (not a published Agent Application). The partner service must not be able to create or modify agents. Which role is the least privilege fit?",
     "options": [
       "Foundry User",
       "Foundry Agent Consumer",

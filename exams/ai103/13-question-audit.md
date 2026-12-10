@@ -1054,7 +1054,7 @@ Trigger: an independent AI-103 reviewer audit of the built app, plus a live re-f
 
 Added `engine/ste100-lint.mjs` as an **advisory** readability check, not ASD-STE100 compliance and not a build gate. It flags sentences over 30 words in stems/options (45 in explanations), unclear `It/This/They` openings, and passive stems; it does not substitute technical vocabulary or judge facts.
 
-- 37 targeted rewrites: all long sentences and all 26 unclear openings are gone; the remaining 104 passive stems are listed for human review, because exam prose legitimately uses passive voice for configuration facts.
+- 37 targeted rewrites: all long sentences and all 26 unclear openings are gone; the remaining 104 passive sentences (94 items) are listed for human review, because exam prose legitimately uses passive voice for configuration facts.
 - Technical terms (Foundry, RAG, MCP, provisioned throughput and the rest) are unchanged.
 - Tests: `engine/ste100.test.mjs` covers the checks; full suite is 410 tests.
 - `node engine/ste100-lint.mjs --strict` exits 1 only on long/ambiguous findings, so it can be used as a soft CI signal without blocking on passive style.
