@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**456 questions.** Plan and manage: 118 · Generative AI and agents: 132 · Computer vision: 53 · Text analysis and speech: 62 · Information extraction: 91
+**462 questions.** Plan and manage: 122 · Generative AI and agents: 132 · Computer vision: 55 · Text analysis and speech: 62 · Information extraction: 91
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -509,6 +509,21 @@ After the private endpoint is created, you configure DNS for name resolution. Yo
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link)
 
+### PLAN-109 · Agent controls
+
+A support agent may refund up to $100. A $75 refund should run without human approval, a $150 refund must be denied, and a commitment above policy should go to a person. Which control expresses that policy at runtime?
+
+- **A.** A stronger system prompt telling the model to check the amount
+- **B.** A content filter that blocks the word refund
+- **C.** Agent controls return allow, deny or approval at the tool call
+- **D.** A higher temperature so the model considers the policy
+
+**Answer:** C
+
+Agent controls is a managed policy service that evaluates a proposed action at an intervention point such as pre_tool_call and returns allow, deny or transform, with an approval request when the host must review. This is runtime oversight with tool-access controls: the agent stays free to plan the task, but the application enforces the boundary before the tool runs. A prompt, a content filter or a sampling setting does not enforce the limit.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agent-controls/overview)
+
 ### PLAN-11 · Networking
 
 A regulated customer requires that the Foundry resource is unreachable from the public internet, while an internal app still calls it. What must you configure?
@@ -523,6 +538,51 @@ A regulated customer requires that the Foundry resource is unreachable from the 
 A private endpoint provides private connectivity, and disabling public network access removes the public path. An IP allow-list still exposes the resource publicly; a service endpoint alone does not disable the public endpoint; CORS is a browser control and not a network boundary.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link)
+
+### PLAN-110 · Tool access controls
+
+A project must allow only file_search at runtime. An agent saved with web_search must still be blocked from using it. Which control does that?
+
+- **A.** A network security group on the agent subnet
+- **B.** An Azure Policy Audit effect on the toolbox
+- **C.** toolControls: defaultAction Deny, file_search allowed
+- **D.** A system prompt that tells the agent not to use web_search
+
+**Answer:** C
+
+Project tool controls are the runtime tool-access controls for agent behavior. Set defaultAction to Deny and list the permitted tool in allowedTools; saving an agent with web_search can still succeed, but a runtime call to web_search is blocked once the settings propagate. Azure Policy Audit only reports, and a prompt or an NSG does not decide tool access.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/control-plane/govern-tools)
+
+### PLAN-111 · CI/CD evaluation
+
+A team wants an offline evaluation of a Foundry agent on every pull request, before a deployment. Which tool fits?
+
+- **A.** A trace dashboard reviewed after release
+- **B.** The Foundry evaluation GitHub Action with a test set
+- **C.** Continuous evaluation on sampled production traffic
+- **D.** A red-team scan that runs only in production
+
+**Answer:** B
+
+The Foundry evaluation GitHub Action is the GitHub CI/CD integration that runs offline evaluation of Foundry agents with a supplied test dataset, so a pull request can fail before release. Continuous evaluation watches production traffic, a trace dashboard is retrospective, and a production-only scan is too late to gate the merge.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action)
+
+### PLAN-112 · CI/CD evaluation
+
+An Azure DevOps pipeline must run the same offline agent evaluation before promoting a build. Which extension fits?
+
+- **A.** The Foundry evaluation Azure DevOps extension
+- **B.** The GitHub Action for Foundry evaluation
+- **C.** Continuous evaluation with a production sample
+- **D.** A manual review of the trace dashboard
+
+**Answer:** A
+
+The Foundry evaluation Azure DevOps extension is the Azure Pipelines CI/CD integration that runs offline evaluation of Foundry agents with the supplied test data. The GitHub Action is the equivalent for GitHub workflows, while continuous evaluation and dashboards observe production rather than gate a promotion.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-azure-devops)
 
 ### PLAN-12 · Object model
 
@@ -1222,7 +1282,7 @@ Foundry only stores registration metadata for an external agent; it does not hos
 
 ### PLAN-61 · Network isolation
 
-A Foundry agent must reach private data sources and approved internet endpoints while all of its outbound traffic stays inside customer-defined network boundaries. Which mechanism does Foundry use for the agent's outbound access?
+A Foundry agent-based solution must reach private data sources and approved internet endpoints while all of its outbound traffic stays inside customer-defined network boundaries. Which mechanism does Foundry use for the agent's outbound access?
 
 - **A.** Virtual network injection of the Agent client into a customer-managed subnet
 - **B.** The public network access flag set to Disabled, which routes outbound calls through Microsoft's backbone
@@ -1252,7 +1312,7 @@ The public network access flag decides whether a project requires a private endp
 
 ### PLAN-63 · Network isolation
 
-A team sets up virtual network injection for the agent service with its own virtual network. What does the subnet they select need?
+A team designs the Azure infrastructure for an agent-based solution and sets up virtual network injection for the agent service with its own virtual network. What does the subnet they select need?
 
 - **A.** Delegation to Microsoft.CognitiveServices/accounts and a subnet size of /29 or larger
 - **B.** A route table that sends all traffic to the internet, and a subnet size of /24 or larger
@@ -1267,7 +1327,7 @@ The injection requires a subnet delegated to Microsoft.App/environments with a s
 
 ### PLAN-64 · Network isolation
 
-A team deploys a Foundry resource with virtual network injection and its own Azure AI Search, Storage and Cosmos DB resources. The agent cannot reach those three resources. What was missed?
+A team designs the Azure infrastructure for an agent-based solution on a Foundry resource with virtual network injection and its own Azure AI Search, Storage and Cosmos DB resources. The agent cannot reach those three resources. What was missed?
 
 - **A.** The three resources must be moved into the Foundry resource group before private endpoints can be added
 - **B.** Private endpoints to the three resources must be created separately in each resource's own page in the Azure portal
@@ -3208,7 +3268,7 @@ A request must always pass through extraction, then validation, then summarisati
 
 **Answer:** B
 
-A fixed, ordered chain where each stage consumes the prior output is sequential. Concurrent runs stages in parallel, group chat relies on a speaker-selection loop, and magentic plans dynamically — all of which add nondeterminism to a process that must be ordered.
+A fixed, ordered chain where each stage consumes the prior output is the sequential orchestrated multi-agent pattern. Concurrent runs stages in parallel, group chat relies on a speaker-selection loop, and magentic plans dynamically — all of which add nondeterminism to a process that must be ordered.
 
 [Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential)
 
@@ -4953,6 +5013,36 @@ A team wants to use Content Understanding agentic mode to reason across a folder
 **Answer:** D
 
 The initial agentic mode preview accepts one input file per analysis request and supports document analyzers only. That file can hold several logically related documents, which is why a contract and its amendment can be analysed together. Fields that use the extract method and labeled-sample improvement are not supported in this preview.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/agentic-mode)
+
+### VIS-54 · Visual question answering
+
+A vision app must answer a question about a photo without inventing detail. Which instruction best follows Microsoft's image-prompt guidance?
+
+- **A.** Use general knowledge to fill gaps in the photo
+- **B.** Raise the temperature so the model explores alternatives
+- **C.** Describe what images like this usually contain
+- **D.** Answer only from what is visible; say when it is not shown
+
+**Answer:** D
+
+Microsoft's image-prompt guidance asks for output based on only what is visible in the image, and an explicit abstain path when the detail is not shown. That is question-answering grounded in visual evidence: it removes the pressure to invent a plausible answer. Typical-content prompts, general knowledge and higher temperature do not.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/gpt-4-v-prompt-engineering)
+
+### VIS-55 · Content Understanding
+
+A team only needs clean text and tables from scanned PDFs for search. They do not need calculations or validation. Which Content Understanding analyzer should they use?
+
+- **A.** A standard document analyzer
+- **B.** Agentic mode with a calculate-and-validate schema
+- **C.** A custom classifier with no fields
+- **D.** An image analyzer with no document support
+
+**Answer:** A
+
+For straightforward field and layout extraction, use a standard document analyzer. Agentic mode is the advanced option for multistep reasoning, calculations and validation, and it costs more and takes longer. A classifier or an image analyzer does not produce the clean text and tables this search pipeline needs.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/agentic-mode)
 

@@ -5,7 +5,7 @@
     "skill": "Network isolation",
     "type": "single",
     "late": true,
-    "stem": "A Foundry agent must reach private data sources and approved internet endpoints while all of its outbound traffic stays inside customer-defined network boundaries. Which mechanism does Foundry use for the agent's outbound access?",
+    "stem": "A Foundry agent-based solution must reach private data sources and approved internet endpoints while all of its outbound traffic stays inside customer-defined network boundaries. Which mechanism does Foundry use for the agent's outbound access?",
     "options": [
       "Virtual network injection of the Agent client into a customer-managed subnet",
       "A private endpoint on the Foundry resource, which also carries the agent's outbound calls",
@@ -55,7 +55,7 @@
     "skill": "Network isolation",
     "type": "single",
     "late": true,
-    "stem": "A team sets up virtual network injection for the agent service with its own virtual network. What does the subnet they select need?",
+    "stem": "A team designs the Azure infrastructure for an agent-based solution and sets up virtual network injection for the agent service with its own virtual network. What does the subnet they select need?",
     "options": [
       "Delegation to Microsoft.App/environments and a subnet size of /27 or larger",
       "Delegation to Microsoft.CognitiveServices/accounts and a subnet size of /29 or larger",
@@ -80,7 +80,7 @@
     "skill": "Network isolation",
     "type": "single",
     "late": true,
-    "stem": "A team deploys a Foundry resource with virtual network injection and its own Azure AI Search, Storage and Cosmos DB resources. The agent cannot reach those three resources. What was missed?",
+    "stem": "A team designs the Azure infrastructure for an agent-based solution on a Foundry resource with virtual network injection and its own Azure AI Search, Storage and Cosmos DB resources. The agent cannot reach those three resources. What was missed?",
     "options": [
       "Private endpoints to the three resources must be created separately in each resource's own page in the Azure portal",
       "A public endpoint must be enabled on each of the three resources for injected agents to use them",

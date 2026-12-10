@@ -864,6 +864,31 @@
       ]
     },
     {
+      "id": "PLAN-109",
+      "domain": "plan",
+      "skill": "Agent controls",
+      "type": "single",
+      "late": true,
+      "stem": "A support agent may refund up to $100. A $75 refund should run without human approval, a $150 refund must be denied, and a commitment above policy should go to a person. Which control expresses that policy at runtime?",
+      "options": [
+        "A stronger system prompt telling the model to check the amount",
+        "A content filter that blocks the word refund",
+        "Agent controls return allow, deny or approval at the tool call",
+        "A higher temperature so the model considers the policy"
+      ],
+      "why": [
+        "A prompt is advisory; it does not enforce a deterministic limit at the tool boundary.",
+        "A content filter classifies harmful content, not business thresholds.",
+        null,
+        "Temperature changes sampling and makes the decision less deterministic."
+      ],
+      "explanation": "Agent controls is a managed policy service that evaluates a proposed action at an intervention point such as pre_tool_call and returns allow, deny or transform, with an approval request when the host must review. This is runtime oversight with tool-access controls: the agent stays free to plan the task, but the application enforces the boundary before the tool runs. A prompt, a content filter or a sampling setting does not enforce the limit.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/agent-controls/overview",
+      "answer": [
+        2
+      ]
+    },
+    {
       "id": "PLAN-11",
       "domain": "plan",
       "skill": "Networking",
@@ -886,6 +911,81 @@
       ],
       "explanation": "A private endpoint provides private connectivity, and disabling public network access removes the public path. An IP allow-list still exposes the resource publicly; a service endpoint alone does not disable the public endpoint; CORS is a browser control and not a network boundary.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link"
+    },
+    {
+      "id": "PLAN-110",
+      "domain": "plan",
+      "skill": "Tool access controls",
+      "type": "single",
+      "late": true,
+      "stem": "A project must allow only file_search at runtime. An agent saved with web_search must still be blocked from using it. Which control does that?",
+      "options": [
+        "A network security group on the agent subnet",
+        "An Azure Policy Audit effect on the toolbox",
+        "toolControls: defaultAction Deny, file_search allowed",
+        "A system prompt that tells the agent not to use web_search"
+      ],
+      "why": [
+        "A network control governs traffic, not which tool the agent may invoke.",
+        "Audit reports noncompliance; it does not block runtime use.",
+        null,
+        "A prompt does not enforce runtime tool access."
+      ],
+      "explanation": "Project tool controls are the runtime tool-access controls for agent behavior. Set defaultAction to Deny and list the permitted tool in allowedTools; saving an agent with web_search can still succeed, but a runtime call to web_search is blocked once the settings propagate. Azure Policy Audit only reports, and a prompt or an NSG does not decide tool access.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/control-plane/govern-tools",
+      "answer": [
+        2
+      ]
+    },
+    {
+      "id": "PLAN-111",
+      "domain": "plan",
+      "skill": "CI/CD evaluation",
+      "type": "single",
+      "late": true,
+      "stem": "A team wants an offline evaluation of a Foundry agent on every pull request, before a deployment. Which tool fits?",
+      "options": [
+        "A trace dashboard reviewed after release",
+        "The Foundry evaluation GitHub Action with a test set",
+        "Continuous evaluation on sampled production traffic",
+        "A red-team scan that runs only in production"
+      ],
+      "why": [
+        "A dashboard is a review after the fact, not an offline gate.",
+        null,
+        "Continuous evaluation samples live traffic, so it is not a pre-merge gate.",
+        "A production-only scan cannot block the pull request."
+      ],
+      "explanation": "The Foundry evaluation GitHub Action is the GitHub CI/CD integration that runs offline evaluation of Foundry agents with a supplied test dataset, so a pull request can fail before release. Continuous evaluation watches production traffic, a trace dashboard is retrospective, and a production-only scan is too late to gate the merge.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
+      "answer": [
+        1
+      ]
+    },
+    {
+      "id": "PLAN-112",
+      "domain": "plan",
+      "skill": "CI/CD evaluation",
+      "type": "single",
+      "late": true,
+      "stem": "An Azure DevOps pipeline must run the same offline agent evaluation before promoting a build. Which extension fits?",
+      "options": [
+        "The Foundry evaluation Azure DevOps extension",
+        "The GitHub Action for Foundry evaluation",
+        "Continuous evaluation with a production sample",
+        "A manual review of the trace dashboard"
+      ],
+      "why": [
+        null,
+        "The GitHub Action is for GitHub pipelines, not Azure DevOps.",
+        "Continuous evaluation is post-deployment traffic sampling.",
+        "A manual review is not an automated promotion gate."
+      ],
+      "explanation": "The Foundry evaluation Azure DevOps extension is the Azure Pipelines CI/CD integration that runs offline evaluation of Foundry agents with the supplied test data. The GitHub Action is the equivalent for GitHub workflows, while continuous evaluation and dashboards observe production rather than gate a promotion.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-azure-devops",
+      "answer": [
+        0
+      ]
     },
     {
       "id": "PLAN-12",
@@ -2072,7 +2172,7 @@
       "skill": "Network isolation",
       "type": "single",
       "late": true,
-      "stem": "A Foundry agent must reach private data sources and approved internet endpoints while all of its outbound traffic stays inside customer-defined network boundaries. Which mechanism does Foundry use for the agent's outbound access?",
+      "stem": "A Foundry agent-based solution must reach private data sources and approved internet endpoints while all of its outbound traffic stays inside customer-defined network boundaries. Which mechanism does Foundry use for the agent's outbound access?",
       "options": [
         "Virtual network injection of the Agent client into a customer-managed subnet",
         "The public network access flag set to Disabled, which routes outbound calls through Microsoft's backbone",
@@ -2122,7 +2222,7 @@
       "skill": "Network isolation",
       "type": "single",
       "late": true,
-      "stem": "A team sets up virtual network injection for the agent service with its own virtual network. What does the subnet they select need?",
+      "stem": "A team designs the Azure infrastructure for an agent-based solution and sets up virtual network injection for the agent service with its own virtual network. What does the subnet they select need?",
       "options": [
         "Delegation to Microsoft.CognitiveServices/accounts and a subnet size of /29 or larger",
         "A route table that sends all traffic to the internet, and a subnet size of /24 or larger",
@@ -2147,7 +2247,7 @@
       "skill": "Network isolation",
       "type": "single",
       "late": true,
-      "stem": "A team deploys a Foundry resource with virtual network injection and its own Azure AI Search, Storage and Cosmos DB resources. The agent cannot reach those three resources. What was missed?",
+      "stem": "A team designs the Azure infrastructure for an agent-based solution on a Foundry resource with virtual network injection and its own Azure AI Search, Storage and Cosmos DB resources. The agent cannot reach those three resources. What was missed?",
       "options": [
         "The three resources must be moved into the Foundry resource group before private endpoints can be added",
         "Private endpoints to the three resources must be created separately in each resource's own page in the Azure portal",
@@ -5293,7 +5393,7 @@
       "answer": [
         1
       ],
-      "explanation": "A fixed, ordered chain where each stage consumes the prior output is sequential. Concurrent runs stages in parallel, group chat relies on a speaker-selection loop, and magentic plans dynamically — all of which add nondeterminism to a process that must be ordered.",
+      "explanation": "A fixed, ordered chain where each stage consumes the prior output is the sequential orchestrated multi-agent pattern. Concurrent runs stages in parallel, group chat relies on a speaker-selection loop, and magentic plans dynamically — all of which add nondeterminism to a process that must be ordered.",
       "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential"
     },
     {
@@ -8219,6 +8319,56 @@
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/agentic-mode",
       "answer": [
         3
+      ]
+    },
+    {
+      "id": "VIS-54",
+      "domain": "vision",
+      "skill": "Visual question answering",
+      "type": "single",
+      "late": true,
+      "stem": "A vision app must answer a question about a photo without inventing detail. Which instruction best follows Microsoft's image-prompt guidance?",
+      "options": [
+        "Use general knowledge to fill gaps in the photo",
+        "Raise the temperature so the model explores alternatives",
+        "Describe what images like this usually contain",
+        "Answer only from what is visible; say when it is not shown"
+      ],
+      "why": [
+        "General knowledge is exactly the failure the instruction prevents.",
+        "Higher temperature makes an unsupported answer less repeatable, not more grounded.",
+        "Typical contents invite hallucination; the answer must come from the image.",
+        null
+      ],
+      "explanation": "Microsoft's image-prompt guidance asks for output based on only what is visible in the image, and an explicit abstain path when the detail is not shown. That is question-answering grounded in visual evidence: it removes the pressure to invent a plausible answer. Typical-content prompts, general knowledge and higher temperature do not.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/gpt-4-v-prompt-engineering",
+      "answer": [
+        3
+      ]
+    },
+    {
+      "id": "VIS-55",
+      "domain": "vision",
+      "skill": "Content Understanding",
+      "type": "single",
+      "late": true,
+      "stem": "A team only needs clean text and tables from scanned PDFs for search. They do not need calculations or validation. Which Content Understanding analyzer should they use?",
+      "options": [
+        "A standard document analyzer",
+        "Agentic mode with a calculate-and-validate schema",
+        "A custom classifier with no fields",
+        "An image analyzer with no document support"
+      ],
+      "why": [
+        null,
+        "Agentic mode is for reasoning and validation, which this task does not need.",
+        "A classifier returns labels, not the text and tables the index needs.",
+        "An image analyzer is the wrong modality for scanned PDFs."
+      ],
+      "explanation": "For straightforward field and layout extraction, use a standard document analyzer. Agentic mode is the advanced option for multistep reasoning, calculations and validation, and it costs more and takes longer. A classifier or an image analyzer does not produce the clean text and tables this search pipeline needs.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/agentic-mode",
+      "answer": [
+        0
       ]
     },
     {
@@ -12316,13 +12466,15 @@
     {
       "id": "CS-NORTHWIND",
       "title": "Northwind Support",
-      "background": "Northwind runs a customer-support agent for 400 representatives. The agent answers policy questions, looks up orders, and can change an account's contact details. Conversations are stored per customer and some customers return weeks later. A separate publishing service sends the final reply to the customer portal. Security review flagged that support transcripts may contain national ID numbers and bank details.",
+      "background": "Northwind runs a customer-support agent for 400 representatives across three regions. The agent answers policy questions, looks up orders, quotes delivery dates, and can change an account's contact details. It handles about 12,000 conversations a day, and a conversation may resume weeks after it started when the same customer returns.\n\nThe customer portal is a separate application. A publishing service takes the finished reply and posts it to the customer's case, and the support team wants no path from the generation layer to that publishing credential. Customer records live in a tenant that is approved for EU and US data residency; a vendor tool may be added only after the security team has reviewed its data handling and the tool appears in the project's approved toolbox.\n\nSupport transcripts can contain national ID numbers and bank details. Investigators occasionally need to reconstruct a call after a complaint, so the raw audio is kept for 30 days in the protected case store, but telemetry must not become a second copy of it. Representatives also need a way to take over a conversation immediately, and the agent must hand back a short summary of what it has already done.\n\nThe platform team owns the agent deployment and the evaluation pipeline. Each release is checked against a fixed test set before it is promoted, and operations samples real traffic every day for quality, groundedness and safety. The team measures first-token latency because representatives notice when the agent pauses before it answers; a lookup that takes longer than a few seconds must not hold the chat open.\n\nTwo additional constraints shape the design. Every outbound action must be attributable to the representative who approved it, and the agent must never use a tool that is outside the approved toolbox, even if a prompt or a retrieved document asks it to. The policy library is updated by a compliance team every week, and a wrong policy answer is treated as a compliance incident, so the agent must answer from the current published policy rather than from what the model remembers. The service runs in two Azure regions, and the same customer may return to either one.",
       "requirements": [
         "R1 — A customer's durable preferences must persist across conversations and must never be visible to another customer.",
         "R2 — Raw transcripts must not be retained in telemetry, but investigators must still be able to reconstruct a call.",
         "R3 — Any account change requires representative approval, showing the exact customer, operation and arguments before it runs.",
         "R4 — The component that generates replies must not be able to publish to the customer portal.",
-        "R5 — Operations needs quality and safety scores for a configurable sample of real production interactions."
+        "R5 — Operations needs quality and safety scores for a configurable sample of real production interactions.",
+        "R6 — Every outbound action must be attributable to the representative who approved it, and only tools in the approved toolbox may run.",
+        "R7 — A long-running lookup must not block the reply; the agent must answer within the first-token latency target or explain the delay."
       ],
       "questions": [
         {

@@ -4,7 +4,7 @@
 
 This page records the audit so the claims are checkable rather than asserted.
 
-**Current state (2026-12-10):** 456 bank questions + 25 case questions = **481 items**. All five exam-alignment criteria pass, with 0 unsupported answers, 0 ambiguous distractors, 0 misfiled domains and 0 duplicate items — see §37. The sections below are the historical audit log, kept as it was written at each round.
+**Current state (2026-12-10):** 462 bank questions + 25 case questions = **487 items**. All five exam-alignment criteria pass, with 0 unsupported answers, 0 ambiguous distractors, 0 misfiled domains and 0 duplicate items — see §37. The sections below are the historical audit log, kept as it was written at each round.
 
 ---
 
@@ -239,7 +239,7 @@ Honesty about the boundary is part of the audit.
 
 Because of the first three rows, the honest statement is:
 
-> **46 of the 48 topics identified across the six sources are covered. The two exceptions — forced tool use and idempotency — were removed during the independent audit because no Microsoft page documents them well enough to survive a 10/10 correctness bar (see §7.4). Forced tool use was restored in §14, so 47 of 48 are now covered; idempotency remains the gap.** Coverage is thin (1-2 questions) on several of the rest — index projections, agentic retrieval, search analyzers, streaming, preview governance, fine-tuning methods, inpainting, and Voice Live — while the deep topics are covered many times over.
+> **Current coverage: `node engine/coverage.mjs` reports 50 topics, 0 uncovered.** Forced tool use was restored in 14 and idempotency is closed by GEN-136 (42), so the historical 46-of-48 note no longer applies. Coverage on a few topics is still thin (1-2 questions); the topic table is the current source of truth.
 
 ---
 
@@ -1039,4 +1039,13 @@ Trigger: an independent AI-103 reviewer audit of the built app, plus a live re-f
 - **Readiness wording:** Home now calls the weighted solid share **bank mastery** and shows the latest closed-book mock score beside it, so a passing candidate is not told their exam readiness is 0%.
 - **Official calibration links:** the Exam home links the free Microsoft Practice Assessment and exam sandbox.
 - **Length bias:** the eight 1.2x-longest flagged items and the two new vision items were trimmed; the check now has no flagged items (right option longest in 26% of singles).
-- **Gates:** build 456 bank questions + 25 case questions; `verify-sources.mjs` 481/481 quotes on 107 live pages; `audit-criteria.mjs` all five criteria pass; `audit.mjs` 65 lexical flags, none a wrong key; `length-bias.mjs` 0 flagged; 404 tests pass.
+- **Gates:** build 462 bank questions + 25 case questions; `verify-sources.mjs` 487/487 quotes on 110 live pages; `audit-criteria.mjs` all five criteria pass; `audit.mjs` 67 lexical flags, none a wrong key; `length-bias.mjs` 0 flagged; 405 tests pass.
+
+## 44. Second independent audit pass (2026-12-10)
+
+- **Case realism:** the Northwind case now runs to 360 words with seven requirements; R6 (attribution and approved-toolbox only) and R7 (long-running lookup latency) are context, not one-to-one question prompts. `12-exam-day.md` now says most requirements map to a question while some are context.
+- **Six items added:** PLAN-109 (runtime agent-control verdicts), PLAN-110 (project toolControls allow list), PLAN-111 (GitHub Action offline evaluation), PLAN-112 (Azure DevOps extension), VIS-54 (answer only from visible evidence), VIS-55 (standard analyzer vs agentic mode). All are sourced and independently verdicted; coverage is 50 topics, 0 uncovered.
+- **Practice mix:** a plain all-domain set is now weighted to the exam's domain percentages (20 questions about 6 plan / 7 genai / 3 vision / 2 text / 2 info). The bank itself deliberately carries extra information-extraction depth; a domain or skill filter still draws evenly.
+- **Speech teaching:** chapter 06 gained a 400-word "Speech decisions in one page" table covering STT modes, phrase lists, custom speech, Content Understanding audio, speech translation, SSML, Voice Live and the custom-speech lifecycle.
+- **Labels and gates:** the exam header, fact block, results and trend now call 70% a raw study threshold, not the official 700/1000 score. `page-dates.mjs` prints an explicit "coverage incomplete" line when a page cannot be read, keeps the baseline, and exits 0; its doc says so.
+- **Gates:** build 462 bank + 25 case; 487/487 quotes on 110 live pages; all five criteria pass; 405 tests; length-bias 0 flagged.

@@ -479,5 +479,11 @@
   "VIS-51": "Document attacks — Hidden instructions embedded in document content (documents, emails, web pages) that try to hijack the model session.",
   "VIS-52": "Spotlighting tags input documents with special formatting to indicate lower trust to the model.",
   "VIS-53": "The initial preview has these limitations: Each analysis request supports one input file. Agentic mode supports document analyzers only.",
-  "GEN-136": "Checking to see if data already exists before trying to execute a create action."
+  "GEN-136": "Checking to see if data already exists before trying to execute a create action.",
+  "PLAN-109": "Agents can remain autonomous in how they perform tasks while being constrained in which actions they are allowed to execute.",
+  "PLAN-110": "Set defaultAction to Deny and list the permitted tools in allowedTools .",
+  "PLAN-111": "This GitHub Action enables offline evaluation of Microsoft Foundry Agents within your CI/CD pipelines.",
+  "PLAN-112": "This Azure DevOps extension enables offline evaluation of Microsoft Foundry Agents within your CI/CD pipelines.",
+  "VIS-54": "Summarize in three sentences the optimal features of the listing, based on only what is visible in the image.",
+  "VIS-55": "For straightforward field extraction, use a standard document analyzer."
 }

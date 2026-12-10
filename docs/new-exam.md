@@ -62,7 +62,7 @@ The Worker is deployed without `exams/`, so its lists are literals in `engine/wo
 
 - [ ] Set `outline.url` to the official study guide. `node engine/page-dates.mjs --exam <id>` (needs internet) reads each cited page and the study guide.
 - [ ] `page-dates.json` is the baseline of each page's last-updated date (or `sha256:` text hash with `text-hash`). The study guide is seeded from `outline.lastUpdated` when absent.
-- [ ] A plain run compares with the baseline, rewrites `page-changes.json` (the pages to re-check; the next build marks those questions "Source changed - re-check") and exits 1 if anything moved or could not be read.
+- [ ] A plain run compares with the baseline, rewrites `page-changes.json` (the pages to re-check; the next build marks those questions "Source changed - re-check") and exits 1 if a page moved. A page that could not be read (for example HTTP 429) is a warning that keeps its baseline; the run still exits 0, so read the log before treating it as a clean pass.
 - [ ] `--save` rewrites only `page-dates.json` from the live pages and clears `page-changes.json` to `{}`. Run it after you have re-checked the changed pages, and once for a new exam.
 
 ## 6. Content files

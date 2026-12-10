@@ -68,7 +68,7 @@ Microsoft Learn is available in a split screen. It is genuinely useful, and genu
 | **Code comprehension** | a Python snippet | Ask "what is missing?" Check the 10-point list at the end of `09-code-cookbook.md` |
 | **Drag/drop order** | pipeline stages | Memorise orders: ingest→index→retrieve→prompt; create→poll→download; deploy→evaluate→promote |
 | **Hot area / build list** | pick a component per row | Answer row by row independently; do not force a narrative |
-| **Case study** | long scenario, then several questions | Read the *requirements* table first, then the questions; requirements map 1:1 to answers |
+| **Case study** | long scenario, then several questions | Read the *requirements* table first, then the questions; most requirements map to one question, while some are context or a constraint |
 | **"Which TWO"** | multi-select | Each correct option usually maps to a distinct requirement in the stem |
 
 ---

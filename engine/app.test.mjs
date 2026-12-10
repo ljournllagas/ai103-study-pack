@@ -3674,6 +3674,17 @@ test("notes export writes the note, code, answer and source", async () => {
 
 /* ---------- note search ---------- */
 
+test("a plain all-domain practice set follows the exam domain weights", () => {
+  const app = load();
+  app.run("S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: '' }; S.setSize = 20; buildPracticeSet()");
+  const counts = app.json("S.practice.queue.reduce((m, q) => (m[q.domain] = (m[q.domain] || 0) + 1, m), {})");
+  assert.deepEqual(counts, { plan: 6, genai: 7, vision: 3, text: 2, info: 2 });
+  assert.equal(app.run("S.practice.queue.length"), 20);
+
+  app.run("S.filters.domain = 'info'; buildPracticeSet()");
+  assert.deepEqual(app.json("S.practice.queue.map(q => q.domain).filter((d, i, a) => a.indexOf(d) === i)"), ["info"], "a domain filter stays even");
+});
+
 test("practice search also matches your notes, with the other filters", () => {
   const app = load();
   const id = app.json("QUESTIONS[0].id");
@@ -4424,12 +4435,12 @@ test("past attempts draw a score trend against the pass line once there are two 
   assert.ok(!app.run("examHistoryPanel()").includes("<svg"), "one attempt has no trend");
   app.run(`saved.exams = sanitizeExams([${JSON.stringify(exam(1, 20))}, ${JSON.stringify(exam(2, 36))}, ${JSON.stringify(exam(3, 51))}])`);
   const html = app.run("examHistoryPanel()");
-  assert.match(html, /<svg viewBox="0 0 320 96" role="img" aria-label="Exam scores across 3 attempts: 39%, 71%, 100%\. Pass line 70%\."/);
+  assert.match(html, /<svg viewBox="0 0 320 96" role="img" aria-label="Exam scores across 3 attempts: 39%, 71%, 100%\. Study threshold 70%\."/);
   assert.equal((html.match(/<circle /g) || []).length, 3);
   const pts = html.match(/polyline points="([^"]+)"/)[1].split(" ").map(p => p.split(",").map(Number));
   assert.ok(pts.every(([x, y]) => x >= 8 && x <= 312 && y >= 8 && y <= 88), "inside the frame");
   assert.ok(pts[2][1] < pts[1][1] && pts[1][1] < pts[0][1], "higher score sits higher");
-  assert.match(html, /Dashed line: 70% pass mark/);
+  assert.match(html, /Dashed line: 70% study threshold/);
   assert.match(html, /not a prediction of your official exam score/);
 });
 

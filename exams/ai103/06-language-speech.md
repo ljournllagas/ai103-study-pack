@@ -144,7 +144,36 @@ Choose a fixed tool over an LLM whenever the answer must be **consistent across 
 
 ---
 
-## 5. Traps in this domain
+## 5. Speech decisions in one page
+
+Use this when a speech stem gives you a constraint and you need the service, not the theory.
+
+| Constraint in the stem | Choose | Why |
+|---|---|---|
+| Live microphone, agent must reply in under a second | **Voice Live** (native speech-to-speech) | One real-time WebSocket, turn detection and barge-in built in |
+| Live microphone, but you need your own text model, phrase list or explicit transcript control | **Cascaded STT -> text model -> TTS** | You own each hop; latency is higher but control is explicit |
+| Short uploaded file, synchronous result | **Fast transcription** | One request, result returned directly |
+| Thousands of stored recordings, hours long | **Batch transcription** | Asynchronous job, handles volume and long audio |
+| Domain words are misrecognised ("Contoso", part numbers) | **Phrase list first** | Free, immediate, no training; use a custom model only if that is not enough |
+| Accent/noise still poor after a phrase list | **Custom speech** | Train an acoustic/language model on your audio and transcripts, then deploy an endpoint |
+| Need transcript + structured fields + confidence | **Content Understanding audio analyzer** | Returns schema fields with confidence, not just text |
+| Need emotion, tone or background noise | **Multimodal audio input** | The model reasons over *how* it was said; a transcript loses that |
+| Need speech in another language | **Speech translation** for live speech; LLM Speech `translate` or STT -> Translator for recordings | One step or two, depending on the input |
+| Need a different pace, pitch, pause or pronunciation | **SSML** | `prosody`, `break`, `say-as`, `phoneme`; a new voice is not the fix |
+| Need a brand voice or avatar | **Custom neural voice / avatar** | Limited access and extra training/hosting cost |
+
+**Custom speech lifecycle, in order:** collect audio plus exact transcripts -> upload to the custom-speech project's storage -> create/train the model -> test with a held-out set -> deploy an endpoint -> point the app at that endpoint. A base model expires two years after the quarter Microsoft created it; a deployed custom endpoint does not disappear just because the base model expires, but requests for an expired base model fail with a 4xx. The custom-speech project ID is not the Foundry project ID.
+
+**Voice Live checklist:** WebSocket connection from your backend (never expose the key in the browser), model + instructions + voice, turn detection tuned so pauses are not cut off, echo cancellation so the agent does not hear itself, barge-in so the caller can interrupt, and an avatar only if the scenario asks for a visual identity. Voice Live is billed by the model you choose, not by a separate "tier".
+
+**Three traps that decide answers:**
+1. "Least effort" almost always means **phrase list** before custom speech, **prebuilt** before custom, **Translator** before a translated fine-tune.
+2. If the stem says "the caller interrupts", the answer involves **barge-in / echo cancellation / turn detection**, not a better microphone.
+3. If the stem says "extract fields from calls", the answer is **Content Understanding audio**, not plain transcription and not a chat model reading a transcript.
+
+---
+
+## 6. Traps in this domain
 
 1. **Tone ≠ sentiment.** Sentiment is positive/negative/neutral; tone is formal/casual/urgent/apologetic.
 2. **PII redaction belongs to Azure Language**, not to a clever prompt, when compliance is involved.

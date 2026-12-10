@@ -75,6 +75,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) await runScript(async ex
   if (fresh.length) console.log(` ${fresh.length} page(s) not in the baseline yet (run with --save)`);
   const none = urls.filter(u => !now[u] || String(now[u]).startsWith("HTTP"));
   for (const u of none) console.log(` - no date read (${now[u]})  ${u}`);
+  if (none.length) console.log(` - coverage incomplete: ${none.length} page(s) could not be read; their baselines are unchanged`);
 
   const changesFile = path.join(dir, "page-changes.json");
   if (process.argv.includes("--save")) {

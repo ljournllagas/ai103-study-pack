@@ -6,7 +6,15 @@ Each case study gives a scenario and a numbered requirement list. On the real ex
 
 ## Northwind Support
 
-Northwind runs a customer-support agent for 400 representatives. The agent answers policy questions, looks up orders, and can change an account's contact details. Conversations are stored per customer and some customers return weeks later. A separate publishing service sends the final reply to the customer portal. Security review flagged that support transcripts may contain national ID numbers and bank details.
+Northwind runs a customer-support agent for 400 representatives across three regions. The agent answers policy questions, looks up orders, quotes delivery dates, and can change an account's contact details. It handles about 12,000 conversations a day, and a conversation may resume weeks after it started when the same customer returns.
+
+The customer portal is a separate application. A publishing service takes the finished reply and posts it to the customer's case, and the support team wants no path from the generation layer to that publishing credential. Customer records live in a tenant that is approved for EU and US data residency; a vendor tool may be added only after the security team has reviewed its data handling and the tool appears in the project's approved toolbox.
+
+Support transcripts can contain national ID numbers and bank details. Investigators occasionally need to reconstruct a call after a complaint, so the raw audio is kept for 30 days in the protected case store, but telemetry must not become a second copy of it. Representatives also need a way to take over a conversation immediately, and the agent must hand back a short summary of what it has already done.
+
+The platform team owns the agent deployment and the evaluation pipeline. Each release is checked against a fixed test set before it is promoted, and operations samples real traffic every day for quality, groundedness and safety. The team measures first-token latency because representatives notice when the agent pauses before it answers; a lookup that takes longer than a few seconds must not hold the chat open.
+
+Two additional constraints shape the design. Every outbound action must be attributable to the representative who approved it, and the agent must never use a tool that is outside the approved toolbox, even if a prompt or a retrieved document asks it to. The policy library is updated by a compliance team every week, and a wrong policy answer is treated as a compliance incident, so the agent must answer from the current published policy rather than from what the model remembers. The service runs in two Azure regions, and the same customer may return to either one.
 
 **Requirements**
 
@@ -15,6 +23,8 @@ Northwind runs a customer-support agent for 400 representatives. The agent answe
 - R3 — Any account change requires representative approval, showing the exact customer, operation and arguments before it runs.
 - R4 — The component that generates replies must not be able to publish to the customer portal.
 - R5 — Operations needs quality and safety scores for a configurable sample of real production interactions.
+- R6 — Every outbound action must be attributable to the representative who approved it, and only tools in the approved toolbox may run.
+- R7 — A long-running lookup must not block the reply; the agent must answer within the first-token latency target or explain the delay.
 
 ### CS1-Q1
 

@@ -333,7 +333,7 @@
     "answer": [
       1
     ],
-    "explanation": "A fixed, ordered chain where each stage consumes the prior output is sequential. Concurrent runs stages in parallel, group chat relies on a speaker-selection loop, and magentic plans dynamically — all of which add nondeterminism to a process that must be ordered.",
+    "explanation": "A fixed, ordered chain where each stage consumes the prior output is the sequential orchestrated multi-agent pattern. Concurrent runs stages in parallel, group chat relies on a speaker-selection loop, and magentic plans dynamically — all of which add nondeterminism to a process that must be ordered.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential"
   },
   {

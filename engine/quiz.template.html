@@ -2218,12 +2218,33 @@ function filteredPool(){
   }
   return pool;
 }
+/* A plain all-domain set follows the exam's domain percentages, so a 20-question set
+   does not spend a fifth of its time on the smallest-weight domain. A domain or skill
+   filter still draws evenly from what it is pointed at. */
+function weightedPractice(pool, cap){
+  const f = S.filters;
+  const plain = f.domain === 'all' && f.skill === 'all' && !f.mistakes && !f.sure && !f.guesses &&
+    !f.trouble && !f.starred && !f.code && !f.format && !f.search.trim();
+  if (!plain || cap >= pool.length) return shuffle(pool).slice(0, cap);
+  const rows = DOMAINS.map(d => ({ id: d.id, w: weightPct(d) })).filter(x => x.w > 0);
+  const wsum = rows.reduce((n, x) => n + x.w, 0) || 1;
+  const raw = rows.map(x => cap * x.w / wsum);
+  const n = raw.map(Math.floor);
+  let left = cap - n.reduce((a, b) => a + b, 0);
+  const order = raw.map((v, i) => ({ i, frac: v - Math.floor(v) })).sort((a, b) => b.frac - a.frac || a.i - b.i);
+  for (let k = 0; left > 0; k++, left--) n[order[k % order.length].i]++;
+  const out = [];
+  rows.forEach((x, i) => out.push(...shuffle(byDomain(pool, x.id)).slice(0, n[i])));
+  const used = new Set(out.map(q => q.id));
+  for (const q of shuffle(pool)) { if (out.length >= cap) break; if (!used.has(q.id)) { out.push(q); used.add(q.id); } }
+  return shuffle(out).slice(0, cap);
+}
 function buildPracticeSet(){
   pacePause();
   const pool = shuffle(filteredPool());
   const cap = S.setSize === 'all' ? pool.length : Math.min(pool.length, Number(S.setSize) || 20);
   S.practice = {
-    queue: pool.slice(0, cap),
+    queue: weightedPractice(pool, cap),
     idx: 0,
     picked: [],
     guessed: false,
@@ -3289,13 +3310,13 @@ function examTrend(list, pct){
   const x = i => L + i * (W - L - R) / (list.length - 1);
   const y = p => T + (100 - p) * (H - T - B) / 100;
   const pts = list.map((e, i) => [x(i), y(pct(e))]);
-  const label = 'Exam scores across ' + list.length + ' attempts: ' + list.map(e => pct(e) + '%').join(', ') + '. Pass line ' + PASS_MARK + '%.';
+  const label = 'Exam scores across ' + list.length + ' attempts: ' + list.map(e => pct(e) + '%').join(', ') + '. Study threshold ' + PASS_MARK + '%.';
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" class="w-full h-auto max-w-[480px] m-0 mt-2.5 block">
     <line x1="${L}" x2="${W - R}" y1="${y(PASS_MARK)}" y2="${y(PASS_MARK)}" stroke="var(--muted-foreground)" stroke-width="1" stroke-dasharray="4 3"/>
     <polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round"/>
     ${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="var(--primary)"/>`).join('')}
   </svg>
-  <p class="tiny muted m-0 mt-0.5">Dashed line: ${PASS_MARK}% pass mark. Oldest attempt on the left.</p>`;
+  <p class="tiny muted m-0 mt-0.5">Dashed line: ${PASS_MARK}% study threshold. Oldest attempt on the left.</p>`;
 }
 function examHistoryPanel(){
   const list = saved.exams;
@@ -4094,7 +4115,7 @@ function examHome(){
   const caseN = hasCase ? CASES[0].questions.length : 0;
   const links = DATA.resources || [];
   return pageHead('Exam simulation', `Sit a clean ${EXAM_TOTAL}-question simulation.`,
-      `${EXAM_TOTAL} questions · ${EXAM_MINUTES} minutes · {{passMark}}% to pass. The draw follows the real domain weights${hasCase ? ', then a ' + caseN + '-question case study' : ''}.`) +
+      `${EXAM_TOTAL} questions · ${EXAM_MINUTES} minutes · {{passMark}}% study threshold. The draw follows the real domain weights${hasCase ? ', then a ' + caseN + '-question case study' : ''}.`) +
     `<div class="layout">
       <div class="maincol">
         <div class="panel">
@@ -4108,7 +4129,7 @@ function examHome(){
           <div class="examfacts">
             <div class="examfact"><b>${EXAM_TOTAL}</b><span>questions${hasCase ? ' incl. case study' : ''}</span></div>
             <div class="examfact"><b>${EXAM_MINUTES}</b><span>minutes</span></div>
-            <div class="examfact"><b>{{passMark}}%</b><span>to pass</span></div>
+            <div class="examfact"><b>{{passMark}}%</b><span>raw study threshold</span></div>
             <div class="examfact"><b>${SECS_PER_QUESTION} s</b><span>per question</span></div>
           </div>
           <div class="row mt-4.5">
@@ -4182,7 +4203,7 @@ function examQuestion(ex){
 
   return pageHead('Exam simulation · question ' + (ex.idx + 1) + ' of ' + ex.queue.length,
       c ? 'Answer from the case study requirements.' : 'Stay focused on the question.',
-      `${ex.queue.length} questions · {{examMinutes}} minutes · {{passMark}}% to pass`,
+      `${ex.queue.length} questions · {{examMinutes}} minutes · {{passMark}}% study threshold`,
       examClockBlock(ex)) +
     `<div class="layout">
       <div class="maincol">
@@ -4525,8 +4546,8 @@ function examResults(ex){
     <div class="panel">
       <div class="row between items-start">
         <div>
-          <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'PASS' : 'Below the pass mark'}</span>
-          <div class="scoreline"><strong>${r.pct}%</strong><span class="muted">${r.correct} correct of ${r.total} · pass mark ${PASS_MARK}%</span></div>
+          <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'At the threshold' : 'Below the threshold'}</span>
+          <div class="scoreline"><strong>${r.pct}%</strong><span class="muted">${r.correct} correct of ${r.total} · study threshold ${PASS_MARK}%</span></div>
           <p class="small muted">${r.unanswered ? r.unanswered + ' unanswered question(s) counted wrong. ' : ''}${r.flagged} question(s) flagged for review.</p>
           ${prev ? `<p class="small">${pointsDelta(r.pct, prevPct) ? deltaHtml(r.pct, prevPct) + ' points since your attempt on ' + prevWhen + '.' : 'Same score as your attempt on ' + prevWhen + '.'}</p>` : ''}
         </div>
