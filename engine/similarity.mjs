@@ -3,11 +3,25 @@ import fs from "node:fs";
 // takes paths, not an exam: --exam <id> is accepted for uniformity with the other scripts and ignored
 const args = process.argv.slice(2), at = args.indexOf("--exam");
 if (at >= 0) args.splice(at, 2);
-const [stemsFile, dataFile] = args;
+const stemsFile = args[0];
+const dataFile = args[1] || "exams/ai103/generated/questions.json";
+if (!stemsFile) {
+  console.error("usage: node engine/similarity.mjs <community-stems.txt> [questions.json]");
+  console.error("The 226-stem community file is not redistributed with this repo; export it to a text file with an '== stems ==' heading.");
+  process.exit(2);
+}
+if (!fs.existsSync(stemsFile)) {
+  console.error(`stems file not found: ${stemsFile}`);
+  process.exit(2);
+}
 const data = JSON.parse(fs.readFileSync(dataFile, "utf8"));
 
 const raw = fs.readFileSync(stemsFile, "utf8");
 const start = raw.indexOf("== stems ==");
+if (start < 0) {
+  console.error("stems file has no '== stems ==' heading");
+  process.exit(2);
+}
 const sourceStems = raw.slice(start).split("\n").slice(1)
   .map(l => l.replace(/^\d+\.\s*/, "").trim())
   .filter(Boolean);

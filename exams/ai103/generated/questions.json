@@ -4623,6 +4623,31 @@
       ]
     },
     {
+      "id": "GEN-136",
+      "domain": "genai",
+      "skill": "Tool reliability",
+      "type": "single",
+      "late": true,
+      "stem": "An agent tool creates a support ticket. A retry after a timeout can send the same request twice. Which design keeps the operation idempotent?",
+      "options": [
+        "Ask the model to re-read the ticket list in the prompt before calling",
+        "Check for an existing ticket keyed by a unique request ID",
+        "Retry with a fresh request ID on every attempt",
+        "Increase the tool timeout so the first call always finishes"
+      ],
+      "why": [
+        "Re-reading the list is not enforcement; two concurrent calls can still both create.",
+        null,
+        "A fresh ID on each attempt defeats duplicate detection and can create two tickets.",
+        "A longer timeout reduces timeouts but does not prevent a duplicate after one still occurs."
+      ],
+      "explanation": "An idempotent create checks whether the record already exists and uses a stable unique key so a repeated request is recognised and only executed once. A longer timeout, a fresh request ID, or a prompt instruction does not enforce that at the tool boundary. This is the same retry-safety rule an indexer's custom skill or an agent tool needs.",
+      "source": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-idempotent",
+      "answer": [
+        1
+      ]
+    },
+    {
       "id": "GEN-14",
       "domain": "genai",
       "skill": "Fine-tuning",
@@ -6178,7 +6203,8 @@
       "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
       "answer": [
         0
-      ]
+      ],
+      "retired": "1 December 2026"
     },
     {
       "id": "GEN-81",
@@ -6211,6 +6237,7 @@
         4,
         8
       ],
+      "retired": "1 December 2026",
       "options": [
         "Group chat",
         "Sequential",
@@ -6246,7 +6273,8 @@
       "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
       "answer": [
         1
-      ]
+      ],
+      "retired": "1 December 2026"
     },
     {
       "id": "GEN-83",
@@ -6271,7 +6299,8 @@
       "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
       "answer": [
         3
-      ]
+      ],
+      "retired": "1 December 2026"
     },
     {
       "id": "GEN-84",
@@ -6304,6 +6333,7 @@
         5,
         6
       ],
+      "retired": "1 December 2026",
       "options": [
         "Microsoft Agent Framework",
         "Agent-to-agent (A2A)",
@@ -6339,7 +6369,8 @@
       "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
       "answer": [
         1
-      ]
+      ],
+      "retired": "1 December 2026"
     },
     {
       "id": "GEN-86",
@@ -6364,7 +6395,8 @@
       "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
       "answer": [
         2
-      ]
+      ],
+      "retired": "1 December 2026"
     },
     {
       "id": "GEN-87",
@@ -6389,7 +6421,8 @@
       "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
       "answer": [
         0
-      ]
+      ],
+      "retired": "1 December 2026"
     },
     {
       "id": "GEN-88",
@@ -6414,7 +6447,8 @@
       "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
       "answer": [
         1
-      ]
+      ],
+      "retired": "1 December 2026"
     },
     {
       "id": "GEN-89",

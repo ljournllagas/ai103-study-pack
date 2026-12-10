@@ -548,6 +548,14 @@ test("exam keys only act on the question view", () => {
   assert.deepEqual(app.json("S.exam.picks"), before, "results cannot be changed by a key");
 });
 
+test("a retired workflow item carries an exam-era note", () => {
+  const app = load();
+  const note = app.run("retiredNote(QUESTIONS.find(q => q.id === 'GEN-80'))");
+  assert.match(note, /Exam-era feature/);
+  assert.match(note, /Retired 1 December 2026/);
+  assert.equal(app.run("retiredNote(QUESTIONS.find(q => q.id === 'GEN-79'))"), "");
+});
+
 test("the exam clock is the official 100 minutes, budgeted over 56 items", () => {
   const app = load();
   assert.equal(app.run("EXAM_MINUTES"), 100);
@@ -559,7 +567,7 @@ test("the exam clock is the official 100 minutes, budgeted over 56 items", () =>
   assert.ok(left >= 6000000 && left <= 6005000, "a 100-minute absolute deadline: " + left);
 });
 
-test("the paper ends with one five-question case study, outside practice progress", () => {
+test("the paper ends with one five-question case study, recorded as reviewable items", () => {
   const app = load();
   app.run("startExam()");
   assert.equal(app.run("S.exam.caseStart"), 51);
@@ -578,21 +586,41 @@ test("the paper ends with one five-question case study, outside practice progres
 
   app.run("S.exam.queue.filter(q => q.caseId).forEach(q => { S.exam.picks[q.id] = q.answer.slice(); })");
   app.run("finishExam()");
-  assert.equal(app.run("Object.keys(saved.questions).length"), 0, "case answers are not practice answers");
+  assert.equal(app.run("Object.keys(saved.questions).length"), 5, "each answered case item gets a review record");
+  assert.equal(app.run("trackedCount()"), 0, "case items do not inflate the bank count");
+  assert.ok(app.run(`saved.questions['${caseIds[0]}'].box`) >= 1, "a right case answer advances its box");
   const cid = app.run("S.exam.queue.find(q => q.caseId).caseId");
   assert.equal(app.run(`saved.cases['${cid}'].best`), 5);
   assert.equal(app.run("saved.exams[0].total"), 56);
   assert.equal(app.run("saved.exams[0].missed.length"), 51, "the case is tracked with the case studies, not missed");
 });
 
+test("a missed case item enters Drill and can be practised, without inflating bank counts", () => {
+  const app = load();
+  app.run("startExam()");
+  const q = app.json("S.exam.queue.find(x => x.caseId)");
+  app.run(`S.exam.queue.filter(x => x.caseId).forEach((x, i) => { S.exam.picks[x.id] = i ? x.answer.slice() : [(x.answer[0] + 1) % x.options.length]; })`);
+  app.run("finishExam()");
+  assert.ok(app.json("drillDue().map(x => x.id)").includes(q.id), "the missed case item is due today");
+  assert.equal(app.run("trackedCount()"), 0, "bank counts stay bank-only");
+
+  app.run(`practiseIds([${JSON.stringify(q.id)}])`);
+  assert.equal(app.run("S.mode"), "practice");
+  assert.deepEqual(app.json("S.practice.queue.map(x => x.id)"), [q.id]);
+  assert.equal(app.json("S.practice.queue[0].caseId"), q.caseId);
+});
+
 test("a case-study result opens that case in the study view", async () => {
   const app = load();
   app.run("startExam(); const cs = S.exam.queue.find(q => q.caseId); S.exam.picks[cs.id] = cs.answer.slice(); finishExam()");
   const id = app.run("S.exam.queue.find(q => q.caseId).caseId");
+  const qid = app.run("S.exam.queue.find(q => q.caseId).id");
   assert.match(app.html(), /Open this case study/);
   await app.click({ act: "open-case", id });
   assert.equal(app.run("S.mode"), "case");
   assert.equal(app.run("S.caseId"), id);
+  assert.equal(app.run(`S.caseScored['${id}']`), true, "the exam answers are shown as feedback");
+  assert.equal(app.run(`S.casePicks['${id}']['${qid}'].length`), 1, "the exam pick is copied into the case view");
   assert.match(app.html(), /Scenario and requirements/);
 });
 
@@ -5340,6 +5368,17 @@ test("streak: merge import and cloud pull keep the log", () => {
 });
 
 /* ---------- study-coach prompt ---------- */
+
+test("coach prompt and the new-exam dialog state the real paper size without literal placeholders", async () => {
+  const app = load();
+  const text = app.run("buildCoachPrompt()");
+  assert.match(text, /has 56 questions in 100 minutes/);
+  assert.doesNotMatch(text, /\$\{/);
+
+  app.run("ask = async o => { globalThis.__ask = o; return false; }");
+  await app.click({ act: "new-exam" });
+  assert.match(app.run("globalThis.__ask.text"), /fresh 56-question draw with a new 100-minute clock/);
+});
 
 test("coach prompt: a fresh start says what is unknown and asks for a plan", () => {
   const app = load();

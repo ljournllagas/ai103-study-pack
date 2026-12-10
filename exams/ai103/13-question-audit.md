@@ -4,7 +4,7 @@
 
 This page records the audit so the claims are checkable rather than asserted.
 
-**Current state (2026-12-10):** 455 bank questions + 25 case questions = **480 items**. All five exam-alignment criteria pass, with 0 unsupported answers, 0 ambiguous distractors, 0 misfiled domains and 0 duplicate items — see §37. The sections below are the historical audit log, kept as it was written at each round.
+**Current state (2026-12-10):** 456 bank questions + 25 case questions = **481 items**. All five exam-alignment criteria pass, with 0 unsupported answers, 0 ambiguous distractors, 0 misfiled domains and 0 duplicate items — see §37. The sections below are the historical audit log, kept as it was written at each round.
 
 ---
 
@@ -1037,4 +1037,4 @@ Trigger: an independent AI-103 reviewer audit of the built app, plus a live re-f
 - **Readiness wording:** Home now calls the weighted solid share **bank mastery** and shows the latest closed-book mock score beside it, so a passing candidate is not told their exam readiness is 0%.
 - **Official calibration links:** the Exam home links the free Microsoft Practice Assessment and exam sandbox.
 - **Length bias:** the eight 1.2x-longest flagged items and the two new vision items were trimmed; the check now has no flagged items (right option longest in 26% of singles).
-- **Gates:** build 455 bank questions + 25 case questions; `verify-sources.mjs` 480/480 quotes on 106 live pages; `audit-criteria.mjs` all five criteria pass; `audit.mjs` 65 lexical flags, none a wrong key; `length-bias.mjs` 0 flagged; 401 tests pass.
+- **Gates:** build 456 bank questions + 25 case questions; `verify-sources.mjs` 481/481 quotes on 107 live pages; `audit-criteria.mjs` all five criteria pass; `audit.mjs` 65 lexical flags, none a wrong key; `length-bias.mjs` 0 flagged; 404 tests pass.

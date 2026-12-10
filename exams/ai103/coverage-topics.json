@@ -41,7 +41,7 @@
 {"name":"Fine-tuning methods","pattern":"\\bSFT\\b|\\bDPO\\b|\\bRFT\\b|preference fine-tuning|reinforcement fine-tuning|supervised fine-tuning"},
 {"name":"Structured output","pattern":"structured output|json schema|strict"},
 {"name":"Streaming","pattern":"streaming|text delta|incremental"},
-{"name":"Idempotency","pattern":"idempotenc"},
+{"name":"Idempotency","pattern":"idempot"},
 {"name":"Cost routing / model choice","pattern":"router|route|small model|reasoning model|cheaper|cost"},
 {"name":"CI/CD quality gate","pattern":"ci\\/cd|pipeline|gate|promotion|release"},
 {"name":"Preview governance","pattern":"documented as preview|preview[^.]{0,60}(SLA|production)|SLA[^.]{0,40}preview"},

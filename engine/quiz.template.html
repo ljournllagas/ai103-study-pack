@@ -181,6 +181,8 @@ const ACTIVITY_DAYS = 400;   // answers per day kept; older days drop off
 const QUESTION_BY_ID = new Map(QUESTIONS.map(q => [q.id, q]));
 /* Case questions are exam-paper items only: they are not part of practice, the bank counts, or readiness. */
 const CASE_Q_BY_ID = new Map(CASES.flatMap(c => c.questions.map(q => [q.id, Object.assign({}, q, { caseId: c.id })])));
+const CASE_QUESTIONS = [...CASE_Q_BY_ID.values()];
+const ALL_QUESTIONS = QUESTIONS.concat(CASE_QUESTIONS);   // bank first: bank-only counts and readiness keep their meaning
 const CODE_COUNT = QUESTIONS.filter(q => q.code).length;
 const FORMAT_COUNT = QUESTIONS.filter(q => q.type === 'order' || q.type === 'rows').length;
 const EXAM_SIZE = {{questionCount}};
@@ -1342,9 +1344,12 @@ function recordCase(caseId, correct, answered = 0){
 function recordCaseInExam(ex){
   const qs = ex.queue.filter(q => q.caseId);
   if (!qs.length) return;
-  const answered = qs.filter(q => (ex.picks[q.id] || []).length).length;
-  if (!answered) return;
-  recordCase(qs[0].caseId, qs.filter(q => isRight(q, ex.picks[q.id] || [])).length, answered);
+  const answeredQs = qs.filter(q => (ex.picks[q.id] || []).length);
+  if (!answeredQs.length) return;
+  /* Each case answer also becomes a reviewable question record, so a missed case item can enter Drill.
+     recordCase gets answered = 0 because recordAnswer already counted the activity. */
+  for (const q of answeredQs) recordAnswer(q.id, ex.picks[q.id].slice(), isRight(q, ex.picks[q.id] || []), null, false);
+  recordCase(qs[0].caseId, answeredQs.filter(q => isRight(q, ex.picks[q.id] || [])).length, 0);
 }
 function saveNote(qid, value){
   const note = String(value).trim().slice(0, 500);
@@ -1397,11 +1402,11 @@ function resetHistory(qid){
 }
 
 function hasHistory(r){ return !!r && r.attempts > 0; }
-function trackedCount(){ return Object.values(saved.questions).filter(hasHistory).length; }
-function solidCount(){ return Object.values(saved.questions).filter(r => hasHistory(r) && r.box >= 2).length; }
+function trackedCount(){ return QUESTIONS.filter(q => hasHistory(saved.questions[q.id])).length; }
+function solidCount(){ return QUESTIONS.filter(q => hasHistory(saved.questions[q.id]) && saved.questions[q.id].box >= 2).length; }
 function drillDue(){
   const now = Date.now();
-  return QUESTIONS.filter(q => {
+  return ALL_QUESTIONS.filter(q => {
     const r = saved.questions[q.id];
     return hasHistory(r) && r.due <= now;
   });
@@ -1409,7 +1414,7 @@ function drillDue(){
 function nextDue(){
   const now = Date.now();
   let best = null;
-  for (const q of QUESTIONS){
+  for (const q of ALL_QUESTIONS){
     const r = saved.questions[q.id];
     if (!hasHistory(r) || r.due <= now) continue;
     if (best === null || r.due < best) best = r.due;
@@ -2299,7 +2304,7 @@ function startDrill(){
   const pool = drillDue()
     .sort((a, b) => {
       const ra = saved.questions[a.id], rb = saved.questions[b.id];
-      return rb.wrongs - ra.wrongs || order[a.domain] - order[b.domain] || a.id.localeCompare(b.id);
+      return rb.wrongs - ra.wrongs || (order[a.domain] ?? 99) - (order[b.domain] ?? 99) || a.id.localeCompare(b.id);
     })
     .slice(0, 25);
   if (!pool.length){
@@ -2545,7 +2550,7 @@ function advance(){
   }
 }
 function practiseIds(ids){
-  const set = ids.map(id => QUESTION_BY_ID.get(id)).filter(Boolean);
+  const set = ids.map(id => QUESTION_BY_ID.get(id) || CASE_Q_BY_ID.get(id)).filter(Boolean);
   if (!set.length) return;
   S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: '' };
   pacePause();
@@ -3025,6 +3030,10 @@ function codeBlock(q){
   if (!q.code) return '';
   return `<pre class="code" tabindex="0" role="region" aria-label="Code (${esc(q.lang)})"><code>${esc(q.code)}</code></pre>`;
 }
+/* A feature that is on the April 2026 blueprint but retired after it: keep the item, label the era. */
+function retiredNote(q){
+  return q.retired ? `<p class="small muted"><strong>Exam-era feature.</strong> Retired ${esc(q.retired)}; the April 2026 exam still uses this wording. Use Agent Framework for current work.</p>` : '';
+}
 function sourceLink(q){
   if (!q.source) return '';
   const link = `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">{{sourceLabel}} source ↗</a>`;
@@ -3050,6 +3059,7 @@ function reviewDetails(items){
     <p class="ans"><strong>Your answer</strong><br>${picked && picked.length ? optionLines(q, picked) : 'Not answered'}${q.type === 'single' || q.type === 'multi' ? pickedWhy(q, picked) : ''}</p>
     <p class="ans"><strong>Correct</strong><br>${optionLines(q, q.answer)}</p>
     <p>${esc(q.explanation)}</p>
+    ${retiredNote(q)}
     ${q.diagramHtml || ''}
     ${sourceLink(q)}
     ${chapterLink(q)}
@@ -3440,7 +3450,7 @@ function buildCoachPrompt(){
   const skills = skillStats();
   const trouble = troubleList().slice(0, 5);
   const lines = [
-    'You are my study coach for the {{sourceLabel}} {{shortName}} exam ({{coachTitle}}). The exam has ${EXAM_TOTAL} questions in ${EXAM_MINUTES} minutes and passes at {{passMark}}%. Below is a snapshot of my practice progress. Use only this snapshot and {{sourceLabel}} Learn; do not invent exam content.',
+    'You are my study coach for the {{sourceLabel}} {{shortName}} exam ({{coachTitle}}). The exam has ' + EXAM_TOTAL + ' questions in ' + EXAM_MINUTES + ' minutes and passes at {{passMark}}%. Below is a snapshot of my practice progress. Use only this snapshot and {{sourceLabel}} Learn; do not invent exam content.',
     '',
     '## Where I stand',
     '- Exam date: ' + (date ? date + (left === null ? '' : left < 0 ? ' (already passed)' : left === 0 ? ' (today)' : ' (' + left + ' day' + (left === 1 ? '' : 's') + ' away)') : 'not set'),
@@ -3494,8 +3504,8 @@ function reviewForecast(now = new Date()){
   const put = (kind, due) => { const o = slot(due); (o < 7 ? days[o] : later)[kind]++; };
   const boxes = Array(BOX_DAYS.length).fill(0);
   let tracked = 0;
-  for (const r of Object.values(saved.questions)){
-    if (!hasHistory(r)) continue;
+  for (const [id, r] of Object.entries(saved.questions)){
+    if (!QUESTION_BY_ID.has(id) || !hasHistory(r)) continue;
     tracked++;
     boxes[r.box]++;
     put('q', r.due);
@@ -3972,7 +3982,7 @@ function practiceView(){
       ${S.pace && !sess.submitted ? paceBlock() : ''}
       ${progressLine('Practice mode · question ' + (sess.idx + 1) + ' of ' + sess.queue.length, pct)}
       <div class="question-meta">
-        <span class="badge accent">${esc(domainLabelOf(q.domain))}</span>
+        <span class="badge accent">${q.caseId ? 'Case study' : esc(domainLabelOf(q.domain))}</span>
         <span class="badge">${esc(q.id)}</span>
         <span class="small muted">${esc(q.skill || '')}${hasHistory(rec) ? ' · seen ' + rec.attempts + '× · missed ' + rec.wrongs + '×' : ''}</span>
       </div>
@@ -4010,6 +4020,7 @@ function practiceFeedback(q, sess, rec){
     </h3>
     ${guessed && rec && rec.lastGuessed ? '<p><strong>You marked this as a guess. It comes back tomorrow and does not count as solid.</strong></p>' : ''}
     <p>${esc(q.explanation)}</p>
+    ${retiredNote(q)}
     ${q.diagramHtml || ''}
     ${sourceLink(q)}
     ${chapterLink(q)}
@@ -4131,7 +4142,7 @@ function examHome(){
         </div>
         <div class="panel">
           <h3>Scoring</h3>
-          <p class="small muted m-0 mt-2.5">Each question is worth one point. ${PASS_MARK}% is this app's practice equivalent of the official 700/1000 scaled score. Results show the domain breakdown, pacing, and every missed question. This is a practice indicator, not a predicted exam score.</p>
+          <p class="small muted m-0 mt-2.5">Each question is worth one point. ${PASS_MARK}% here is a study threshold; the official score is a 700/1000 scaled score, and this raw percentage is not that score. Results show the domain breakdown, pacing, and every missed question. This is a practice indicator, not a predicted exam score.</p>
         </div>
       </aside>
     </div>`;
@@ -4478,6 +4489,7 @@ function examResults(ex){
   const missedBank = missed.filter(m => !m.q.caseId);   // Practise cannot open case items
   const caseQs = ex.queue.filter(q => q.caseId);
   const caseRight = caseQs.filter(q => isRight(q, ex.picks[q.id] || [])).length;
+  const caseMissed = caseQs.filter(q => !isRight(q, ex.picks[q.id] || [])).map(q => q.id);
   const caseCase = caseQs.length ? examCaseOf(caseQs[0]) : null;
   // A flagged miss is already in the missed list; only the "unsure but right" ones are new here.
   const missedIds = new Set(missed.map(m => m.q.id));
@@ -4544,6 +4556,7 @@ function examResults(ex){
           </div>
           <p class="small muted m-0 mt-2">The case section is scored and recorded with the other case studies; it is not part of practice progress. ${caseRight === caseQs.length ? 'Every linked question was right.' : 'Review the scenario, then retry the case at your own pace.'}</p>
           <button class="btn mt-3" type="button" data-act="open-case" data-id="${esc(caseCase.id)}">Open this case study</button>
+          ${caseMissed.length ? `<button class="btn mt-3" type="button" data-act="practise-missed" data-ids="${caseMissed.join(',')}">Practise ${caseMissed.length} case miss${caseMissed.length === 1 ? '' : 'es'}</button>` : ''}
         </div>` : ''}
         ${examSkillPanel(ex)}
         <div class="panel">
@@ -4763,7 +4776,7 @@ function drillQuestion(){
     `<div class="panel">
       ${progressLine('Drill · question ' + (sess.idx + 1) + ' of ' + sess.queue.length, pct)}
       <div class="question-meta">
-        <span class="badge accent">${esc(domainLabelOf(q.domain))}</span>
+        <span class="badge accent">${q.caseId ? 'Case study' : esc(domainLabelOf(q.domain))}</span>
         <span class="badge">${esc(q.id)}</span>
         <span class="small muted">${esc(q.skill || '')}${hasHistory(rec) ? ' · seen ' + rec.attempts + '× · missed ' + rec.wrongs + '×' : ''}</span>
       </div>
@@ -5597,7 +5610,7 @@ app.addEventListener('click', async e => {
   if (act === 'new-exam'){
     const ok = await ask({
       title: 'Start a new exam?',
-      text: 'This clears the shown result and starts a fresh ${EXAM_TOTAL}-question draw with a new ${EXAM_MINUTES}-minute clock.',
+      text: 'This clears the shown result and starts a fresh ' + EXAM_TOTAL + '-question draw with a new ' + EXAM_MINUTES + '-minute clock.',
       ok: 'New exam'
     });
     if (ok) startExam();
@@ -5832,7 +5845,15 @@ app.addEventListener('click', async e => {
     return;
   }
   if (act === 'open-case'){
-    S.caseId = el.dataset.id;
+    const cid = el.dataset.id;
+    const ex = S.exam;
+    if (ex && ex.queue.some(q => q.caseId === cid)){
+      const picks = {};
+      for (const q of ex.queue.filter(q => q.caseId === cid)) picks[q.id] = (ex.picks[q.id] || []).slice();
+      S.casePicks[cid] = picks;
+      S.caseScored[cid] = true;
+    }
+    S.caseId = cid;
     S.caseCurrent = 0;
     S.mode = 'case';
     S.status = '';

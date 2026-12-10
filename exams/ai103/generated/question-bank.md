@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**455 questions.** Plan and manage: 118 · Generative AI and agents: 131 · Computer vision: 53 · Text analysis and speech: 62 · Information extraction: 91
+**456 questions.** Plan and manage: 118 · Generative AI and agents: 132 · Computer vision: 53 · Text analysis and speech: 62 · Information extraction: 91
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -2806,6 +2806,21 @@ _Put these in order._
 The documented first-success route is connect, approve, verify, and clean up. Approval must be required on the tool before the run can pause for review, the approved call produces the tool output you verify in the final response, and clean-up removes the resources the sample created.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol)
+
+### GEN-136 · Tool reliability
+
+An agent tool creates a support ticket. A retry after a timeout can send the same request twice. Which design keeps the operation idempotent?
+
+- **A.** Ask the model to re-read the ticket list in the prompt before calling
+- **B.** Check for an existing ticket keyed by a unique request ID
+- **C.** Retry with a fresh request ID on every attempt
+- **D.** Increase the tool timeout so the first call always finishes
+
+**Answer:** B
+
+An idempotent create checks whether the record already exists and uses a stable unique key so a repeated request is recognised and only executed once. A longer timeout, a fresh request ID, or a prompt instruction does not enforce that at the tool boundary. This is the same retry-safety rule an indexer's custom skill or an agent tool needs.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/azure-functions/functions-idempotent)
 
 ### GEN-14 · Fine-tuning
 

@@ -123,5 +123,30 @@
     "answer": [
       0
     ]
+  },
+  {
+    "id": "GEN-136",
+    "domain": "genai",
+    "skill": "Tool reliability",
+    "type": "single",
+    "late": true,
+    "stem": "An agent tool creates a support ticket. A retry after a timeout can send the same request twice. Which design keeps the operation idempotent?",
+    "options": [
+      "Check for an existing ticket keyed by a unique request ID",
+      "Increase the tool timeout so the first call always finishes",
+      "Retry with a fresh request ID on every attempt",
+      "Ask the model to re-read the ticket list in the prompt before calling"
+    ],
+    "why": [
+      null,
+      "A longer timeout reduces timeouts but does not prevent a duplicate after one still occurs.",
+      "A fresh ID on each attempt defeats duplicate detection and can create two tickets.",
+      "Re-reading the list is not enforcement; two concurrent calls can still both create."
+    ],
+    "explanation": "An idempotent create checks whether the record already exists and uses a stable unique key so a repeated request is recognised and only executed once. A longer timeout, a fresh request ID, or a prompt instruction does not enforce that at the tool boundary. This is the same retry-safety rule an indexer's custom skill or an agent tool needs.",
+    "source": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-idempotent",
+    "answer": [
+      0
+    ]
   }
 ]
