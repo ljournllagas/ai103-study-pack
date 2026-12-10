@@ -4553,7 +4553,7 @@ function examResults(ex){
     <div class="panel">
       <div class="row between items-start">
         <div>
-          <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'At the threshold' : 'Below the threshold'}</span>
+          <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'At or above threshold' : 'Below threshold'}</span>
           <div class="scoreline"><strong>${r.pct}%</strong><span class="muted">${r.correct} correct of ${r.total} · study threshold ${PASS_MARK}%</span></div>
           <p class="small muted">${r.unanswered ? r.unanswered + ' unanswered question(s) counted wrong. ' : ''}${r.flagged} question(s) flagged for review.</p>
           ${prev ? `<p class="small">${pointsDelta(r.pct, prevPct) ? deltaHtml(r.pct, prevPct) + ' points since your attempt on ' + prevWhen + '.' : 'Same score as your attempt on ' + prevWhen + '.'}</p>` : ''}
