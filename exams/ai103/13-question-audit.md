@@ -4,7 +4,7 @@
 
 This page records the audit so the claims are checkable rather than asserted.
 
-**Current state (2026-11-05):** 450 bank questions + 25 case questions = **475 items**. All five exam-alignment criteria pass, with 0 unsupported answers, 0 ambiguous distractors, 0 misfiled domains and 0 duplicate items — see §37. The sections below are the historical audit log, kept as it was written at each round.
+**Current state (2026-12-10):** 455 bank questions + 25 case questions = **480 items**. All five exam-alignment criteria pass, with 0 unsupported answers, 0 ambiguous distractors, 0 misfiled domains and 0 duplicate items — see §37. The sections below are the historical audit log, kept as it was written at each round.
 
 ---
 
