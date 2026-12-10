@@ -3899,7 +3899,7 @@ function practiceView(){
   const filterPanel = `<div class="filterbar">
     <button class="filterbtn" type="button" id="filterToggle" data-act="toggle-filters"
       aria-expanded="${filtersOpen}" aria-controls="filterPanel">Filters${activeCount ? `<span class="fcount">${activeCount}</span>` : ''}</button>
-    <p class="summary" id="filterSummary">Showing <b>${pool.length}</b> question${pool.length === 1 ? '' : 's'} · ${S.setSize === 'all' ? 'all in one set' : 'set of ' + Math.min(pool.length, Number(S.setSize) || 20)}${active.length ? ' · ' + esc(active.join(' · ')) : ''}</p>
+    <p class="summary" id="filterSummary">${sess.external ? 'Case-study set: <b>' + sess.queue.length + '</b> question' + (sess.queue.length === 1 ? '' : 's') : 'Showing <b>' + pool.length + '</b> question' + (pool.length === 1 ? '' : 's') + ' · ' + (S.setSize === 'all' ? 'all in one set' : 'set of ' + Math.min(pool.length, Number(S.setSize) || 20)) + (active.length ? ' · ' + esc(active.join(' · ')) : '')}</p>
     ${active.length ? '<button class="btn sm ghost" type="button" data-act="clear-filters">Clear all</button>' : ''}
     <button class="chip ${S.pace ? 'active' : ''}" type="button" data-act="pace" aria-pressed="${S.pace}">${S.pace ? 'Pace on (90 s)' : 'Pace (90 s)'}</button>
     <button class="btn sm" type="button" data-act="quick10"${!pool.length ? ' disabled' : ''}>Quick 10 (${Math.min(10, pool.length)})</button>
