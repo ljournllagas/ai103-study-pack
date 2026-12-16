@@ -2,73 +2,69 @@
   {
     "id": "GEN-80",
     "domain": "genai",
-    "skill": "Foundry workflows",
+    "skill": "Declarative workflows",
     "type": "single",
     "late": true,
-    "stem": "A team needs a repeatable process in which three existing Foundry agents run in a fixed order, a branch depends on a variable, and a person approves one step. They want to build it visually, with no orchestration code. Which Foundry capability is designed for this?",
+    "stem": "A team wants business users to modify a frequently changing agent orchestration by editing YAML, without code changes. Which approach does Microsoft Agent Framework recommend?",
     "options": [
-      "A Foundry workflow, a declarative sequence of actions that orchestrates agents",
-      "A single prompt agent whose instructions describe all three roles and the approval step",
-      "A hosted agent deployed in a container, with the branching logic written in its code",
-      "A fine-tuned model trained on examples of the three roles and their order"
+      "A declarative workflow, because its YAML definition changes without code edits",
+      "A programmatic workflow, because any orchestration change requires application code",
+      "A prompt agent that describes the orchestration steps in natural-language instructions",
+      "A fine-tuned model trained on many examples of the workflow changes and edits"
     ],
     "why": [
       null,
-      "A prompt agent is not the declarative visual builder; workflows are the documented tool for fixed-order orchestration, branching and approval without code.",
-      "A hosted agent means writing orchestration code, which the team wants to avoid.",
-      "Fine-tuning does not build a visual, repeatable orchestration with branching and approval steps."
+      "Programmatic workflows are recommended for complex custom logic and integration with existing Python code, not for frequent configuration edits by non-developers.",
+      "A prompt agent's instructions are not a YAML workflow definition and do not provide the documented declarative workflow structure.",
+      "Fine-tuning changes model behaviour; it is not a workflow definition format."
     ],
-    "explanation": "Foundry workflows are UI-based tools for declarative, predefined sequences of actions that orchestrate agents and business logic in a visual builder. They suit repeatable multi-agent processes with if/else branching, variable handling and human-in-the-loop steps, without writing code. Retirement: Foundry retires workflows on 1 December 2026, and new workflows should use Microsoft Agent Framework. The other choices are not the visual, declarative builder described for this scenario.",
-    "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
+    "explanation": "Microsoft's declarative workflow guidance recommends declarative workflows for standard orchestration patterns, workflows that change frequently, and cases where non-developers need to modify them. A declarative workflow is defined in YAML configuration files instead of code, so business users can control agent behavior and workflow logic changes without editing code; programmatic workflows suit complex custom logic and integration with existing Python code.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/declarative",
     "answer": [
       0
-    ],
-    "retired": "1 December 2026"
+    ]
   },
   {
     "id": "GEN-81",
     "domain": "genai",
-    "skill": "Foundry workflows",
+    "skill": "Declarative workflows",
     "type": "rows",
     "late": true,
-    "stem": "Choose the Foundry workflow template that fits each requirement.",
+    "stem": "For each requirement, choose the Microsoft Agent Framework declarative workflow action kind that meets it.",
     "rows": [
       {
-        "label": "A step-by-step pipeline in which each agent receives the previous agent's result, in a defined order",
+        "label": "Invoke a registered function directly without going through an AI agent",
         "options": [
-          "Human in the loop",
-          "Sequential",
-          "Group chat"
+          "InvokeAzureAgent",
+          "InvokeFunctionTool",
+          "InvokeMcpTool",
+          "HttpRequestAction"
         ],
         "answer": 1
       },
       {
-        "label": "An approval request that pauses the run, asks a person a question and waits for the reply before continuing",
+        "label": "Call a tool on an MCP server",
         "options": [
-          "Human in the loop",
-          "Sequential",
-          "Group chat"
-        ],
-        "answer": 0
-      },
-      {
-        "label": "Escalation or expert hand-off, where control passes dynamically between agents based on context or rules",
-        "options": [
-          "Human in the loop",
-          "Sequential",
-          "Group chat"
+          "InvokeAzureAgent",
+          "InvokeFunctionTool",
+          "InvokeMcpTool",
+          "HttpRequestAction"
         ],
         "answer": 2
+      },
+      {
+        "label": "Send an HTTP request to an external endpoint",
+        "options": [
+          "InvokeAzureAgent",
+          "InvokeFunctionTool",
+          "InvokeMcpTool",
+          "HttpRequestAction"
+        ],
+        "answer": 3
       }
     ],
-    "explanation": "Foundry's workflow templates are Human in the loop, Sequential and Group chat. Human in the loop asks the user a question and awaits input before it proceeds. Sequential passes each result to the next agent in a defined order. Group chat passes control between agents based on context or rules, for escalation, fallback or expert hand-off. Retirement: Foundry retires workflows on 1 December 2026; new workflows should use Microsoft Agent Framework.",
-    "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
-    "answer": [
-      1,
-      0,
-      2
-    ],
-    "retired": "1 December 2026"
+    "explanation": "Declarative workflows provide distinct action kinds for each task: InvokeFunctionTool invokes a registered function directly without going through an AI agent, InvokeMcpTool invokes a tool on an MCP server, and HttpRequestAction sends an HTTP request through the configured handler. InvokeAzureAgent calls a Foundry agent rather than any of those endpoints.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/declarative"
   },
   {
     "id": "GEN-82",
@@ -99,28 +95,27 @@
   {
     "id": "GEN-83",
     "domain": "genai",
-    "skill": "Foundry workflows",
+    "skill": "Declarative workflows",
     "type": "single",
     "late": true,
-    "stem": "A developer rearranges the nodes of a Foundry workflow, closes the browser tab, and finds the earlier layout when they return. What explains this?",
+    "stem": "A declarative workflow must branch to different agent actions based on a category value and provide a fallback when no condition matches. Which action kind should it use?",
     "options": [
-      "Foundry does not save workflows automatically, so Save must be selected after every change to preserve the work",
-      "Foundry saves a workflow only when the run succeeds, so a layout that was never run cannot be kept",
-      "Foundry keeps edits in a draft that expires after the session, so the developer must switch to the YAML view to keep them",
-      "Foundry saves each change as a new version automatically, so the earlier layout was simply selected from the Version list"
+      "ConditionGroup, which evaluates multiple conditions and runs elseActions when none match",
+      "Foreach, which repeats the same actions for every item in a collection until it ends",
+      "GotoAction, which jumps to a fixed action id without evaluating any conditions",
+      "SetVariable, which assigns one value to a workflow variable without branching"
     ],
     "why": [
       null,
-      "Saving is not tied to a successful run; Foundry does not save automatically, so you must select Save.",
-      "A draft expiring with the session and the YAML view are not how saving works; select Save after every change.",
-      "Foundry does not save each change automatically; a version exists only after you select Save."
+      "Foreach iterates a collection; it does not evaluate category conditions or a fallback branch.",
+      "GotoAction jumps to an action by id; it does not evaluate multiple conditions.",
+      "SetVariable stores a value; it does not branch on conditions."
     ],
-    "explanation": "Foundry doesn't save workflows automatically; select Save after every change. Each save then creates a new, unchangeable version, and the Version list shows the history. Retirement: Foundry retires workflows on 1 December 2026, and new workflows should use Microsoft Agent Framework.",
-    "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
+    "explanation": "The ConditionGroup action evaluates multiple conditions like a switch/case statement and supports elseActions for when no condition matches. Foreach iterates a collection, GotoAction jumps to an action id, and SetVariable assigns a value, so none of them provides conditional routing with a fallback.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/declarative",
     "answer": [
       0
-    ],
-    "retired": "1 December 2026"
+    ]
   },
   {
     "id": "GEN-84",
@@ -173,7 +168,7 @@
     "skill": "Foundry workflows",
     "type": "single",
     "late": true,
-    "stem": "Foundry is retiring its visual workflow designer and in-portal workflow execution on December 1, 2026. A team exported a workflow's YAML definition. How can that definition keep running in Foundry after the retirement?",
+    "stem": "Foundry retired its visual workflow designer and in-portal workflow execution on December 1, 2026. A team exported a workflow's YAML definition before the retirement. How can that definition keep running in Foundry now?",
     "options": [
       "Deploy the YAML-based workflow definition as a hosted agent, which Foundry continues to run",
       "Keep the workflow in the portal and run it with Run Workflow, which stays available for YAML definitions",
@@ -186,7 +181,7 @@
       "Pasting YAML into a prompt agent's instructions does not run the workflow; deploy the YAML as a hosted agent instead.",
       "Importing into a workflow list is not the documented route; after the retirement, YAML definitions run as a hosted agent."
     ],
-    "explanation": "After December 1, 2026 the visual designer and in-portal workflow execution are not supported, but Foundry continues to run YAML-based workflow definitions when you deploy them as a hosted agent. The YAML definition is the portable artifact to export before the designer goes away.",
+    "explanation": "After December 1, 2026 the visual designer and in-portal workflow execution are not supported, but Foundry continues to run YAML-based workflow definitions when you deploy them as a hosted agent. The YAML definition is the portable artifact to export before the designer is retired.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
     "answer": [
       0
@@ -196,79 +191,76 @@
   {
     "id": "GEN-86",
     "domain": "genai",
-    "skill": "Foundry workflows",
+    "skill": "Declarative workflows",
     "type": "single",
     "late": true,
-    "stem": "A developer's Foundry project has agents and model deployments, but the Workflows option is not visible and they cannot create or edit workflows. What should they confirm first?",
+    "stem": "A Python declarative workflow uses =Concat(Local.prefix, Workflow.Inputs.name). Which option maps its input, output, local and system variable namespaces correctly?",
     "options": [
-      "That they have the Contributor role or higher on the project",
-      "That they hold the Owner role on the whole Azure subscription",
-      "That the project's models are deployed with the Global Standard type",
-      "That a private endpoint is attached to the project's resource"
+      "Inputs: Workflow.Inputs.*; outputs: Workflow.Outputs.*; local: Local.*; system: System.*",
+      "Inputs: System.*; outputs: Local.*; local: Workflow.Outputs.*; system: Workflow.Inputs.*",
+      "Inputs: Conversation.*; outputs: Workflow.*; local: Global.*; system: Local.*",
+      "Inputs: Environment.*; outputs: Context.*; local: Session.*; system: System.*"
     ],
     "why": [
       null,
-      "The page names no subscription-wide Owner requirement; Contributor or higher on the project is what to confirm.",
-      "The page names no deployment-type condition for seeing Workflows.",
-      "The page names no private-endpoint condition for seeing Workflows."
+      "The page maps Workflow.Inputs.* to input parameters and Workflow.Outputs.* to output values; System.* holds system-provided values.",
+      "Conversation.* and Global.* are not the declared namespace mapping for Python declarative workflows.",
+      "Declarative workflows use namespaced variables; they are not resolved from environment variables."
     ],
-    "explanation": "If the Workflows option is not visible, or workflows cannot be created or edited, confirm the Contributor role or higher on the project. The page names no subscription-wide Owner requirement, deployment type or private-endpoint condition. Retirement: Foundry retires workflows on 1 December 2026.",
-    "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
+    "explanation": "In Python declarative workflows, values are organized with namespaces: Workflow.Inputs.* holds input parameters, Workflow.Outputs.* holds output values, Local.* holds variables local to the workflow, and System.* holds system-provided values such as System.ConversationId. Values that begin with = are evaluated as expressions.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/declarative",
     "answer": [
       0
-    ],
-    "retired": "1 December 2026"
+    ]
   },
   {
     "id": "GEN-87",
     "domain": "genai",
-    "skill": "Foundry workflows",
+    "skill": "Declarative workflows",
     "type": "single",
     "late": true,
-    "stem": "A workflow saves a person's reply from an Ask a question node as Var01. The next node's Power Fx formula {Upper(Var01)} fails with the error \"Name isn't valid\". What is the fix?",
+    "stem": "A declarative workflow must ask the user for a free-text name during a run and store the reply in a workflow variable. Which action kind should it use?",
     "options": [
-      "Add the scope prefix for a local variable and write Local.Var01",
-      "Add the scope prefix for a system variable and write System.Var01",
-      "Wrap the name in Text() so that the variable is converted to a string first",
-      "Rename the variable to Conversation.Var01 so that it belongs to the current conversation"
+      "A Question action, which asks the user a question and stores the response",
+      "A SendActivity action, which sends a message to the user without collecting a reply",
+      "An EndWorkflow action, which terminates execution before returning a value",
+      "A Foreach action, which repeats a block of actions for every item in a collection"
     ],
     "why": [
       null,
-      "System. is for system variables, and a variable saved from a node is local.",
-      "Text() addresses a Type mismatch error, not the Name isn't valid error caused by the missing scope prefix.",
-      "A saved node variable is local, so it needs Local., not a Conversation. prefix."
+      "SendActivity only sends a message; it does not collect the user's reply into a variable.",
+      "EndWorkflow terminates the workflow; it does not ask for or store an answer.",
+      "Foreach iterates a collection; it is not a question-and-response action."
     ],
-    "explanation": "A variable used in a Power Fx formula must carry a prefix for its scope: System. for system variables and Local. for local variables. A variable you save from a node is local, so Local.Var01 is valid. A missing prefix gives \"Name isn't valid\", whereas a type conversion such as Text() addresses the different \"Type mismatch\" error. Retirement: Foundry retires workflows on 1 December 2026.",
-    "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
+    "explanation": "The Question action asks the user a question and stores the response in the configured workflow variable. SendActivity sends a message without waiting for an answer, EndWorkflow ends the run, and Foreach iterates over a collection.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/declarative",
     "answer": [
       0
-    ],
-    "retired": "1 December 2026"
+    ]
   },
   {
     "id": "GEN-88",
     "domain": "genai",
-    "skill": "Foundry workflows",
+    "skill": "Declarative workflows",
     "type": "single",
     "late": true,
-    "stem": "Later nodes of a Foundry workflow need to read named fields from an agent's reply instead of parsing free text. How is the agent node set up?",
+    "stem": "A declarative workflow must call a registered Foundry agent in the current conversation and save its response object for a later action. Which action fits?",
     "options": [
-      "Set the agent's Text format to JSON Schema with the schema pasted in, then save its JSON output as a new variable",
-      "Add a Logic node that splits the reply text at each comma and stores every piece as a separate local variable",
-      "Ask for JSON in the agent's instructions and read the reply directly, since no response format setting exists",
-      "Enable the YAML visualizer view, which converts every agent reply to JSON before the next node runs"
+      "InvokeAzureAgent with agent.name, a conversationId expression and output.responseObject",
+      "InvokeMcpTool with the agent's display name as serverUrl and no conversation context",
+      "HttpRequestAction using a GET request whose URL is the agent's registered name",
+      "SendActivity whose activity text contains the name of the agent to call"
     ],
     "why": [
       null,
-      "Splitting text at commas is parsing free text, which the team wants to avoid; use the JSON Schema Text format.",
-      "A response format setting does exist: set Text format to JSON Schema on the agent.",
-      "The YAML view only changes how the definition is stored and edited; it does not convert replies to JSON."
+      "InvokeMcpTool calls an MCP server tool, not a Foundry agent.",
+      "HttpRequestAction sends an HTTP request; it does not invoke a registered Foundry agent or save its response object.",
+      "SendActivity sends a user message; it does not call an agent."
     ],
-    "explanation": "To return structured output, open the agent's details, select the parameter icon, set Text format to JSON Schema and paste the schema. In the action settings, save the output (json_object or json_schema) as a new variable that later nodes can read. The YAML view only changes how the workflow definition is stored and edited. Retirement: Foundry retires workflows on 1 December 2026.",
-    "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
+    "explanation": "The InvokeAzureAgent action invokes a Foundry agent. It takes agent.name to identify the registered agent and an optional conversationId, and output.responseObject stores the agent's response object in a workflow variable for later actions.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/declarative",
     "answer": [
       0
-    ],
-    "retired": "1 December 2026"
+    ]
   }
 ]

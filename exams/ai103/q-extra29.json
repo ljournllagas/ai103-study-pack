@@ -49,7 +49,7 @@
     "skill": "Tools",
     "type": "single",
     "late": true,
-    "stem": "A file search agent worked for weeks, then every run on one long-lived conversation started failing. The conversation uses a vector store created through the conversation's tool resources. What is the cause and fix?",
+    "stem": "A file search agent worked for weeks. After the team left one long-lived conversation idle for more than a week, every run on that conversation started failing. The conversation uses a vector store created through the conversation's tool resources. What is the cause and fix?",
     "options": [
       "The vector store expired after its default period of inactivity; recreate it with the same files and reattach it to the conversation",
       "The files exceeded the 512 MB limit while they were being indexed; split each file and upload the pieces to a brand new vector store",
@@ -77,13 +77,13 @@
     "stem": "A compliance team requires that the files used by a file search tool stay in the company's own storage and are ingested by the company's own Azure AI Search resource. Which setup meets this?",
     "options": [
       "The standard agent setup, which keeps the files in your own storage and ingests them with your Azure AI Search resource",
-      "The basic agent setup, which keeps the files in your own storage because Foundry manages that account for you",
+      "The basic agent setup, which uses Microsoft-managed storage and search resources",
       "A hosted agent with the file search tool, because hosted agents never copy files outside the project's region",
       "Any setup with a private endpoint, because the endpoint moves the managed vector store into your subscription"
     ],
     "why": [
       null,
-      "The basic setup does not bring your own storage and search; the standard setup does.",
+      "The basic setup uses Microsoft-managed storage and search; the standard setup keeps files in your own storage and uses your Azure AI Search resource.",
       "Hosted agents are not the documented way to keep files in your own storage and search resource.",
       "A private endpoint does not move the managed vector store into your subscription; the standard agent setup keeps files in your own storage."
     ],
@@ -185,7 +185,7 @@
       null,
       "The default is one hour active with a 30-minute idle timeout, not 24 hours and 60 minutes.",
       "The default is one hour active, not 10 minutes, and there is a 30-minute idle timeout.",
-      "A session is not active until the conversation is deleted; it has a 30-minute idle timeout."
+      "A session is not active until the conversation is deleted; it is active for one hour by default and has a 30-minute idle timeout."
     ],
     "explanation": "Each Code Interpreter session is active by default for one hour with an idle timeout of 30 minutes, so long idle gaps end the session. A new conversation creates a separate session, and each session is isolated by a Hyper-V boundary.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter",

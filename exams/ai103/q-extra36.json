@@ -130,20 +130,20 @@
     "skill": "Indexer field mappings",
     "type": "single",
     "late": true,
-    "stem": "A data source has two fields named Title and title, and the indexer maps them. How are the names used in field mappings compared?",
+    "stem": "A developer maps a source field named Title to an index field whose name uses different casing. How does Azure AI Search compare field mapping names?",
     "options": [
-      "Names are compared case-insensitively, so no field may differ from another only by case",
-      "Names are compared case-sensitively, so Title and title are two different fields and both of them can map",
-      "Names are compared by their position in the schema of the source, so casing never matters for the mapping",
-      "Names must be lower case in the index, so Title is renamed to title automatically during indexing"
+      "Case-insensitively: casing need not match, but fields cannot differ only by case",
+      "Case-insensitively: every source field name is converted to lower case in the index automatically",
+      "By position in the schema: field names themselves are ignored during mapping",
+      "Case-sensitively: Title and title are treated as two different fields and both can be mapped"
     ],
     "why": [
       null,
-      "Names are compared case-insensitively, so Title and title cannot be two separate mappable fields.",
-      "Names are matched by name, not by position in the schema.",
-      "Names are not renamed to lower case automatically; fields that differ only by case are not allowed."
+      "Names are not converted to lower case in the index; a data source or index cannot have fields that differ only by case.",
+      "Field mapping names are matched by name, not by position in the schema.",
+      "Names are compared case-insensitively, so Title and title cannot be two separate mappable fields."
     ],
-    "explanation": "Azure AI Search uses case-insensitive comparison to resolve the field and function names in field mappings. This is convenient, because you don't have to get the casing right, but it means that your data source or index can't have fields that differ only by case.",
+    "explanation": "Azure AI Search uses case-insensitive comparison to resolve the field and function names in field mappings, so casing does not need to match. The same rule means a data source or index cannot have fields that differ only by case; names are matched by name, not by position, and neither field is renamed automatically.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
     "answer": [
       0

@@ -7,7 +7,7 @@
     "late": true,
     "stem": "A support agent may refund up to $100. A $75 refund should run without human approval, a $150 refund must be denied, and a commitment above policy should go to a person. Which control expresses that policy at runtime?",
     "options": [
-      "Agent controls return allow, deny or an approval request",
+      "Agent controls return allow, deny or transform verdicts",
       "A stronger system prompt telling the model to check the amount",
       "A content filter that blocks the word refund",
       "A higher temperature so the model considers the policy"
@@ -18,7 +18,7 @@
       "A content filter classifies harmful content, not business thresholds.",
       "Temperature changes sampling and makes the decision less deterministic."
     ],
-    "explanation": "Agent controls is a managed policy service that evaluates a proposed action at an intervention point such as pre_tool_call and returns allow, deny or transform, with an approval request when the host must review. This is runtime oversight with tool-access controls: the agent stays free to plan the task, but the application enforces the boundary before the tool runs. A prompt, a content filter or a sampling setting does not enforce the limit.",
+    "explanation": "Agent controls is a managed policy service that evaluates a proposed action at an intervention point such as pre_tool_call and returns allow, deny or transform verdicts. An approval request can accompany a deny decision when the host's review process must approve it. The agent stays free to plan the task, but the application enforces the boundary before the tool runs; a prompt, a content filter or a sampling setting does not enforce the limit.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agent-controls/overview",
     "answer": [
       0
@@ -55,20 +55,20 @@
     "skill": "CI/CD evaluation",
     "type": "single",
     "late": true,
-    "stem": "A team wants an offline evaluation of a Foundry agent on every pull request, before a deployment. Which tool fits?",
+    "stem": "A team wants a CI/CD quality gate that runs a registered evaluation and blocks a pull request when its pass rate is below a threshold. Which documented option fits and stores no client secret?",
     "options": [
-      "The Foundry evaluation GitHub Action with a test set",
-      "Continuous evaluation on sampled production traffic",
-      "A trace dashboard reviewed after release",
-      "A red-team scan that runs only in production"
+      "The azd evaluation extension, run with GitHub OIDC instead of a stored secret",
+      "The GitHub evaluation Action's summary report, which blocks a pull request automatically",
+      "A trace dashboard reviewed after release, which shows live quality scores",
+      "Continuous evaluation on sampled production traffic, which can reject the pull request"
     ],
     "why": [
       null,
-      "Continuous evaluation samples live traffic, so it is not a pre-merge gate.",
-      "A dashboard is a review after the fact, not an offline gate.",
-      "A production-only scan cannot block the pull request."
+      "The Action writes results to the run summary; the page describes the azd evaluation extension as the quality gate that can block a pull request below a threshold.",
+      "A trace dashboard is a retrospective view; it does not gate a pull request.",
+      "Continuous evaluation watches production traffic after release, not a pull request before merge."
     ],
-    "explanation": "The Foundry evaluation GitHub Action is the GitHub CI/CD integration that runs offline evaluation of Foundry agents with a supplied test dataset, so a pull request can fail before release. Continuous evaluation watches production traffic, a trace dashboard is retrospective, and a production-only scan is too late to gate the merge. It integrates a Foundry project with CI/CD pipelines.",
+    "explanation": "The GitHub Action page describes the azd evaluation extension as a quality gate: it runs a registered evaluation and blocks a pull request when its pass rate is below a threshold. That workflow uses GitHub OIDC, so no client secret is stored. The Action summary reports results, while a trace dashboard and continuous evaluation observe production after release rather than gating a pull request.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action",
     "answer": [
       0
@@ -102,23 +102,23 @@
   {
     "id": "VIS-54",
     "domain": "vision",
-    "skill": "Visual question answering",
+    "skill": "Multimodal input",
     "type": "single",
     "late": true,
-    "stem": "A vision app must answer a question about a photo without inventing detail. Which instruction best follows Microsoft's image-prompt guidance?",
+    "stem": "A developer prepares a single-image prompt for a vision-enabled chat model and wants to follow Microsoft's image prompt guidance. Where should the image be placed?",
     "options": [
-      "Answer only from what is visible in the image",
-      "Describe what images like this usually contain",
-      "Use general knowledge to fill gaps in the photo",
-      "Raise the temperature so the model explores alternatives"
+      "Before the text instructions for single-image prompts",
+      "After all the text instructions so the model reads the task first",
+      "Inside the system message only, never in the user message",
+      "In a separate request before the question is sent"
     ],
     "why": [
       null,
-      "Typical contents invite hallucination; the answer must come from the image.",
-      "General knowledge is exactly the failure the instruction prevents.",
-      "Higher temperature makes an unsupported answer less repeatable, not more grounded."
+      "The guidance says to place the image before the text for single-image prompts, not after it.",
+      "The page does not restrict images to the system message; placement guidance is about the prompt order.",
+      "Sending a separate request does not put the image in the prompt with the task."
     ],
-    "explanation": "Microsoft's image-prompt guidance asks for output based on only what is visible in the image. That is question-answering grounded in visual evidence: it removes the pressure to invent a plausible answer. Typical-content prompts, general knowledge and higher temperature do not.",
+    "explanation": "Microsoft's image prompt engineering guidance says to place the image before the text for single-image prompts. It also recommends requesting explanations for generated responses and asking the model to describe the image in detail first before completing the specific task.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/gpt-4-v-prompt-engineering",
     "answer": [
       0

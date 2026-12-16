@@ -258,7 +258,7 @@
     "requirements": [
       "R1 — Exact SKUs and part numbers must match, and paraphrased questions must also retrieve the right item.",
       "R2 — Every answer must cite the source it came from; unsupported answers are unacceptable.",
-      "R3 — Peak traffic is steady and predictable, and latency variance must stay low.",
+      "R3 - Traffic peaks are predictable, and latency variance must stay low during campaign peaks.",
       "R4 — A partner must never receive another partner's product content.",
       "R5 — A prompt or model change must not reach production if answer quality regresses.",
       "R6 — Price and availability changes must be reflected within 15 minutes of the catalogue update.",
@@ -290,7 +290,7 @@
       {
         "id": "CS3-Q2",
         "type": "single",
-        "stem": "Contoso retrieves catalogue content through agentic retrieval. Which combination makes every answer cite its source and refuse unsupported answers?",
+        "stem": "Contoso wants every answer to cite its source and refuse unsupported answers. Which approach meets both requirements?",
         "options": [
           "Ask the model in the system prompt to be accurate, then trust its answer without checking it against any retrieved source",
           "Use agentic retrieval so each response carries grounding data and citations, and answer only from that content",
@@ -312,10 +312,10 @@
       {
         "id": "CS3-Q3",
         "type": "single",
-        "stem": "Which deployment choice keeps latency variance low at steady peak traffic?",
+        "stem": "Which deployment choice keeps latency variance low during predictable campaign peaks?",
         "options": [
           "Global Standard, shared pay-as-you-go capacity",
-          "Provisioned throughput sized for the steady peak",
+          "Provisioned throughput sized for the predictable peak",
           "Global Batch, asynchronous jobs with delayed results",
           "The Developer tier for production campaign traffic"
         ],
@@ -328,7 +328,7 @@
         "answer": [
           1
         ],
-        "explanation": "Steady, predictable volume with a strict requirement on latency variance is the case for reserved provisioned capacity. Standard types are best-effort with more variance at sustained load, Batch is asynchronous, and Developer is for evaluating fine-tuned models only.",
+        "explanation": "Predictable peak volume with a strict requirement on latency variance is the case for reserved provisioned capacity. Standard types are best-effort with more variance at sustained load, Batch is asynchronous, and Developer is for evaluating fine-tuned models only.",
         "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types"
       },
       {

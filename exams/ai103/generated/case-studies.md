@@ -206,7 +206,7 @@ The platform team owns the deployment, the evaluation pipeline and the shared ca
 
 - R1 — Exact SKUs and part numbers must match, and paraphrased questions must also retrieve the right item.
 - R2 — Every answer must cite the source it came from; unsupported answers are unacceptable.
-- R3 — Peak traffic is steady and predictable, and latency variance must stay low.
+- R3 - Traffic peaks are predictable, and latency variance must stay low during campaign peaks.
 - R4 — A partner must never receive another partner's product content.
 - R5 — A prompt or model change must not reach production if answer quality regresses.
 - R6 — Price and availability changes must be reflected within 15 minutes of the catalogue update.
@@ -229,7 +229,7 @@ Keyword matching handles exact SKUs and part numbers; vector search handles para
 
 ### CS3-Q2
 
-Contoso retrieves catalogue content through agentic retrieval. Which combination makes every answer cite its source and refuse unsupported answers?
+Contoso wants every answer to cite its source and refuse unsupported answers. Which approach meets both requirements?
 
 - **A.** Raise the temperature so the model explores a wider range of sources and phrasings before answering
 - **B.** Use agentic retrieval so each response carries grounding data and citations, and answer only from that content
@@ -244,16 +244,16 @@ The page says agentic retrieval returns structured responses with grounding data
 
 ### CS3-Q3
 
-Which deployment choice keeps latency variance low at steady peak traffic?
+Which deployment choice keeps latency variance low during predictable campaign peaks?
 
 - **A.** The Developer tier for production campaign traffic
-- **B.** Provisioned throughput sized for the steady peak
+- **B.** Provisioned throughput sized for the predictable peak
 - **C.** Global Standard, shared pay-as-you-go capacity
 - **D.** Global Batch, asynchronous jobs with delayed results
 
 **Answer:** B
 
-Steady, predictable volume with a strict requirement on latency variance is the case for reserved provisioned capacity. Standard types are best-effort with more variance at sustained load, Batch is asynchronous, and Developer is for evaluating fine-tuned models only.
+Predictable peak volume with a strict requirement on latency variance is the case for reserved provisioned capacity. Standard types are best-effort with more variance at sustained load, Batch is asynchronous, and Developer is for evaluating fine-tuned models only.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types)
 

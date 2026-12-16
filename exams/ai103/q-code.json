@@ -262,27 +262,27 @@
   {
     "id": "CODE-11",
     "domain": "vision",
-    "skill": "Image editing",
+    "skill": "Image generation",
     "type": "single",
-    "stem": "This edit request sends 20 reference images in one call. Which documented limit does it violate?",
+    "stem": "This image generation request fails before returning any image. Which documented limit does it violate?",
     "lang": "python",
-    "code": "import requests\n\nfiles = {\n    f\"image[{i}]\": (f\"ref{i}.png\", open(f\"ref{i}.png\", \"rb\"), \"image/png\")\n    for i in range(20)\n}\nbody = {\"prompt\": \"combine these reference shots into one scene\", \"model\": \"gpt-image-1\"}\nresult = requests.post(edit_url, headers=headers, data=body, files=files)",
+    "code": "from openai import OpenAI\n\nclient = OpenAI(base_url=endpoint, api_key=token_provider)\nresult = client.images.generate(\n    model=\"gpt-image-1\",\n    prompt=\"a ceramic mug on a wooden desk\",\n    n=12,\n)",
     "options": [
-      "At most 4 input images can be supplied in one edit request",
-      "At most 16 input images per edit request",
-      "Input images must be smaller than 5 MB each",
-      "Input images must be JPEG files only"
+      "The n parameter accepts 1 to 10 images per request, and this call asks for 12",
+      "The n parameter accepts at most 4 images per request, so 12 is above the cap",
+      "The model ignores n entirely and always generates one image per request",
+      "The model requires size to be set before n can be greater than one"
     ],
     "why": [
-      "The limit is 16 input images, not 4.",
       null,
-      "The size limit is 50 MB per image, not 5 MB.",
-      "PNG is allowed alongside JPG, so the format is not what the request violates."
+      "The documented maximum is 10 images per request, not 4.",
+      "The n parameter selects the number of images up to the 1-10 range; it is not ignored.",
+      "No such ordering rule exists; the request fails because 12 exceeds the n limit."
     ],
     "answer": [
-      1
+      0
     ],
-    "explanation": "The image edit API accepts up to 16 input images, each smaller than 50 MB and in PNG or JPG format, so 20 images exceed the count limit. The size limit is 50 MB, and PNG is allowed alongside JPG.",
+    "explanation": "The GPT-image model table gives the number of images per request as 1-10 images, controlled by the n parameter. A request for n=12 exceeds that limit; 4 is not the maximum, n is not ignored, and size is not a prerequisite for using n.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e"
   },
   {

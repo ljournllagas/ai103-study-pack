@@ -320,7 +320,7 @@
     "domain": "plan",
     "skill": "Guardrails",
     "type": "single",
-    "stem": "A model deployment has a guardrail with violence detection set to High. An agent using that deployment is assigned a different guardrail with violence detection set to Low. What happens for violence detection on the agent?",
+    "stem": "A model deployment has a guardrail with violence detection set to High. A prompt agent that does not use the Microsoft Copilot harness is assigned a different guardrail with violence detection set to Low. What happens for violence detection on the agent?",
     "options": [
       "Both apply and the stricter High setting wins",
       "The agent's own guardrail applies and fully overrides the model's",
@@ -336,7 +336,7 @@
     "answer": [
       1
     ],
-    "explanation": "Risks are detected in an agent based on the guardrail assigned to the agent, not the guardrail of its underlying model. An agentic guardrail fully overrides the model's guardrail. Inheritance only happens when no guardrail is assigned to the agent.",
+    "explanation": "For a prompt agent that does not use the Microsoft Copilot harness, risks are detected based on the guardrail assigned to the agent, not the guardrail of its underlying model. The agent's guardrail fully overrides the model's guardrail. Inheritance only happens when no guardrail is assigned to the agent.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
   },
   {

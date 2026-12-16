@@ -30,7 +30,7 @@
     "skill": "Guardrails",
     "type": "single",
     "late": true,
-    "stem": "A model deployment's guardrail has Violence set to High for input and output. An agent on that deployment is assigned its own guardrail with Violence set to Low for input and output and no Violence control for tool calls or tool responses. How is a tool's response scanned for Violence?",
+    "stem": "A prompt agent that does not use the Microsoft Copilot harness runs on a model deployment whose guardrail sets Violence to High for input and output. The agent's own guardrail sets Violence to Low for input and output and has no Violence control for tool calls or responses. How is a tool's response scanned for Violence?",
     "options": [
       "The tool response is not scanned, because the agent's guardrail fully overrides the model's and has no control there",
       "The tool response is scanned at High, because it falls back to the model deployment's guardrail",
@@ -46,7 +46,7 @@
     "answer": [
       0
     ],
-    "explanation": "Risks are detected in an agent from the guardrail assigned to the agent, not from its model's guardrail, and the agent guardrail fully overrides the model's. With no Violence control for tool calls or responses, those are not scanned for Violence, while user queries and the final output are scanned at Low.",
+    "explanation": "For a prompt agent that does not use the Microsoft Copilot harness, risks are detected from the guardrail assigned to the agent, not from its model's guardrail, and the agent's guardrail fully overrides the model's. With no Violence control for tool calls or responses, those are not scanned for Violence, while user queries and the final output are scanned at Low.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
   },
   {
@@ -55,7 +55,7 @@
     "skill": "Guardrails",
     "type": "single",
     "late": true,
-    "stem": "An agent uses a model deployment whose guardrail is named MyCustomGuardrails, and no guardrail has been assigned to the agent itself. Which guardrail applies to the agent?",
+    "stem": "A prompt agent that does not use the Microsoft Copilot harness uses a model deployment whose guardrail is named MyCustomGuardrails, and no guardrail has been assigned to the agent itself. Which guardrail applies to the agent?",
     "options": [
       "MyCustomGuardrails, inherited from the model deployment",
       "Microsoft.DefaultV2, because every agent starts with it",
@@ -71,7 +71,7 @@
     "answer": [
       0
     ],
-    "explanation": "If no custom guardrail is assigned to an agent, it inherits the guardrail of its underlying model deployment, here MyCustomGuardrails. An agent uses Microsoft.DefaultV2 only if its model deployment uses it or it is assigned explicitly, and guardrails override rather than merge.",
+    "explanation": "If no custom guardrail is assigned to a prompt agent that does not use the Microsoft Copilot harness, the agent inherits the guardrail of its underlying model deployment, here MyCustomGuardrails. The agent uses Microsoft.DefaultV2 only if its model deployment uses it or it is assigned explicitly, and guardrails override rather than merge.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
   },
   {

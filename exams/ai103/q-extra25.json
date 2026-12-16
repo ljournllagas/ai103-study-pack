@@ -174,20 +174,20 @@
     "skill": "Video analysis",
     "type": "single",
     "late": true,
-    "stem": "A team analyzes training videos recorded in a language that is not one of the supported multilingual transcription locales. The transcripts are poor. What should they do?",
+    "stem": "A team needs each detected shot in an analyzed video represented completely so field extraction has enough images to work from. Which Content Understanding video capability provides this?",
     "options": [
-      "Configure the locale explicitly, because unsupported locales otherwise produce a result based on the closest supported locale",
-      "Leave the locale on auto, because the service always detects an unsupported language and switches to a matching model",
-      "Remove the audio and rely on the visual analysis, because transcription is only reliable for the supported locales",
-      "Enable diarization, because speaker separation repairs the transcript when the detected language is wrong"
+      "Key frame extraction, which pulls key frames to represent each shot completely",
+      "Shot detection, which only returns the millisecond timestamps of each boundary",
+      "Custom segmentation with enableSegment, which slices the video by prompt",
+      "Frame sampling, which inspects one frame per second across the video"
     ],
     "why": [
       null,
-      "Unsupported locales produce a result based on the closest supported locale, so the service does not switch to a matching model.",
-      "Dropping the audio loses the spoken content; the documented fix is to configure the locale.",
-      "Diarization separates speakers and does not repair a transcript made with the wrong locale."
+      "Shot detection identifies shot boundaries and timestamps; it does not extract the key frames that represent each shot.",
+      "Custom segmentation uses a generative model to slice content; it is not the key-frame extraction capability described.",
+      "Sampling about one frame per second is a processing limitation, not the capability that keeps enough key frames per shot."
     ],
-    "explanation": "When multilingual transcription is used, files with unsupported locales produce a result based on the closest supported locale, which is likely incorrect. To avoid transcription quality issues, configure locales when you are not using a locale supported for multilingual transcription.",
+    "explanation": "Key frame extraction pulls key frames from videos to represent each shot completely, ensuring each shot has enough key frames for field extraction to work effectively. Shot detection identifies boundaries, custom segmentation slices content by prompt, and one-frame-per-second sampling is a documented processing limit.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
     "answer": [
       0

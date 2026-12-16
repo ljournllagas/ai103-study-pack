@@ -54,23 +54,23 @@
     "domain": "genai",
     "skill": "Responses API",
     "type": "single",
-    "stem": "A chat application must keep its request payload roughly constant as a conversation grows, with the service retaining the conversation. Which approach achieves this?",
+    "stem": "A team submits a long-running reasoning request through the Responses API and wants the call to return immediately so it can poll for completion. Which request setting should it use?",
     "options": [
-      "Chat Completions with the full messages array resent each turn",
-      "The Responses API using previous_response_id",
-      "Chat Completions with a larger max_output_tokens",
-      "Fine-tuning the model on the conversation"
+      "Set background to true on the create request",
+      "Set store to false so the request runs asynchronously",
+      "Set stream to true so the call returns before generation finishes",
+      "Pass the response ID in previous_response_id so the run queues in the background"
     ],
     "why": [
-      "Resending the full messages array makes the payload grow with every turn.",
       null,
-      "max_output_tokens limits the reply length; the client still resends the whole conversation.",
-      "Fine-tuning changes model behaviour; it does not hold a live conversation's state."
+      "Setting store to false controls response storage, not asynchronous execution; background mode also requires store=true.",
+      "stream=true streams output as it is generated; it does not make the create call queue a background task.",
+      "previous_response_id chains a later turn to an earlier response; it does not start background mode."
     ],
     "answer": [
-      1
+      0
     ],
-    "explanation": "The Responses API keeps state server-side: you send the new input plus the previous response id, so the payload stays flat. Chat Completions requires the client to resend the whole messages array, which grows with each turn.",
+    "explanation": "Background mode queues a long-running task: when a request sets background=true, the service returns immediately with a response ID and a queued status that the app uses to poll, stream or cancel the task. Background mode requires store=true, and setting store=false disables it.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
   },
   {

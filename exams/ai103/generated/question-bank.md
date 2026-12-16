@@ -515,12 +515,12 @@ A support agent may refund up to $100. A $75 refund should run without human app
 
 - **A.** A stronger system prompt telling the model to check the amount
 - **B.** A content filter that blocks the word refund
-- **C.** Agent controls return allow, deny or an approval request
+- **C.** Agent controls return allow, deny or transform verdicts
 - **D.** A higher temperature so the model considers the policy
 
 **Answer:** C
 
-Agent controls is a managed policy service that evaluates a proposed action at an intervention point such as pre_tool_call and returns allow, deny or transform, with an approval request when the host must review. This is runtime oversight with tool-access controls: the agent stays free to plan the task, but the application enforces the boundary before the tool runs. A prompt, a content filter or a sampling setting does not enforce the limit.
+Agent controls is a managed policy service that evaluates a proposed action at an intervention point such as pre_tool_call and returns allow, deny or transform verdicts. An approval request can accompany a deny decision when the host's review process must approve it. The agent stays free to plan the task, but the application enforces the boundary before the tool runs; a prompt, a content filter or a sampling setting does not enforce the limit.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agent-controls/overview)
 
@@ -556,16 +556,16 @@ Project tool controls are the runtime tool-access controls for agent behavior. S
 
 ### PLAN-111 · CI/CD evaluation
 
-A team wants an offline evaluation of a Foundry agent on every pull request, before a deployment. Which tool fits?
+A team wants a CI/CD quality gate that runs a registered evaluation and blocks a pull request when its pass rate is below a threshold. Which documented option fits and stores no client secret?
 
-- **A.** A trace dashboard reviewed after release
-- **B.** The Foundry evaluation GitHub Action with a test set
-- **C.** Continuous evaluation on sampled production traffic
-- **D.** A red-team scan that runs only in production
+- **A.** A trace dashboard reviewed after release, which shows live quality scores
+- **B.** The azd evaluation extension, run with GitHub OIDC instead of a stored secret
+- **C.** The GitHub evaluation Action's summary report, which blocks a pull request automatically
+- **D.** Continuous evaluation on sampled production traffic, which can reject the pull request
 
 **Answer:** B
 
-The Foundry evaluation GitHub Action is the GitHub CI/CD integration that runs offline evaluation of Foundry agents with a supplied test dataset, so a pull request can fail before release. Continuous evaluation watches production traffic, a trace dashboard is retrospective, and a production-only scan is too late to gate the merge. It integrates a Foundry project with CI/CD pipelines.
+The GitHub Action page describes the azd evaluation extension as a quality gate: it runs a registered evaluation and blocks a pull request when its pass rate is below a threshold. That workflow uses GitHub OIDC, so no client secret is stored. The Action summary reports results, while a trace dashboard and continuous evaluation observe production after release rather than gating a pull request.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action)
 
@@ -617,7 +617,7 @@ The page lists four intervention points: user input, tool call (preview, agents 
 
 ### PLAN-14 · Guardrails
 
-A model deployment has a guardrail with violence detection set to High. An agent using that deployment is assigned a different guardrail with violence detection set to Low. What happens for violence detection on the agent?
+A model deployment has a guardrail with violence detection set to High. A prompt agent that does not use the Microsoft Copilot harness is assigned a different guardrail with violence detection set to Low. What happens for violence detection on the agent?
 
 - **A.** Both apply and the stricter High setting wins
 - **B.** The agent's own guardrail applies and fully overrides the model's
@@ -626,7 +626,7 @@ A model deployment has a guardrail with violence detection set to High. An agent
 
 **Answer:** B
 
-Risks are detected in an agent based on the guardrail assigned to the agent, not the guardrail of its underlying model. An agentic guardrail fully overrides the model's guardrail. Inheritance only happens when no guardrail is assigned to the agent.
+For a prompt agent that does not use the Microsoft Copilot harness, risks are detected based on the guardrail assigned to the agent, not the guardrail of its underlying model. The agent's guardrail fully overrides the model's guardrail. Inheritance only happens when no guardrail is assigned to the agent.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview)
 
@@ -1082,7 +1082,7 @@ User input and output apply to both models and agents. The tool call point scans
 
 ### PLAN-47 · Guardrails
 
-A model deployment's guardrail has Violence set to High for input and output. An agent on that deployment is assigned its own guardrail with Violence set to Low for input and output and no Violence control for tool calls or tool responses. How is a tool's response scanned for Violence?
+A prompt agent that does not use the Microsoft Copilot harness runs on a model deployment whose guardrail sets Violence to High for input and output. The agent's own guardrail sets Violence to Low for input and output and has no Violence control for tool calls or responses. How is a tool's response scanned for Violence?
 
 - **A.** The tool response is scanned at High, because it falls back to the model deployment's guardrail
 - **B.** The tool response is scanned at High on the way in and at Low on the way out, using both guardrails in turn
@@ -1091,13 +1091,13 @@ A model deployment's guardrail has Violence set to High for input and output. An
 
 **Answer:** D
 
-Risks are detected in an agent from the guardrail assigned to the agent, not from its model's guardrail, and the agent guardrail fully overrides the model's. With no Violence control for tool calls or responses, those are not scanned for Violence, while user queries and the final output are scanned at Low.
+For a prompt agent that does not use the Microsoft Copilot harness, risks are detected from the guardrail assigned to the agent, not from its model's guardrail, and the agent's guardrail fully overrides the model's. With no Violence control for tool calls or responses, those are not scanned for Violence, while user queries and the final output are scanned at Low.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview)
 
 ### PLAN-48 · Guardrails
 
-An agent uses a model deployment whose guardrail is named MyCustomGuardrails, and no guardrail has been assigned to the agent itself. Which guardrail applies to the agent?
+A prompt agent that does not use the Microsoft Copilot harness uses a model deployment whose guardrail is named MyCustomGuardrails, and no guardrail has been assigned to the agent itself. Which guardrail applies to the agent?
 
 - **A.** MyCustomGuardrails, inherited from the model deployment
 - **B.** Microsoft.DefaultV2, because every agent starts with it
@@ -1106,7 +1106,7 @@ An agent uses a model deployment whose guardrail is named MyCustomGuardrails, an
 
 **Answer:** A
 
-If no custom guardrail is assigned to an agent, it inherits the guardrail of its underlying model deployment, here MyCustomGuardrails. An agent uses Microsoft.DefaultV2 only if its model deployment uses it or it is assigned explicitly, and guardrails override rather than merge.
+If no custom guardrail is assigned to a prompt agent that does not use the Microsoft Copilot harness, the agent inherits the guardrail of its underlying model deployment, here MyCustomGuardrails. The agent uses Microsoft.DefaultV2 only if its model deployment uses it or it is assigned explicitly, and guardrails override rather than merge.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview)
 
@@ -1184,7 +1184,7 @@ Global Standard is the default for general workloads. Data Zone Provisioned comb
 
 ### PLAN-55 · Guardrails
 
-Decide whether each statement about Foundry guardrails is true.
+Decide whether each statement about Foundry guardrails for a prompt agent that does not use the Microsoft Copilot harness is true.
 
 - **1. Risks in an agent are detected using the guardrail assigned to the agent.**
   - **A.** Yes
@@ -1201,7 +1201,7 @@ Decide whether each statement about Foundry guardrails is true.
 
 **Answer:** 1A, 2B, 3B, 4A
 
-An agent is checked against the guardrail it is assigned, which fully overrides its model's guardrail. Tool call and tool response are agent-only intervention points, while user input and output apply to both. All customers can turn content harms off for inputs, but turning them off for outputs needs approval.
+Risks in a prompt agent that does not use the Microsoft Copilot harness are detected using the guardrail assigned to the agent, which fully overrides its model's guardrail. Tool call and tool response are agent-only intervention points, while user input and output apply to both. All customers can turn content harms off for inputs, but turning them off for outputs needs approval.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview)
 
@@ -2097,16 +2097,16 @@ With require_approval set to always, the application reviews the requested serve
 
 ### GEN-03 · Responses API
 
-A chat application must keep its request payload roughly constant as a conversation grows, with the service retaining the conversation. Which approach achieves this?
+A team submits a long-running reasoning request through the Responses API and wants the call to return immediately so it can poll for completion. Which request setting should it use?
 
-- **A.** The Responses API using previous_response_id
-- **B.** Chat Completions with the full messages array resent each turn
-- **C.** Chat Completions with a larger max_output_tokens
-- **D.** Fine-tuning the model on the conversation
+- **A.** Set background to true on the create request
+- **B.** Set stream to true so the call returns before generation finishes
+- **C.** Pass the response ID in previous_response_id so the run queues in the background
+- **D.** Set store to false so the request runs asynchronously
 
 **Answer:** A
 
-The Responses API keeps state server-side: you send the new input plus the previous response id, so the payload stays flat. Chat Completions requires the client to resend the whole messages array, which grows with each turn.
+Background mode queues a long-running task: when a request sets background=true, the service returns immediately with a response ID and a queued status that the app uses to poll, stream or cancel the task. Background mode requires store=true, and setting store=false disables it.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
 
@@ -2204,7 +2204,7 @@ Good grounding combines appropriate content, smart queries, and query logic that
 
 A compliance team requires that the files used by a file search tool stay in the company's own storage and are ingested by the company's own Azure AI Search resource. Which setup meets this?
 
-- **A.** The basic agent setup, which keeps the files in your own storage because Foundry manages that account for you
+- **A.** The basic agent setup, which uses Microsoft-managed storage and search resources
 - **B.** The standard agent setup, which keeps the files in your own storage and ingests them with your Azure AI Search resource
 - **C.** Any setup with a private endpoint, because the endpoint moves the managed vector store into your subscription
 - **D.** A hosted agent with the file search tool, because hosted agents never copy files outside the project's region
@@ -2687,7 +2687,7 @@ You are enabling tracing for agents in a Microsoft Foundry project. For each of 
 
 **Answer:** 1A, 2A, 3B, 4B
 
-In Foundry, traces are exported to Azure Monitor Application Insights, and retention and sampling follow that resource's configuration. Tracing is available in all regions where Foundry is supported, and it is generally available for prompt and hosted agents; workflow and external agents are the ones in preview.
+In Foundry, traces are exported to Azure Monitor Application Insights, and retention and sampling follow that resource's configuration. Tracing is available in all regions where Foundry is supported, and it is generally available for prompt, hosted, and external agents; workflow agents are in preview.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/concepts/trace-agent-concept)
 
@@ -3487,7 +3487,7 @@ With Invocations the client supplies the session ID, and there is no platform-ma
 A team wants to send 10 percent of a hosted agent's traffic to a new version while 90 percent stays on the current version. Which statement is true about routing traffic this way?
 
 - **A.** Two endpoints that share the same agent identity, load-balanced by the platform across versions
-- **B.** Traffic splitting is not supported; an endpoint serves one version at a time, so you deploy a new version
+- **B.** Traffic splitting is not supported; an endpoint routes 100% of its traffic to one version at a time
 - **C.** Editing the current version in place and changing its environment variables to point at the new code
 - **D.** A weighted traffic percentage that you set on the agent endpoint for each version, with the remainder routed to the current version
 
@@ -3808,43 +3808,46 @@ Data comes first, with validation examples kept out of the training set. The fil
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning)
 
-### GEN-80 · Foundry workflows
+### GEN-80 · Declarative workflows
 
-A team needs a repeatable process in which three existing Foundry agents run in a fixed order, a branch depends on a variable, and a person approves one step. They want to build it visually, with no orchestration code. Which Foundry capability is designed for this?
+A team wants business users to modify a frequently changing agent orchestration by editing YAML, without code changes. Which approach does Microsoft Agent Framework recommend?
 
-- **A.** A Foundry workflow, a declarative sequence of actions that orchestrates agents
-- **B.** A hosted agent deployed in a container, with the branching logic written in its code
-- **C.** A fine-tuned model trained on examples of the three roles and their order
-- **D.** A single prompt agent whose instructions describe all three roles and the approval step
+- **A.** A declarative workflow, because its YAML definition changes without code edits
+- **B.** A prompt agent that describes the orchestration steps in natural-language instructions
+- **C.** A fine-tuned model trained on many examples of the workflow changes and edits
+- **D.** A programmatic workflow, because any orchestration change requires application code
 
 **Answer:** A
 
-Foundry workflows are UI-based tools for declarative, predefined sequences of actions that orchestrate agents and business logic in a visual builder. They suit repeatable multi-agent processes with if/else branching, variable handling and human-in-the-loop steps, without writing code. Retirement: Foundry retires workflows on 1 December 2026, and new workflows should use Microsoft Agent Framework. The other choices are not the visual, declarative builder described for this scenario.
+Microsoft's declarative workflow guidance recommends declarative workflows for standard orchestration patterns, workflows that change frequently, and cases where non-developers need to modify them. A declarative workflow is defined in YAML configuration files instead of code, so business users can control agent behavior and workflow logic changes without editing code; programmatic workflows suit complex custom logic and integration with existing Python code.
 
-[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/declarative)
 
-### GEN-81 · Foundry workflows
+### GEN-81 · Declarative workflows
 
-Choose the Foundry workflow template that fits each requirement.
+For each requirement, choose the Microsoft Agent Framework declarative workflow action kind that meets it.
 
-- **1. A step-by-step pipeline in which each agent receives the previous agent's result, in a defined order**
-  - **A.** Group chat
-  - **B.** Sequential
-  - **C.** Human in the loop
-- **2. An approval request that pauses the run, asks a person a question and waits for the reply before continuing**
-  - **A.** Group chat
-  - **B.** Human in the loop
-  - **C.** Sequential
-- **3. Escalation or expert hand-off, where control passes dynamically between agents based on context or rules**
-  - **A.** Sequential
-  - **B.** Human in the loop
-  - **C.** Group chat
+- **1. Invoke a registered function directly without going through an AI agent**
+  - **A.** InvokeFunctionTool
+  - **B.** HttpRequestAction
+  - **C.** InvokeMcpTool
+  - **D.** InvokeAzureAgent
+- **2. Call a tool on an MCP server**
+  - **A.** InvokeFunctionTool
+  - **B.** HttpRequestAction
+  - **C.** InvokeAzureAgent
+  - **D.** InvokeMcpTool
+- **3. Send an HTTP request to an external endpoint**
+  - **A.** InvokeFunctionTool
+  - **B.** InvokeMcpTool
+  - **C.** InvokeAzureAgent
+  - **D.** HttpRequestAction
 
-**Answer:** 1B, 2B, 3C
+**Answer:** 1A, 2D, 3D
 
-Foundry's workflow templates are Human in the loop, Sequential and Group chat. Human in the loop asks the user a question and awaits input before it proceeds. Sequential passes each result to the next agent in a defined order. Group chat passes control between agents based on context or rules, for escalation, fallback or expert hand-off. Retirement: Foundry retires workflows on 1 December 2026; new workflows should use Microsoft Agent Framework.
+Declarative workflows provide distinct action kinds for each task: InvokeFunctionTool invokes a registered function directly without going through an AI agent, InvokeMcpTool invokes a tool on an MCP server, and HttpRequestAction sends an HTTP request through the configured handler. InvokeAzureAgent calls a Foundry agent rather than any of those endpoints.
 
-[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/declarative)
 
 ### GEN-82 · Foundry workflows
 
@@ -3861,20 +3864,20 @@ The workflow designer does not support hosted agents. To coordinate tasks, call 
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
 
-### GEN-83 · Foundry workflows
+### GEN-83 · Declarative workflows
 
-A developer rearranges the nodes of a Foundry workflow, closes the browser tab, and finds the earlier layout when they return. What explains this?
+A declarative workflow must branch to different agent actions based on a category value and provide a fallback when no condition matches. Which action kind should it use?
 
-- **A.** Foundry saves a workflow only when the run succeeds, so a layout that was never run cannot be kept
-- **B.** Foundry saves each change as a new version automatically, so the earlier layout was simply selected from the Version list
-- **C.** Foundry keeps edits in a draft that expires after the session, so the developer must switch to the YAML view to keep them
-- **D.** Foundry does not save workflows automatically, so Save must be selected after every change to preserve the work
+- **A.** Foreach, which repeats the same actions for every item in a collection until it ends
+- **B.** SetVariable, which assigns one value to a workflow variable without branching
+- **C.** GotoAction, which jumps to a fixed action id without evaluating any conditions
+- **D.** ConditionGroup, which evaluates multiple conditions and runs elseActions when none match
 
 **Answer:** D
 
-Foundry doesn't save workflows automatically; select Save after every change. Each save then creates a new, unchangeable version, and the Version list shows the history. Retirement: Foundry retires workflows on 1 December 2026, and new workflows should use Microsoft Agent Framework.
+The ConditionGroup action evaluates multiple conditions like a switch/case statement and supports elseActions for when no condition matches. Foreach iterates a collection, GotoAction jumps to an action id, and SetVariable assigns a value, so none of them provides conditional routing with a fallback.
 
-[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/declarative)
 
 ### GEN-84 · Foundry workflows
 
@@ -3901,7 +3904,7 @@ The workflow page recommends Microsoft Agent Framework for most teams, which sup
 
 ### GEN-85 · Foundry workflows
 
-Foundry is retiring its visual workflow designer and in-portal workflow execution on December 1, 2026. A team exported a workflow's YAML definition. How can that definition keep running in Foundry after the retirement?
+Foundry retired its visual workflow designer and in-portal workflow execution on December 1, 2026. A team exported a workflow's YAML definition before the retirement. How can that definition keep running in Foundry now?
 
 - **A.** Keep the workflow in the portal and run it with Run Workflow, which stays available for YAML definitions
 - **B.** Deploy the YAML-based workflow definition as a hosted agent, which Foundry continues to run
@@ -3910,54 +3913,54 @@ Foundry is retiring its visual workflow designer and in-portal workflow executio
 
 **Answer:** B
 
-After December 1, 2026 the visual designer and in-portal workflow execution are not supported, but Foundry continues to run YAML-based workflow definitions when you deploy them as a hosted agent. The YAML definition is the portable artifact to export before the designer goes away.
+After December 1, 2026 the visual designer and in-portal workflow execution are not supported, but Foundry continues to run YAML-based workflow definitions when you deploy them as a hosted agent. The YAML definition is the portable artifact to export before the designer is retired.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
 
-### GEN-86 · Foundry workflows
+### GEN-86 · Declarative workflows
 
-A developer's Foundry project has agents and model deployments, but the Workflows option is not visible and they cannot create or edit workflows. What should they confirm first?
+A Python declarative workflow uses =Concat(Local.prefix, Workflow.Inputs.name). Which option maps its input, output, local and system variable namespaces correctly?
 
-- **A.** That a private endpoint is attached to the project's resource
-- **B.** That the project's models are deployed with the Global Standard type
-- **C.** That they have the Contributor role or higher on the project
-- **D.** That they hold the Owner role on the whole Azure subscription
+- **A.** Inputs: Environment.*; outputs: Context.*; local: Session.*; system: System.*
+- **B.** Inputs: Conversation.*; outputs: Workflow.*; local: Global.*; system: Local.*
+- **C.** Inputs: Workflow.Inputs.*; outputs: Workflow.Outputs.*; local: Local.*; system: System.*
+- **D.** Inputs: System.*; outputs: Local.*; local: Workflow.Outputs.*; system: Workflow.Inputs.*
 
 **Answer:** C
 
-If the Workflows option is not visible, or workflows cannot be created or edited, confirm the Contributor role or higher on the project. The page names no subscription-wide Owner requirement, deployment type or private-endpoint condition. Retirement: Foundry retires workflows on 1 December 2026.
+In Python declarative workflows, values are organized with namespaces: Workflow.Inputs.* holds input parameters, Workflow.Outputs.* holds output values, Local.* holds variables local to the workflow, and System.* holds system-provided values such as System.ConversationId. Values that begin with = are evaluated as expressions.
 
-[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/declarative)
 
-### GEN-87 · Foundry workflows
+### GEN-87 · Declarative workflows
 
-A workflow saves a person's reply from an Ask a question node as Var01. The next node's Power Fx formula {Upper(Var01)} fails with the error "Name isn't valid". What is the fix?
+A declarative workflow must ask the user for a free-text name during a run and store the reply in a workflow variable. Which action kind should it use?
 
-- **A.** Add the scope prefix for a local variable and write Local.Var01
-- **B.** Wrap the name in Text() so that the variable is converted to a string first
-- **C.** Rename the variable to Conversation.Var01 so that it belongs to the current conversation
-- **D.** Add the scope prefix for a system variable and write System.Var01
+- **A.** A Question action, which asks the user a question and stores the response
+- **B.** An EndWorkflow action, which terminates execution before returning a value
+- **C.** A Foreach action, which repeats a block of actions for every item in a collection
+- **D.** A SendActivity action, which sends a message to the user without collecting a reply
 
 **Answer:** A
 
-A variable used in a Power Fx formula must carry a prefix for its scope: System. for system variables and Local. for local variables. A variable you save from a node is local, so Local.Var01 is valid. A missing prefix gives "Name isn't valid", whereas a type conversion such as Text() addresses the different "Type mismatch" error. Retirement: Foundry retires workflows on 1 December 2026.
+The Question action asks the user a question and stores the response in the configured workflow variable. SendActivity sends a message without waiting for an answer, EndWorkflow ends the run, and Foreach iterates over a collection.
 
-[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/declarative)
 
-### GEN-88 · Foundry workflows
+### GEN-88 · Declarative workflows
 
-Later nodes of a Foundry workflow need to read named fields from an agent's reply instead of parsing free text. How is the agent node set up?
+A declarative workflow must call a registered Foundry agent in the current conversation and save its response object for a later action. Which action fits?
 
-- **A.** Enable the YAML visualizer view, which converts every agent reply to JSON before the next node runs
-- **B.** Set the agent's Text format to JSON Schema with the schema pasted in, then save its JSON output as a new variable
-- **C.** Add a Logic node that splits the reply text at each comma and stores every piece as a separate local variable
-- **D.** Ask for JSON in the agent's instructions and read the reply directly, since no response format setting exists
+- **A.** SendActivity whose activity text contains the name of the agent to call
+- **B.** InvokeAzureAgent with agent.name, a conversationId expression and output.responseObject
+- **C.** InvokeMcpTool with the agent's display name as serverUrl and no conversation context
+- **D.** HttpRequestAction using a GET request whose URL is the agent's registered name
 
 **Answer:** B
 
-To return structured output, open the agent's details, select the parameter icon, set Text format to JSON Schema and paste the schema. In the action settings, save the output (json_object or json_schema) as a new variable that later nodes can read. The YAML view only changes how the workflow definition is stored and edited. Retirement: Foundry retires workflows on 1 December 2026.
+The InvokeAzureAgent action invokes a Foundry agent. It takes agent.name to identify the registered agent and an optional conversationId, and output.responseObject stores the agent's response object in a workflow variable for later actions.
 
-[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow)
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/declarative)
 
 ### GEN-89 · Orchestration
 
@@ -4119,7 +4122,7 @@ A vector store holds up to 10,000 files. The maximum file size is 512 MB, and ea
 
 ### GEN-99 · Tools
 
-A file search agent worked for weeks, then every run on one long-lived conversation started failing. The conversation uses a vector store created through the conversation's tool resources. What is the cause and fix?
+A file search agent worked for weeks. After the team left one long-lived conversation idle for more than a week, every run on that conversation started failing. The conversation uses a vector store created through the conversation's tool resources. What is the cause and fix?
 
 - **A.** The files exceeded the 512 MB limit while they were being indexed; split each file and upload the pieces to a brand new vector store
 - **B.** The vector store expired after its default period of inactivity; recreate it with the same files and reattach it to the conversation
@@ -4149,29 +4152,29 @@ Completeness is capped by what reaches the prompt, and the RAG pattern exposes c
 
 ## Computer vision (10–15%)
 
-### CODE-11 · Image editing
+### CODE-11 · Image generation
 
-This edit request sends 20 reference images in one call. Which documented limit does it violate?
+This image generation request fails before returning any image. Which documented limit does it violate?
 
 ```python
-import requests
+from openai import OpenAI
 
-files = {
-    f"image[{i}]": (f"ref{i}.png", open(f"ref{i}.png", "rb"), "image/png")
-    for i in range(20)
-}
-body = {"prompt": "combine these reference shots into one scene", "model": "gpt-image-1"}
-result = requests.post(edit_url, headers=headers, data=body, files=files)
+client = OpenAI(base_url=endpoint, api_key=token_provider)
+result = client.images.generate(
+    model="gpt-image-1",
+    prompt="a ceramic mug on a wooden desk",
+    n=12,
+)
 ```
 
-- **A.** At most 4 input images can be supplied in one edit request
-- **B.** Input images must be JPEG files only
-- **C.** At most 16 input images per edit request
-- **D.** Input images must be smaller than 5 MB each
+- **A.** The n parameter accepts at most 4 images per request, so 12 is above the cap
+- **B.** The model ignores n entirely and always generates one image per request
+- **C.** The n parameter accepts 1 to 10 images per request, and this call asks for 12
+- **D.** The model requires size to be set before n can be greater than one
 
 **Answer:** C
 
-The image edit API accepts up to 16 input images, each smaller than 50 MB and in PNG or JPG format, so 20 images exceed the count limit. The size limit is 50 MB, and PNG is allowed alongside JPG.
+The GPT-image model table gives the number of images per request as 1-10 images, controlled by the n parameter. A request for n=12 exceeds that limit; 4 is not the maximum, n is not ignored, and size is not a prerequisite for using n.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e)
 
@@ -4223,16 +4226,16 @@ The input_fidelity parameter controls how much effort the model puts into matchi
 
 ### VIS-03 · Video generation
 
-A call to the video generation API returns immediately with an identifier rather than a video. What does this indicate?
+A team wants several variations of a Sora 2 (preview) clip from one generation job at 720p resolution. What is the maximum number of variants the job can produce?
 
-- **A.** The prompt was rejected by the content filter and the identifier names the violation
-- **B.** The model is unavailable in the region, so a placeholder identifier was returned
-- **C.** Video generation is an asynchronous job; you must poll for status and then download
-- **D.** The request failed silently and the identifier is just an error code
+- **A.** One variant, because multiple variants are disabled for 720p
+- **B.** Four variants, the same maximum as other resolutions
+- **C.** Two variants, because 720p allows a maximum of two
+- **D.** Unlimited variants, as long as only one job runs at a time
 
 **Answer:** C
 
-Video generation is a long-running asynchronous operation: create a job, poll its status, then download the result. It is not a single blocking call. An identifier only means the job was created; a content-policy failure shows up as an error or as a failed job status with a failure_reason.
+The Sora 2 video-generation guidance says you can request multiple variants in one job: the feature is disabled at 1080p, the maximum is two variants at 720p, and the maximum is four variants at other resolutions.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
 
@@ -4341,20 +4344,20 @@ Foundry's content filtering works alongside core models and image generation mod
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry-classic/foundry-models/concepts/content-filter)
 
-### VIS-12 · Responsible AI
+### VIS-12 · Content provenance
 
-A scanned-document summariser is protected by a Foundry guardrail whose controls include Spotlighting (preview). The same guardrail is applied to a model deployment and to an agent in Foundry Agent Service. What happens to that control?
+A media studio needs to programmatically verify provenance signals at scale across thousands of generated images. Which Microsoft capability is documented for this?
 
-- **A.** The guardrail can't be assigned to an agent while it holds that control
-- **B.** It takes effect on the model deployment but not on the agent
-- **C.** The control is enforced on the agent but skipped on the model deployment
-- **D.** It takes effect on both, at a lower blocking level on the agent
+- **A.** Content Credentials Verify webpage: manual inspection of one file at a time
+- **B.** Content Provenance Detection API: programmatic verification at scale
+- **C.** Prompt Shields: detecting instructions hidden inside untrusted content
+- **D.** EXIF metadata reader: displaying camera model and settings stored in the file
 
 **Answer:** B
 
-Spotlighting (Preview) is applicable to models but not yet supported for agents. When a guardrail with such a preview control is applied to an agent, the control doesn't take effect for that agent, while it still applies to models that use the same guardrail. The guardrail isn't rejected and no lower blocking level is applied.
+The content provenance page lists two free detection options: the Content Provenance Detection website for manually uploading files, and the Content Provenance Detection API to programmatically verify and process provenance information at scale. A compliance workflow that checks many images in code should call the API.
 
-[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview)
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/content-safety/provenance-disclosure)
 
 ### VIS-13 · Region identification
 
@@ -4553,16 +4556,16 @@ Sora 2 supports remix: making targeted adjustments to existing videos instead of
 
 ### VIS-27 · Video editing
 
-A team wants to add visual effects to a clip generated earlier with Sora 2 while keeping its existing footage. Which input combination should they send?
+A team wants to edit a specific region of an existing video with Sora 2 by supplying a video file and a prompt. Which documented request structure supports video inpainting?
 
-- **A.** Two text prompts, one for the original scene and one for the effect, sent as one request
-- **B.** A still image plus a text prompt, which animates the image or uses it as a starting frame
-- **C.** A text prompt alone, which generates a brand-new clip without using the existing footage
-- **D.** A video plus a text prompt that describes the modification
+- **A.** A request for four variants that lets the service choose the region to edit automatically
+- **B.** A text-only JSON request with remix_video_id and no input file or crop bounds
+- **C.** An image-plus-text JSON request that animates a still frame into a whole new clip
+- **D.** A multipart job request with inpaint_items specifying type video, the file and crop_bounds
 
 **Answer:** D
 
-The quickstart's input table pairs a video plus a text prompt with extending or modifying existing footage, such as adding visual effects to existing clips. An image plus a text prompt animates a still or sets the starting frame, and a text prompt alone creates a new clip.
+The video-generation quickstart shows video inpainting as a multipart create-job request. Its inpaint_items entry sets type to video, names the input video file, and uses crop_bounds to specify the region to change; the prompt describes the new scene.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
 
@@ -4583,16 +4586,16 @@ A failed job points to a content policy violation or an internal error, so read 
 
 ### VIS-29 · Video generation
 
-A designer sends a Sora 2 job whose reference image is a photo of a person's face, and the job is rejected. What explains this?
+A team writes Sora 2 prompts in Japanese and sees weaker generation quality. What does Microsoft's Sora 2 guidance recommend for prompt language?
 
-- **A.** Reference images are accepted only after they are resized to a square 1080 by 1080 frame
-- **B.** Image inputs are accepted only on deployments that use the Global Batch deployment type
-- **C.** Input images that contain human faces are currently rejected by the Sora 2 API
-- **D.** Reference photos need the caller to hold the Foundry Owner role before the API accepts them
+- **A.** Use only English, because the API rejects every other language as a content-policy violation
+- **B.** Use any language, because prompt language has no documented effect on video generation performance
+- **C.** Use English or other Latin-script languages for best video generation performance
+- **D.** Translate prompts into symbols and emoji, which the model parses more reliably than words
 
 **Answer:** C
 
-The Sora 2 API lists content restrictions: input images with faces of humans are currently rejected, real people including public figures cannot be generated, and copyrighted characters and music are rejected. Image size, deployment type and role are not what rejects a photo of a face.
+The Sora 2 best-practices guidance says to write text prompts in English or other Latin-script languages for the best video generation performance. It does not document a rejection rule for other languages or an emoji syntax, and it does not say that prompt language has no effect on performance.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
 
@@ -4711,16 +4714,16 @@ Shot detection identifies segments aligned with shot boundaries, allowing precis
 
 ### VIS-37 · Video analysis
 
-A team analyzes training videos recorded in a language that is not one of the supported multilingual transcription locales. The transcripts are poor. What should they do?
+A team needs each detected shot in an analyzed video represented completely so field extraction has enough images to work from. Which Content Understanding video capability provides this?
 
-- **A.** Enable diarization, because speaker separation repairs the transcript when the detected language is wrong
-- **B.** Remove the audio and rely on the visual analysis, because transcription is only reliable for the supported locales
-- **C.** Configure the locale explicitly, because unsupported locales otherwise produce a result based on the closest supported locale
-- **D.** Leave the locale on auto, because the service always detects an unsupported language and switches to a matching model
+- **A.** Frame sampling, which inspects one frame per second across the video
+- **B.** Custom segmentation with enableSegment, which slices the video by prompt
+- **C.** Key frame extraction, which pulls key frames to represent each shot completely
+- **D.** Shot detection, which only returns the millisecond timestamps of each boundary
 
 **Answer:** C
 
-When multilingual transcription is used, files with unsupported locales produce a result based on the closest supported locale, which is likely incorrect. To avoid transcription quality issues, configure locales when you are not using a locale supported for multilingual transcription.
+Key frame extraction pulls key frames from videos to represent each shot completely, ensuring each shot has enough key frames for field extraction to work effectively. Shot detection identifies boundaries, custom segmentation slices content by prompt, and one-frame-per-second sampling is a documented processing limit.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview)
 
@@ -4744,14 +4747,14 @@ The pre-built video analyzer outputs RAG-ready content: in Markdown it gives an 
 Your team reviews prompts and reference inputs before sending them to a Sora 2 (preview) deployment so that jobs aren't rejected by the API's content restrictions. Which two items should be blocked during review? (Choose two.)
 
 - **A.** A text-only prompt that describes an invented animated scene
-- **B.** A reference image that shows a customer's face
+- **B.** A prompt that asks for a copyrighted cartoon character
 - **C.** A prompt that depicts a named public figure giving a speech
 - **D.** A reference image saved as a WEBP file
 - **E.** A product-demo prompt written in French
 
 **Answer:** B, C
 
-The Sora 2 API currently rejects input images that contain human faces and cannot generate real people, including public figures. A WEBP reference image is an accepted type, Latin-script prompts such as French are supported, and a text-only prompt is a standard input mode, so none of those need blocking.
+The Sora 2 API rejects prompts for copyrighted characters and copyrighted music, and cannot generate real people, including public figures. A WEBP reference image is an accepted format, a text-only prompt is a standard input mode, and French uses Latin script, which the page recommends for best performance, so none of those is a documented content restriction.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)
 
@@ -4988,16 +4991,16 @@ Prompt Shields document attacks detect hidden instructions embedded in third-par
 
 ### VIS-52 · Responsible AI
 
-A legal team wants third-party documents to stay usable but be marked as lower trust so the model is less likely to follow instructions inside them. Which control does that?
+A claims app extracts text with OCR from customer-submitted photos and includes it in the model prompt. The team wants that OCR text to stay usable but be marked lower trust so the model is less likely to follow instructions inside it. Which control does that?
 
-- **A.** Spotlighting (preview) on the document control
-- **B.** A severity threshold on the violence content filter
-- **C.** Blocking every document that Prompt Shields flags
-- **D.** A groundedness detection threshold on the response
+- **A.** Spotlighting (preview) applied to the OCR text as untrusted input
+- **B.** A groundedness detection threshold on the model's response
+- **C.** A violence severity threshold on the model's output content filter
+- **D.** Blocking every photo whose OCR text Prompt Shields flags
 
 **Answer:** A
 
-Spotlighting tags input documents with special formatting so the model treats them as lower trust than direct user and system prompts. It is the choice when the document must stay available, whereas Prompt Shields detects and can block an attack. Spotlighting is a preview feature for models used through the Chat Completions API.
+Spotlighting tags input documents with special formatting to indicate lower trust to the model, so the extracted OCR text stays usable while instructions inside it are treated as less trustworthy than direct user or system prompts. Prompt Shields detects attacks and can block them, whereas groundedness scores responses; Spotlighting is a preview feature for models used through the Chat Completions API.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection)
 
@@ -5016,18 +5019,18 @@ The initial agentic mode preview accepts one input file per analysis request and
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/agentic-mode)
 
-### VIS-54 · Visual question answering
+### VIS-54 · Multimodal input
 
-A vision app must answer a question about a photo without inventing detail. Which instruction best follows Microsoft's image-prompt guidance?
+A developer prepares a single-image prompt for a vision-enabled chat model and wants to follow Microsoft's image prompt guidance. Where should the image be placed?
 
-- **A.** Use general knowledge to fill gaps in the photo
-- **B.** Raise the temperature so the model explores alternatives
-- **C.** Describe what images like this usually contain
-- **D.** Answer only from what is visible in the image
+- **A.** Inside the system message only, never in the user message
+- **B.** In a separate request before the question is sent
+- **C.** After all the text instructions so the model reads the task first
+- **D.** Before the text instructions for single-image prompts
 
 **Answer:** D
 
-Microsoft's image-prompt guidance asks for output based on only what is visible in the image. That is question-answering grounded in visual evidence: it removes the pressure to invent a plausible answer. Typical-content prompts, general knowledge and higher temperature do not.
+Microsoft's image prompt engineering guidance says to place the image before the text for single-image prompts. It also recommends requesting explanations for generated responses and asking the model to describe the image in detail first before completing the specific task.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/gpt-4-v-prompt-engineering)
 
@@ -7440,16 +7443,16 @@ Complex fields aren't supported in a field mapping: target field mappings can't 
 
 ### INFO-76 · Indexer field mappings
 
-A data source has two fields named Title and title, and the indexer maps them. How are the names used in field mappings compared?
+A developer maps a source field named Title to an index field whose name uses different casing. How does Azure AI Search compare field mapping names?
 
-- **A.** Names are compared case-insensitively, so no field may differ from another only by case
-- **B.** Names must be lower case in the index, so Title is renamed to title automatically during indexing
-- **C.** Names are compared by their position in the schema of the source, so casing never matters for the mapping
-- **D.** Names are compared case-sensitively, so Title and title are two different fields and both of them can map
+- **A.** Case-insensitively: casing need not match, but fields cannot differ only by case
+- **B.** Case-sensitively: Title and title are treated as two different fields and both can be mapped
+- **C.** By position in the schema: field names themselves are ignored during mapping
+- **D.** Case-insensitively: every source field name is converted to lower case in the index automatically
 
 **Answer:** A
 
-Azure AI Search uses case-insensitive comparison to resolve the field and function names in field mappings. This is convenient, because you don't have to get the casing right, but it means that your data source or index can't have fields that differ only by case.
+Azure AI Search uses case-insensitive comparison to resolve the field and function names in field mappings, so casing does not need to match. The same rule means a data source or index cannot have fields that differ only by case; names are matched by name, not by position, and neither field is renamed automatically.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings)
 

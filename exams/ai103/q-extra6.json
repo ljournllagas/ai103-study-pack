@@ -109,7 +109,7 @@
     ],
     "why": [
       null,
-      "Binary quantization is best above 1024 dimensions, so it is not the largest saving at any dimension count.",
+      "For smaller dimensions, the page recommends testing binary quantization quality or trying scalar instead; binary is particularly effective above 1024 dimensions.",
       "Padding vectors with zeros is not what Microsoft recommends; for smaller dimensions it advises testing binary quality or trying scalar.",
       "Scalar quantization works below 1024 dimensions, so skipping quantization is not required."
     ],

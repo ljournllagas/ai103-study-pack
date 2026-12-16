@@ -112,7 +112,7 @@ The video's own wording is close to a public exam dump, so nothing was copied: e
 | Azure Speech | https://learn.microsoft.com/en-us/azure/ai-services/speech-service/overview |
 | Document translation | https://learn.microsoft.com/en-us/azure/ai-services/translator/document-translation/overview |
 
-Every individual question cites its own exact page in the `source` field of `exams/ai103/generated/questions.json` - **110 unique Microsoft Learn URLs**, all resolving (rechecked 2026-12-10) - and every study page links its sources inline.
+Every individual question cites its own exact page in the `source` field of `exams/ai103/generated/questions.json` - **111 unique Microsoft Learn URLs**, all resolving (rechecked 2026-12-16) - and every study page links its sources inline.
 
 ### How conflicts between sources were resolved
 
@@ -245,14 +245,15 @@ Editing a row in `08-decision-tables.md` or the naming table updates its recall 
 
 ## How this pack was validated
 
-- Every Microsoft Learn URL cited by a question was fetched — **110/110 resolve, and every evidence quote is still on its page (2026-12-10)**.
+- Every Microsoft Learn URL cited by a question was fetched — **111/111 resolve, and every evidence quote is still on its page (2026-12-16)**.
 - **Per-question source check:** the 159 items before the code-reading round were read against the text of their cited page. No answer key was wrong; 14 items had unsupported text and 14 cited a page that did not establish the answer, all corrected. `engine/verify-sources.mjs` confirms each item's quote from `source-evidence.json` is still on its page. Corrections, limits and the evidence table are in `13-question-audit.md` §10.
 - **Independent audit:** the original 148 items were scored 1–10 by fresh-context sub-agents that did not write them, in four rounds, until **148/148 reached 10/10**. The rounds and the errors they caught are recorded in `13-question-audit.md` §7.
+- **Fresh independent audit of the current 488 items (2026-12-16):** six fresh-context sub-agents audited every item in the five domains plus all 25 case items against today's live Microsoft Learn pages; fixes were applied and re-audited in fresh rounds until **488/488 passed with 0 fail, 0 warn, 0 duplicate items**. See `13-question-audit.md` §46.
 - **The 11 video-derived additions** were validated differently: each answer was checked against the exact Microsoft Learn page it cites, and each was rejected, merged or added on that evidence (`exams/ai103/video-ai103-50-extract.md`). They have not been through the 1–10 sub-agent rounds.
 - `engine/build-quiz.mjs` refuses to build on a duplicate id, an out-of-range answer index, a mismatched domain, a missing source link, or a malformed case study.
 - **The 15 code-reading questions** (`exams/ai103/q-code.json`) were read against their cited pages by an independent reviewer that did not write them. All 15 keys are directly supported; two wording fixes were made. They have not been through the 1–10 rounds either. Details in `13-question-audit.md` §11.
 - Options are deterministically shuffled and the correct-answer letter is balanced (95/95/96/97 across the 383 single-answer questions; the 15 code-reading items alone are 3/4/4/4) so that guessing one letter cannot beat chance. Adding a code-reading question, or a question marked `"late": true` in its `q-*.json` file, never moves an existing question's options, because both are balanced on their own sequences (late questions in the order they were added, so put new ones in a new `q-*.json` file with a higher number); adding any other question can reorder the options of the questions after it in domain order, so do that between study cycles, not mid-exam.
-- `engine/audit.mjs` cross-checks every marked answer against its explanation; the 67 lexical-overlap flags it raises today were reviewed individually and none is a wrong key.
+- `engine/audit.mjs` cross-checks every marked answer against its explanation; the 68 lexical-overlap flags it raises today were reviewed individually and none is a wrong key.
 - `engine/similarity.mjs <stems.txt>` compares the bank with a community-stem export. The original run found **0 of 148 original items** sharing an eight-word run with any of the 226 source stems, and the late additions share no run with another item in the bank. The 226-stem file is not redistributed; export it to a text file with an `== stems ==` heading before rerunning.
 - The quiz was exercised in a browser: practice feedback, multi-select scoring, the 56-item exam draw (51 bank questions plus a case study) at the real domain weights, countdown, per-domain results, and case-study scoring.
 - `13-question-audit.md` records the full audit, the five corrections it produced, and the coverage matrix against all 226 stems scraped from the community practice exam.

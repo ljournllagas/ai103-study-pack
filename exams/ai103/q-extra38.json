@@ -311,7 +311,7 @@
         "fixed": true
       }
     ],
-    "explanation": "In Foundry, traces are exported to Azure Monitor Application Insights, and retention and sampling follow that resource's configuration. Tracing is available in all regions where Foundry is supported, and it is generally available for prompt and hosted agents; workflow and external agents are the ones in preview.",
+    "explanation": "In Foundry, traces are exported to Azure Monitor Application Insights, and retention and sampling follow that resource's configuration. Tracing is available in all regions where Foundry is supported, and it is generally available for prompt, hosted, and external agents; workflow agents are in preview.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/concepts/trace-agent-concept"
   },
   {

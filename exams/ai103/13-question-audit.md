@@ -4,7 +4,7 @@
 
 This page records the audit so the claims are checkable rather than asserted.
 
-**Current state (2026-12-10):** 463 bank questions + 25 case questions = **488 items**. All five exam-alignment criteria pass, with 0 unsupported answers, 0 ambiguous distractors, 0 misfiled domains and 0 duplicate items — see §37. The sections below are the historical audit log, kept as it was written at each round.
+**Current state (2026-12-16):** 463 bank questions + 25 case questions = **488 items**. A fresh independent audit of all 488 items against today's live Microsoft Learn pages passed **488/488** with 0 fail, 0 warn, 0 unsupported answers, 0 ambiguous distractors, 0 misfiled domains and 0 duplicates — see §46. All five exam-alignment criteria pass, and the automated gates are green. The sections below are the historical audit log, kept as it was written at each round.
 
 ---
 
@@ -1058,3 +1058,54 @@ Added `engine/ste100-lint.mjs` as an **advisory** readability check, not ASD-STE
 - Technical terms (Foundry, RAG, MCP, provisioned throughput and the rest) are unchanged.
 - Tests: `engine/ste100.test.mjs` covers the checks; full suite is 410 tests.
 - `node engine/ste100-lint.mjs --strict` exits 1 only on long/ambiguous findings, so it can be used as a soft CI signal without blocking on passive style.
+
+## 46. Full independent re-audit against live Learn pages (2026-12-16)
+
+Every one of the 488 current items (463 bank + 25 case) was re-audited from fresh context against today's live Microsoft Learn pages and the official 16 April 2026 study guide. Six independent sub-agents (one per domain plus case studies) audited all items in round 1; fixes were applied and re-audited in fresh rounds until every report was clean. Round reports and merged verdicts are in `.audit/round-2026-12-16*/` and `.audit/reports/*.json` (ignored by git).
+
+### 46.1 Round 1 findings and fixes
+
+| Area | Finding | Fix |
+|---|---|---|
+| Plan | Guardrails page changed: full override is scoped to prompt agents that do not use the Microsoft Copilot harness, and hosted agents keep the model deployment's guardrail at the model calls (PLAN-14, PLAN-47, PLAN-55; PLAN-48 warning). Two evidence quotes no longer existed on the live page. | Scoped stems/explanations to prompt agents not using the Microsoft Copilot harness; updated PLAN-14/47 quotes and explanations. |
+| Plan | PLAN-109 key option said decisions are allow/deny/approval; docs say allow/deny/transform with approval request attached to a deny. | Reworded the key option and explanation. |
+| Gen AI | GEN-128 explanation said external agents were preview; live page says tracing is GA for prompt, hosted and external agents, with workflow agents in preview. | Corrected explanation and evidence quote. |
+| Gen AI | GEN-80, GEN-81, GEN-83, GEN-86, GEN-87, GEN-88 tested the retired Foundry visual workflow designer. | Retargeted in place to current Microsoft Agent Framework declarative workflows: YAML vs programmatic choice, action kinds, ConditionGroup, Python namespaces, Question, InvokeAzureAgent. Removed the `retired` label; test moved to GEN-82. |
+| Gen AI | GEN-03 duplicated CODE-02 on `previous_response_id`; GEN-99 lacked the >7-day idle gap for vector-store expiry; GEN-104 had a confusing why note; GEN-100 had a self-contradictory distractor; GEN-57 key wording was ambiguous; GEN-85 used "is retiring" past the date. | GEN-03 now tests Responses background mode; GEN-99/GEN-104/GEN-100/GEN-57/GEN-85 wording corrected. |
+| Vision | VIS-12 tested a generic guardrail fact (domain misfit); VIS-03/VIS-27/VIS-54 duplicated GEN-79/VIS-26/VIS-08; VIS-12 itself was also duplicate-adjacent to provenance items. | VIS-12 now tests the Content Provenance Detection API at scale; VIS-03 tests the 720p two-variant limit; VIS-27 tests Sora 2 video inpainting with `inpaint_items`; VIS-54 tests placing the image before the text for single-image prompts. |
+| Vision | VIS-52 was a generic third-party-document Spotlighting item. | Re-anchored to OCR text extracted from untrusted customer photos, keeping it usable but lower trust. |
+| Info | INFO-38 why note on binary quantization overstated the dimension saving; INFO-76 described two fields differing only by case, which the service forbids. | Reworded the why note; reworded stem/options as a valid casing comparison scenario. |
+| Cases | CS3-Q2 stem was circular ("retrieves through agentic retrieval ... use agentic retrieval"); CS-CONTOSO R3/CS3-Q3 called campaign traffic steady while the background says campaign days bring 10x load. | Reworded CS3-Q2 stem and aligned R3/CS3-Q3 to "predictable campaign peaks". |
+
+### 46.2 Round 2 and final targeted rounds
+
+Round 2 repeated the full 488-item audit with six fresh sub-agents: 1 fail and 8 warnings remained, plus a combined cross-bank duplicate scan found VIS-37/INFO-68 repeating the unsupported-locale rule.
+
+| Item(s) | Finding | Resolution |
+|---|---|---|
+| PLAN-111 | Duplicated PLAN-74 on the GitHub evaluation Action. | Now tests the `azd` evaluation extension quality gate with GitHub OIDC. |
+| GEN-100, GEN-57, GEN-85 | Clarity/wording warnings. | Reworded distractor, key option and past-tense retirement stem. |
+| VIS-52 | Domain misfit (generic document Spotlighting). | Re-anchored to OCR text from customer photos (round 1 fix had been too generic). |
+| CODE-11 / VIS-44 | Both keyed the 16-image and then 50 MB edit limit. | CODE-11 now tests the GPT-image `n` parameter limit (1–10 images per request); VIS-44 keeps the edit-endpoint facts. |
+| VIS-29 / VIS-39 / CS5-Q3 | VIS-29 and VIS-39 repeated face rejection; VIS-39 claimed French support not on the live page. | VIS-29 tests prompt-language best practice; VIS-39 keys copyrighted-character and public-figure restrictions with corrected why note; CS5-Q3 keeps faces. |
+| VIS-37 / INFO-68 | Repeated the unsupported-locale fallback fact across video and audio. | VIS-37 now tests Content Understanding key frame extraction; INFO-68 keeps unsupported locale. |
+| INFO-76 | Impossible premise (two fields differing only by case). | Reworded as mapping a differently cased index field; answer unchanged. |
+| Round 3 | 2 duplicate fails (CODE-11/VIS-44 and VIS-39/CS5-Q3). | Rewritten; round 4 re-audit passed 2/2 with 0 fail, 0 warn, 0 duplicates. |
+
+### 46.3 Final verification (2026-12-16)
+
+```
+node engine/build-quiz.mjs --exam ai103   OK 463 questions (plan=122 genai=132 vision=56 text=62 info=91), 5 case studies / 25 linked questions, 0 changed source pages
+node engine/verify-sources.mjs            checked 488 questions against 111 live pages — every quote found
+node engine/page-dates.mjs                 checked 112 pages against baseline 112; 0 changed
+node engine/audit-criteria.mjs            ALL FIVE CRITERIA PASS (488 independent verdicts, 0 unsupported/ambiguous/misfiled/wording failures)
+node engine/exam-alignment.mjs            OK: every format meets the floor in every domain
+node engine/coverage.mjs                  Topics: 50 · uncovered: 0 · questions: 463 · case questions: 25
+node engine/length-bias.mjs               right option longest in 105/408 singles (26%); 0 flagged
+node engine/ste100-lint.mjs --strict      actionable: 0 (long 0, ambiguous 0); passive advisory only
+node engine/bullet-coverage.mjs           64 official bullets; 0 touched by fewer than 3 questions
+node engine/audit.mjs                     checked 488; 68 lexical flags reviewed, none a wrong key
+node --test engine/...                     410 tests, 410 pass, 0 fail
+```
+
+**Final verdict:** latest question bank and case studies validated — **488/488 pass** across correctness, source support, distractors, explanation/`why` accuracy, clarity, domain fit, format and duplicate checks. Residual risk remains only that Microsoft Learn pages can change after this date; `verify-sources.mjs`, `page-dates.mjs` and the independent audit reports are the re-check.

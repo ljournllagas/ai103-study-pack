@@ -550,7 +550,7 @@ test("exam keys only act on the question view", () => {
 
 test("a retired workflow item carries an exam-era note", () => {
   const app = load();
-  const note = app.run("retiredNote(QUESTIONS.find(q => q.id === 'GEN-80'))");
+  const note = app.run("retiredNote(QUESTIONS.find(q => q.id === 'GEN-82'))");
   assert.match(note, /Exam-era feature/);
   assert.match(note, /Retired 1 December 2026/);
   assert.equal(app.run("retiredNote(QUESTIONS.find(q => q.id === 'GEN-79'))"), "");

@@ -107,7 +107,7 @@
     "late": true,
     "stem": "A team wants to send 10 percent of a hosted agent's traffic to a new version while 90 percent stays on the current version. Which statement is true about routing traffic this way?",
     "options": [
-      "Traffic splitting is not supported; an endpoint serves one version at a time, so you deploy a new version",
+      "Traffic splitting is not supported; an endpoint routes 100% of its traffic to one version at a time",
       "A weighted traffic percentage that you set on the agent endpoint for each version, with the remainder routed to the current version",
       "Editing the current version in place and changing its environment variables to point at the new code",
       "Two endpoints that share the same agent identity, load-balanced by the platform across versions"

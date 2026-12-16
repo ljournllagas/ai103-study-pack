@@ -30,23 +30,23 @@
     "skill": "Video editing",
     "type": "single",
     "late": true,
-    "stem": "A team wants to add visual effects to a clip generated earlier with Sora 2 while keeping its existing footage. Which input combination should they send?",
+    "stem": "A team wants to edit a specific region of an existing video with Sora 2 by supplying a video file and a prompt. Which documented request structure supports video inpainting?",
     "options": [
-      "A video plus a text prompt that describes the modification",
-      "A still image plus a text prompt, which animates the image or uses it as a starting frame",
-      "A text prompt alone, which generates a brand-new clip without using the existing footage",
-      "Two text prompts, one for the original scene and one for the effect, sent as one request"
+      "A multipart job request with inpaint_items specifying type video, the file and crop_bounds",
+      "A text-only JSON request with remix_video_id and no input file or crop bounds",
+      "An image-plus-text JSON request that animates a still frame into a whole new clip",
+      "A request for four variants that lets the service choose the region to edit automatically"
     ],
     "why": [
       null,
-      "An image plus a prompt animates a still or sets the starting frame, so it ignores the existing footage.",
-      "A text prompt alone creates a new clip without the existing footage.",
-      "Two text prompts do not supply the existing footage; the input table pairs a video with a prompt."
+      "Remix references a completed video by ID and applies a prompt; video inpainting uses a multipart request with inpaint_items.",
+      "Image plus text animates a still or sets a starting frame; it does not specify a region of existing video to edit.",
+      "Variants create alternate takes; they do not select the region to edit."
     ],
     "answer": [
       0
     ],
-    "explanation": "The quickstart's input table pairs a video plus a text prompt with extending or modifying existing footage, such as adding visual effects to existing clips. An image plus a text prompt animates a still or sets the starting frame, and a text prompt alone creates a new clip.",
+    "explanation": "The video-generation quickstart shows video inpainting as a multipart create-job request. Its inpaint_items entry sets type to video, names the input video file, and uses crop_bounds to specify the region to change; the prompt describes the new scene.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation"
   },
   {
@@ -80,23 +80,23 @@
     "skill": "Video generation",
     "type": "single",
     "late": true,
-    "stem": "A designer sends a Sora 2 job whose reference image is a photo of a person's face, and the job is rejected. What explains this?",
+    "stem": "A team writes Sora 2 prompts in Japanese and sees weaker generation quality. What does Microsoft's Sora 2 guidance recommend for prompt language?",
     "options": [
-      "Input images that contain human faces are currently rejected by the Sora 2 API",
-      "Reference images are accepted only after they are resized to a square 1080 by 1080 frame",
-      "Image inputs are accepted only on deployments that use the Global Batch deployment type",
-      "Reference photos need the caller to hold the Foundry Owner role before the API accepts them"
+      "Use English or other Latin-script languages for best video generation performance",
+      "Use only English, because the API rejects every other language as a content-policy violation",
+      "Use any language, because prompt language has no documented effect on video generation performance",
+      "Translate prompts into symbols and emoji, which the model parses more reliably than words"
     ],
     "why": [
       null,
-      "Image size is not what rejects a photo of a face.",
-      "Deployment type is not what rejects a photo of a face.",
-      "The caller's role is not what rejects a photo of a face; the API rejects human faces in input images."
+      "The page documents no language-based rejection; its guidance is to use English or other Latin-script languages for best performance.",
+      "The page does give language guidance: English or other Latin-script languages give the best performance.",
+      "No symbol or emoji prompt syntax is documented."
     ],
     "answer": [
       0
     ],
-    "explanation": "The Sora 2 API lists content restrictions: input images with faces of humans are currently rejected, real people including public figures cannot be generated, and copyrighted characters and music are rejected. Image size, deployment type and role are not what rejects a photo of a face.",
+    "explanation": "The Sora 2 best-practices guidance says to write text prompts in English or other Latin-script languages for the best video generation performance. It does not document a rejection rule for other languages or an emoji syntax, and it does not say that prompt language has no effect on performance.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation"
   },
   {

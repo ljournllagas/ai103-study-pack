@@ -100,7 +100,7 @@
     "skill": "Guardrails",
     "type": "rows",
     "late": true,
-    "stem": "Decide whether each statement about Foundry guardrails is true.",
+    "stem": "Decide whether each statement about Foundry guardrails for a prompt agent that does not use the Microsoft Copilot harness is true.",
     "rows": [
       {
         "label": "Risks in an agent are detected using the guardrail assigned to the agent.",
@@ -139,7 +139,7 @@
         "fixed": true
       }
     ],
-    "explanation": "An agent is checked against the guardrail it is assigned, which fully overrides its model's guardrail. Tool call and tool response are agent-only intervention points, while user input and output apply to both. All customers can turn content harms off for inputs, but turning them off for outputs needs approval.",
+    "explanation": "Risks in a prompt agent that does not use the Microsoft Copilot harness are detected using the guardrail assigned to the agent, which fully overrides its model's guardrail. Tool call and tool response are agent-only intervention points, while user input and output apply to both. All customers can turn content harms off for inputs, but turning them off for outputs needs approval.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
   }
 ]

@@ -52,23 +52,23 @@
     "domain": "vision",
     "skill": "Video generation",
     "type": "single",
-    "stem": "A call to the video generation API returns immediately with an identifier rather than a video. What does this indicate?",
+    "stem": "A team wants several variations of a Sora 2 (preview) clip from one generation job at 720p resolution. What is the maximum number of variants the job can produce?",
     "options": [
-      "The request failed silently and the identifier is just an error code",
-      "Video generation is an asynchronous job; you must poll for status and then download",
-      "The model is unavailable in the region, so a placeholder identifier was returned",
-      "The prompt was rejected by the content filter and the identifier names the violation"
+      "Two variants, because 720p allows a maximum of two",
+      "Four variants, the same maximum as other resolutions",
+      "One variant, because multiple variants are disabled for 720p",
+      "Unlimited variants, as long as only one job runs at a time"
     ],
     "why": [
-      "The identifier is not an error code; it means the job was created.",
       null,
-      "An identifier means the job was created, not that the region lacks the model.",
-      "A content-policy failure shows as an error or a failed status with a failure_reason, not as an identifier."
+      "Four variants is the maximum for resolutions other than 720p and 1080p, not for 720p.",
+      "Multiple variants are disabled at 1080p, not at 720p.",
+      "The page gives a specific maximum; it does not allow unlimited variants."
     ],
     "answer": [
-      1
+      0
     ],
-    "explanation": "Video generation is a long-running asynchronous operation: create a job, poll its status, then download the result. It is not a single blocking call. An identifier only means the job was created; a content-policy failure shows up as an error or as a failed job status with a failure_reason.",
+    "explanation": "The Sora 2 video-generation guidance says you can request multiple variants in one job: the feature is disabled at 1080p, the maximum is two variants at 720p, and the maximum is four variants at other resolutions.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation"
   },
   {
@@ -267,26 +267,26 @@
   {
     "id": "VIS-12",
     "domain": "vision",
-    "skill": "Responsible AI",
+    "skill": "Content provenance",
     "type": "single",
-    "stem": "A scanned-document summariser is protected by a Foundry guardrail whose controls include Spotlighting (preview). The same guardrail is applied to a model deployment and to an agent in Foundry Agent Service. What happens to that control?",
+    "stem": "A media studio needs to programmatically verify provenance signals at scale across thousands of generated images. Which Microsoft capability is documented for this?",
     "options": [
-      "The control is enforced on the agent but skipped on the model deployment",
-      "It takes effect on the model deployment but not on the agent",
-      "It takes effect on both, at a lower blocking level on the agent",
-      "The guardrail can't be assigned to an agent while it holds that control"
+      "Content Provenance Detection API: programmatic verification at scale",
+      "Content Credentials Verify webpage: manual inspection of one file at a time",
+      "Prompt Shields: detecting instructions hidden inside untrusted content",
+      "EXIF metadata reader: displaying camera model and settings stored in the file"
     ],
     "why": [
-      "The control is not enforced on the agent; it takes effect on the model deployment.",
       null,
-      "The control does not take effect on the agent at any level; no lower blocking level is applied.",
-      "The guardrail is not rejected; it applies to models, and the preview control just doesn't take effect for the agent."
+      "The verify webpage is for manual inspection; the question asks for a programmatic check at scale.",
+      "Prompt Shields detects injected instructions; it does not verify provenance signals.",
+      "EXIF tags describe camera settings, not the signed provenance signals the page describes."
     ],
     "answer": [
-      1
+      0
     ],
-    "explanation": "Spotlighting (Preview) is applicable to models but not yet supported for agents. When a guardrail with such a preview control is applied to an agent, the control doesn't take effect for that agent, while it still applies to models that use the same guardrail. The guardrail isn't rejected and no lower blocking level is applied.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+    "explanation": "The content provenance page lists two free detection options: the Content Provenance Detection website for manually uploading files, and the Content Provenance Detection API to programmatically verify and process provenance information at scale. A compliance workflow that checks many images in code should call the API.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/content-safety/provenance-disclosure"
   },
   {
     "id": "VIS-13",

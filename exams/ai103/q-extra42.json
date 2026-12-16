@@ -80,20 +80,20 @@
     "skill": "Responsible AI",
     "type": "single",
     "late": true,
-    "stem": "A legal team wants third-party documents to stay usable but be marked as lower trust so the model is less likely to follow instructions inside them. Which control does that?",
+    "stem": "A claims app extracts text with OCR from customer-submitted photos and includes it in the model prompt. The team wants that OCR text to stay usable but be marked lower trust so the model is less likely to follow instructions inside it. Which control does that?",
     "options": [
-      "Spotlighting (preview) on the document control",
-      "Blocking every document that Prompt Shields flags",
-      "A groundedness detection threshold on the response",
-      "A severity threshold on the violence content filter"
+      "Spotlighting (preview) applied to the OCR text as untrusted input",
+      "A violence severity threshold on the model's output content filter",
+      "Blocking every photo whose OCR text Prompt Shields flags",
+      "A groundedness detection threshold on the model's response"
     ],
     "why": [
       null,
-      "Blocking removes the document, and the team needs it to remain usable.",
-      "Groundedness scores how well an answer follows the retrieved source; it does not lower trust in the document.",
-      "A harm severity threshold classifies violent content, not embedded instructions."
+      "A violence severity threshold classifies harmful content, not trust in OCR text.",
+      "Blocking removes the OCR text from the prompt, but the team needs it to remain usable.",
+      "Groundedness scores whether an answer is grounded in sources; it does not mark input as lower trust."
     ],
-    "explanation": "Spotlighting tags input documents with special formatting so the model treats them as lower trust than direct user and system prompts. It is the choice when the document must stay available, whereas Prompt Shields detects and can block an attack. Spotlighting is a preview feature for models used through the Chat Completions API.",
+    "explanation": "Spotlighting tags input documents with special formatting to indicate lower trust to the model, so the extracted OCR text stays usable while instructions inside it are treated as less trustworthy than direct user or system prompts. Prompt Shields detects attacks and can block them, whereas groundedness scores responses; Spotlighting is a preview feature for models used through the Chat Completions API.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection",
     "answer": [
       0
