@@ -514,7 +514,7 @@ test("the last bank question opens the case section, and the last case question 
   assert.match(grid, /data-act="finish-exam"/);
   assert.match(grid, /54 unanswered · 0 flagged · unanswered questions count wrong/);
   assert.match(grid, /Case study:/);
-  assert.match(grid, /id="clock"/);
+  assert.doesNotMatch(grid, /id="clock"|id="clockPanel"/, "the sticky topbar clock owns the exam timer");
   assert.doesNotMatch(grid, /Time left/);
   app.run("S.exam.queue.forEach(q => { S.exam.picks[q.id] = [0]; })");
   assert.match(app.run("examGrid(S.exam)"), /0 unanswered · 0 flagged</);
@@ -1028,6 +1028,27 @@ test("the note explains guesses, and guesses are not mistakes", () => {
   app.run("recordAnswer(QUESTIONS[0].id, QUESTIONS[0].answer, true, true)");
   assert.equal(app.run("mistakeCount()"), 0);
   assert.match(app.run("drillHome()"), /A correct answer marked as a guess comes back the next day/);
+});
+
+test("score ring and bar tone helpers clamp percentages and follow the study threshold", () => {
+  const app = load();
+  assert.equal(app.run("pctClamp(-20)"), 0);
+  assert.equal(app.run("pctClamp(140)"), 100);
+  assert.equal(app.run("pctClamp('x')"), 0);
+  assert.equal(app.run("pctClamp(33.6)"), 34);
+  assert.equal(app.run("barClass(0)"), "bar");
+  assert.equal(app.run("barClass(1)"), "bar warn");
+  assert.equal(app.run(`barClass(${app.run("PASS_MARK") - 1})`), "bar warn");
+  assert.equal(app.run(`barClass(${app.run("PASS_MARK")})`), "bar good");
+  const ring = app.run("scoreRing(140, { tone: 'good', size: 'lg', label: 'Bank readiness', caption: 'readiness' })");
+  assert.match(ring, /role="img" aria-label="Bank readiness: 100%"/);
+  assert.match(ring, /stroke-dasharray="100 0"/);
+  assert.match(ring, /class="score-ring lg good"/);
+  const low = app.run("scoreRing(-5)");
+  assert.match(low, /aria-label="Score: 0%"/);
+  assert.match(low, /stroke-dasharray="0 100"/);
+  const pending = app.run("scoreRing(0, { tone: 'warn', size: 'lg', pending: true, caption: 'not yet solid' })");
+  assert.match(pending, /class="score-ring lg warn zero pending"/);
 });
 
 /* ---------- keyboard: the focused control owns Enter ---------- */

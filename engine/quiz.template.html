@@ -37,6 +37,10 @@ try {
       <button class="navbtn" type="button" data-mode="case"><span class="nav-full">Case studies</span><span class="nav-short">Cases</span></button>
       <button class="navbtn" type="button" data-mode="study">Study <span class="badge" id="studyBadge" hidden>0</span></button>
     </nav>
+    <div class="topclock" id="topClock" hidden aria-live="off">
+      <span class="tiny muted" id="topClockLabel">Exam timer</span>
+      <span class="timer" id="topClockVal">00:00:00</span>
+    </div>
     <div class="prefs">
       <span class="badge warn" id="netChip" hidden>Offline</span>
       <button class="settingsbtn" type="button" id="reloadBtn" hidden>Update ready · Reload</button>
@@ -1770,14 +1774,27 @@ function clockState(left){
   if (left <= 10 * 60000) return { cls: 'warning', label: 'Warning · under 10 minutes' };
   return { cls: '', label: 'Time remaining' };
 }
-function paintClock(){
+function paintTopClock(){
+  const el = $('#topClock');
+  if (!el) return;
   const ex = S.exam;
-  const el = $('#clock');
-  if (!ex || !el) return;
+  const on = S.mode === 'exam' && !!ex && !ex.finished;
+  el.hidden = !on;
+  if (!on) return;
   const left = ex.endsAt - Date.now();
   const state = clockState(left);
-  el.textContent = fmtClock(left);
-  el.className = 'timer ' + state.cls;
+  const val = $('#topClockVal'), lab = $('#topClockLabel');
+  if (val){ val.textContent = fmtClock(left); val.className = 'timer ' + state.cls; }
+  if (lab) lab.textContent = state.label;
+}
+function paintClock(){
+  const ex = S.exam;
+  paintTopClock();
+  if (!ex) return;
+  const left = ex.endsAt - Date.now();
+  const state = clockState(left);
+  const el = $('#clock');
+  if (el){ el.textContent = fmtClock(left); el.className = 'timer ' + state.cls; }
   const label = $('#clockLabel');
   if (label) label.textContent = state.label;
   paintPace(ex);
@@ -2975,8 +2992,8 @@ function inlineMd(s){
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
 }
-function pageHead(eyebrow, title, lead, extra = ''){
-  return `<div class="pagehead">
+function pageHead(eyebrow, title, lead, extra = '', cls = ''){
+  return `<div class="pagehead${cls ? ' ' + cls : ''}">
     <div>
       <p class="eyebrow">${esc(eyebrow)}</p>
       <h1 id="pageHeading" tabindex="-1">${esc(title)}</h1>
@@ -2992,6 +3009,41 @@ function progressLine(text, pct, label = 'Question progress'){
     <div class="progress" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}">
       <span style="width:${Math.max(0, Math.min(100, pct))}%"></span>
     </div>`;
+}
+function pctClamp(n){ return Math.max(0, Math.min(100, Math.round(Number(n) || 0))); }
+/* Green at or above the study threshold, amber while there is partial progress, plain track at zero. */
+function barClass(pct){
+  const p = pctClamp(pct);
+  return p >= PASS_MARK ? 'bar good' : p > 0 ? 'bar warn' : 'bar';
+}
+function uiIcon(name){
+  const body = {
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+    check: '<path d="M5 13l4 4L19 7"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    bolt: '<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>',
+    flag: '<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',
+    cards: '<rect x="3" y="6" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v11"/>',
+    layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'
+  };
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body[name] || ''}</svg>`;
+}
+function tileIcon(name, tone = ''){
+  return `<span class="tile-icon${tone ? ' ' + tone : ''}" aria-hidden="true">${uiIcon(name)}</span>`;
+}
+function scoreRing(pct, { tone = '', size = '', label = 'Score', caption = '', pending = false } = {}){
+  const p = pctClamp(pct);
+  return `<div class="score-ring${size ? ' ' + size : ''}${tone ? ' ' + tone : ''}${p ? '' : ' zero'}${pending ? ' pending' : ''}" role="img" aria-label="${esc(label)}: ${p}%">
+    <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <circle class="ring-track" cx="50" cy="50" r="42"></circle>
+      <circle class="ring-val" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="${p} ${100 - p}"></circle>
+    </svg>
+    <span class="ring-center" aria-hidden="true"><b>${p}%</b>${caption ? `<small>${esc(caption)}</small>` : ''}</span>
+  </div>`;
 }
 function optionRows(q, picked, { feedback = false, disabled = false, act = 'pick' } = {}){
   const correctSet = new Set(q.answer);
@@ -3300,6 +3352,7 @@ function readinessTrend(){
       <polyline points="${pts.map(p => x(p).toFixed(1) + ',' + y(p).toFixed(1)).join(' ')}" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round"/>
       ${pts.map(p => `<circle cx="${x(p).toFixed(1)}" cy="${y(p).toFixed(1)}" r="3" fill="var(--primary)"/>`).join('')}
     </svg>
+    <div class="flex justify-between max-w-[480px] text-[11px] text-subtle-foreground"><span>${esc(first.key)}</span><span>${esc(last.key)}</span></div>
     <p class="tiny muted m-0 mt-0.5">Weighted readiness at your last answer each day, oldest on the left. A study indicator, not a predicted score.</p>
   </div>`;
 }
@@ -3729,6 +3782,9 @@ function progressView(){
   const { rows, solid } = weightedReadiness();
   const due = drillDue().length;
   const tracked = trackedCount();
+  const seen = rows.reduce((n, d) => n + d.seen, 0);
+  const seenPct = QUESTIONS.length ? Math.round(seen / QUESTIONS.length * 100) : 0;
+  const duePct = tracked ? Math.round(due / tracked * 100) : 0;
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const next = nextAction();
@@ -3736,6 +3792,21 @@ function progressView(){
   const latestFair = fair[fair.length - 1];
   const latestPct = latestFair ? Math.round(latestFair.correct / latestFair.total * 100) : null;
   const mockText = latestPct == null ? 'none yet' : latestPct + '%' + (latestFair ? ' on ' + todayKey(new Date(latestFair.at)) : '');
+  const solidN = solidCount();
+  const pending = tracked > 0 && solid === 0;
+  const ringTone = solid >= PASS_MARK ? 'good' : solid > 0 ? 'warn' : '';
+  const solidPct = tracked ? Math.round(solidN / tracked * 100) : 0;
+  const overviewRing = !tracked
+    ? `<div class="score-ring lg placeholder" role="img" aria-label="Readiness ring: fills as questions become solid">
+        <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle class="ring-track" cx="50" cy="50" r="42"></circle></svg>
+        <span class="ring-center" aria-hidden="true"><b>—</b></span>
+      </div>`
+    : scoreRing(solid, { tone: ringTone, size: 'lg', label: 'Bank readiness', caption: pending ? 'not yet solid' : 'readiness', pending });
+  const overviewLine = !tracked
+    ? 'Your readiness ring fills as questions become solid.'
+    : pending
+      ? seen + ' seen · answer again to make them solid.'
+      : solid >= PASS_MARK ? 'Bank mastery · at or above the study threshold.' : 'Bank mastery · weighted by exam domain range.';
 
   const domainPanel = `<div class="panel">
     <div class="row between">
@@ -3743,11 +3814,16 @@ function progressView(){
       <span class="badge accent">Weighted by exam range</span>
     </div>
     <div class="mt-3">
-      ${rows.map(d => `<div class="domainbar">
+      ${rows.map(d => {
+        const p = Math.round(d.solid / d.total * 100);
+        const tone = barClass(p);
+        const word = tone.split(' ')[1] || '';
+        return `<div class="domainbar">
         <span class="domain-label">${esc(d.label)}</span>
-        <div class="progress" role="progressbar" aria-label="${esc(d.label)} solid" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(d.solid / d.total * 100)}"><span style="width:${Math.round(d.solid / d.total * 100)}%"></span></div>
-        <b>${Math.round(d.solid / d.total * 100)}%</b>
-      </div>`).join('')}
+        <div class="progress" role="progressbar" aria-label="${esc(d.label)} solid" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><span class="${tone}" style="width:${p}%"></span></div>
+        <b class="pct${word ? ' ' + word : ''}">${p}%</b>
+      </div>`;
+      }).join('')}
     </div>
     <p class="small muted m-0 mt-3">Solid = answered correctly twice in a row. Marking an answer as a guess takes the question out of solid until you get it right unmarked. Bank mastery is a study indicator; your latest closed-book mock score is the other half of the evidence.</p>
     ${readinessTrend()}
@@ -3769,10 +3845,34 @@ function progressView(){
       </div>
       <button class="btn primary" type="button" ${next.act ? `data-act="${next.act}"` : `data-act="go" data-mode="${next.mode}"`}>${esc(next.label)}</button>
     </div>
-    <div class="stats">
-      <div class="stat"><strong>${solid}%</strong><span>Bank mastery · solid, weighted by domain</span><div class="tiny muted">Latest closed-book mock: ${mockText}</div></div>
-      <div class="stat"><strong>${rows.reduce((n, d) => n + d.seen, 0)}/${QUESTIONS.length}</strong><span>Questions seen</span></div>
-      <div class="stat"><strong>${due}</strong><span>Due to review today</span></div>
+    <div class="panel overview">
+      <div class="overview-hero">
+        ${overviewRing}
+        <div class="overview-copy">
+          <p class="eyebrow">Readiness overview</p>
+          <p class="overview-line">${esc(overviewLine)}</p>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat tile">
+          <div class="tile-top">${tileIcon('target', solid >= PASS_MARK ? 'good' : solid > 0 ? 'warn' : 'primary')}<span>Tracked solid</span></div>
+          <strong>${tracked ? solidN + '/' + tracked : '—'}</strong>
+          <div class="progress" role="progressbar" aria-label="Tracked questions solid" aria-valuemin="0" aria-valuemax="${Math.max(1, tracked)}" aria-valuenow="${solidN}"><span class="${barClass(solidPct)}" style="width:${pctClamp(solidPct)}%"></span></div>
+          <div class="tiny muted">Latest closed-book mock: ${mockText}</div>
+        </div>
+        <div class="stat tile">
+          <div class="tile-top">${tileIcon('book', 'primary')}<span>Questions seen</span></div>
+          <strong>${seen}/${QUESTIONS.length}</strong>
+          <div class="progress" role="progressbar" aria-label="Questions seen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pctClamp(seenPct)}"><span style="width:${pctClamp(seenPct)}%"></span></div>
+          <div class="tiny muted">${seenPct}% of the bank</div>
+        </div>
+        <div class="stat tile">
+          <div class="tile-top">${tileIcon('calendar', due ? 'warn' : 'primary')}<span>Due to review today</span></div>
+          <strong>${due}</strong>
+          <div class="progress" role="progressbar" aria-label="Due to review today" aria-valuemin="0" aria-valuemax="${Math.max(1, tracked)}" aria-valuenow="${Math.min(due, Math.max(1, tracked))}"><span class="${due ? 'bar warn' : 'bar'}" style="width:${pctClamp(duePct)}%"></span></div>
+          <div class="tiny muted">${tracked ? duePct + '% of seen questions' : 'Nothing tracked yet'}</div>
+        </div>
+      </div>
     </div>
     <div class="layout mt-4.5">
       <div class="maincol">
@@ -3922,10 +4022,12 @@ function practiceView(){
       aria-expanded="${filtersOpen}" aria-controls="filterPanel">Filters${activeCount ? `<span class="fcount">${activeCount}</span>` : ''}</button>
     <p class="summary" id="filterSummary">${sess.external ? 'Case-study set: <b>' + sess.queue.length + '</b> question' + (sess.queue.length === 1 ? '' : 's') : 'Showing <b>' + pool.length + '</b> question' + (pool.length === 1 ? '' : 's') + ' · ' + (S.setSize === 'all' ? 'all in one set' : 'set of ' + Math.min(pool.length, Number(S.setSize) || 20)) + (active.length ? ' · ' + esc(active.join(' · ')) : '')}</p>
     ${active.length ? '<button class="btn sm ghost" type="button" data-act="clear-filters">Clear all</button>' : ''}
-    <button class="chip ${S.pace ? 'active' : ''}" type="button" data-act="pace" aria-pressed="${S.pace}">${S.pace ? 'Pace on (90 s)' : 'Pace (90 s)'}</button>
-    <button class="btn sm" type="button" data-act="quick10"${!pool.length ? ' disabled' : ''}>Quick 10 (${Math.min(10, pool.length)})</button>
   </div>
   <div class="filterpanel" id="filterPanel"${filtersOpen ? '' : ' hidden'}>
+    <div class="filtertools">
+      <button class="chip ${S.pace ? 'active' : ''}" type="button" data-act="pace" aria-pressed="${S.pace}">${S.pace ? 'Pace on (90 s)' : 'Pace (90 s)'}</button>
+      <button class="btn sm" type="button" data-act="quick10"${!pool.length ? ' disabled' : ''}>Quick 10 (${Math.min(10, pool.length)})</button>
+    </div>
     <fieldset class="filtergroup">
       <legend>Question set</legend>
       <div class="filters">
@@ -3997,11 +4099,13 @@ function practiceView(){
 
   return pageHead('Practice · question ' + (sess.idx + 1) + ' of ' + sess.queue.length,
       'Learn one concept at a time.',
-      'Your filters and position are kept when you switch modes.') +
+      'Your filters and position are kept when you switch modes.', '', 'practicehead') +
     filterPanel +
     `<div class="panel mt-4">
-      ${S.pace && !sess.submitted ? paceBlock() : ''}
-      ${progressLine('Practice mode · question ' + (sess.idx + 1) + ' of ' + sess.queue.length, pct)}
+      <div class="quizhead">
+        <div class="quizhead-main">${progressLine('Progress', pct)}</div>
+        ${S.pace && !sess.submitted ? paceBlock() : ''}
+      </div>
       <div class="question-meta">
         <span class="badge accent">${q.caseId ? 'Case study' : esc(domainLabelOf(q.domain))}</span>
         <span class="badge">${esc(q.id)}</span>
@@ -4014,7 +4118,7 @@ function practiceView(){
         ${optionRows(q, sess.picked, { feedback: sess.submitted, disabled: sess.submitted })}
       </div>
       ${sess.submitted ? practiceFeedback(q, sess, rec) : ''}
-      <div class="actionbar${sess.submitted ? ' stickybar' : ''}">
+      <div class="actionbar${sess.submitted ? ' stickybar practicebar' : ''}">
         <span class="hint small muted">Your selection is kept locally.</span>
         <div class="actions">
           ${sess.submitted ? '<button class="btn ghost" type="button" data-act="focus-question">↑ Question</button>' : ''}
@@ -4108,7 +4212,7 @@ function examView(){
 }
 const obLabel = () => S.openBook ? ' (open book)' : '';
 function openBookToggle(){
-  return `<button class="btn" type="button" data-act="open-book" aria-pressed="${S.openBook}">${S.openBook ? '✓ Open book' : 'Open book'}</button>`;
+  return `<button class="btn switch" type="button" data-act="open-book" aria-pressed="${S.openBook}">${S.openBook ? '✓ Open-book mode' : 'Open-book mode'}</button>`;
 }
 function examHome(){
   const hasCase = PART('caseStudies') && CASES.length > 0;
@@ -4118,7 +4222,7 @@ function examHome(){
       `${EXAM_TOTAL} questions · ${EXAM_MINUTES} minutes · {{passMark}}% study threshold. The draw follows the real domain weights${hasCase ? ', then a ' + caseN + '-question case study' : ''}. The real paper's question count is not published.`) +
     `<div class="layout">
       <div class="maincol">
-        <div class="panel">
+        <div class="panel examhero">
           <div class="row between items-start">
             <div>
               <h2 class="mb-1.5">New exam</h2>
@@ -4127,16 +4231,16 @@ function examHome(){
             <span class="badge accent">Timed</span>
           </div>
           <div class="examfacts">
-            <div class="examfact"><b>${EXAM_TOTAL}</b><span>questions${hasCase ? ' incl. case study' : ''}</span></div>
-            <div class="examfact"><b>${EXAM_MINUTES}</b><span>minutes</span></div>
-            <div class="examfact"><b>{{passMark}}%</b><span>raw study threshold</span></div>
-            <div class="examfact"><b>${SECS_PER_QUESTION} s</b><span>per question</span></div>
+            <div class="examfact">${tileIcon('book', 'primary')}<b>${EXAM_TOTAL}</b><span>questions${hasCase ? ' incl. case study' : ''}</span></div>
+            <div class="examfact">${tileIcon('clock', 'primary')}<b>${EXAM_MINUTES}</b><span>minutes</span></div>
+            <div class="examfact">${tileIcon('target', 'good')}<b>{{passMark}}%</b><span>raw study threshold</span></div>
+            <div class="examfact">${tileIcon('bolt', 'warn')}<b>${SECS_PER_QUESTION} s</b><span>per question</span></div>
           </div>
           <div class="row mt-4.5">
             ${openBookToggle()}
           </div>
           <div class="row mt-2.5">
-            <button class="btn primary" type="button" data-act="start-exam">Start new exam${obLabel()}</button>
+            <button class="btn primary lg" type="button" data-act="start-exam">Start new exam${obLabel()}</button>
             <button class="btn" type="button" data-act="start-focus-exam">Start weak-spot exam${obLabel()}</button>
           </div>
           <p class="small muted mt-3">An <b>open-book exam</b> lets you search {{sourceLabel}} Learn from each question, as the real exam does. The clock keeps running while you read, and the results show which lookups changed an answer and what they cost. Its answers count as guesses in practice, and its score is kept out of Best, the trend and weak-spot advice.</p>
@@ -4168,14 +4272,6 @@ function examHome(){
       </aside>
     </div>`;
 }
-function examClockBlock(ex){
-  const left = ex.endsAt - Date.now();
-  const state = clockState(left);
-  return `<div class="timerblock" id="clockPanel" aria-live="off">
-    <span class="tiny muted" id="clockLabel">${esc(state.label)}</span>
-    <div class="timer ${state.cls}" id="clock">${fmtClock(left)}</div>
-  </div>`;
-}
 function examCaseOf(q){ return q.caseId ? CASES.find(c => c.id === q.caseId) : null; }
 /* The case section is one scenario with five linked questions; the requirements stay on screen, as in the exam. */
 function examCasePanel(ex, q){
@@ -4203,8 +4299,7 @@ function examQuestion(ex){
 
   return pageHead('Exam simulation · question ' + (ex.idx + 1) + ' of ' + ex.queue.length,
       c ? 'Answer from the case study requirements.' : 'Stay focused on the question.',
-      `${ex.queue.length} questions · {{examMinutes}} minutes · {{passMark}}% study threshold`,
-      examClockBlock(ex)) +
+      `${ex.queue.length} questions · {{examMinutes}} minutes · {{passMark}}% study threshold`) +
     `<div class="layout">
       <div class="maincol">
         ${c ? examCasePanel(ex, q) : ''}
@@ -4286,12 +4381,11 @@ function examGrid(ex){
       type="button" data-act="jump" data-i="${i}" ${locked ? 'disabled' : ''}
       aria-label="${isCase ? 'Case study question ' + (i - caseStart + 1) : 'Question ' + (i + 1)}${done ? ', answered' : ', not answered'}${flag ? ', flagged' : ''}${i === ex.idx ? ', current' : ''}${lockNote}"
       ${i === ex.idx ? 'aria-current="true"' : ''}>
-      ${done ? '<span class="jump-mark" aria-hidden="true">✓</span>' : ''}${flag ? '<span class="jump-flag" aria-hidden="true">⚑</span>' : ''}${i + 1}
+      ${done ? '<span class="jump-mark" aria-hidden="true">✓</span>' : ''}${flag ? '<span class="jump-flag" aria-hidden="true">⚑</span>' : ''}${locked ? `<span class="jump-lock" aria-hidden="true">${uiIcon('lock')}</span>` : ''}${i + 1}
     </button>`;
   };
   return pageHead('Exam navigation', 'Question map',
-      'Jump to any question in the open section. Shape and text state carry the meaning, not colour alone.',
-      examClockBlock(ex)) +
+      'Jump to any question in the open section. Shape and text state carry the meaning, not colour alone.') +
     `<div class="layout">
       <div class="maincol">
         <div class="panel">
@@ -4320,6 +4414,7 @@ function examGrid(ex){
             <span>✓ <b>Answered</b></span>
             <span>▣ <b>Current (outline)</b></span>
             <span>⚑ <b>Flagged</b></span>
+            <span>⌧ <b>Locked</b></span>
           </div>
         </div>
       </div>
@@ -4470,6 +4565,10 @@ function lookupsPanel(ex){
 function examResults(ex){
   const r = examResult();
   const pass = r.pct >= PASS_MARK;
+  const wrong = r.answered - r.correct;
+  const budgetMs = EXAM_MINUTES * 60000;
+  const remainingMs = Number.isFinite(ex.endsAt) ? Math.max(0, ex.endsAt - (ex.recordedAt || Date.now())) : budgetMs;
+  const usedText = fmtClock(Math.max(0, Math.min(budgetMs, budgetMs - remainingMs))).replace(/^00:/, '');
   const prev = r.answered ? previousAttempt(ex) : null;   // an untouched paper says nothing about change
   const prevPct = prev ? Math.round(prev.correct / prev.total * 100) : null;
   const prevWhen = prev ? todayKey(new Date(prev.at)) : '';
@@ -4486,7 +4585,7 @@ function examResults(ex){
     const change = before == null ? '' : ' · ' + (pointsDelta(p, before) ? deltaHtml(p, before) + ' vs last' : 'same as last');
     return `<div class="domainbar">
       <span class="domain-label">${esc(d.label)}<br><span class="tiny muted">${c}/${qs.length} · all-time ${all == null ? '—' : all + '%'}${change}</span></span>
-      <div class="progress" role="progressbar" aria-label="${esc(d.label)} score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><span style="width:${p}%"></span></div>
+      <div class="progress" role="progressbar" aria-label="${esc(d.label)} score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><span class="${barClass(p)}" style="width:${p}%"></span></div>
       <b>${p}%</b>
     </div>`;
   }).join('');
@@ -4543,24 +4642,35 @@ function examResults(ex){
         <p class="lead">An honest breakdown of this attempt and the next best study action.</p>
       </div>
     </div>
-    <div class="panel">
-      <div class="row between items-start">
-        <div>
+    <div class="panel resultpanel">
+      <div class="result-hero">
+        ${scoreRing(r.pct, { tone: pass ? 'good' : 'bad', size: 'lg', label: pass ? 'Exam score, at or above the study threshold' : 'Exam score, below the study threshold', caption: 'score' })}
+        <div class="result-copy">
           <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'At or above threshold' : 'Below threshold'}</span>
-          <div class="scoreline"><strong>${r.pct}%</strong><span class="muted">${r.correct} correct of ${r.total} · study threshold ${PASS_MARK}%</span></div>
+          <div class="scoreline"><span class="muted">${r.correct} correct of ${r.total} · study threshold ${PASS_MARK}%</span></div>
           <p class="small muted">${r.unanswered ? r.unanswered + ' unanswered question(s) counted wrong. ' : ''}${r.flagged} question(s) flagged for review.</p>
           ${prev ? `<p class="small">${pointsDelta(r.pct, prevPct) ? deltaHtml(r.pct, prevPct) + ' points since your attempt on ' + prevWhen + '.' : 'Same score as your attempt on ' + prevWhen + '.'}</p>` : ''}
         </div>
-        <div class="callout max-w-[300px]">This result is not a prediction of your official exam score.</div>
+        <div class="result-next">
+          <p class="eyebrow">Next step</p>
+          <p class="small muted m-0">${missedBank.length ? 'Practise the missed bank questions below, then start a fresh paper.' : 'Start a fresh paper when you are ready.'}</p>
+        </div>
+      </div>
+      <div class="resulttiles">
+        <div class="stat">${tileIcon('check', 'good')}<strong>${r.correct}</strong><span>Correct</span></div>
+        <div class="stat">${tileIcon('x', 'bad')}<strong>${wrong}</strong><span>Wrong</span></div>
+        <div class="stat">${tileIcon('flag', 'warn')}<strong>${r.unanswered}</strong><span>Unanswered</span></div>
+        <div class="stat">${tileIcon('clock', 'primary')}<strong>${usedText}</strong><span>Time used</span></div>
       </div>
       <div class="row mt-4">
         ${missedBank.length
-          ? `<button class="btn primary" type="button" data-act="practise-missed" data-ids="${missedBank.map(m => m.q.id).join(',')}">Practise ${missedBank.length} missed</button>
+          ? `<button class="btn primary" type="button" data-act="practise-missed" data-ids="${missedBank.map(m => m.q.id).join(',')}">Practise ${missedBank.length} missed bank question${missedBank.length === 1 ? '' : 's'}</button>
              <button class="btn" type="button" data-act="new-exam">New exam${obLabel()}</button>`
           : `<button class="btn primary" type="button" data-act="new-exam">New exam${obLabel()}</button>`}
         ${openBookToggle()}
-        <button class="btn ghost" type="button" data-act="go" data-mode="practice">Switch to practice</button>
       </div>
+      ${missedBank.length && caseMissed.length ? `<p class="tiny muted m-0 mt-2">${caseMissed.length} case study item${caseMissed.length === 1 ? '' : 's'} to review below.</p>` : ''}
+      <div class="callout max-w-[320px] mt-3">This result is not a prediction of your official exam score.</div>
     </div>
     <div class="layout mt-4.5">
       <div class="maincol">
@@ -4674,8 +4784,7 @@ function caseView(){
 
   return pageHead('Case studies · ' + c.title,
       c.title,
-      (best ? 'Best score: ' + best.best + '/' + c.questions.length + ' · ' : '') + `${answered} of ${c.questions.length} answered · scenario and five linked questions`,
-      `<div class="timerblock"><span class="tiny muted">Answered</span><div class="timer">${answered}/${c.questions.length}</div></div>`) +
+      (best ? 'Best score: ' + best.best + '/' + c.questions.length + ' · ' : '') + `${answered} of ${c.questions.length} answered · scenario and five linked questions`) +
     (scored ? `<div class="nextup">
       <div>
         <p class="eyebrow">Case result${best ? ' · best ' + best.best + '/' + c.questions.length : ''}</p>
@@ -4747,9 +4856,9 @@ function drillHome(){
       </div>
     </div>
     <div class="stats mt-4">
-      <div class="stat"><strong>${due.length}</strong><span>Due today</span></div>
-      <div class="stat"><strong>${tracked}</strong><span>Tracked questions</span></div>
-      <div class="stat"><strong>${solid}</strong><span>Solid questions</span></div>
+      <div class="stat tile"><div class="tile-top">${tileIcon('calendar', due.length ? 'warn' : 'primary')}<span>Due today</span></div><strong>${due.length}</strong></div>
+      <div class="stat tile"><div class="tile-top">${tileIcon('book', 'primary')}<span>Tracked questions</span></div><strong>${tracked}</strong></div>
+      <div class="stat tile"><div class="tile-top">${tileIcon('check', 'good')}<span>Solid questions</span></div><strong>${solid}</strong></div>
     </div>
     <div class="layout mt-4.5">
       <div class="maincol">
@@ -4907,9 +5016,9 @@ function recallHome(){
       </div>
     </div>
     <div class="stats mt-4">
-      <div class="stat"><strong>${stats.due}</strong><span>Due today</span></div>
-      <div class="stat"><strong>${stats.fresh}</strong><span>New</span></div>
-      <div class="stat"><strong>${stats.solid}</strong><span>Solid cards</span></div>
+      <div class="stat tile"><div class="tile-top">${tileIcon('calendar', stats.due ? 'warn' : 'primary')}<span>Due today</span></div><strong>${stats.due}</strong></div>
+      <div class="stat tile"><div class="tile-top">${tileIcon('cards', 'primary')}<span>New</span></div><strong>${stats.fresh}</strong></div>
+      <div class="stat tile"><div class="tile-top">${tileIcon('check', 'good')}<span>Solid cards</span></div><strong>${stats.solid}</strong></div>
     </div>
     <div class="layout mt-4.5">
       <div class="maincol">
@@ -5111,24 +5220,21 @@ function studyView(){
     return pageHead('Study', 'Read, drill, and retain.',
         'Chapters, spaced-repetition drill, recall cards, ' + (PART('labs') ? 'the cheat sheet, and hands-on labs' : 'and the cheat sheet') + ' — all offline.') +
       `<div class="quickgrid">
-        <div class="quickcard">
-          <span class="eyebrow">Spaced repetition</span>
-          <div class="qcount">${drillDue().length}</div>
-          <h3>Drill</h3>
+        <div class="quickcard accent-primary">
+          <div class="quickcard-head">${tileIcon('bolt', 'primary')}<div class="quickcard-title"><span class="eyebrow">Spaced repetition</span><h3>Drill</h3></div></div>
+          <div class="qcount">${drillDue().length ? drillDue().length : 'None due'}</div>
           <p>Questions you have already answered and that are due today. A miss returns once later in the same set.</p>
           <button class="btn" type="button" data-act="open-drill">${drillDue().length ? 'Review due questions' : 'Open drill'}</button>
         </div>
-        <div class="quickcard">
-          <span class="eyebrow">Active recall</span>
-          <div class="qcount">${cardStats('all').due + cardStats('all').fresh}</div>
-          <h3>Recall cards</h3>
+        <div class="quickcard accent-primary">
+          <div class="quickcard-head">${tileIcon('cards', 'primary')}<div class="quickcard-title"><span class="eyebrow">Active recall</span><h3>Recall cards</h3></div></div>
+          <div class="qcount">${cardStats('all').due + cardStats('all').fresh || 'All caught up'}</div>
           <p>Decision-table rows${PART('conflicts') ? ' and source traps' : ''}. Say the answer from memory, then grade yourself honestly.</p>
           <button class="btn" type="button" data-act="open-recall">Open recall cards</button>
         </div>
-        <div class="quickcard">
-          <span class="eyebrow">Reference</span>
+        <div class="quickcard accent-primary">
+          <div class="quickcard-head">${tileIcon('layers', 'primary')}<div class="quickcard-title"><span class="eyebrow">Reference</span><h3>Cheat sheet</h3></div></div>
           <div class="qcount">${CARDS.length}</div>
-          <h3>Cheat sheet</h3>
           <p>Every decision table on one searchable page. This is the reference; recall cards test the same material.</p>
           <button class="btn" type="button" data-act="go" data-mode="cheat">Open cheat sheet</button>
         </div>
@@ -5307,6 +5413,7 @@ function render(){
   app.innerHTML = html;
   if (S.mode === 'practice') paceBegin();
   if (S.mode === 'exam' && S.exam && !S.exam.finished) paintClock();
+  else paintTopClock();
   if (pendingFocus){
     const wanted = pendingFocus;
     pendingFocus = null;
