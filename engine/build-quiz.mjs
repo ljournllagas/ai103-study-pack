@@ -444,7 +444,21 @@ const css = await readFile(path.join(twDir, "out.css"), "utf8");
 if (!template.includes("/*__CSS__*/")) { console.error("Template placeholder /*__CSS__*/ not found."); process.exit(1); }
 // Drawn once here, after questions.json is written: the page ships the SVG, never the Mermaid source or a renderer.
 for (const q of [...questions, ...cases.flatMap(c => c.questions)]) if (q.diagram) { q.diagramHtml = renderDiagram(q.diagram, "Diagram"); delete q.diagram; }
-const html = template.replace("/*__CSS__*/", () => css.replace(/<\/style/gi, "<\\/style")).replace("/*__DATA__*/", () => JSON.stringify({ ...payload, chapters }).replace(/</g, "\\u003c"));
+// Optional plain-English word list, page only: [{ term, aliases?, meaning }].
+let glossary = [];
+if (existsSync(path.join(dir, "glossary.json"))) {
+  try { glossary = JSON.parse(await readFile(path.join(dir, "glossary.json"), "utf8")); }
+  catch (e) { console.error(`glossary.json: invalid JSON — ${e.message}`); process.exit(1); }
+  const words = new Set();
+  const text = s => typeof s === "string" && s.trim() !== "";
+  const bad = !Array.isArray(glossary) ? "expected an array" : glossary.map(e => {
+    if (!e || !text(e.term) || !text(e.meaning) || (e.aliases !== undefined && !(Array.isArray(e.aliases) && e.aliases.every(text)))) return `bad entry ${JSON.stringify(e)}`;
+    for (const w of [e.term, ...(e.aliases ?? [])].map(w => w.toLowerCase())) { if (words.has(w)) return `"${w}" is listed twice`; words.add(w); }
+    return "";
+  }).find(Boolean);
+  if (bad) { console.error(`glossary.json: ${bad}`); process.exit(1); }
+}
+const html = template.replace("/*__CSS__*/", () => css.replace(/<\/style/gi, "<\\/style")).replace("/*__DATA__*/", () => JSON.stringify({ ...payload, chapters, glossary }).replace(/</g, "\\u003c"));
 await mkdir(site, { recursive: true });
 await writeFile(path.join(site, "quiz.html"), html, "utf8");
 // The service worker and manifest are rendered per exam; the icons are the exam's own files, served from its base.

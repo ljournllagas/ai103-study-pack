@@ -2004,7 +2004,7 @@ test("corrupt saved progress starts clean, keeps a copy, and is not reported as 
   const app = load({ "ai103.progress.v1": raw });
 
   assert.equal(app.run("storageOk"), true);
-  assert.deepEqual(app.json("saved"), { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0, stars: {} });
+  assert.deepEqual(app.json("saved"), { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0, stars: {}, reserve: { at: 0, ids: [], caseId: "" } });
   assert.equal(app.store.get("ai103.progress.v1.corrupt"), raw);
   assert.match(app.run("storageBanner()"), /could not be read/);
   assert.doesNotMatch(app.run("storageBanner()"), /blocks local storage/);
@@ -5954,7 +5954,7 @@ test("imports a saved AI-103 progress file unchanged", async () => {
   const app = load();
   app.run(`importProgress({ text: () => Promise.resolve(${JSON.stringify(fixtureText)}) }, 'replace')`);
   await new Promise(r => setImmediate(r));
-  assert.deepEqual(JSON.parse(app.store.get("ai103.progress.v1")), JSON.parse(fixtureText));
+  assert.deepEqual(JSON.parse(app.store.get("ai103.progress.v1")), { ...JSON.parse(fixtureText), reserve: { at: 0, ids: [], caseId: "" } });
   assert.match(app.run("S.status"), /^Imported /);
 });
 
@@ -6300,4 +6300,193 @@ test("both AI prompts carry the Simplified Technical English rules", () => {
   }
   const learn = app.run("buildLearnPrompt(QUESTIONS[0], [0])");
   assert.deepEqual([...learn.matchAll(/^(\d)\. [A-Z]/gm)].map(m => m[1]), ["1", "2", "3", "4", "5", "6"]);
+});
+
+/* ---------- final mock ---------- */
+
+const answer = (app, id, right = true) => app.run(`recordAnswer(${JSON.stringify(id)}, ${right} ? QUESTION_BY_ID.get(${JSON.stringify(id)}).answer : [], ${right})`);
+
+test("final mock: setting it aside holds a full unseen paper and one untouched case, and nothing else shows them", async () => {
+  const app = load();
+  const done = app.json("QUESTIONS.filter((q, i) => i % 9 === 0).map(q => q.id)");
+  for (const id of done) answer(app, id);
+  app.run("recordCase(CASES[0].id, 3, 5)");
+  await app.click({ act: "reserve-final" });
+  const { ids, caseId, at } = app.json("saved.reserve");
+  assert.equal(ids.length, 51);
+  assert.ok(at > 0);
+  assert.equal(ids.filter(id => done.includes(id)).length, 0, "only never-answered questions");
+  assert.deepEqual(app.json("saved.reserve.ids.map(id => QUESTION_BY_ID.get(id)).reduce((m, q) => (m[q.domain] = (m[q.domain] || 0) + 1, m), {})"), app.json("DRAW"));
+  assert.ok(caseId && caseId !== app.run("CASES[0].id"));
+
+  const held = "q => isHeld(q)";
+  assert.equal(app.run(`filteredPool().some(${held})`), false, "practice");
+  app.run(`S.filters.search = ${JSON.stringify(ids[0])}`);
+  assert.equal(app.run(`filteredPool().some(${held})`), false, "search by id");
+  app.run("S.filters.search = ''");
+  assert.equal(app.run(`gapQueue().some(${held})`), false, "gap set");
+  assert.equal(app.run(`unseenQuestions().some(${held})`), false, "daily plan");
+  assert.equal(app.run(`DATA.chapters.some(c => chapterQuestions(c.id).some(${held}))`), false, "study");
+  for (let i = 0; i < 15; i++) assert.equal(app.run(`drawExamReal(${i % 2 === 0}).some(${held})`), false, "exam papers");
+  app.run(`S.caseId = ${JSON.stringify(caseId)}; setMode('case')`);
+  assert.notEqual(app.run("S.caseId"), caseId, "case studies");
+  assert.doesNotMatch(app.html(), new RegExp(`data-id="${caseId}"`));
+  for (let i = 0; i < 6; i++) { await app.click({ act: "next-case" }); assert.notEqual(app.run("S.caseId"), caseId); }
+});
+
+test("final mock: a set already running drops the held questions, but not the one on screen", async () => {
+  const app = load();
+  app.run("setMode('practice'); S.practice.queue = QUESTIONS.slice(); S.practice.idx = 0");
+  await app.click({ act: "reserve-final" });
+  assert.equal(app.run("isHeld(S.practice.queue[0])"), false);
+  assert.equal(app.run("S.practice.queue.some(isHeld)"), true);
+  app.run("S.mode = 'practice'; advance()");
+  assert.equal(app.run("S.practice.queue.some(isHeld)"), false);
+});
+
+test("final mock: it is closed book, sat once, survives a reload, and is labelled in the results and history", async () => {
+  const app = load();
+  await app.click({ act: "reserve-final" });
+  const { ids, caseId } = app.json("saved.reserve");
+  app.run("S.openBook = true; ask = async () => false");
+  await app.click({ act: "start-final" });
+  assert.equal(app.run("S.exam"), null, "a cancelled dialog starts nothing");
+  assert.equal(app.run("saved.reserve.ids.length"), 51);
+  app.run("ask = async () => true");
+  await app.click({ act: "start-final" });
+  assert.deepEqual(app.json("S.exam.queue.filter(q => !q.caseId).map(q => q.id)").sort(), ids.slice().sort());
+  assert.equal(app.run("S.exam.queue.at(-1).caseId"), caseId);
+  assert.equal(app.run("S.exam.final && !S.exam.openBook"), true);
+  assert.equal(app.run("saved.reserve.ids.length"), 0, "used up at the start");
+  assert.equal(app.run("Object.keys(S.exam.fresh).length"), 56, "every question is new");
+
+  const again = load(Object.fromEntries(app.store));
+  assert.equal(again.run("S.exam.final"), true);
+  again.run("finishExam(true)");
+  assert.equal(again.run("saved.exams.at(-1).final || saved.exams[0].final"), true);
+  assert.match(again.run("examResults(S.exam)"), /final mock/i);
+  assert.match(again.run("examHistoryPanel()"), /Final mock/);
+  assert.equal(again.json("sanitizeProgress(saved).exams").some(e => e.final), true);
+});
+
+test("final mock: a domain short of unseen questions is filled with the ones answered longest ago", async () => {
+  const app = load();
+  const text = app.json("QUESTIONS.filter(q => q.domain === 'text').map(q => q.id)");
+  text.forEach((id, i) => { if (i > 1) { answer(app, id); app.run(`saved.questions[${JSON.stringify(id)}].lastAnswered = ${1e12 + i}`); } });
+  await app.click({ act: "reserve-final" });
+  assert.equal(app.run("saved.reserve.ids.length"), 46, "7 text questions wanted, 2 unseen");
+  assert.match(app.run("finalMockPanel()"), /5 will be ones you answered longest ago/);
+  const paper = app.json("finalPaper().filter(q => !q.caseId).map(q => q.id)");
+  assert.equal(paper.length, 51);
+  assert.equal(new Set(paper).size, 51);
+  assert.deepEqual(paper.filter(id => text.includes(id)).sort(), text.slice(0, 7).sort(), "the 2 unseen and the 5 oldest");
+});
+
+test("final mock: holding and releasing never move the day's plan count, and the newer state wins a merge", async () => {
+  const app = load();
+  app.run("saved.plan = { day: '2026-12-21', unseenAtStart: 400, freshCardsAtStart: 10 }");
+  const left = () => app.run("saved.plan.unseenAtStart - unseenQuestions().length");
+  const before = left();
+  await app.click({ act: "reserve-final" });
+  assert.equal(left(), before);
+  app.run("var kept = JSON.parse(JSON.stringify(saved)); ask = async () => true");
+  await app.click({ act: "release-final" });
+  assert.equal(left(), before);
+  assert.equal(app.run("saved.reserve.ids.length"), 0);
+  app.run("saved.reserve.at = kept.reserve.at + 1000");
+  assert.equal(app.run("mergeProgress(saved, kept).reserve.ids.length"), 0, "a newer release wins");
+  assert.equal(app.run("mergeProgress(kept, saved).reserve.ids.length"), 0);
+  app.run("kept.reserve.at += 5000");
+  assert.equal(app.run("mergeProgress(saved, kept).reserve.ids.length"), 51, "a newer hold wins");
+  assert.deepEqual(app.json("sanitizeReserve({ at: 5, ids: ['nope', QUESTIONS[0].id, QUESTIONS[0].id], caseId: 'nope' })"), { at: 5, ids: [app.run("QUESTIONS[0].id")], caseId: "" });
+  for (const bad of ["null", "[]", "{ at: 'x', ids: [QUESTIONS[0].id] }", "{ at: 5, ids: 'x' }"]) assert.equal(app.run(`sanitizeReserve(${bad}).ids.length`), 0);
+});
+
+/* ---------- follow-up after a miss ---------- */
+
+const missFirst = `{ const q = S.practice.queue[S.practice.idx]; S.practice.picked = q.type === 'single' ? [q.options.findIndex((o, i) => !q.answer.includes(i))] : [...q.options.keys()].reverse(); }`;
+
+test("a miss in Practice brings a different question on the same topic next, once", async () => {
+  const app = load();
+  app.run("setMode('practice')");
+  // a question with a close partner, and that partner already waiting at the end of the set
+  app.run(`var q0 = QUESTIONS.find(q => q.type === 'single' && followUpFor(q, { queue: [q], idx: 0 })); var f0 = followUpFor(q0, { queue: [q0], idx: 0 });
+    var others = QUESTIONS.filter(q => q !== q0 && q !== f0).slice(0, 3);
+    S.practice.queue = [q0, ...others, f0]; S.practice.idx = 0; S.practice.submitted = false; ${missFirst}`);
+  await app.click({ act: "submit" });
+  assert.deepEqual(app.json("S.practice.queue.map(q => q.id)"), app.json("[q0, f0, ...others].map(q => q.id)"), "moved up, not repeated");
+  assert.match(app.run("practiceView()"), /Next: a different question on the same topic/);
+  app.run("advance()");
+  assert.match(app.run("practiceView()"), new RegExp(`same topic as ${app.run("q0.id")}`));
+  const n = app.run("S.practice.queue.length");
+  app.run(missFirst);
+  await app.click({ act: "submit" });
+  assert.equal(app.run("S.practice.queue.length"), n, "a missed follow-up gets no follow-up of its own");
+  assert.doesNotMatch(app.run("practiceView()"), /Next: a different question/);
+});
+
+test("follow-ups: none after a right answer, never a held or already asked question, null when nothing is close", async () => {
+  const app = load();
+  app.run("setMode('practice'); var q0 = QUESTIONS.find(q => q.type === 'single' && followUpFor(q, { queue: [q], idx: 0 })); S.practice.queue = [q0]; S.practice.idx = 0; S.practice.picked = q0.answer.slice()");
+  await app.click({ act: "submit" });
+  assert.equal(app.run("S.practice.queue.length"), 1);
+  app.run("var f = followUpFor(q0, { queue: [q0], idx: 0 }); saved.reserve = { at: 1, ids: [f.id], caseId: '' }");
+  assert.notEqual(app.run("(followUpFor(q0, { queue: [q0], idx: 0 }) || {}).id"), app.run("f.id"));
+  app.run("saved.reserve = { at: 0, ids: [], caseId: '' }");
+  assert.notEqual(app.run("(followUpFor(q0, { queue: [f, q0], idx: 1 }) || {}).id"), app.run("f.id"));
+  assert.equal(app.run("followUpFor(q0, { queue: QUESTIONS.slice(), idx: QUESTIONS.length - 1 })"), null);
+});
+
+test("a drill miss brings the follow-up next and the missed question back at the end", async () => {
+  const app = load();
+  app.run("var q0 = QUESTIONS.find(q => q.type === 'single' && followUpFor(q, { queue: [q], idx: 0 })); var o = QUESTIONS.find(q => q !== q0 && q !== followUpFor(q0, { queue: [q0], idx: 0 }))");
+  app.run("recordAnswer(q0.id, [], false); recordAnswer(o.id, [], false); for (const q of [q0, o]) saved.questions[q.id].due = 1; startDrill(); S.drill.queue = [q0, o]; S.drill.picked = [q0.options.findIndex((x, i) => !q0.answer.includes(i))]");
+  await app.click({ act: "submit" });
+  const ids = app.json("S.drill.queue.map(q => q.id)");
+  assert.equal(ids.length, 4);
+  assert.equal(app.run(`S.drill.follow[${JSON.stringify(ids[1])}]`), ids[0]);
+  assert.equal(ids[3], ids[0]);
+});
+
+/* ---------- glossary ---------- */
+
+test("glossary: words show with the answer, never before it or in an exam, and Study lists and finds them", async () => {
+  const app = load();
+  assert.ok(app.run("GLOSSARY.length") > 50);
+  app.run("setMode('practice'); var q0 = QUESTIONS.find(q => q.type === 'single' && wordsIn(q).length); S.practice.queue = [q0]; S.practice.idx = 0; S.practice.picked = q0.answer.slice()");
+  assert.doesNotMatch(app.run("practiceView()"), /class="gloss"/);
+  await app.click({ act: "submit" });
+  assert.match(app.run("practiceView()"), /<details class="gloss"><summary>/);
+  assert.match(app.run("reviewDetails([{ q: q0, picked: [] }])"), /class="gloss"/);
+  app.run("startExam()");
+  assert.doesNotMatch(app.html(), /class="gloss"/);
+  const study = load();
+  study.run("setMode('study')");
+  assert.match(study.html(), /id="glossary"/);
+  await study.input("studySearch", "groundedness");
+  assert.match(study.run("studyView()"), /In plain English/);
+});
+
+test("glossary: terms match whole words only", () => {
+  const app = load();
+  const hit = text => app.json(`wordsIn({ stem: ${JSON.stringify(text)}, options: [], explanation: '' }).map(g => g.term)`);
+  assert.ok(hit("Use RAG here.").some(t => /RAG/.test(t)));
+  assert.ok(!hit("Drag the fragment.").some(t => /RAG/.test(t)));
+});
+
+/* ---------- stars on case questions ---------- */
+
+test("stars on case questions survive a reload, build a set and export", async () => {
+  const app = load();
+  const id = app.run("CASE_QUESTIONS[0].id");
+  await app.click({ act: "star", q: id });
+  const again = load(Object.fromEntries(app.store));
+  assert.deepEqual(Object.keys(again.json("saved.stars")), [id]);
+  await again.click({ act: "starred" });
+  assert.deepEqual(again.json("S.practice.queue.map(q => q.id)"), [id]);
+  assert.match(again.html(), /Starred \(1\)/);
+  again.run("download = (name, body) => { globalThis.__out = body; }");
+  await again.click({ act: "export-starred" });
+  assert.match(again.run("globalThis.__out"), new RegExp(`## Case studies[\\s\\S]*### ${id}`));
+  assert.doesNotMatch(again.run("globalThis.__out"), /undefined/);
 });

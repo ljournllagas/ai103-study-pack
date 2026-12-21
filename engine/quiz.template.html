@@ -539,7 +539,7 @@ if ('serviceWorker' in navigator && window.isSecureContext && location.protocol 
 
 /* ---------- progress: local only, never leaves the browser ---------- */
 
-let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0, stars: {} };
+let saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0, stars: {}, reserve: { at: 0, ids: [], caseId: '' } };
 let progressError = '';
 try {
   const raw = localStorage.getItem(KEY_PROGRESS);
@@ -609,18 +609,25 @@ function sanitizeProgress(p){
       lastAnswered: Number(r.lastAnswered) || 0
     };
   }
-  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams), plan: sanitizePlan(p.plan), labs: sanitizeLabs(p.labs), read: sanitizeRead(p.read), activity: sanitizeActivity(p.activity), trend: sanitizeTrend(p.trend), goal: sanitizeGoal(p.goal), stars: sanitizeStars(p.stars) };
+  return { v: 1, questions: out, cases, cards, exams: sanitizeExams(p.exams), plan: sanitizePlan(p.plan), labs: sanitizeLabs(p.labs), read: sanitizeRead(p.read), activity: sanitizeActivity(p.activity), trend: sanitizeTrend(p.trend), goal: sanitizeGoal(p.goal), stars: sanitizeStars(p.stars), reserve: sanitizeReserve(p.reserve) };
 }
 /* Daily answer target: a whole number 1-500, or 0 for none. */
 function sanitizeGoal(v){
   const n = Math.floor(Number(v));
   return Number.isFinite(n) && n >= 1 && n <= 500 ? n : 0;
 }
-/* Questions starred for later: ids the bank really has, each stored as true. */
+/* The final mock set aside: bank ids and one case study kept out of everything else. No ids means none is held;
+   `at` is the time of the last change, so a merge keeps the newer state, a release included. */
+function sanitizeReserve(r){
+  const at = r && Number.isFinite(r.at) && r.at > 0 ? r.at : 0;
+  const ids = at && Array.isArray(r.ids) ? [...new Set(r.ids)].filter(id => QUESTION_BY_ID.has(id)) : [];
+  return { at, ids, caseId: ids.length && CASES.some(c => c.id === r.caseId) ? r.caseId : '' };
+}
+/* Questions starred for later: ids the bank or a case study really has, each stored as true. */
 function sanitizeStars(src){
   const out = {};
   if (!src || typeof src !== 'object') return out;
-  for (const id of Object.keys(src)) if (src[id] === true && QUESTION_BY_ID.has(id) && id !== '__proto__') out[id] = true;
+  for (const id of Object.keys(src)) if (src[id] === true && (QUESTION_BY_ID.has(id) || CASE_Q_BY_ID.has(id)) && id !== '__proto__') out[id] = true;
   return out;
 }
 /* Weighted readiness at the last answer of each local day: whole 0-100 values on real dates, newest ACTIVITY_DAYS kept. */
@@ -705,6 +712,7 @@ function sanitizeExams(list){
       ...(Array.isArray(e.fresh) && e.fresh.length === 2 && e.fresh.every(Number.isInteger) &&
           e.fresh[0] >= 0 && e.fresh[0] <= e.fresh[1] && e.fresh[1] <= e.total ? { fresh: [e.fresh[0], e.fresh[1]] } : {}),
       ...(e.focus === true ? { focus: true } : {}),
+      ...(e.final === true ? { final: true } : {}),
       ...(e.openBook === true ? { openBook: true } : {})
     });
   }
@@ -1376,6 +1384,7 @@ function recordExam(){
     expiredAway: r.expiredAway,
     ...(ex.fresh ? { fresh: firstTry(ex) } : {}),
     ...(ex.focus ? { focus: true } : {}),
+    ...(ex.final ? { final: true } : {}),
     ...(ex.openBook ? { openBook: true } : {})
   });
   if (saved.exams.length > EXAM_HISTORY_CAP) saved.exams.shift();
@@ -1592,7 +1601,7 @@ function gapQueue(n = 20){
     }))
     .sort((a, b) => a.ratio - b.ratio || b.w - a.w || a.order - b.order || a.skill.localeCompare(b.skill));
   const pools = rows.map(s => QUESTIONS
-    .filter(q => q.domain === s.domain && q.skill === s.skill && !hasHistory(saved.questions[q.id]))
+    .filter(q => q.domain === s.domain && q.skill === s.skill && !isHeld(q) && !hasHistory(saved.questions[q.id]))
     .sort((a, b) => a.id.localeCompare(b.id)));
   const out = [];
   while (out.length < n){
@@ -1735,6 +1744,7 @@ function saveExam(){
     v: 1,
     ids: ex.queue.map(q => q.id),
     focus: !!ex.focus,
+    ...(ex.final ? { final: true } : {}),
     picks: ex.picks,
     flags: ex.flags,
     idx: ex.idx,
@@ -1800,6 +1810,7 @@ function loadExamSnapshot(raw = null){
     queue,
     caseStart: caseStartOf(queue),
     focus: p.focus === true,
+    ...(p.final === true ? { final: true } : {}),
     picks,
     flags,
     recorded,
@@ -1917,7 +1928,7 @@ function daysLeft(examDate, now = new Date()){
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.round((new Date(y, m - 1, d) - today) / 86400000);
 }
-function unseenQuestions(){ return QUESTIONS.filter(q => !hasHistory(saved.questions[q.id])); }
+function unseenQuestions(){ return QUESTIONS.filter(q => !hasHistory(saved.questions[q.id]) && !isHeld(q)); }
 function unseenCards(){ return CARDS.filter(c => !saved.cards[c.id]).length; }
 function takeDaySnapshot(force = false){
   const plan = saved.plan;
@@ -1996,10 +2007,10 @@ function formatOf(q){
   const r = q.rows[0];
   return q.options.slice(r.start, r.start + r.n).join() === 'Yes,No' ? 'yn' : 'rows';
 }
-function drawExam(focus = false){
+function drawBank(source, focus = false){
   let picked = [], rest = [];
   for (const [id, n] of Object.entries(DRAW)){
-    let pool = shuffle(byDomain(QUESTIONS, id));
+    let pool = shuffle(byDomain(source, id));
     if (focus) pool = pool.sort((a, b) => weakRank(a) - weakRank(b));   // stable, so ties stay shuffled
     picked = picked.concat(pool.slice(0, Math.min(n, pool.length)));
     rest = rest.concat(pool.slice(n));
@@ -2014,14 +2025,70 @@ function drawExam(focus = false){
       short--;
     }
   }
-  const paper = shuffle(picked).slice(0, EXAM_SIZE);
-  // The real exam's case-study section: five linked questions after the bank questions, locked once entered.
-  if (PART('caseStudies') && CASES.length){
-    const best = c => (saved.cases[c.id] ? saved.cases[c.id].best : -1);
-    const c = shuffle(CASES).sort((a, b) => best(a) - best(b))[0];
-    for (const q of c.questions) paper.push(Object.assign({}, q, { caseId: c.id }));
+  return shuffle(picked).slice(0, EXAM_SIZE);
+}
+/* The real exam's case-study section: five linked questions after the bank questions, locked once entered. */
+function withCase(paper, caseId = ''){
+  if (!PART('caseStudies') || !CASES.length) return paper;
+  const best = c => (saved.cases[c.id] ? saved.cases[c.id].best : -1);
+  const c = CASES.find(x => x.id === caseId) || shuffle(openCases()).sort((a, b) => best(a) - best(b))[0];
+  return paper.concat(c.questions.map(q => Object.assign({}, q, { caseId: c.id })));
+}
+function drawExam(focus = false){ return withCase(drawBank(QUESTIONS.filter(q => !isHeld(q)), focus)); }
+
+/* ---------- final mock: one paper kept unseen until the learner sits it ---------- */
+
+function isHeld(q){ return q.caseId ? q.caseId === saved.reserve.caseId : saved.reserve.ids.includes(q.id); }
+function openCases(){ return CASES.filter(c => c.id !== saved.reserve.caseId); }
+/* Moves the day's plan baseline with the pool, so holding or releasing questions never looks like work done. */
+function setReserve(ids, caseId){
+  const before = unseenQuestions().length;
+  saved.reserve = { at: Date.now(), ids, caseId };
+  const plan = saved.plan;
+  if (Number.isInteger(plan.unseenAtStart)) plan.unseenAtStart = Math.max(0, plan.unseenAtStart + unseenQuestions().length - before);
+  saveProgress();
+}
+function reserveMock(){
+  const open = new Set([S.practice, S.drill].filter(s => s && !s.finished).map(s => (s.queue[s.idx] || {}).id));   // on screen now
+  const ids = drawBank(unseenQuestions().filter(q => !open.has(q.id))).map(q => q.id);
+  if (!ids.length) return false;
+  // A lone case study stays open: holding it would leave normal papers without one.
+  const fresh = PART('caseStudies') && CASES.length > 1
+    ? shuffle(CASES).filter(c => !saved.cases[c.id] && !Object.values(S.casePicks[c.id] || {}).some(p => p && p.length)) : [];
+  setReserve(ids, fresh.length ? fresh[0].id : '');
+  return true;
+}
+/* The held paper. A domain that ran short of unseen questions is filled with the ones answered longest ago. */
+function finalPaper(){
+  const paper = saved.reserve.ids.map(id => QUESTION_BY_ID.get(id));
+  for (const [id, n] of Object.entries(DRAW)){
+    const need = Math.min(n - byDomain(paper, id).length, EXAM_SIZE - paper.length);
+    if (need > 0) paper.push(...shuffle(byDomain(QUESTIONS, id)).filter(q => !isHeld(q))
+      .sort((a, b) => ((saved.questions[a.id] || {}).lastAnswered || 0) - ((saved.questions[b.id] || {}).lastAnswered || 0)).slice(0, need));
   }
-  return paper;
+  return withCase(shuffle(paper), saved.reserve.caseId);
+}
+function finalMockPanel(){
+  const n = saved.reserve.ids.length;
+  if (n){
+    const c = CASES.find(x => x.id === saved.reserve.caseId);
+    return `<div class="panel" id="finalMock">
+      <div class="row between"><h2 class="m-0">Final mock</h2><span class="badge good">Set aside</span></div>
+      <p class="muted mt-2 mb-0">${n} question${n === 1 ? '' : 's'} you have never answered${c ? ' and the case study “' + esc(c.title) + '”' : ''} are held back. They do not appear in Practice, Drill, Study, search, Case studies or other exams.</p>
+      ${n < EXAM_SIZE ? `<p class="small muted mt-2 mb-0">You had too few new questions for a full paper, so ${EXAM_SIZE - n} will be ones you answered longest ago.</p>` : ''}
+      <p class="small muted mt-2 mb-0">Sit it about one week before your real exam. It is closed book and you can use it once.</p>
+      <div class="row mt-4">
+        <button class="btn primary" type="button" data-act="start-final">Start final mock</button>
+        <button class="btn ghost" type="button" data-act="release-final">Put the questions back</button>
+      </div>
+    </div>`;
+  }
+  return `<div class="panel" id="finalMock">
+    <h2 class="m-0">Final mock</h2>
+    <p class="muted mt-2 mb-0">Set aside one full paper of questions you have never seen. Nothing else in the app shows them, so memory cannot help and the score is honest.</p>
+    <p class="small muted mt-2 mb-0">Do this early, while you still have many new questions. First reload the app on every device you use, so each one knows about the final mock.</p>
+    <div class="row mt-4"><button class="btn" type="button" data-act="reserve-final"${unseenQuestions().length ? '' : ' disabled'}>Set aside my final mock</button></div>
+  </div>`;
 }
 function beginDwell(){
   if (S.status === LOOKUP_EMPTY){ S.status = ''; S.statusKind = ''; }   // the hint belongs to the question it was shown on
@@ -2163,11 +2230,13 @@ const FIRST_TRY_MIN = 10;   // fewer new questions than this is too small a samp
 function firstTryText(pair){
   return Math.round(pair[0] / pair[1] * 100) + '% (' + pair[0] + ' of ' + pair[1] + ')';
 }
-function startExam(focus = false){
-  const queue = freshOrders(drawExam(focus));
+function startExam(focus = false, final = false){
+  const queue = freshOrders(final ? finalPaper() : drawExam(focus));
+  if (final) setReserve([], '');   // used up from here on, whether it is finished or abandoned
   S.exam = {
     focus,
-    ...(S.openBook ? { openBook: true, lookups: {}, away: {}, awayFrom: 0, awayQ: null } : {}),
+    ...(final ? { final: true } : {}),
+    ...(S.openBook && !final ? { openBook: true, lookups: {}, away: {}, awayFrom: 0, awayQ: null } : {}),
     queue,
     caseStart: caseStartOf(queue),
     picks: {},
@@ -2269,7 +2338,8 @@ async function abandonExam(){
   if (!S.exam) return;
   const ok = await ask({
     title: 'Abandon exam?',
-    text: 'Ends this attempt now and clears the saved exam from this device. Your practice history stays.',
+    text: 'Ends this attempt now and clears the saved exam from this device. Your practice history stays.' +
+      (S.exam.final ? ' This is your final mock: its questions go back to practice and you cannot sit it again.' : ''),
     ok: 'Abandon exam'
   });
   if (!ok) return;
@@ -2287,7 +2357,8 @@ async function abandonExam(){
 /* ---------- practice queue ---------- */
 
 function filteredPool(){
-  let pool = S.filters.domain === 'all' ? QUESTIONS : byDomain(QUESTIONS, S.filters.domain);
+  // Case questions have no domain and are not practice material, but one you starred is.
+  let pool = (S.filters.domain !== 'all' ? byDomain(QUESTIONS, S.filters.domain) : S.filters.starred ? ALL_QUESTIONS : QUESTIONS).filter(q => !isHeld(q));
   if (S.filters.skill !== 'all') pool = pool.filter(q => q.skill === S.filters.skill);
   if (S.filters.mistakes){
     pool = pool.filter(q => {
@@ -2312,7 +2383,7 @@ function filteredPool(){
   const term = S.filters.search.trim().toLowerCase();
   if (term){
     pool = pool.filter(q =>
-      (q.stem + ' ' + q.id + ' ' + q.skill + ' ' + q.options.join(' ') + ' ' + (q.rows ? q.rows.map(r => r.label).join(' ') + ' ' : '') + (q.code || '') + ' ' + ((saved.questions[q.id] && saved.questions[q.id].note) || '')).toLowerCase().includes(term));
+      (q.stem + ' ' + q.id + ' ' + (q.skill || '') + ' ' + q.options.join(' ') + ' ' + (q.rows ? q.rows.map(r => r.label).join(' ') + ' ' : '') + (q.code || '') + ' ' + ((saved.questions[q.id] && saved.questions[q.id].note) || '')).toLowerCase().includes(term));
   }
   return pool;
 }
@@ -2414,6 +2485,59 @@ function paceBlock(){
     <span class="tiny muted" id="paceLabel">${over ? 'Over 90 s: answer and move on' : 'Time on this question'}</span>
     <div class="timer${over ? ' warning' : ''}" id="paceClock">${fmtPace(secs)}</div>
   </div>`;
+}
+
+/* ---------- follow-up: after a miss, a different question on the same topic ---------- */
+
+let topicWords = null;   // id -> the question's words, plus how rare each word is; built on the first miss
+function topicIndex(){
+  if (topicWords) return topicWords;
+  const words = new Map(), rare = new Map();
+  for (const q of ALL_QUESTIONS){
+    const set = new Set((q.stem + ' ' + q.answer.map(i => q.options[i]).join(' ') + ' ' + q.explanation).toLowerCase().match(/[a-z][a-z0-9_]{2,}/g));
+    words.set(q.id, set);
+    for (const w of set) rare.set(w, (rare.get(w) || 0) + 1);
+  }
+  for (const [w, n] of rare) rare.set(w, Math.log(ALL_QUESTIONS.length / n) ** 2);
+  return topicWords = { words, rare };
+}
+/* How close two questions are: shared rare words (0 to 1), plus a little for the same source page and the same skill. */
+function topicScore(a, b){
+  const { words, rare } = topicIndex();
+  const x = words.get(a.id), y = words.get(b.id);
+  const sum = set => [...set].reduce((n, w) => n + rare.get(w), 0);
+  const page = q => (q.source || '').split('#')[0];
+  return sum([...x].filter(w => y.has(w))) / Math.sqrt(sum(x) * sum(y)) +
+    (a.source && page(a) === page(b) ? 0.12 : 0) + (a.skill && a.domain === b.domain && a.skill === b.skill ? 0.06 : 0);
+}
+const FOLLOW_MIN = 0.25;   // below this the closest question was often about something else (checked by hand on a sample)
+/* The closest question this set has not asked yet, or null. A question answered right before gives way to a new one of similar closeness. */
+function followUpFor(q, sess){
+  const asked = new Set(sess.queue.slice(0, sess.idx + 1).map(x => x.id));
+  let best = null, top = 0;
+  for (const x of QUESTIONS){
+    if (asked.has(x.id) || isHeld(x)) continue;
+    const s = topicScore(q, x);
+    if (s < FOLLOW_MIN) continue;
+    const r = saved.questions[x.id];
+    const rank = s - (hasHistory(r) && r.lastCorrect ? 0.1 : 0);
+    if (!best || rank > top){ best = x; top = rank; }
+  }
+  return best;
+}
+/* Puts the follow-up next. One already waiting later in the set moves up. A follow-up never gets its own. */
+function addFollowUp(q, sess){
+  const follow = sess.follow || (sess.follow = {});
+  if (follow[q.id]) return;
+  const f = followUpFor(q, sess);
+  if (!f) return;
+  sess.queue = sess.queue.filter((x, i) => i <= sess.idx || x.id !== f.id);
+  sess.queue.splice(sess.idx + 1, 0, f);
+  follow[f.id] = q.id;
+}
+function followTag(sess, q){
+  const from = sess.follow && sess.follow[q.id];
+  return from ? `<span class="badge warn">New question · same topic as ${esc(from)}</span>` : '';
 }
 
 /* ---------- drill ---------- */
@@ -2624,6 +2748,7 @@ function submitAnswer(){
       sess.queue.push(q);
     }
   }
+  if (!correct && !(S.mode === 'drill' && sess.idx && sess.queue.slice(0, sess.idx).some(x => x.id === q.id))) addFollowUp(q, sess);   // not again for a drill question on its second try
   const partial = q.type === 'multi' && !correct && sess.picked.some(i => q.answer.includes(i));
   announce((guessed ? 'Correct, marked as a guess. ' : correct ? 'Correct. ' : partial ? 'Partially correct. ' : 'Incorrect. ') +
     'Correct answer ' + ansStr(q, q.answer) + '.');
@@ -2651,6 +2776,7 @@ function advance(){
   const sess = S.mode === 'drill' ? S.drill : S.practice;
   if (!sess) return;
   if (S.mode === 'practice') paceReset(sess);
+  sess.queue = sess.queue.filter((q, i) => i <= sess.idx || !isHeld(q));   // set aside for the final mock since this set began
   if (sess.idx < sess.queue.length - 1){
     sess.idx++;
     freshOrders([sess.queue[sess.idx]]);   // a missed drill question returns in a new order
@@ -2734,7 +2860,7 @@ function exportMistakes(){
   exportQuestionSet(misses, 'mistakes to review', 'mistakes', 'question(s) whose latest answer was wrong', 'Mistakes exported as Markdown.');
 }
 function exportStarred(){
-  const starred = QUESTIONS.filter(q => saved.stars[q.id]);
+  const starred = ALL_QUESTIONS.filter(q => saved.stars[q.id]);
   if (!starred.length){
     S.status = 'No starred questions to export. Star one after answering it.';
     render();
@@ -2751,13 +2877,13 @@ function exportQuestionSet(misses, title, file, what, done){
       misses.length + ' ' + what + '.',
     ''
   ];
-  for (const d of DOMAINS){
+  for (const d of [...DOMAINS, { label: 'Case studies' }]){   // case questions carry no domain
     const set = misses.filter(q => q.domain === d.id);
     if (!set.length) continue;
     lines.push('## ' + d.label, '');
     for (const q of set){
       const r = saved.questions[q.id] || { lastPicked: [] };
-      lines.push('### ' + q.id + ' · ' + q.skill, '', q.stem, '');
+      lines.push('### ' + q.id + (q.skill ? ' · ' + q.skill : ''), '', q.stem, '');
       if (q.code) lines.push('```' + q.lang, q.code, '```', '');
       lines.push(...optionList(q));
       lines.push('',
@@ -2809,7 +2935,7 @@ function exportNotes(){
   announce(S.status);
 }
 function mergeProgress(base, incoming){
-  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0, stars: {} };
+  const out = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0, stars: {}, reserve: { at: 0, ids: [], caseId: '' } };
   // Same day on both sides keeps the larger count: a merge of a copy of this device must not double it.
   for (const k of new Set([...Object.keys(base.activity || {}), ...Object.keys(incoming.activity || {})])) out.activity[k] = Math.max((base.activity || {})[k] || 0, (incoming.activity || {})[k] || 0);
   out.activity = sanitizeActivity(out.activity);
@@ -2817,6 +2943,8 @@ function mergeProgress(base, incoming){
   for (const k of new Set([...Object.keys(base.trend || {}), ...Object.keys(incoming.trend || {})])) out.trend[k] = Math.max((base.trend || {})[k] || 0, (incoming.trend || {})[k] || 0);
   out.trend = sanitizeTrend(out.trend);
   out.goal = sanitizeGoal(incoming.goal) || sanitizeGoal(base.goal);
+  const held = [base, incoming].map(p => sanitizeReserve(p.reserve));
+  out.reserve = held[1].at >= held[0].at ? held[1] : held[0];
   out.stars = sanitizeStars({ ...(base.stars || {}), ...(incoming.stars || {}) });
   // A lab done in both keeps the earlier date; YYYY-MM-DD strings compare in date order.
   for (const lab of DATA.labs){
@@ -3185,6 +3313,23 @@ function optionRows(q, picked, { feedback = false, disabled = false, act = 'pick
   }
   return viewOrder(q).map(i => opt(q.options[i], i)).join('');
 }
+/* Plain-English meanings of the terms in a question. Shown only with the answer: before it, a meaning could give the answer away. */
+const GLOSSARY = (DATA.glossary || []).slice().sort((a, b) => a.term.localeCompare(b.term, 'en', { sensitivity: 'base' }))
+  .map(g => ({ ...g, rx: new RegExp('(?<![\\w-])(?:' + [g.term, ...(g.aliases || [])].map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\w-])', 'i') }));
+function wordsIn(q){
+  const text = [q.stem, ...(q.rows || []).map(r => r.label), ...q.options, q.explanation].join('\n');
+  return GLOSSARY.filter(g => g.rx.test(text));
+}
+function wordChips(q){
+  const words = wordsIn(q);
+  return words.length ? `<div class="glosses" role="group" aria-label="Words in this question">
+    <span class="small muted">Words in this question:</span>
+    ${words.map(g => `<details class="gloss"><summary>${esc(g.term)}</summary><p>${esc(g.meaning)}</p></details>`).join('')}
+  </div>` : '';
+}
+function glossaryRows(list){
+  return `<ul class="rows mt-2">${list.map(g => `<li class="rowcard"><div class="rowcard-main"><strong>${esc(g.term)}</strong><div class="small muted mt-[3px]">${esc(g.meaning)}</div></div></li>`).join('')}</ul>`;
+}
 function noteBlock(q, rec, correct = false){
   const prompt = correct ? 'What should you remember about this one?' : 'What made this hard? What should you remember?';
   return `<label class="notewrap">
@@ -3264,6 +3409,7 @@ function reviewDetails(items){
     <p class="ans"><strong>Your answer</strong><br>${picked && picked.length ? optionLines(q, picked) : 'Not answered'}${q.type === 'single' || q.type === 'multi' ? pickedWhy(q, picked) : ''}</p>
     <p class="ans"><strong>Correct</strong><br>${optionLines(q, q.answer)}</p>
     <p>${esc(q.explanation)}</p>
+    ${wordChips(q)}
     ${retiredNote(q)}
     ${q.diagramHtml || ''}
     ${sourceLink(q)}
@@ -3532,6 +3678,7 @@ function examHistoryPanel(){
               <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'At/above threshold' : 'Below threshold'}</span>
               ${e.expiredAway ? '<span class="badge warn">time expired</span>' : ''}
               ${e.focus ? '<span class="badge accent">Weak-spot paper</span>' : ''}
+              ${e.final ? '<span class="badge accent">Final mock</span>' : ''}
               ${e.openBook ? '<span class="badge warn">Open book</span>' : ''}
             </div>
             <div class="rowcard-meta mt-1">${DOMAINS.filter(d => e.domains[d.id]).map(d => esc(d.label) + ' ' + Math.round(e.domains[d.id][0] / e.domains[d.id][1] * 100) + '%').join(' · ')}</div>
@@ -4161,7 +4308,7 @@ function practiceView(){
   const filterPanel = `<div class="filterbar">
     <button class="filterbtn" type="button" id="filterToggle" data-act="toggle-filters"
       aria-expanded="${filtersOpen}" aria-controls="filterPanel">Filters${activeCount ? `<span class="fcount">${activeCount}</span>` : ''}</button>
-    <p class="summary" id="filterSummary">${sess.external ? 'Case-study set: <b>' + sess.queue.length + '</b> question' + (sess.queue.length === 1 ? '' : 's') : 'Showing <b>' + pool.length + '</b> question' + (pool.length === 1 ? '' : 's') + ' · ' + (S.setSize === 'all' ? 'all in one set' : 'set of ' + Math.min(pool.length, Number(S.setSize) || 20)) + (active.length ? ' · ' + esc(active.join(' · ')) : '')}</p>
+    <p class="summary" id="filterSummary">${sess.external ? 'Case-study set: <b>' + sess.queue.length + '</b> question' + (sess.queue.length === 1 ? '' : 's') : 'Showing <b>' + pool.length + '</b> question' + (pool.length === 1 ? '' : 's') + ' · ' + (S.setSize === 'all' ? 'all in one set' : 'set of ' + Math.min(pool.length, Number(S.setSize) || 20)) + (active.length ? ' · ' + esc(active.join(' · ')) : '') + (saved.reserve.ids.length ? ' · ' + saved.reserve.ids.length + ' held for your final mock' : '')}</p>
     ${active.length ? '<button class="btn sm ghost" type="button" data-act="clear-filters">Clear all</button>' : ''}
   </div>
   <div class="filterpanel" id="filterPanel"${filtersOpen ? '' : ' hidden'}>
@@ -4228,7 +4375,7 @@ function practiceView(){
       filterPanel +
       `<div class="panel mt-4">
         <h2>No questions match this filter</h2>
-        <p class="muted">Nothing in the bank matches the current domain, skill, mistake, guess, code, and search combination.</p>
+        <p class="muted">Nothing in the bank matches the current domain, skill, mistake, guess, code, and search combination.${saved.reserve.ids.length ? ' Questions held for your final mock are not shown.' : ''}</p>
         <div class="row"><button class="btn" type="button" data-act="clear-filters">Clear all filters</button></div>
       </div>`;
   }
@@ -4250,6 +4397,7 @@ function practiceView(){
       <div class="question-meta">
         <span class="badge accent">${q.caseId ? 'Case study' : esc(domainLabelOf(q.domain))}</span>
         <span class="badge">${esc(q.id)}</span>
+        ${followTag(sess, q)}
         <span class="small muted">${esc(q.skill || '')}${hasHistory(rec) ? ' · seen ' + rec.attempts + '× · missed ' + rec.wrongs + '×' : ''}</span>
       </div>
       <h2 id="qHeading" class="question-text" tabindex="-1">${esc(q.stem)}</h2>
@@ -4286,10 +4434,12 @@ function practiceFeedback(q, sess, rec){
     </h3>
     ${guessed && rec && rec.lastGuessed ? '<p><strong>You marked this as a guess. It comes back tomorrow and does not count as solid.</strong></p>' : ''}
     <p>${esc(q.explanation)}</p>
+    ${wordChips(q)}
     ${retiredNote(q)}
     ${q.diagramHtml || ''}
     ${sourceLink(q)}
     ${chapterLink(q)}
+    ${!correct && sess.follow && sess.follow[(sess.queue[sess.idx + 1] || {}).id] === q.id ? '<p class="small"><strong>Next: a different question on the same topic, to check that you have it.</strong></p>' : ''}
     ${correct ? '' : missWhyChips(q.id)}
     ${noteBlock(q, rec, correct)}
     <div class="row mt-3.5">
@@ -4390,6 +4540,7 @@ function examHome(){
           ${hasCase ? '<p class="small muted mt-3">The <b>case study</b> section comes after the bank questions. Once you enter it you cannot return to the earlier questions, and all five linked questions count toward the score.</p>' : ''}
           <div class="callout mt-4">Only answer, flag, and jump actions save the snapshot. Finishing or abandoning clears it.</div>
         </div>
+        ${finalMockPanel()}
         ${examHistoryPanel()}
       </div>
       <aside class="sidecol">
@@ -4439,7 +4590,7 @@ function examQuestion(ex){
   const c = examCaseOf(q);
   const caseN = c ? ex.queue.filter(x => x.caseId).findIndex(x => x.id === q.id) + 1 : 0;
 
-  return pageHead('Exam simulation · question ' + (ex.idx + 1) + ' of ' + ex.queue.length,
+  return pageHead((ex.final ? 'Final mock' : 'Exam simulation') + ' · question ' + (ex.idx + 1) + ' of ' + ex.queue.length,
       c ? 'Answer from the case study requirements.' : 'Stay focused on the question.',
       `${ex.queue.length} questions · {{examMinutes}} minutes · {{passMark}}% study threshold`) +
     `<div class="layout">
@@ -4784,7 +4935,7 @@ function examResults(ex){
 
   return `<div class="pagehead">
       <div>
-        <p class="eyebrow">Exam results · ${ex.openBook ? 'open book' : 'completed'}</p>
+        <p class="eyebrow">Exam results · ${ex.final ? 'final mock' : ex.openBook ? 'open book' : 'completed'}</p>
         <h1 id="resultHeading" tabindex="-1">${pass ? 'Good work. Here is what the attempt tells you.' : 'Here is what this attempt tells you.'}</h1>
         <p class="lead">An honest breakdown of this attempt and the next best study action.</p>
       </div>
@@ -4869,7 +5020,9 @@ function caseScore(caseId){
   return { correct, total: c.questions.length };
 }
 function caseView(){
-  const c = CASES.find(x => x.id === S.caseId) || CASES[0];
+  const cases = openCases();
+  if (!cases.some(x => x.id === S.caseId)) S.caseId = cases[0].id;   // never open the case held for the final mock
+  const c = cases.find(x => x.id === S.caseId);
   const picks = S.casePicks[c.id] || (S.casePicks[c.id] = {});
   const scored = !!S.caseScored[c.id];
   const answered = Object.values(picks).filter(p => p && p.length).length;
@@ -4878,7 +5031,7 @@ function caseView(){
   const current = Math.max(0, Math.min(c.questions.length - 1, S.caseCurrent || 0));
 
   const switcher = `<div class="filters m-0">
-    ${CASES.map((cc, i) => {
+    ${cases.map(cc => {
       const b = saved.cases[cc.id];
       const tag = b ? ' · ' + b.best + '/' + cc.questions.length : '';
       return `<button class="chip ${cc.id === c.id ? 'active' : ''}" type="button" data-act="case" data-id="${cc.id}"
@@ -4909,6 +5062,7 @@ function caseView(){
     const feedback = scored ? `<div class="feedback${ok ? '' : picked.length ? ' error' : ' neutral'}">
       <h3 class="fb-title"><span class="badge ${ok ? 'good' : picked.length ? 'bad' : ''}">${ok ? '✓ Correct' : picked.length ? '✕ Incorrect' : '○ Not answered'}</span><span>Answer: ${ansStr(q, q.answer)}</span></h3>
       <p>${esc(q.explanation)}</p>
+      ${wordChips(q)}
       ${sourceLink(q)}
       ${!ok ? `<div class="row mt-3">
         <button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-context="${esc(c.title)}"
@@ -4947,6 +5101,7 @@ function caseView(){
     `<div class="panel casebar">
       <p class="eyebrow">Case studies</p>
       <div class="mt-2">${switcher}</div>
+      ${cases.length < CASES.length ? '<p class="small muted m-0 mt-2">One case study is held for your final mock.</p>' : ''}
     </div>
     <details class="panel reading-details" id="caseScenario" open>
       <summary tabindex="-1"><h2>Scenario and requirements</h2><span class="small muted">R1–R${c.requirements.length}</span></summary>
@@ -5056,6 +5211,7 @@ function drillQuestion(){
       <div class="question-meta">
         <span class="badge accent">${q.caseId ? 'Case study' : esc(domainLabelOf(q.domain))}</span>
         <span class="badge">${esc(q.id)}</span>
+        ${followTag(sess, q)}
         <span class="small muted">${esc(q.skill || '')}${hasHistory(rec) ? ' · seen ' + rec.attempts + '× · missed ' + rec.wrongs + '×' : ''}</span>
       </div>
       <h2 id="qHeading" class="question-text" tabindex="-1">${esc(q.stem)}</h2>
@@ -5365,6 +5521,8 @@ function studyView(){
   if (i < 0){
     const hits = studyHits(S.studySearch);
     const shown = hits.slice(0, 30);
+    const term = S.studySearch.trim().toLowerCase();
+    const words = term.length < 2 ? [] : GLOSSARY.filter(g => [g.term, ...(g.aliases || [])].some(t => t.toLowerCase().includes(term))).slice(0, 5);
     return pageHead('Study', 'Read, drill, and retain.',
         'Chapters, spaced-repetition drill, recall cards, ' + (PART('labs') ? 'the cheat sheet, and hands-on labs' : 'and the cheat sheet') + ' — all offline.') +
       `<div class="quickgrid">
@@ -5392,6 +5550,7 @@ function studyView(){
           <span class="fieldlabel">Search the chapters</span>
           <input class="field" id="studySearch" type="search" value="${esc(S.studySearch)}" placeholder="A term, service name, parameter, or code identifier" />
         </label>
+        ${words.length ? `<h3 class="mt-4 mb-0">In plain English</h3>${glossaryRows(words)}` : ''}
         ${S.studySearch.trim() ? `<p class="small muted m-0 mt-3">${hits.length ? `${hits.length} section${hits.length === 1 ? '' : 's'} match${hits.length === 1 ? 'es' : ''}${hits.length > shown.length ? `; showing the first ${shown.length}` : ''}.` : 'No section matches.'}
           <button class="linkbtn" type="button" data-act="study-search-clear">Clear</button></p>
         <ul class="rows mt-2">
@@ -5411,6 +5570,10 @@ function studyView(){
           </li>`).join('')}
         </ul>
       </div>
+      ${GLOSSARY.length ? `<details class="panel labs-details mt-4" id="glossary">
+        <summary><h2>Plain-English words</h2><span class="small muted">${GLOSSARY.length} words</span></summary>
+        ${glossaryRows(GLOSSARY)}
+      </details>` : ''}
       ${labsPanel()}`;
   }
   const c = DATA.chapters[i], prev = DATA.chapters[i - 1], next = DATA.chapters[i + 1];
@@ -5472,7 +5635,7 @@ function chapterMastery(id){
   return ' · ' + solid + ' of ' + qs.length + ' questions solid';
 }
 const CHAPTER_SET_SIZE = 20;
-function chapterQuestions(id){ return QUESTIONS.filter(q => { const c = chapterFor(q); return c && c.id === id; }); }
+function chapterQuestions(id){ return QUESTIONS.filter(q => { const c = chapterFor(q); return c && c.id === id && !isHeld(q); }); }
 function chapterLink(q){
   const c = chapterFor(q);
   return c ? `<button class="linkbtn small" type="button" data-act="study-open" data-id="${c.id}">Study: ${esc(c.title)} →</button>` : '';
@@ -5667,7 +5830,7 @@ function toggleLab(id, done){
   announce('Lab ' + id.slice(4) + (done ? ' marked done.' : ' marked not done.'));
 }
 function resetAllProgress(){
-  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0, stars: {} };
+  saved = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: {}, labs: {}, read: {}, activity: {}, trend: {}, goal: 0, stars: {}, reserve: { at: 0, ids: [], caseId: '' } };
   saveProgress();
   clearExamSnapshot();
   stopClock();
@@ -5751,7 +5914,7 @@ app.addEventListener('click', async e => {
   if (act === 'miss-why'){ setMissWhy(el.dataset.q, el.dataset.why); return; }
   if (act === 'star'){
     const id = el.dataset.q;
-    if (!QUESTION_BY_ID.has(id)) return;
+    if (!QUESTION_BY_ID.has(id) && !CASE_Q_BY_ID.has(id)) return;
     if (saved.stars[id]) delete saved.stars[id]; else saved.stars[id] = true;
     saveProgress();
     pendingFocus = '[data-act="star"]';
@@ -5884,6 +6047,38 @@ app.addEventListener('click', async e => {
   }
   if (act === 'start-exam'){ startExam(); return; }
   if (act === 'start-focus-exam'){ startExam(true); return; }
+  if (act === 'reserve-final'){
+    S.status = reserveMock() ? 'Final mock set aside. Its questions no longer appear anywhere else.' : 'No unseen questions are left to set aside.';
+    S.statusKind = '';
+    pendingFocus = saved.reserve.ids.length ? '[data-act="start-final"]' : '#pageHeading';
+    render();
+    announce(S.status);
+    return;
+  }
+  if (act === 'release-final'){
+    const ok = await ask({
+      title: 'Put the questions back?',
+      text: 'The held questions return to practice. You can set aside a new final mock later, from the questions that are still new to you.',
+      ok: 'Put them back'
+    });
+    if (!ok) return;
+    setReserve([], '');
+    S.status = 'The held questions are back in practice.';
+    S.statusKind = '';
+    pendingFocus = '[data-act="reserve-final"]';
+    render();
+    announce(S.status);
+    return;
+  }
+  if (act === 'start-final'){
+    const ok = await ask({
+      title: 'Start your final mock?',
+      text: EXAM_TOTAL + ' questions, ' + EXAM_MINUTES + ' minutes, closed book. You can sit it once: after you start, it is used up even if you abandon it.',
+      ok: 'Start final mock'
+    });
+    if (ok && saved.reserve.ids.length) startExam(false, true);
+    return;
+  }
   if (act === 'new-exam'){
     const ok = await ask({
       title: 'Start a new exam?',
@@ -6214,8 +6409,8 @@ app.addEventListener('click', async e => {
     return;
   }
   if (act === 'next-case'){
-    const i = CASES.findIndex(c => c.id === S.caseId);
-    S.caseId = CASES[(i + 1) % CASES.length].id;
+    const cases = openCases();
+    S.caseId = cases[(cases.findIndex(c => c.id === S.caseId) + 1) % cases.length].id;
     S.status = '';
     pendingFocus = '#pageHeading';
     render();

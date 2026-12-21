@@ -453,6 +453,10 @@ html[data-text="xlarge"] { --ts: 1.25; }
   details p { @apply mt-2.5 mb-1 text-[13.5px]; }
   details .ans { @apply text-[13px] text-muted-foreground; }
   .panel details { @apply max-w-none; }
+  .glosses { @apply my-3 flex flex-wrap items-center gap-2; }
+  details.gloss { @apply m-0 bg-card px-3 py-0; }
+  details.gloss[open] { @apply w-full pb-2; }
+  details.gloss > summary { @apply flex min-h-[38px] items-center text-[13px] font-[650] text-primary; }
   details.panel.reading-details, details.panel.labs-details, details.panel.datapanel { @apply max-w-none; }
   .labs-details > summary, .reading-details > summary { @apply flex-nowrap; }
   .labs-details > summary h2, .reading-details > summary h2 { @apply min-w-0 flex-1; }

@@ -71,6 +71,7 @@ The Worker is deployed without `exams/`, so its lists are literals in `engine/wo
 - [ ] Chapter 01 is the skills manifest: the official skill bullets as `- [ ] ...` lines under `### ` headings. `engine/bullet-coverage.mjs` reads the first numbered chapter file, so keep the checklist there.
 - [ ] Questions go in `q-*.json` (any mix of domains; `late: true` questions are balanced on their own sequence, so add new ones in a new file with a higher number). Each needs a `source` URL on `source.host`.
 - [ ] `source-evidence.json` maps each question id to one verbatim quote from its cited page. A missing quote, or one for an unknown id, fails `verify-sources.mjs`.
+- [ ] Optional `glossary.json`: a list of `{ "term", "aliases"?, "meaning" }` in plain English. The build stops on a bad or repeated entry; without the file the app shows no word list.
 - [ ] Optional `coverage-topics.json`: a list of `{ "name", "pattern" }` (pattern is a case-insensitive regex). `engine/coverage.mjs` finds it by name; without it, it prints that there is nothing to check and exits 0.
 - [ ] Labs, when `parts.labs` is on: each lab carries a `**Cost:**` line and a `**Cleanup:**` line. They are required when `requireCostCleanup` is `true`.
 
