@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**483 questions.** Plan and manage: 122 · Generative AI and agents: 152 · Computer vision: 56 · Text analysis and speech: 62 · Information extraction: 91
+**543 questions.** Plan and manage: 131 · Generative AI and agents: 174 · Computer vision: 63 · Text analysis and speech: 69 · Information extraction: 106
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -29,6 +29,35 @@ client = OpenAI(
 Microsoft's Responses API samples show Entra ID as the recommended path: get_bearer_token_provider wraps DefaultAzureCredential with the https://ai.azure.com/.default scope, and the resulting token goes where the key used to go. Key Vault still leaves a key in use, renaming changes nothing, and a subscription ID is not a credential.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### CODE-55 · CI/CD
+
+The Azure application already has a federated credential for this repository. The login step fails because it can't get an OIDC token. What is the fix?
+
+```yaml
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+```
+
+- **A.** Change contents: read to contents: write
+- **B.** Add a client-secret value to the login step
+- **C.** Add id-token: write to the job's permissions
+- **D.** Move the three IDs from secrets into the file
+
+**Answer:** C
+
+The job must be allowed to ask GitHub for an OIDC token. That needs the id-token: write permission. When you list permissions, the ones that you leave out are not given.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect)
 
 ### GEN-101 · Security / RBAC
 
@@ -584,6 +613,150 @@ The Foundry evaluation Azure DevOps extension is the Azure Pipelines CI/CD integ
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-azure-devops)
 
+### PLAN-113 · CI/CD
+
+A GitHub Actions workflow must sign in to Azure without a stored client secret. You follow the documented OpenID Connect setup with a Microsoft Entra application. Arrange the actions in the correct order.
+
+_Put these in order._
+
+- **A.** Create the Microsoft Entra application with a service principal, and copy its IDs
+- **B.** Assign the service principal a role on the Azure resources
+- **C.** Add the Azure Login step and the id-token: write permission to the workflow
+- **D.** Configure a federated identity credential that trusts tokens from the GitHub repository
+- **E.** Save the client ID, tenant ID and subscription ID as GitHub secrets
+
+**Answer:** A → B → D → E → C
+
+This is Microsoft's order. The role, the credential and the secrets all need the application first, but not each other. The credential makes Azure trust the repository's tokens, so no client secret is stored.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect)
+
+### PLAN-114 · RBAC
+
+Choose the least-privilege Foundry role for each person.
+
+- **1. Calls agent endpoints in a project, but never builds or changes an agent**
+  - **A.** Foundry User
+  - **B.** Foundry Agent Consumer
+  - **C.** Foundry Project Manager
+- **2. Builds and tests agents in a project that already exists**
+  - **A.** Foundry User
+  - **B.** Foundry Account Owner
+  - **C.** Foundry Agent Consumer
+- **3. Creates projects for the team and also builds in them**
+  - **A.** Foundry Project Manager
+  - **B.** Foundry User
+  - **C.** Foundry Agent Consumer
+- **4. Manages the resource and deploys models, but doesn't build in projects**
+  - **A.** Foundry Agent Consumer
+  - **B.** Foundry User
+  - **C.** Foundry Account Owner
+
+**Answer:** 1B, 2A, 3A, 4C
+
+Agent Consumer only interacts with agent endpoints. Foundry User builds and tests agents. Project Manager also creates projects. Account Owner manages the resource and its deployments, but can't build in projects without the Foundry User role.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry)
+
+### PLAN-115 · Tool governance
+
+You govern agent tools with the built-in Azure Policy for approved tools and with the project's toolControls property. For each of the following statements, select Yes if the statement is true. Otherwise, select No.
+
+- **1. The Audit effect of the policy blocks an agent from being saved with a tool that isn't approved.**
+  - **A.** Yes
+  - **B.** No
+- **2. Project toolControls can block a tool at runtime even though the agent was saved with that tool.**
+  - **A.** Yes
+  - **B.** No
+- **3. Assigning the policy also fills in the project's list of allowed tools.**
+  - **A.** Yes
+  - **B.** No
+- **4. Project toolControls has no audit mode, so you should test the full list in a test project first.**
+  - **A.** Yes
+  - **B.** No
+
+**Answer:** 1B, 2A, 3B, 4A
+
+Audit only reports, and Deny blocks the save. The policy works when an agent or toolbox is saved; toolControls works at runtime. Neither one updates the other, so you must keep both lists aligned.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/control-plane/govern-tools)
+
+### PLAN-116 · CI/CD evaluation
+
+You add the AI agent evaluation action to a GitHub workflow. The action must test two versions of one agent. Which three inputs does it require? (Choose three.)
+
+- **A.** The model deployment that the evaluation uses
+- **B.** The path of the file with the evaluators and test queries
+- **C.** The baseline agent that the other agent is compared with
+- **D.** The connection string of the Application Insights resource
+- **E.** The agents to test, each as a name and a version
+
+**Answer:** A, B, E
+
+The required inputs are the project endpoint, the model deployment, the data path and the agent IDs. The baseline agent is optional, and the first agent is used when you leave it out.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action)
+
+### PLAN-117 · Monitoring
+
+An agent runs on another cloud. You need to see its traces in Microsoft Foundry and then evaluate them. You follow the documented steps. Arrange the actions in the correct order.
+
+_Put these in order._
+
+- **A.** Instrument the agent so that it sends OpenTelemetry spans to the project's Application Insights resource
+- **B.** Verify that the agent's traces appear in the Foundry portal
+- **C.** Run a trace-based evaluation over the collected telemetry
+- **D.** Register the agent in Foundry as an external agent with the same agent ID as its spans
+
+**Answer:** A → D → B → C
+
+The spans must carry the agent ID before registration can match them. Registration then links the traces to the agent in Foundry. You check that they appear, and only then do you evaluate them. Foundry never hosts or calls this agent.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/register-external-agent)
+
+### PLAN-118 · Monitoring
+
+Choose the chart on the agent's Monitor tab that you check first for each question.
+
+- **1. Are the prompts and answers longer than they need to be?**
+  - **A.** Run success rate
+  - **B.** Token usage
+  - **C.** Latency
+- **2. Is model throttling making users wait?**
+  - **A.** Token usage
+  - **B.** Evaluation metrics
+  - **C.** Latency
+- **3. Do more than 5% of the runs fail?**
+  - **A.** Red teaming results
+  - **B.** Latency
+  - **C.** Run success rate
+- **4. Did the scheduled attack scans find a security risk?**
+  - **A.** Red teaming results
+  - **B.** Run success rate
+  - **C.** Evaluation metrics
+
+**Answer:** 1B, 2C, 3C, 4A
+
+High token usage can mean wordy prompts or answers. Latency above 10 seconds can mean throttling, complex tool calls or network issues. A success rate below 95% needs investigation. Failed red team scans show possible security risks.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)
+
+### PLAN-119 · Guardrails
+
+An agent reads emails and web pages and then answers users. You configure Prompt Shields in Foundry to protect it. Which two statements are true? (Choose two.)
+
+- **A.** The system prompt should be sent to Prompt Shields with the user's message
+- **B.** Emails and web pages belong in the documents part of the request, not in the user prompt
+- **C.** Document attack detection must be turned on, because it is off by default
+- **D.** Prompt Shields also check that the answer is grounded in the source text
+- **E.** User prompt attack detection must be turned on, because it is off by default
+
+**Answer:** B, C
+
+Foundry turns on user prompt attack detection by default, but leaves document attack detection off. Third-party content such as emails, web pages and tool results goes in documents. Keep your trusted system prompt out of the check.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection)
+
 ### PLAN-12 · Object model
 
 Two product teams must build agents inside the same security boundary, sharing the same network configuration and model deployments, but with their agents, evaluations and traces kept separate. What should you create?
@@ -598,6 +771,29 @@ Two product teams must build agents inside the same security boundary, sharing t
 A Foundry project is the working boundary for agents, evaluations, traces and data, while the Foundry resource holds the network, identity, connections and deployments. Separate projects give the isolation requested without duplicating the network boundary.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/concepts/architecture)
+
+### PLAN-120 · Model choice
+
+You consider Foundry Local for an app that runs on staff laptops. For each of the following statements, select Yes if the statement is true. Otherwise, select No.
+
+- **1. The app can run a downloaded model with no internet connection.**
+  - **A.** Yes
+  - **B.** No
+- **2. Each user needs an Azure subscription to run the model.**
+  - **A.** Yes
+  - **B.** No
+- **3. Foundry Local is designed as a shared server for many users at the same time.**
+  - **A.** Yes
+  - **B.** No
+- **4. Inference on the laptop has no cost per token.**
+  - **A.** Yes
+  - **B.** No
+
+**Answer:** 1A, 2B, 3B, 4A
+
+Foundry Local runs the model on the user's own device. It works offline, needs no Azure subscription and has no per-token cost. It is built for one user at a time, so use a server inference framework for many users.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry-local/what-is-foundry-local)
 
 ### PLAN-13 · Guardrails
 
@@ -2185,7 +2381,7 @@ def list_invoices(month: str, tenant_id: str) -> str:
 result = await agent.run("Show my March invoices.")
 ```
 
-- **A.** Rename the parameter to _tenant_id, because a leading underscore removes it from the schema
+- **A.** Give tenant_id a default value, because a parameter with a default is left out of the schema
 - **B.** Add the tenant ID to the agent's instructions and tell the model to copy it exactly into every call that it makes
 - **C.** Read it from a FunctionInvocationContext parameter, and pass it to run in function_invocation_kwargs
 - **D.** Give tenant_id a clearer description with Annotated and Field, so that the model knows it must not guess the value
@@ -2198,7 +2394,7 @@ Normal parameters are values that the model supplies. Runtime-only values, such 
 
 ### CODE-21 · Function tools
 
-The model asks for both tools in one assistant message. Sometimes the total is read before the item is added. Which setting fixes the order?
+In one assistant message, the model asks for add_item and then get_total. Sometimes the total is read before the item is added. Which setting fixes the order?
 
 ```python
 basket = []
@@ -2216,7 +2412,7 @@ def get_total() -> float:
 ```
 
 - **A.** allow_concurrent_invocation set to False in the client's function invocation configuration
-- **B.** approval_mode set to always_require on get_total, so that a person starts the second tool
+- **B.** include_detailed_errors set to True in the client's function invocation configuration
 - **C.** max_function_calls set to 1 in the client's function invocation configuration, so that only one of the two tools can run
 - **D.** max_iterations set to 2 in the client's function invocation configuration
 
@@ -2525,14 +2721,14 @@ use_microsoft_opentelemetry(
 )
 ```
 
-- **A.** Set enable_sensitive_data to False only
+- **A.** Set enable_sensitive_data to False
 - **B.** Set sampling_ratio to 0.1 and keep the rest
 - **C.** Set enable_azure_monitor to False and keep the rest
 - **D.** Write the traces to a local file instead
 
 **Answer:** A
 
-enable_sensitive_data controls whether prompts and answers are recorded in the traces. It is useful in development and should be off in production. The spans, with their timing, are still sent. Sampling only reduces the number of traces that hold customer text.
+enable_sensitive_data controls whether prompts and answers are recorded in the traces. It is useful in development and should be off in production. The spans, with their timing, are still sent. Sampling only reduces the number of traces that hold customer text. Spans that Foundry itself emits can still contain content, so also restrict access to the traces.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-framework)
 
@@ -2578,6 +2774,278 @@ for item in response.output:
 When an agent uses a tool, response.output has tool call items, such as web_search_call, beside the final message. Only the message has content with text. Check item.type first, or read response.output_text when you need only the text.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components)
+
+### CODE-39 · Responses API
+
+The app manages the chat history itself. The model answers the second question as if it never gave the first answer. What is the fix?
+
+```python
+inputs = [{"role": "user", "content": "Explain overfitting."}]
+first = client.responses.create(model=DEPLOYMENT, input=inputs)
+
+inputs.append({"role": "user", "content": "Make that shorter."})
+second = client.responses.create(model=DEPLOYMENT, input=inputs)
+```
+
+- **A.** Raise max_output_tokens so that the second call has room for the history
+- **B.** Replace the second append with inputs = first.output_text, a plain string
+- **C.** Add inputs += first.output before the second question is appended
+- **D.** Set temperature to 0 on both calls so that the model repeats its context
+
+**Answer:** C
+
+When you chain responses by hand, you send the full history each time. The list has both user messages but not the model's output. Add the first response's output items to the list before the next user message.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### CODE-40 · Responses API
+
+The app compacts a long chat and then asks a follow-up question. The follow-up ignores the earlier chat. What is the fix?
+
+```python
+compacted = client.responses.compact(model=DEPLOYMENT, input=history)
+
+follow_up = client.responses.create(
+    model=DEPLOYMENT,
+    input=[{"role": "user", "content": "Add a booking form."}],
+)
+```
+
+- **A.** Call compact a second time after the follow-up, so that the service saves the chat
+- **B.** Put the items of compacted.output in the input list, before the new message
+- **C.** Pass context_management in the follow-up, because it loads the compacted history
+- **D.** Read the text of the compaction item and paste it into the new user message
+
+**Answer:** B
+
+The compact call returns a smaller set of items that carries the state of the chat. The next request must send those items as input, followed by the new user message.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### CODE-43 · Responses API
+
+The app starts a report that takes several minutes, and it must run in background mode. The service rejects this request. What is the fix?
+
+```python
+response = client.responses.create(
+    model=DEPLOYMENT,
+    input="Write the yearly market report.",
+    background=True,
+    store=False,
+)
+```
+
+- **A.** Remove background=True, and set a longer timeout for the store option
+- **B.** Set store=True, because background mode needs a stored response
+- **C.** Set stream=True, because a background task must always be streamed
+- **D.** Add previous_response_id, because a background task must continue a chat
+
+**Answer:** B
+
+In background mode, you collect the result later by its ID, so the service must store the response. A stateless request with store=False isn't supported.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### CODE-44 · Responses API
+
+Policy says that the service must not store responses. The second call fails. What is the fix?
+
+```python
+first = client.responses.create(
+    model=DEPLOYMENT, input=chat, store=False,
+    include=["reasoning.encrypted_content"],
+)
+second = client.responses.create(
+    model=DEPLOYMENT, store=False,
+    previous_response_id=first.id,
+    input=[{"role": "user", "content": "Which option is safer?"}],
+)
+```
+
+- **A.** Wait a few seconds before the second call, so that the service has time to save the first response
+- **B.** Remove the include option from the first call, because encrypted items block the ID from being used
+- **C.** Send the earlier items, first.output and the new question in input, without previous_response_id
+- **D.** Set store=True on the first call only, so that the second call can find the response by its ID
+
+**Answer:** C
+
+The service doesn't keep a response that has store=False, so its ID can't be used later. Keep all returned items, including the encrypted reasoning, and send them in the next input in the same order.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### CODE-45 · Tools
+
+The app performs the model's clicks, but the next request in the computer use loop is rejected. What is the fix?
+
+```python
+call = next(i for i in response.output if i.type == "computer_call")
+shot = run_actions(call.actions)
+
+response = client.responses.create(
+    previous_response_id=response.id,
+    input=[{
+        "type": "computer_call_output",
+        "output": {"type": "computer_screenshot", "image_url": shot},
+    }],
+    extra_body=AGENT_REF,
+)
+```
+
+- **A.** Change "computer_call_output" to "function_call_output" with the same data
+- **B.** Remove previous_response_id, because each screenshot starts a new task
+- **C.** Send one screenshot for each action in the batch, not only the last one
+- **D.** Add "call_id": call.call_id to the computer_call_output item
+
+**Answer:** D
+
+The output must say which call it answers. Your application returns the new screenshot in a computer_call_output that has the call_id of the computer_call.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use)
+
+### CODE-46 · RAG
+
+The agent must use file search, but it says that it can't find any information about Contoso products. What is the fix?
+
+```python
+store = openai.vector_stores.create(name="products")
+with open("products.md", "rb") as f:
+    openai.vector_stores.files.upload_and_poll(
+        vector_store_id=store.id, file=f)
+
+agent = project.agents.create_version(
+    agent_name="product-helper",
+    definition=PromptAgentDefinition(
+        model=DEPLOYMENT,
+        instructions="Use file search to answer questions.",
+        tools=[FileSearchTool(vector_store_ids=[])],
+    ),
+)
+```
+
+- **A.** Create the vector store after the agent, not before it
+- **B.** Replace upload_and_poll with an upload that doesn't wait
+- **C.** Put the content of products.md in the instructions
+- **D.** Put store.id in the tool's vector_store_ids list
+
+**Answer:** D
+
+The file is in the vector store, but the tool's list of stores is empty, so the agent has nothing to search. Pass the ID of the vector store to the file search tool.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search)
+
+### CODE-47 · Evaluation
+
+The coherence evaluator uses a model as a judge. The run gives errors instead of coherence scores. What is the fix?
+
+```python
+TestingCriterionAzureAIEvaluator(
+    type="azure_ai_evaluator",
+    name="Coherence",
+    evaluator_name="builtin.coherence",
+    data_mapping={
+        "query": "{{item.query}}",
+        "response": "{{sample.output_text}}",
+    },
+)
+```
+
+- **A.** Change "{{sample.output_text}}" to "{{item.response}}" in the mapping
+- **B.** Add initialization_parameters with the deployment_name of a judge model
+- **C.** Change evaluator_name to "coherence", without the "builtin." prefix
+- **D.** Remove the query from data_mapping, so that only the response is judged
+
+**Answer:** B
+
+Coherence is an LLM-judge evaluator, so it needs a model that does the scoring. You supply it with the deployment name in initialization_parameters. A safety evaluator such as violence doesn't need this.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluate-agent)
+
+### CODE-48 · Evaluation
+
+A rubric scores whether the agent called the correct tools. The judge says that it can't see any tool calls. What is the fix?
+
+```python
+data_mapping={
+    "query": "{{item.query}}",
+    "response": "{{sample.output_text}}",
+}
+```
+
+- **A.** Map response to "{{item.output_items}}"
+- **B.** Map query to "{{sample.output_text}}"
+- **C.** Map response to "{{sample.output_items}}"
+- **D.** Map response to "{{item.query}}"
+
+**Answer:** C
+
+The output_text field has only the text of the final message. The output_items field has the full agent response, including tool calls, so a judge that scores tool use needs output_items.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluate-agent)
+
+### CODE-53 · Orchestration
+
+Two workflows run at the same time, and their plans get mixed up. What is the fix?
+
+```python
+manager = MyMagenticManager(agent=manager_agent)
+
+def build_workflow():
+    return MagenticBuilder(
+        participants=[researcher, coder],
+        manager=manager,
+    ).build()
+
+await asyncio.gather(
+    build_workflow().run(task_a),
+    build_workflow().run(task_b),
+)
+```
+
+- **A.** Give both workflows the same session, so that the manager keeps one history
+- **B.** Set max_round_count to 1, so that each manager plans only one time
+- **C.** Move the manager into the participants list with the other agents
+- **D.** Pass a manager_factory that creates a new manager for each workflow
+
+**Answer:** D
+
+The manager option shares one instance between all workflows, and that instance keeps state. A manager factory runs at each build, so each workflow gets its own manager with separate state.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic)
+
+### CODE-54 · Tools
+
+The OpenAPI tool in Foundry can't use this specification. What is the fix?
+
+```yaml
+openapi: 3.0.1
+info:
+  title: Orders API
+  version: "1.0"
+servers:
+  - url: https://api.contoso.com
+paths:
+  /orders/{id}:
+    get:
+      summary: Get one order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: The order }
+```
+
+- **A.** Change the version from openapi 3.0.1 to swagger 2.0
+- **B.** Add operationId: get_order to the get operation
+- **C.** Move the id parameter from the path into a JSON body
+- **D.** Add an OAuth security scheme to the specification
+
+**Answer:** B
+
+Each operation in the specification must have an operationId, because the tool uses it to identify the function. It can have only letters, hyphens and underscores.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/openapi)
 
 ### GEN-03 · Responses API
 
@@ -3366,6 +3834,65 @@ An idempotent create checks whether the record already exists and uses a stable 
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/azure-functions/functions-idempotent)
 
+### GEN-137 · Tools
+
+You build the application loop for the generally available computer use tool. You already sent the task and the first screenshot. Arrange the actions in the correct order.
+
+_Put these in order._
+
+- **A.** Receive a computer_call that contains a batch of actions
+- **B.** Validate the actions and get user approval where it is needed
+- **C.** Send a computer_call_output with the matching call_id and the screenshot
+- **D.** Execute the actions in the isolated environment, in the order given
+- **E.** Capture a new screenshot of the result
+
+**Answer:** A → B → D → E → C
+
+The model only proposes actions. Your application checks them, runs them in order, takes a new screenshot and returns it with the same call_id. The loop then repeats until the task ends or a limit is reached.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use)
+
+### GEN-138 · RAG
+
+You use the Python SDK to build an agent that answers questions from a product document with the file search tool. You follow the documented steps. Arrange the actions in the correct order.
+
+_Put these in order._
+
+- **A.** Create an agent version with a file search tool that has the vector store's ID
+- **B.** Upload the document to the vector store and wait until ingestion is complete
+- **C.** Create a vector store
+- **D.** Verify that the response uses the document's content
+- **E.** Create a conversation and ask a question that only the document can answer
+
+**Answer:** C → B → A → E → D
+
+The file needs a vector store to go into, and the tool needs that store's ID. Ingestion must finish before you ask, or the agent can't find the content. A question that only the file can answer proves that search works.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search)
+
+### GEN-139 · Conversations
+
+Choose the Foundry Agent Service component that each requirement needs.
+
+- **1. Keep the messages of a chat so that a later turn can use them**
+  - **A.** Agent
+  - **B.** Conversation
+  - **C.** Response
+- **2. Reuse the same model, instructions and tools in many calls**
+  - **A.** Agent
+  - **B.** Response
+  - **C.** Conversation
+- **3. Run the model once on some input and get output**
+  - **A.** Conversation
+  - **B.** Agent
+  - **C.** Response
+
+**Answer:** 1B, 2A, 3C
+
+An agent holds the reusable model, instructions and tools. A conversation keeps history between turns. A response is one unit of execution. You can create a response without an agent or a conversation.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components)
+
 ### GEN-14 · Fine-tuning
 
 Which fine-tuning method learns from pairs of preferred and rejected responses?
@@ -3380,6 +3907,190 @@ Which fine-tuning method learns from pairs of preferred and rejected responses?
 DPO trains on preference pairs (a preferred and a rejected completion). SFT trains on demonstration examples, and RFT optimises generated responses against a grader or reward signal. RAG is not fine-tuning at all.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview)
+
+### GEN-140 · Hosted agents
+
+Choose the protocol that a hosted agent's container should expose for each scenario.
+
+- **1. A support chatbot where the platform manages the conversation history**
+  - **A.** Responses
+  - **B.** Invocations
+  - **C.** Activity
+- **2. A payment system posts webhooks in its own JSON format**
+  - **A.** A2A passthrough
+  - **B.** Invocations
+  - **C.** Responses
+- **3. The container hosts Microsoft 365 Agents SDK handlers for card actions**
+  - **A.** Invocations
+  - **B.** Responses
+  - **C.** Activity
+- **4. A caller speaks to the agent and hears it answer in real time**
+  - **A.** Invocations (WebSocket)
+  - **B.** Activity
+  - **C.** Responses
+
+**Answer:** 1A, 2B, 3C, 4A
+
+Responses gives a chat agent managed history and streaming. Invocations accepts any JSON, so it fits webhooks. Activity hosts native channel handlers. Invocations over WebSocket carries audio both ways on one connection.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents)
+
+### GEN-141 · Orchestration
+
+Choose the Microsoft Agent Framework orchestration that fits each requirement.
+
+- **1. A writer and a reviewer improve one draft together, and an orchestrator picks who speaks next**
+  - **A.** Sequential
+  - **B.** Group chat
+  - **C.** Concurrent
+- **2. Each agent works on the output of the agent before it**
+  - **A.** Sequential
+  - **B.** Handoff
+  - **C.** Concurrent
+- **3. Three agents judge the same claim independently, and their results are collected**
+  - **A.** Handoff
+  - **B.** Sequential
+  - **C.** Concurrent
+- **4. A triage agent gives the whole conversation to a billing expert**
+  - **A.** Group chat
+  - **B.** Handoff
+  - **C.** Concurrent
+
+**Answer:** 1B, 2A, 3C, 4B
+
+Group chat has an orchestrator in the middle that selects the speaker, and all agents see the full history. Sequential is a pipeline. Concurrent runs agents in parallel and collects the results. Handoff transfers control to another agent.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat)
+
+### GEN-142 · Responses API
+
+An application starts long reasoning tasks with background mode in the Responses API. For each of the following statements, select Yes if the statement is true. Otherwise, select No.
+
+- **1. The first call returns before the task is complete.**
+  - **A.** Yes
+  - **B.** No
+- **2. Background mode also works with store=false.**
+  - **A.** Yes
+  - **B.** No
+- **3. A second cancel request for the same response causes an error.**
+  - **A.** Yes
+  - **B.** No
+- **4. A dropped stream can be resumed only if the original request set stream=true.**
+  - **A.** Yes
+  - **B.** No
+
+**Answer:** 1A, 2B, 3B, 4A
+
+Background mode returns a response ID and a queued status at once. It needs store=true. Cancel is idempotent, so a repeated call returns the final response. You can resume a stream only when the original request also asked for streaming.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### GEN-143 · Responses API
+
+A long chat uses server-side compaction in the Responses API to keep its context small. For each of the following statements, select Yes if the statement is true. Otherwise, select No.
+
+- **1. You must also call the separate compact endpoint after each turn.**
+  - **A.** Yes
+  - **B.** No
+- **2. Server-side compaction works when the requests set store=false.**
+  - **A.** Yes
+  - **B.** No
+- **3. The compaction item is a summary that you can read and edit.**
+  - **A.** Yes
+  - **B.** No
+- **4. With previous_response_id, you send only the new user message and don't prune by hand.**
+  - **A.** Yes
+  - **B.** No
+
+**Answer:** 1B, 2A, 3B, 4A
+
+You set a compact threshold, and the service compacts the context when it is crossed. The compaction item is encrypted and not meant to be read. It works with store=false. With previous_response_id, the service keeps the history, so don't prune.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### GEN-144 · Tools
+
+You connect a Foundry agent to your company's REST API with the OpenAPI tool. Which three statements describe what the tool needs? (Choose three.)
+
+- **A.** An operationId with only letters, hyphens or underscores for each operation
+- **B.** A project connection, even when the API is anonymous
+- **C.** The managed identity of the Foundry account with a role on the API
+- **D.** An OAuth connection that passes on each user's identity
+- **E.** A specification in OpenAPI version 3.0 or 3.1
+
+**Answer:** A, B, E
+
+The tool reads an OpenAPI 3.0 or 3.1 file, and each operation needs an operationId. All authentication methods, including anonymous, go through a project connection. Managed identity means the project's identity.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/openapi)
+
+### GEN-145 · Function tools
+
+You limit automatic tool calls for a Python agent in Microsoft Agent Framework. Which three statements are true? (Choose three.)
+
+- **A.** The limits are set in each tool's decorator
+- **B.** Time spent waiting for a person's approval counts toward the duration limit
+- **C.** By default, there is no limit on the total number of function calls
+- **D.** The run raises an error and gives no answer when a limit is reached
+- **E.** A batch of calls can go over the limit, because the check comes after each batch
+
+**Answer:** B, C, E
+
+The call count and duration limits default to None, which means unlimited. They are best effort, because the client checks them after each batch. When one is reached, the model gives a final text answer without more tools.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/agents/tools/function-tools)
+
+### GEN-146 · Hosted agents
+
+You deploy a container image as a hosted agent in Foundry Agent Service. Which two results does the deployment give you automatically? (Choose two.)
+
+- **A.** A copy of the agent in Microsoft Teams
+- **B.** The signed-in user's access token in each request to your code
+- **C.** A dedicated endpoint that works without publishing
+- **D.** A dedicated Microsoft Entra identity for the agent
+- **E.** Access for the agent to your own Azure Storage account
+
+**Answer:** C, D
+
+Each hosted agent gets its own Entra identity and its own endpoint at deploy time, and the endpoint works immediately. You must still assign roles for your own storage, and the caller's token isn't forwarded.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents)
+
+### GEN-147 · Tool approval
+
+A Python agent in Microsoft Agent Framework has a refund function that needs human approval. You implement one approved call. Arrange the actions in the correct order.
+
+_Put these in order._
+
+- **A.** Show them to a person and turn the decision into an approval response
+- **B.** Read the function name and arguments from the user input request in the result
+- **C.** Run the agent again with the approval response and the same session
+- **D.** Run the agent with the user's question in a session
+- **E.** Mark the function with approval_mode set to always_require
+
+**Answer:** E → D → B → A → C
+
+The first run doesn't execute the function. It returns a request with the function's name and arguments. After the person decides, a second run in the same session carries the answer, and the function runs only if it was approved.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval)
+
+### GEN-148 · Evaluation
+
+You use the Foundry SDK to evaluate an agent with a file of test queries. You follow the documented steps. Arrange the actions in the correct order.
+
+_Put these in order._
+
+- **A.** Create the evaluation from the data schema and the testing criteria
+- **B.** Upload the JSONL file of test queries as a dataset
+- **C.** Read the scores and fix the weak areas
+- **D.** Define the testing criteria, with each evaluator and its data mapping
+- **E.** Create a run that sends the queries to the agent
+
+**Answer:** B → D → A → E → C
+
+Microsoft uploads the dataset first, and the run needs it. An evaluation holds the data schema and the testing criteria, so you define the criteria before you create it. A run sends each query to the agent and applies the evaluators to the answers.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluate-agent)
 
 ### GEN-15 · Function calling
 
@@ -4662,6 +5373,85 @@ The GPT-image model table gives the number of images per request as 1-10 images,
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e)
 
+### CODE-41 · Multimodal input
+
+The app sends a local JPEG photo to a vision-enabled model. The service rejects the image. What is the fix?
+
+```python
+with open("shelf.jpg", "rb") as f:
+    data = base64.b64encode(f.read()).decode("utf-8")
+
+response = client.responses.create(
+    model=DEPLOYMENT,
+    input=[{"role": "user", "content": [
+        {"type": "input_text", "text": "What is on the shelf?"},
+        {"type": "input_image", "image_url": data},
+    ]}],
+)
+```
+
+- **A.** Change the type "input_image" to "input_file" for local photos
+- **B.** Remove the decode call so that image_url holds the raw bytes
+- **C.** Set image_url to the local path of the file, shelf.jpg
+- **D.** Set image_url to f"data:image/jpeg;base64,{data}"
+
+**Answer:** D
+
+The image_url value must be a URL. For local images, that is a data URL: the media type, the word base64, and then the encoded data. The code sends only the encoded data.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### CODE-49 · Image generation
+
+The app uses a GPT-image-1 deployment. The download step fails because the URL is empty. What is the fix?
+
+```python
+result = client.images.generate(
+    model=IMAGE_DEPLOYMENT,
+    prompt="A red bicycle on a white background",
+    size="1024x1024",
+)
+
+image = requests.get(result.data[0].url).content
+with open("bicycle.png", "wb") as f:
+    f.write(image)
+```
+
+- **A.** Decode result.data[0].b64_json and write the bytes
+- **B.** Wait for a few seconds, and then read the URL again
+- **C.** Write result.data[0].b64_json to the file as text
+- **D.** Add n=2, and read the URL from the second image
+
+**Answer:** A
+
+GPT-image-1 models always return the image as base64 data in b64_json, not as a URL. Decode the string and write the bytes to a file.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e)
+
+### CODE-50 · Image generation controls
+
+A designer needs a logo with a transparent background from GPT-image-1. The request is rejected. What is the fix?
+
+```python
+result = client.images.generate(
+    model=IMAGE_DEPLOYMENT,
+    prompt="A simple blue whale logo",
+    background="transparent",
+    output_format="jpeg",
+)
+```
+
+- **A.** Set background="auto"
+- **B.** Set output_format="png"
+- **C.** Set output_compression=0
+- **D.** Set quality="high"
+
+**Answer:** B
+
+A JPEG file can't be transparent. With GPT-image-1, a transparent background needs PNG output.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e)
+
 ### GEN-79 · Video generation
 
 A Python script generates a video with the Sora 2 model (preview) through the REST API. Click the steps in the order the script performs them.
@@ -5548,6 +6338,95 @@ Setting estimateFieldSourceAndConfidence returns the source location (page numbe
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/analyzer-reference)
 
+### VIS-57 · Content Understanding
+
+Choose the part of a Content Understanding video result that each requirement needs.
+
+- **1. Search the spoken words of a training video**
+  - **A.** Shot detection
+  - **B.** Key frames
+  - **C.** Transcript
+- **2. Give a model still images that represent each shot**
+  - **A.** Key frames
+  - **B.** Transcript
+  - **C.** Diarization
+- **3. Find the times where the original editor made cuts**
+  - **A.** Shot detection
+  - **B.** Key frames
+  - **C.** Diarization
+- **4. Know which of two presenters said a sentence**
+  - **A.** Key frames
+  - **B.** Shot detection
+  - **C.** Diarization
+
+**Answer:** 1C, 2A, 3A, 4C
+
+Transcription turns speech into WebVTT text. Key frames are still images for each shot. Shot detection returns the cut times in milliseconds, but only when returnDetails is true. Diarization tells the speakers apart.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview)
+
+### VIS-58 · Content provenance
+
+Your team publishes AI-generated images and wants people to be able to check their origin. For each of the following statements, select Yes if the statement is true. Otherwise, select No.
+
+- **1. Content Credentials are signed, so a recipient can see if the metadata was changed.**
+  - **A.** Yes
+  - **B.** No
+- **2. An invisible watermark is stored in the image's metadata.**
+  - **A.** Yes
+  - **B.** No
+- **3. A watermark can remain after a website removes the image's metadata.**
+  - **A.** Yes
+  - **B.** No
+- **4. Microsoft charges for the website that detects provenance signals.**
+  - **A.** Yes
+  - **B.** No
+
+**Answer:** 1A, 2B, 3A, 4B
+
+Content Credentials attach cryptographically signed metadata. Watermarks put the signal in the content itself, so they can survive when metadata is removed. Microsoft provides free tools to check for both.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/content-safety/provenance-disclosure)
+
+### VIS-59 · Multimodal input
+
+You plan features that send photos to a vision-enabled model through the Responses API. Which three tasks does Microsoft list as weak points of these models? (Choose three.)
+
+- **A.** Reading large printed English text on a sign
+- **B.** Using the photo's file name and camera metadata
+- **C.** Describing the general scene in a photo
+- **D.** Counting the exact number of bolts in a tray
+- **E.** Telling which square a chess piece stands on
+
+**Answer:** B, D, E
+
+Counts can be approximate, and precise spatial tasks such as chess positions are difficult. The model doesn't process file names or metadata. Scene descriptions and large, clear text are normal uses.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### VIS-60 · Image generation controls
+
+You generate product pictures with GPT-image-1 through the API. For each of the following statements, select Yes if the statement is true. Otherwise, select No.
+
+- **1. A transparent background needs PNG output.**
+  - **A.** Yes
+  - **B.** No
+- **2. The output_compression setting makes a PNG file smaller.**
+  - **A.** Yes
+  - **B.** No
+- **3. The mask for an edit must be the same size as the input image.**
+  - **A.** Yes
+  - **B.** No
+- **4. The response contains a temporary URL from which you download the picture.**
+  - **A.** Yes
+  - **B.** No
+
+**Answer:** 1A, 2B, 3A, 4B
+
+Transparent backgrounds need PNG, and output compression applies only to JPEG. A mask must match the size of the input image. GPT-image-1 returns the picture as base64 data, not as a URL.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e)
+
 ## Text analysis and speech (10–15%)
 
 ### CODE-14 · Speech to text
@@ -5595,6 +6474,55 @@ This sentence must be read more slowly, with the words and the voice unchanged. 
 The prosody element specifies changes to pitch, contour, range, rate and volume, so rate is the control for speaking speed. break inserts a pause without changing the speaking rate, phoneme sets pronunciation, and lang switches language.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
+
+### CODE-51 · Speech to text
+
+A caller asks one short question in German, but the app returns English words that make no sense. What is the fix?
+
+```python
+speech_config = speechsdk.SpeechConfig(
+    subscription=KEY, endpoint=ENDPOINT)
+audio = speechsdk.audio.AudioConfig(filename="question.wav")
+recognizer = speechsdk.SpeechRecognizer(
+    speech_config=speech_config, audio_config=audio)
+print(recognizer.recognize_once().text)
+```
+
+- **A.** Set speech_config.speech_recognition_language = "de-DE" before the recognizer is created
+- **B.** Replace recognize_once with continuous recognition, so that the service hears more
+- **C.** Send the English text to Azure Translator, and translate it into German for the caller
+- **D.** Set speech_config.speech_synthesis_language = "de-DE" before the recognizer is created
+
+**Answer:** A
+
+The recognizer uses a default language when you don't set one. Set the input language on the speech configuration, and do it before you create the recognizer.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-recognize-speech)
+
+### CODE-52 · Speech synthesis
+
+The app reads the XML tags aloud instead of adding a pause. What is the fix?
+
+```python
+ssml = """<speak version="1.0" xml:lang="en-US"
+    xmlns="http://www.w3.org/2001/10/synthesis">
+  <voice name="en-US-AvaNeural">
+    Please wait. <break time="800ms"/> Thank you.
+  </voice>
+</speak>"""
+synthesizer.speak_text_async(ssml).get()
+```
+
+- **A.** Remove the voice element, so that the break tag works
+- **B.** Set the time of the break to 2s instead of 800ms
+- **C.** Call speak_ssml_async instead of speak_text_async
+- **D.** Replace the break tag with three dots in the SSML text
+
+**Answer:** C
+
+The text method treats its input as plain text. The Speech SDK has a separate speak method for SSML, and it reads the tags as instructions.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup)
 
 ### TXT-01 · Tool vs LLM
 
@@ -6576,6 +7504,118 @@ The documented overview starts by setting up a professional voice, then setting 
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/custom-neural-voice)
 
+### TXT-62 · PII detection
+
+Choose the PII redaction policy that gives each output for "John Doe called from 424-878-9193".
+
+- **1. "Sam Johnson called from 401-255-6901"**
+  - **A.** Entity mask
+  - **B.** Synthetic replacement
+  - **C.** Character mask
+- **2. "[PERSON_1] called from [PHONENUMBER_1]"**
+  - **A.** Entity mask
+  - **B.** Synthetic replacement
+  - **C.** No mask
+- **3. "******** called from ************"**
+  - **A.** Character mask
+  - **B.** No mask
+  - **C.** Entity mask
+- **4. The entities are listed, but there is no redacted text**
+  - **A.** No mask
+  - **B.** Synthetic replacement
+  - **C.** Character mask
+
+**Answer:** 1B, 2A, 3A, 4A
+
+Synthetic replacement puts in realistic but false values. Entity mask puts in the entity type and a number. Character mask is the default and keeps the length of the text. No mask leaves the redacted text out of the response.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/how-to/redact-text-pii)
+
+### TXT-63 · Speech to text
+
+An app uses the Speech SDK to recognize one spoken phrase. Choose the result reason for each situation.
+
+- **1. The user spoke clearly, and the text is ready**
+  - **A.** NoMatch
+  - **B.** RecognizedSpeech
+  - **C.** Canceled
+- **2. There was sound, but the service couldn't recognize any words**
+  - **A.** NoMatch
+  - **B.** Canceled
+  - **C.** RecognizedSpeech
+- **3. An error stopped the attempt, for example a wrong resource key**
+  - **A.** NoMatch
+  - **B.** RecognizedSpeech
+  - **C.** Canceled
+
+**Answer:** 1B, 2A, 3C
+
+RecognizedSpeech means that the text is ready. NoMatch means that no speech could be recognized. Canceled means that an error stopped the attempt, and the cancellation details tell you why.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-recognize-speech)
+
+### TXT-64 · Voice Live / voice agents
+
+You plan a customer phone agent with the Voice Live API. For each of the following statements, select Yes if the statement is true. Otherwise, select No.
+
+- **1. You must deploy a generative model yourself before the API can answer callers.**
+  - **A.** Yes
+  - **B.** No
+- **2. Echo cancellation stops the agent from picking up its own voice.**
+  - **A.** Yes
+  - **B.** No
+- **3. End-of-turn detection lets a caller pause without the agent answering too soon.**
+  - **A.** Yes
+  - **B.** No
+- **4. You must connect separate speech to text and text to speech services in your own code.**
+  - **A.** Yes
+  - **B.** No
+
+**Answer:** 1B, 2A, 3A, 4B
+
+Voice Live is one fully managed interface for speech recognition, generative AI and speech output. You don't deploy models or join the parts yourself. Echo cancellation and end-of-turn detection make the conversation natural.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live)
+
+### TXT-65 · Translation
+
+You move an app to the 2026-06-06 version of the Azure Translator text translation API. For each of the following statements, select Yes if the statement is true. Otherwise, select No.
+
+- **1. You can choose between neural machine translation and a supported large language model.**
+  - **A.** Yes
+  - **B.** No
+- **2. The request and response JSON keep the same shape as in version 3.0.**
+  - **A.** Yes
+  - **B.** No
+- **3. Translation with a large language model needs a Microsoft Foundry resource.**
+  - **A.** Yes
+  - **B.** No
+- **4. Formal and informal tone controls work with standard neural machine translation.**
+  - **A.** Yes
+  - **B.** No
+
+**Answer:** 1A, 2B, 3A, 4B
+
+The new version changes the JSON schema: requests use inputs, and responses use value. You select neural machine translation or a language model. The language model needs a Foundry resource, and the tone and gender controls work with it.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview)
+
+### TXT-66 · Translation
+
+Users report bad translations from Azure Translator. Which three situations are known issues? (Choose three.)
+
+- **A.** Each text segment is in one language only
+- **B.** The text has a third-person pronoun whose meaning depends on an earlier sentence
+- **C.** One sentence contains words in two languages
+- **D.** The source document has a visible watermark over its text
+- **E.** The request names the correct source language
+
+**Answer:** B, C, D
+
+Mixed-language sentences aren't supported, and context for pronouns isn't always kept. Watermarks and seals can cover the text of a document. Naming the source language and splitting text into single-language segments are the workarounds.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/translator/reference/known-issues)
+
 ## Information extraction (10–15%)
 
 ### VIS-09 · Content Understanding
@@ -6801,6 +7841,115 @@ A vectorizer is defined in a search index and assigned to vector fields through 
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-configure-vectorizer)
 
+### CODE-37 · Vector compression
+
+The team wants smaller vectors, but this index definition doesn't compress them. What is the fix?
+
+```json
+{
+  "vectorSearch": {
+    "algorithms": [{ "name": "use-hnsw", "kind": "hnsw" }],
+    "compressions": [{ "name": "use-scalar", "kind": "scalarQuantization" }],
+    "profiles": [{
+      "name": "docs-profile",
+      "algorithm": "use-hnsw"
+    }]
+  }
+}
+```
+
+- **A.** Replace "hnsw" with "exhaustiveKnn", because the graph can't hold compressed vectors
+- **B.** Change "kind" to "binaryQuantization", because scalar quantization isn't available for HNSW
+- **C.** Add "compression": "use-scalar" to a new profile, and give it to a new vector field
+- **D.** Move "compressions" out of "vectorSearch" and put it in the vector field's own definition
+
+**Answer:** C
+
+The configuration exists, but no profile names it, so nothing uses it. Create a new vector profile with a compression property that has the same name, and assign that profile to a new vector field.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization)
+
+### CODE-38 · Custom skills
+
+Azure AI Search calls this function as a custom skill. The indexer reports that it can't match the results to the inputs. What is the fix?
+
+```python
+def run(body):
+    results = []
+    for record in body["values"]:
+        date = find_date(record["data"]["contractText"])
+        results.append({
+            "data": {"contractDate": date}
+        })
+    return {"values": results}
+```
+
+- **A.** Add "recordId": record["recordId"] to each result
+- **B.** Rename "data" to "outputs" so that it matches the skillset
+- **C.** Return the list itself instead of an object with "values"
+- **D.** Return only the first record, and let the indexer call again
+
+**Answer:** A
+
+Azure AI Search sends a batch of records, each with a recordId. The skill must return the same recordId with each result, because the results can come back in a different order.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/cognitive-search-custom-skill-interface)
+
+### CODE-42 · Document extraction
+
+The upload of this PDF for the Responses API fails in Azure. What is the fix?
+
+```python
+file = client.files.create(
+    file=open("contract.pdf", "rb"),
+    purpose="user_data",
+)
+
+response = client.responses.create(
+    model=DEPLOYMENT,
+    input=[{"role": "user", "content": [
+        {"type": "input_file", "file_id": file.id},
+        {"type": "input_text", "text": "When does this contract end?"},
+    ]}],
+)
+```
+
+- **A.** Set the purpose to "assistants"
+- **B.** Convert the PDF to one JPEG image per page
+- **C.** Set the purpose to "fine-tune"
+- **D.** Change "input_file" to "input_image"
+
+**Answer:** A
+
+Azure doesn't support the user_data purpose at this time. The documented workaround is to upload the file with the assistants purpose. The input_file part with the file ID is correct.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### CODE-56 · Index updates
+
+Each night, an app sends price changes and new products to an Azure AI Search index. The new products fail with an error that the key wasn't found. Price changes must keep the other fields. What is the fix?
+
+```json
+{
+  "value": [
+    { "@search.action": "merge", "id": "1001", "price": 19.5 },
+    { "@search.action": "merge", "id": "2002", "price": 7.0,
+      "name": "Desk lamp" }
+  ]
+}
+```
+
+- **A.** Delete each document, and then merge it again
+- **B.** Send the new products first in the same request
+- **C.** Use upload as the action for all of the documents
+- **D.** Use mergeOrUpload as the action for the documents
+
+**Answer:** D
+
+Merge changes only documents that already exist, and fails when the key isn't in the index. MergeOrUpload merges when the document exists and uploads when it is new.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-howto-reindex)
+
 ### INFO-01 · Query modes
 
 An app must search both a title-vector field and a description-vector field in one hybrid request. What should the request contain?
@@ -6935,6 +8084,22 @@ Users ask questions that contain several asks at once and depend on earlier turn
 Agentic retrieval is a multi-query pipeline for complex questions in chat and copilot apps. It can use LLM-based query planning with chat history to break a query into focused subqueries, runs them in parallel with semantic reranking, and merges the results. It adds latency compared with a single-query pipeline.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
+
+### INFO-100 · Index updates
+
+An app pushes batches of documents to an Azure AI Search index. Which three practices follow Microsoft's guidance? (Choose three.)
+
+- **A.** Send no more than 1,000 documents, or about 16 MB, in a batch
+- **B.** Use the upload action with only the changed fields to keep the other values
+- **C.** Check each item's status when the response code is 207
+- **D.** Put several merges for one document in the same request
+- **E.** Send the full list of tags when you merge a tags field
+
+**Answer:** A, C, E
+
+A batch holds up to 1,000 documents or about 16 MB. Code 207 means that at least one item failed. A merge replaces the full value of a collection field, so send all its values. Actions in one request have no fixed order.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-howto-reindex)
 
 ### INFO-11 · Document extraction
 
@@ -8092,3 +9257,199 @@ _Put these in order._
 A field definition change needs a rebuild. You get the current index definition, consider backing up the content, drop the existing index, post the revised index with the changed field definitions, and then load documents from an external source so they are indexed with the new schema. Dropping is irreversible and destroys the physical storage for the fields.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-howto-reindex)
+
+### INFO-90 · Vector compression
+
+An Azure AI Search index must store smaller vectors with built-in scalar quantization. You follow the documented steps to update the index. Arrange the actions in the correct order.
+
+_Put these in order._
+
+- **A.** Create a new vector profile that uses the named configuration
+- **B.** Add a named scalar quantization configuration under vectorSearch.compressions
+- **C.** Create a new vector field that has the new profile
+- **D.** Load the float32 data, which is quantized during indexing
+
+**Answer:** B → A → C → D
+
+The profile refers to the compression by its name, so the configuration comes first. A field refers to a profile, so the profile comes second. The service quantizes the vectors while it loads them into the new field.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization)
+
+### INFO-91 · Vector compression
+
+A query runs against a scalar-quantized vector field that has rescoring turned on. Put the service's internal steps in order. Arrange the actions in the correct order.
+
+_Put these in order._
+
+- **A.** The query returns more candidates than k, because of oversampling
+- **B.** The results are adjusted so that the best matches come first
+- **C.** The candidates are scored again with the original full-precision vectors
+- **D.** The query runs over the compressed vectors
+
+**Answer:** D → A → C → B
+
+The search over small vectors is fast but less exact. Oversampling picks extra candidates to make up for that. Rescoring uses the original vectors, so you must keep them, and then the final order is corrected.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization)
+
+### INFO-92 · Document Intelligence
+
+You need one Document Intelligence model ID that handles several custom form types. You use the 2024-11-30 (GA) model compose operation. Arrange the actions in the correct order.
+
+_Put these in order._
+
+- **A.** Collect sample documents of each type, including types to ignore
+- **B.** Compose the classifier and the extraction models into one model
+- **C.** Analyze new documents with the composed model ID
+- **D.** Train a classifier, and train an extraction model for each type
+
+**Answer:** A → D → B → C
+
+The GA version needs a classifier that you train yourself. It decides which extraction model gets each document. You can compose only models that are already trained, and then you call the single composed model ID.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/train/composed-models)
+
+### INFO-93 · Security trimming
+
+Search results must show only documents that the user's groups can read. You follow the documented steps of the security filter pattern in Azure AI Search. Arrange the actions in the correct order.
+
+_Put these in order._
+
+- **A.** Query with a search.in filter that has the user's group IDs
+- **B.** Add a filterable string collection field for the group IDs to the index
+- **C.** Prepare the source documents with a value that holds the permitted group IDs
+- **D.** Push the documents, with their group IDs, to the index
+
+**Answer:** C → B → D → A
+
+The permitted groups must be in the source data, and the index needs a filterable field to hold them. After indexing, your application adds the filter to each query. The filter doesn't authenticate the user; your application does.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search)
+
+### INFO-94 · Index updates
+
+You push changes to an Azure AI Search index. Choose the action that each requirement needs.
+
+- **1. Change only the price of a document, and fail if the document doesn't exist**
+  - **A.** mergeOrUpload
+  - **B.** upload
+  - **C.** merge
+- **2. Update some fields if the document exists, or add it if it is new**
+  - **A.** upload
+  - **B.** merge
+  - **C.** mergeOrUpload
+- **3. Replace the whole document, and set fields that you don't send to null**
+  - **A.** merge
+  - **B.** mergeOrUpload
+  - **C.** upload
+- **4. Clear one field but keep the rest of the document**
+  - **A.** delete
+  - **B.** merge
+  - **C.** upload
+
+**Answer:** 1C, 2C, 3C, 4B
+
+Merge updates fields of an existing document and fails when the key isn't found. MergeOrUpload adds the document in that case. Upload replaces the document. Delete removes all of it, so to clear one field you merge a null value.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-howto-reindex)
+
+### INFO-95 · Vector filters
+
+Choose the vector filter mode in Azure AI Search that matches each description.
+
+- **1. Applies the filter while it goes through the vector graph, for the best recall**
+  - **A.** strictPostFilter
+  - **B.** preFilter
+  - **C.** postFilter
+- **2. Filters the results on each shard, then combines the shards into a global top k**
+  - **A.** postFilter
+  - **B.** preFilter
+  - **C.** strictPostFilter
+- **3. Filters only the global top k, so it can return zero results**
+  - **A.** strictPostFilter
+  - **B.** postFilter
+  - **C.** preFilter
+
+**Answer:** 1B, 2A, 3A
+
+Prefiltering is the recommended default because it favors recall. Postfiltering works on each shard and can miss matches when the filter is selective. Strict postfiltering is in preview and has the highest risk of missing matches.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/vector-search-filters)
+
+### INFO-96 · Vector compression
+
+You compare scalar and binary quantization in Azure AI Search. For each of the following statements, select Yes if the statement is true. Otherwise, select No.
+
+- **1. Binary quantization can make the vector index smaller than scalar quantization can.**
+  - **A.** Yes
+  - **B.** No
+- **2. Scalar quantization stores each number as an 8-bit integer.**
+  - **A.** Yes
+  - **B.** No
+- **3. Rescoring works with the exhaustive KNN algorithm.**
+  - **A.** Yes
+  - **B.** No
+- **4. You can turn on quantization in an existing vector profile, without a new profile.**
+  - **A.** Yes
+  - **B.** No
+
+**Answer:** 1A, 2A, 3B, 4B
+
+Scalar uses int8 and makes vectors four times smaller. Binary uses 1 bit and can make them up to 28 times smaller. Rescoring needs HNSW, and a new quantization configuration needs a new vector profile.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization)
+
+### INFO-97 · Analyzers
+
+You configure text analyzers for an Azure AI Search index. For each of the following statements, select Yes if the statement is true. Otherwise, select No.
+
+- **1. A searchable text field without an analyzer setting uses the standard Lucene analyzer.**
+  - **A.** Yes
+  - **B.** No
+- **2. You can set a language analyzer in the searchAnalyzer property only.**
+  - **A.** Yes
+  - **B.** No
+- **3. You can change the searchAnalyzer of an existing field at any time.**
+  - **A.** Yes
+  - **B.** No
+- **4. Filter expressions go through the same analysis as full text queries.**
+  - **A.** Yes
+  - **B.** No
+
+**Answer:** 1A, 2B, 3A, 4B
+
+The standard Lucene analyzer is the default. A language analyzer must go in the analyzer property. The searchAnalyzer can change at any time, but the analyzer of an existing field can't. Filters and fuzzy queries skip analysis.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-analyzers)
+
+### INFO-98 · Document Intelligence
+
+You use a composed model in Document Intelligence v4.0 (GA) for mixed scans. Which three statements are true? (Choose three.)
+
+- **A.** The service picks the extraction model with the highest confidence, with no classifier
+- **B.** A document type that isn't mapped to an extraction model can be ignored
+- **C.** Classification of the pages is free of charge
+- **D.** splitMode set to auto lets the service divide one file into its documents
+- **E.** You must train a classifier before you compose the model
+
+**Answer:** B, D, E
+
+The GA version replaces the implicit choice with a classifier that you train. The classifier's splitMode can divide a file automatically. You can leave out a type that you don't want. Classification of all pages adds a charge.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/train/composed-models)
+
+### INFO-99 · Semantic ranker
+
+You add semantic ranking to an Azure AI Search query by setting queryType to semantic. Which three statements are true? (Choose three.)
+
+- **A.** A query with search=* isn't ranked, because there is no text to compare
+- **B.** An orderby clause in the query causes an HTTP 400 error
+- **C.** The semantic ranker writes a new summary as the caption
+- **D.** Only the top 50 results of the first search are reranked
+- **E.** Full Lucene query syntax can be used in the search text
+
+**Answer:** A, B, D
+
+The ranker compares the meaning of plain query text with the top 50 results. An empty or * query gives it nothing to compare. Sorting conflicts with its ranking, so the service returns HTTP 400. Captions are copied from the document.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/semantic-how-to-query-request)

@@ -1,0 +1,296 @@
+[
+  {
+    "id": "GEN-137",
+    "domain": "genai",
+    "skill": "Tools",
+    "late": true,
+    "type": "order",
+    "stem": "You build the application loop for the generally available computer use tool. You already sent the task and the first screenshot. Arrange the actions in the correct order.",
+    "options": [
+      "Receive a computer_call that contains a batch of actions",
+      "Validate the actions and get user approval where it is needed",
+      "Execute the actions in the isolated environment, in the order given",
+      "Capture a new screenshot of the result",
+      "Send a computer_call_output with the matching call_id and the screenshot"
+    ],
+    "explanation": "The model only proposes actions. Your application checks them, runs them in order, takes a new screenshot and returns it with the same call_id. The loop then repeats until the task ends or a limit is reached.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use"
+  },
+  {
+    "id": "GEN-138",
+    "domain": "genai",
+    "skill": "RAG",
+    "late": true,
+    "type": "order",
+    "stem": "You use the Python SDK to build an agent that answers questions from a product document with the file search tool. You follow the documented steps. Arrange the actions in the correct order.",
+    "options": [
+      "Create a vector store",
+      "Upload the document to the vector store and wait until ingestion is complete",
+      "Create an agent version with a file search tool that has the vector store's ID",
+      "Create a conversation and ask a question that only the document can answer",
+      "Verify that the response uses the document's content"
+    ],
+    "explanation": "The file needs a vector store to go into, and the tool needs that store's ID. Ingestion must finish before you ask, or the agent can't find the content. A question that only the file can answer proves that search works.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search"
+  },
+  {
+    "id": "GEN-139",
+    "domain": "genai",
+    "skill": "Conversations",
+    "late": true,
+    "type": "rows",
+    "stem": "Choose the Foundry Agent Service component that each requirement needs.",
+    "rows": [
+      {
+        "label": "Keep the messages of a chat so that a later turn can use them",
+        "options": [
+          "Agent",
+          "Conversation",
+          "Response"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "Reuse the same model, instructions and tools in many calls",
+        "options": [
+          "Agent",
+          "Conversation",
+          "Response"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "Run the model once on some input and get output",
+        "options": [
+          "Agent",
+          "Conversation",
+          "Response"
+        ],
+        "answer": 2
+      }
+    ],
+    "explanation": "An agent holds the reusable model, instructions and tools. A conversation keeps history between turns. A response is one unit of execution. You can create a response without an agent or a conversation.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components"
+  },
+  {
+    "id": "GEN-140",
+    "domain": "genai",
+    "skill": "Hosted agents",
+    "late": true,
+    "type": "rows",
+    "stem": "Choose the protocol that a hosted agent's container should expose for each scenario.",
+    "rows": [
+      {
+        "label": "A support chatbot where the platform manages the conversation history",
+        "options": [
+          "Invocations",
+          "Responses",
+          "Activity"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "A payment system posts webhooks in its own JSON format",
+        "options": [
+          "Invocations",
+          "Responses",
+          "A2A passthrough"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "The container hosts Microsoft 365 Agents SDK handlers for card actions",
+        "options": [
+          "Responses",
+          "Invocations",
+          "Activity"
+        ],
+        "answer": 2
+      },
+      {
+        "label": "A caller speaks to the agent and hears it answer in real time",
+        "options": [
+          "Activity",
+          "Responses",
+          "Invocations (WebSocket)"
+        ],
+        "answer": 2
+      }
+    ],
+    "explanation": "Responses gives a chat agent managed history and streaming. Invocations accepts any JSON, so it fits webhooks. Activity hosts native channel handlers. Invocations over WebSocket carries audio both ways on one connection.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents"
+  },
+  {
+    "id": "GEN-141",
+    "domain": "genai",
+    "skill": "Orchestration",
+    "late": true,
+    "type": "rows",
+    "stem": "Choose the Microsoft Agent Framework orchestration that fits each requirement.",
+    "rows": [
+      {
+        "label": "A writer and a reviewer improve one draft together, and an orchestrator picks who speaks next",
+        "options": [
+          "Sequential",
+          "Concurrent",
+          "Group chat"
+        ],
+        "answer": 2
+      },
+      {
+        "label": "Each agent works on the output of the agent before it",
+        "options": [
+          "Handoff",
+          "Sequential",
+          "Concurrent"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "Three agents judge the same claim independently, and their results are collected",
+        "options": [
+          "Concurrent",
+          "Sequential",
+          "Handoff"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "A triage agent gives the whole conversation to a billing expert",
+        "options": [
+          "Group chat",
+          "Concurrent",
+          "Handoff"
+        ],
+        "answer": 2
+      }
+    ],
+    "explanation": "Group chat has an orchestrator in the middle that selects the speaker, and all agents see the full history. Sequential is a pipeline. Concurrent runs agents in parallel and collects the results. Handoff transfers control to another agent.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat"
+  },
+  {
+    "id": "GEN-142",
+    "domain": "genai",
+    "skill": "Responses API",
+    "late": true,
+    "type": "rows",
+    "stem": "An application starts long reasoning tasks with background mode in the Responses API. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "The first call returns before the task is complete.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Background mode also works with store=false.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "A second cancel request for the same response causes an error.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "A dropped stream can be resumed only if the original request set stream=true.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      }
+    ],
+    "explanation": "Background mode returns a response ID and a queued status at once. It needs store=true. Cancel is idempotent, so a repeated call returns the final response. You can resume a stream only when the original request also asked for streaming.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+  },
+  {
+    "id": "GEN-143",
+    "domain": "genai",
+    "skill": "Responses API",
+    "late": true,
+    "type": "rows",
+    "stem": "A long chat uses server-side compaction in the Responses API to keep its context small. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "You must also call the separate compact endpoint after each turn.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "Server-side compaction works when the requests set store=false.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "The compaction item is a summary that you can read and edit.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "With previous_response_id, you send only the new user message and don't prune by hand.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      }
+    ],
+    "explanation": "You set a compact threshold, and the service compacts the context when it is crossed. The compaction item is encrypted and not meant to be read. It works with store=false. With previous_response_id, the service keeps the history, so don't prune.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+  },
+  {
+    "id": "GEN-144",
+    "domain": "genai",
+    "skill": "Tools",
+    "late": true,
+    "type": "multi",
+    "stem": "You connect a Foundry agent to your company's REST API with the OpenAPI tool. Which three statements describe what the tool needs? (Choose three.)",
+    "options": [
+      "A specification in OpenAPI version 3.0 or 3.1",
+      "An OAuth connection that passes on each user's identity",
+      "An operationId with only letters, hyphens or underscores for each operation",
+      "A project connection, even when the API is anonymous",
+      "The managed identity of the Foundry account with a role on the API"
+    ],
+    "why": [
+      null,
+      "OpenAPI tools don't support OAuth identity passthrough. Use anonymous, key-based or project managed identity authentication.",
+      null,
+      null,
+      "Managed identity is only one of the sign-in choices, and it should be the project's identity. The account's identity is a legacy option that retires on January 8, 2027."
+    ],
+    "answer": [
+      0,
+      2,
+      3
+    ],
+    "explanation": "The tool reads an OpenAPI 3.0 or 3.1 file, and each operation needs an operationId. All authentication methods, including anonymous, go through a project connection. Managed identity means the project's identity.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/openapi"
+  }
+]

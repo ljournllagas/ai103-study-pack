@@ -444,6 +444,19 @@ const css = await readFile(path.join(twDir, "out.css"), "utf8");
 if (!template.includes("/*__CSS__*/")) { console.error("Template placeholder /*__CSS__*/ not found."); process.exit(1); }
 // Drawn once here, after questions.json is written: the page ships the SVG, never the Mermaid source or a renderer.
 for (const q of [...questions, ...cases.flatMap(c => c.questions)]) if (q.diagram) { q.diagramHtml = renderDiagram(q.diagram, "Diagram"); delete q.diagram; }
+// Optional plain-English reason per question, page only: { "ID": "one or two short sentences" }.
+if (existsSync(path.join(dir, "plain.json"))) {
+  let plain;
+  try { plain = JSON.parse(await readFile(path.join(dir, "plain.json"), "utf8")); }
+  catch (e) { console.error(`plain.json: invalid JSON — ${e.message}`); process.exit(1); }
+  const byId = new Map([...questions, ...cases.flatMap(c => c.questions)].map(q => [q.id, q]));
+  for (const [id, note] of Object.entries(plain)) {
+    if (!byId.has(id) && !parts.caseStudies) continue;   // the note can belong to a case item that this build leaves out
+    const bad = !byId.has(id) ? "is not a question" : typeof note !== "string" || !note.trim() ? "needs text" : note.trim().split(/\s+/).length > 45 ? "is over 45 words" : "";
+    if (bad) { console.error(`plain.json: ${id} ${bad}`); process.exit(1); }
+    byId.get(id).plain = note;
+  }
+}
 // Optional plain-English word list, page only: [{ term, aliases?, meaning }].
 let glossary = [];
 if (existsSync(path.join(dir, "glossary.json"))) {

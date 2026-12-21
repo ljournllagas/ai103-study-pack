@@ -26,7 +26,7 @@ export function validateCode(q, { caseStudy = false } = {}) {
   const errors = [];
   const hasCode = "code" in q, hasLang = "lang" in q;
   if (caseStudy) {
-    if (hasCode || hasLang) errors.push(`${q.id}: case-study questions cannot have code or lang`);
+    if (hasCode || hasLang || "fix" in q) errors.push(`${q.id}: case-study questions cannot have code, lang or fix`);
     return errors;
   }
   const blank = hasCode && (typeof q.code !== "string" || !q.code.trim());
@@ -40,6 +40,7 @@ export function validateCode(q, { caseStudy = false } = {}) {
     const why = ["yaml", "kql", "sql", "dockerfile"].includes(lang) && scan(code, lang);
     if (why) errors.push(`${q.id}: ${lang} code has ${why}`);
   }
+  if ("fix" in q && (q.fix !== true || !hasCode)) errors.push(`${q.id}: fix must be true, on a question with code`);
   if (hasLang && !hasCode)errors.push(`${q.id}: lang without code`);
   if (typeof q.code === "string" && q.code.includes("```")) errors.push(q.id + ": code cannot contain a ``` fence, which would break the markdown exports");
   return errors;

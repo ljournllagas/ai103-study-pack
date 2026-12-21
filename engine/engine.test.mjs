@@ -131,6 +131,7 @@ const buildFixture = (over, edit = () => {}, after = () => {}) => withRoot(root 
 const threeQuestions = dir => {
   const qs = JSON.parse(readFileSync(path.join(dir, "q-plan.json"), "utf8")).slice(0, 3);
   for (const f of readdirSync(dir).filter(f => /^q-.*\.json$/.test(f))) rmSync(path.join(dir, f));
+  rmSync(path.join(dir, "plain.json"), { force: true });   // its notes name the questions that were just removed
   writeFileSync(path.join(dir, "q-plan.json"), JSON.stringify(qs));
 };
 const tiny = (limits = {}) => ({ questionCount: 3, domains: [planDomain], limits: { ...ai103.limits, minQuestions: 3, ...limits } });

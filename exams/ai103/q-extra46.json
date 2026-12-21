@@ -1,0 +1,266 @@
+[
+  {
+    "id": "GEN-145",
+    "domain": "genai",
+    "skill": "Function tools",
+    "late": true,
+    "type": "multi",
+    "stem": "You limit automatic tool calls for a Python agent in Microsoft Agent Framework. Which three statements are true? (Choose three.)",
+    "options": [
+      "By default, there is no limit on the total number of function calls",
+      "A batch of calls can go over the limit, because the check comes after each batch",
+      "The run raises an error and gives no answer when a limit is reached",
+      "Time spent waiting for a person's approval counts toward the duration limit",
+      "The limits are set in each tool's decorator"
+    ],
+    "why": [
+      null,
+      null,
+      "At a limit, the client stops calling tools and asks the model for a final text response.",
+      null,
+      "You set these limits on the chat client, in its function invocation configuration."
+    ],
+    "answer": [
+      0,
+      1,
+      3
+    ],
+    "explanation": "The call count and duration limits default to None, which means unlimited. They are best effort, because the client checks them after each batch. When one is reached, the model gives a final text answer without more tools.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/agents/tools/function-tools"
+  },
+  {
+    "id": "GEN-146",
+    "domain": "genai",
+    "skill": "Hosted agents",
+    "late": true,
+    "type": "multi",
+    "stem": "You deploy a container image as a hosted agent in Foundry Agent Service. Which two results does the deployment give you automatically? (Choose two.)",
+    "options": [
+      "A dedicated Microsoft Entra identity for the agent",
+      "Access for the agent to your own Azure Storage account",
+      "The signed-in user's access token in each request to your code",
+      "A dedicated endpoint that works without publishing",
+      "A copy of the agent in Microsoft Teams"
+    ],
+    "why": [
+      null,
+      "You must assign roles on external resources to the agent's identity yourself.",
+      "Foundry doesn't forward the caller's authorization token to your agent code.",
+      null,
+      "Teams needs a separate publishing step. Deployment only gives you programmatic access."
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "Each hosted agent gets its own Entra identity and its own endpoint at deploy time, and the endpoint works immediately. You must still assign roles for your own storage, and the caller's token isn't forwarded.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents"
+  },
+  {
+    "id": "GEN-147",
+    "domain": "genai",
+    "skill": "Tool approval",
+    "late": true,
+    "type": "order",
+    "stem": "A Python agent in Microsoft Agent Framework has a refund function that needs human approval. You implement one approved call. Arrange the actions in the correct order.",
+    "options": [
+      "Mark the function with approval_mode set to always_require",
+      "Run the agent with the user's question in a session",
+      "Read the function name and arguments from the user input request in the result",
+      "Show them to a person and turn the decision into an approval response",
+      "Run the agent again with the approval response and the same session"
+    ],
+    "explanation": "The first run doesn't execute the function. It returns a request with the function's name and arguments. After the person decides, a second run in the same session carries the answer, and the function runs only if it was approved.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval"
+  },
+  {
+    "id": "GEN-148",
+    "domain": "genai",
+    "skill": "Evaluation",
+    "late": true,
+    "type": "order",
+    "stem": "You use the Foundry SDK to evaluate an agent with a file of test queries. You follow the documented steps. Arrange the actions in the correct order.",
+    "options": [
+      "Upload the JSONL file of test queries as a dataset",
+      "Define the testing criteria, with each evaluator and its data mapping",
+      "Create the evaluation from the data schema and the testing criteria",
+      "Create a run that sends the queries to the agent",
+      "Read the scores and fix the weak areas"
+    ],
+    "explanation": "Microsoft uploads the dataset first, and the run needs it. An evaluation holds the data schema and the testing criteria, so you define the criteria before you create it. A run sends each query to the agent and applies the evaluators to the answers.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluate-agent"
+  },
+  {
+    "id": "VIS-57",
+    "domain": "vision",
+    "skill": "Content Understanding",
+    "late": true,
+    "type": "rows",
+    "stem": "Choose the part of a Content Understanding video result that each requirement needs.",
+    "rows": [
+      {
+        "label": "Search the spoken words of a training video",
+        "options": [
+          "Key frames",
+          "Transcript",
+          "Shot detection"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "Give a model still images that represent each shot",
+        "options": [
+          "Key frames",
+          "Diarization",
+          "Transcript"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "Find the times where the original editor made cuts",
+        "options": [
+          "Diarization",
+          "Key frames",
+          "Shot detection"
+        ],
+        "answer": 2
+      },
+      {
+        "label": "Know which of two presenters said a sentence",
+        "options": [
+          "Key frames",
+          "Diarization",
+          "Shot detection"
+        ],
+        "answer": 1
+      }
+    ],
+    "explanation": "Transcription turns speech into WebVTT text. Key frames are still images for each shot. Shot detection returns the cut times in milliseconds, but only when returnDetails is true. Diarization tells the speakers apart.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview"
+  },
+  {
+    "id": "VIS-58",
+    "domain": "vision",
+    "skill": "Content provenance",
+    "late": true,
+    "type": "rows",
+    "stem": "Your team publishes AI-generated images and wants people to be able to check their origin. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "Content Credentials are signed, so a recipient can see if the metadata was changed.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "An invisible watermark is stored in the image's metadata.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "A watermark can remain after a website removes the image's metadata.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Microsoft charges for the website that detects provenance signals.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ],
+    "explanation": "Content Credentials attach cryptographically signed metadata. Watermarks put the signal in the content itself, so they can survive when metadata is removed. Microsoft provides free tools to check for both.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/content-safety/provenance-disclosure"
+  },
+  {
+    "id": "VIS-59",
+    "domain": "vision",
+    "skill": "Multimodal input",
+    "late": true,
+    "type": "multi",
+    "stem": "You plan features that send photos to a vision-enabled model through the Responses API. Which three tasks does Microsoft list as weak points of these models? (Choose three.)",
+    "options": [
+      "Counting the exact number of bolts in a tray",
+      "Describing the general scene in a photo",
+      "Telling which square a chess piece stands on",
+      "Reading large printed English text on a sign",
+      "Using the photo's file name and camera metadata"
+    ],
+    "why": [
+      null,
+      "Describing a scene is a normal use of these models. It isn't on the list of limitations.",
+      null,
+      "Large, clear text in a Latin alphabet is supported. The limitations are about small text and non-Latin alphabets.",
+      null
+    ],
+    "answer": [
+      0,
+      2,
+      4
+    ],
+    "explanation": "Counts can be approximate, and precise spatial tasks such as chess positions are difficult. The model doesn't process file names or metadata. Scene descriptions and large, clear text are normal uses.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+  },
+  {
+    "id": "VIS-60",
+    "domain": "vision",
+    "skill": "Image generation controls",
+    "late": true,
+    "type": "rows",
+    "stem": "You generate product pictures with GPT-image-1 through the API. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "A transparent background needs PNG output.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "The output_compression setting makes a PNG file smaller.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "The mask for an edit must be the same size as the input image.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "The response contains a temporary URL from which you download the picture.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ],
+    "explanation": "Transparent backgrounds need PNG, and output compression applies only to JPEG. A mask must match the size of the input image. GPT-image-1 returns the picture as base64 data, not as a URL.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e"
+  }
+]

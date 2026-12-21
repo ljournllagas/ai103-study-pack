@@ -1,0 +1,288 @@
+[
+  {
+    "id": "INFO-93",
+    "domain": "info",
+    "skill": "Security trimming",
+    "late": true,
+    "type": "order",
+    "stem": "Search results must show only documents that the user's groups can read. You follow the documented steps of the security filter pattern in Azure AI Search. Arrange the actions in the correct order.",
+    "options": [
+      "Prepare the source documents with a value that holds the permitted group IDs",
+      "Add a filterable string collection field for the group IDs to the index",
+      "Push the documents, with their group IDs, to the index",
+      "Query with a search.in filter that has the user's group IDs"
+    ],
+    "explanation": "The permitted groups must be in the source data, and the index needs a filterable field to hold them. After indexing, your application adds the filter to each query. The filter doesn't authenticate the user; your application does.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search"
+  },
+  {
+    "id": "INFO-94",
+    "domain": "info",
+    "skill": "Index updates",
+    "late": true,
+    "type": "rows",
+    "stem": "You push changes to an Azure AI Search index. Choose the action that each requirement needs.",
+    "rows": [
+      {
+        "label": "Change only the price of a document, and fail if the document doesn't exist",
+        "options": [
+          "merge",
+          "upload",
+          "mergeOrUpload"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "Update some fields if the document exists, or add it if it is new",
+        "options": [
+          "upload",
+          "mergeOrUpload",
+          "merge"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "Replace the whole document, and set fields that you don't send to null",
+        "options": [
+          "merge",
+          "mergeOrUpload",
+          "upload"
+        ],
+        "answer": 2
+      },
+      {
+        "label": "Clear one field but keep the rest of the document",
+        "options": [
+          "delete",
+          "merge",
+          "upload"
+        ],
+        "answer": 1
+      }
+    ],
+    "explanation": "Merge updates fields of an existing document and fails when the key isn't found. MergeOrUpload adds the document in that case. Upload replaces the document. Delete removes all of it, so to clear one field you merge a null value.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-howto-reindex"
+  },
+  {
+    "id": "INFO-95",
+    "domain": "info",
+    "skill": "Vector filters",
+    "late": true,
+    "type": "rows",
+    "stem": "Choose the vector filter mode in Azure AI Search that matches each description.",
+    "rows": [
+      {
+        "label": "Applies the filter while it goes through the vector graph, for the best recall",
+        "options": [
+          "strictPostFilter",
+          "postFilter",
+          "preFilter"
+        ],
+        "answer": 2
+      },
+      {
+        "label": "Filters the results on each shard, then combines the shards into a global top k",
+        "options": [
+          "postFilter",
+          "preFilter",
+          "strictPostFilter"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "Filters only the global top k, so it can return zero results",
+        "options": [
+          "preFilter",
+          "strictPostFilter",
+          "postFilter"
+        ],
+        "answer": 1
+      }
+    ],
+    "explanation": "Prefiltering is the recommended default because it favors recall. Postfiltering works on each shard and can miss matches when the filter is selective. Strict postfiltering is in preview and has the highest risk of missing matches.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-filters"
+  },
+  {
+    "id": "INFO-96",
+    "domain": "info",
+    "skill": "Vector compression",
+    "late": true,
+    "type": "rows",
+    "stem": "You compare scalar and binary quantization in Azure AI Search. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "Binary quantization can make the vector index smaller than scalar quantization can.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Scalar quantization stores each number as an 8-bit integer.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Rescoring works with the exhaustive KNN algorithm.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "You can turn on quantization in an existing vector profile, without a new profile.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ],
+    "explanation": "Scalar uses int8 and makes vectors four times smaller. Binary uses 1 bit and can make them up to 28 times smaller. Rescoring needs HNSW, and a new quantization configuration needs a new vector profile.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
+  },
+  {
+    "id": "INFO-97",
+    "domain": "info",
+    "skill": "Analyzers",
+    "late": true,
+    "type": "rows",
+    "stem": "You configure text analyzers for an Azure AI Search index. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "A searchable text field without an analyzer setting uses the standard Lucene analyzer.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "You can set a language analyzer in the searchAnalyzer property only.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "You can change the searchAnalyzer of an existing field at any time.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Filter expressions go through the same analysis as full text queries.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ],
+    "explanation": "The standard Lucene analyzer is the default. A language analyzer must go in the analyzer property. The searchAnalyzer can change at any time, but the analyzer of an existing field can't. Filters and fuzzy queries skip analysis.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers"
+  },
+  {
+    "id": "INFO-98",
+    "domain": "info",
+    "skill": "Document Intelligence",
+    "late": true,
+    "type": "multi",
+    "stem": "You use a composed model in Document Intelligence v4.0 (GA) for mixed scans. Which three statements are true? (Choose three.)",
+    "options": [
+      "You must train a classifier before you compose the model",
+      "splitMode set to auto lets the service divide one file into its documents",
+      "The service picks the extraction model with the highest confidence, with no classifier",
+      "A document type that isn't mapped to an extraction model can be ignored",
+      "Classification of the pages is free of charge"
+    ],
+    "why": [
+      null,
+      null,
+      "That was the implicit method of earlier versions. The GA version uses an explicit classifier.",
+      null,
+      "You pay for classification of all pages in the input file, plus the extraction price."
+    ],
+    "answer": [
+      0,
+      1,
+      3
+    ],
+    "explanation": "The GA version replaces the implicit choice with a classifier that you train. The classifier's splitMode can divide a file automatically. You can leave out a type that you don't want. Classification of all pages adds a charge.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/train/composed-models"
+  },
+  {
+    "id": "INFO-99",
+    "domain": "info",
+    "skill": "Semantic ranker",
+    "late": true,
+    "type": "multi",
+    "stem": "You add semantic ranking to an Azure AI Search query by setting queryType to semantic. Which three statements are true? (Choose three.)",
+    "options": [
+      "An orderby clause in the query causes an HTTP 400 error",
+      "The semantic ranker writes a new summary as the caption",
+      "Only the top 50 results of the first search are reranked",
+      "A query with search=* isn't ranked, because there is no text to compare",
+      "Full Lucene query syntax can be used in the search text"
+    ],
+    "why": [
+      null,
+      "Captions and answers are extracted word for word. The ranker doesn't write new sentences.",
+      null,
+      null,
+      "With queryType semantic, the search text must be plain text. Full Lucene syntax needs queryType full, with the question in semanticQuery."
+    ],
+    "answer": [
+      0,
+      2,
+      3
+    ],
+    "explanation": "The ranker compares the meaning of plain query text with the top 50 results. An empty or * query gives it nothing to compare. Sorting conflicts with its ranking, so the service returns HTTP 400. Captions are copied from the document.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/semantic-how-to-query-request"
+  },
+  {
+    "id": "INFO-100",
+    "domain": "info",
+    "skill": "Index updates",
+    "late": true,
+    "type": "multi",
+    "stem": "An app pushes batches of documents to an Azure AI Search index. Which three practices follow Microsoft's guidance? (Choose three.)",
+    "options": [
+      "Send no more than 1,000 documents, or about 16 MB, in a batch",
+      "Put several merges for one document in the same request",
+      "Check each item's status when the response code is 207",
+      "Send the full list of tags when you merge a tags field",
+      "Use the upload action with only the changed fields to keep the other values"
+    ],
+    "why": [
+      null,
+      "The service doesn't guarantee the order of actions in a request. Combine the changes in your app first.",
+      null,
+      null,
+      "Upload replaces the document, and missing values become null. Use merge or mergeOrUpload for partial updates."
+    ],
+    "answer": [
+      0,
+      2,
+      3
+    ],
+    "explanation": "A batch holds up to 1,000 documents or about 16 MB. Code 207 means that at least one item failed. A merge replaces the full value of a collection field, so send all its values. Actions in one request have no fixed order.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-howto-reindex"
+  }
+]

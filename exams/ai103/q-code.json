@@ -457,7 +457,7 @@
     ],
     "why": [
       null,
-      "The API takes the ID; sending the object doesn't bring back earlier turns.",
+      "The ID is already a valid value. Either form points to the same new, empty conversation.",
       "More conversations split the history further. One conversation holds both sides of the chat.",
       "Returning an ID links nothing unless a later request passes it."
     ],
@@ -479,13 +479,13 @@
       "Read it from a FunctionInvocationContext parameter, and pass it to run in function_invocation_kwargs",
       "Give tenant_id a clearer description with Annotated and Field, so that the model knows it must not guess the value",
       "Add the tenant ID to the agent's instructions and tell the model to copy it exactly into every call that it makes",
-      "Rename the parameter to _tenant_id, because a leading underscore removes it from the schema"
+      "Give tenant_id a default value, because a parameter with a default is left out of the schema"
     ],
     "why": [
       null,
       "A better description still leaves the value for the model to supply.",
       "Instructions still let the model write the value, so it can be wrong or changed by a prompt.",
-      "The documented way to hide a value is the injected context parameter, not a naming rule."
+      "A parameter with a default stays in the schema as optional, so the model can still supply a value."
     ],
     "answer": [
       0
@@ -498,19 +498,19 @@
     "domain": "genai",
     "skill": "Function tools",
     "type": "single",
-    "stem": "The model asks for both tools in one assistant message. Sometimes the total is read before the item is added. Which setting fixes the order?",
+    "stem": "In one assistant message, the model asks for add_item and then get_total. Sometimes the total is read before the item is added. Which setting fixes the order?",
     "lang": "python",
     "code": "basket = []\n\n@tool\ndef add_item(price: float) -> str:\n    \"\"\"Add an item to the basket.\"\"\"\n    basket.append(price)\n    return \"added\"\n\n@tool\ndef get_total() -> float:\n    \"\"\"Return the basket total.\"\"\"\n    return sum(basket)",
     "options": [
       "allow_concurrent_invocation set to False in the client's function invocation configuration",
       "max_function_calls set to 1 in the client's function invocation configuration, so that only one of the two tools can run",
-      "approval_mode set to always_require on get_total, so that a person starts the second tool",
+      "include_detailed_errors set to True in the client's function invocation configuration",
       "max_iterations set to 2 in the client's function invocation configuration"
     ],
     "why": [
       null,
-      "A limit of one call stops tool use after the limit; it does not put the two calls in order.",
-      "Approval adds a person to the process, but it is not the setting for the order of tools in one message.",
+      "The limit is checked only after a full batch of calls, so both tools can still run at the same time. It doesn't put them in order.",
+      "This setting adds error detail to tool results; it does not change when the tools run.",
       "Iterations count round trips to the model, not the order of calls inside one message."
     ],
     "answer": [
@@ -840,7 +840,7 @@
     "lang": "python",
     "code": "use_microsoft_opentelemetry(\n    enable_azure_monitor=True,\n    azure_monitor_connection_string=CONNECTION,\n    sampling_ratio=1.0,\n    enable_sensitive_data=True,\n)",
     "options": [
-      "Set enable_sensitive_data to False only",
+      "Set enable_sensitive_data to False",
       "Set enable_azure_monitor to False and keep the rest",
       "Set sampling_ratio to 0.1 and keep the rest",
       "Write the traces to a local file instead"
@@ -854,7 +854,7 @@
     "answer": [
       0
     ],
-    "explanation": "enable_sensitive_data controls whether prompts and answers are recorded in the traces. It is useful in development and should be off in production. The spans, with their timing, are still sent. Sampling only reduces the number of traces that hold customer text.",
+    "explanation": "enable_sensitive_data controls whether prompts and answers are recorded in the traces. It is useful in development and should be off in production. The spans, with their timing, are still sent. Sampling only reduces the number of traces that hold customer text. Spans that Foundry itself emits can still contain content, so also restrict access to the traces.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-framework"
   },
   {
@@ -908,5 +908,545 @@
     ],
     "explanation": "When an agent uses a tool, response.output has tool call items, such as web_search_call, beside the final message. Only the message has content with text. Check item.type first, or read response.output_text when you need only the text.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components"
+  },
+  {
+    "id": "CODE-37",
+    "domain": "info",
+    "skill": "Vector compression",
+    "type": "single",
+    "stem": "The team wants smaller vectors, but this index definition doesn't compress them. What is the fix?",
+    "lang": "json",
+    "code": "{\n  \"vectorSearch\": {\n    \"algorithms\": [{ \"name\": \"use-hnsw\", \"kind\": \"hnsw\" }],\n    \"compressions\": [{ \"name\": \"use-scalar\", \"kind\": \"scalarQuantization\" }],\n    \"profiles\": [{\n      \"name\": \"docs-profile\",\n      \"algorithm\": \"use-hnsw\"\n    }]\n  }\n}",
+    "options": [
+      "Add \"compression\": \"use-scalar\" to a new profile, and give it to a new vector field",
+      "Change \"kind\" to \"binaryQuantization\", because scalar quantization isn't available for HNSW",
+      "Move \"compressions\" out of \"vectorSearch\" and put it in the vector field's own definition",
+      "Replace \"hnsw\" with \"exhaustiveKnn\", because the graph can't hold compressed vectors"
+    ],
+    "why": [
+      null,
+      "HNSW supports scalar and binary quantization. The profile still wouldn't name a compression.",
+      "Compressions belong under vectorSearch. A field reaches them through its profile.",
+      "HNSW works with compressed vectors, and it is the algorithm that allows rescoring."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The configuration exists, but no profile names it, so nothing uses it. Create a new vector profile with a compression property that has the same name, and assign that profile to a new vector field.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
+  },
+  {
+    "id": "CODE-38",
+    "domain": "info",
+    "skill": "Custom skills",
+    "type": "single",
+    "stem": "Azure AI Search calls this function as a custom skill. The indexer reports that it can't match the results to the inputs. What is the fix?",
+    "lang": "python",
+    "code": "def run(body):\n    results = []\n    for record in body[\"values\"]:\n        date = find_date(record[\"data\"][\"contractText\"])\n        results.append({\n            \"data\": {\"contractDate\": date}\n        })\n    return {\"values\": results}",
+    "options": [
+      "Add \"recordId\": record[\"recordId\"] to each result",
+      "Return the list itself instead of an object with \"values\"",
+      "Rename \"data\" to \"outputs\" so that it matches the skillset",
+      "Return only the first record, and let the indexer call again"
+    ],
+    "why": [
+      null,
+      "The output format needs a values array. The missing part is the record's ID.",
+      "Each record's results go in data. The skillset's outputs list maps the names inside it.",
+      "The skill gets a batch and must return a result for each record."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Azure AI Search sends a batch of records, each with a recordId. The skill must return the same recordId with each result, because the results can come back in a different order.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/search/cognitive-search-custom-skill-interface"
+  },
+  {
+    "id": "CODE-39",
+    "domain": "genai",
+    "skill": "Responses API",
+    "type": "single",
+    "stem": "The app manages the chat history itself. The model answers the second question as if it never gave the first answer. What is the fix?",
+    "lang": "python",
+    "code": "inputs = [{\"role\": \"user\", \"content\": \"Explain overfitting.\"}]\nfirst = client.responses.create(model=DEPLOYMENT, input=inputs)\n\ninputs.append({\"role\": \"user\", \"content\": \"Make that shorter.\"})\nsecond = client.responses.create(model=DEPLOYMENT, input=inputs)",
+    "options": [
+      "Add inputs += first.output before the second question is appended",
+      "Raise max_output_tokens so that the second call has room for the history",
+      "Replace the second append with inputs = first.output_text, a plain string",
+      "Set temperature to 0 on both calls so that the model repeats its context"
+    ],
+    "why": [
+      null,
+      "This limits the output length. It doesn't add the first answer to the input.",
+      "This drops the new question and the first one. The input needs all the items, in order.",
+      "Temperature changes how varied the text is. It doesn't give the model any history."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "When you chain responses by hand, you send the full history each time. The list has both user messages but not the model's output. Add the first response's output items to the list before the next user message.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+  },
+  {
+    "id": "CODE-40",
+    "domain": "genai",
+    "skill": "Responses API",
+    "type": "single",
+    "stem": "The app compacts a long chat and then asks a follow-up question. The follow-up ignores the earlier chat. What is the fix?",
+    "lang": "python",
+    "code": "compacted = client.responses.compact(model=DEPLOYMENT, input=history)\n\nfollow_up = client.responses.create(\n    model=DEPLOYMENT,\n    input=[{\"role\": \"user\", \"content\": \"Add a booking form.\"}],\n)",
+    "options": [
+      "Put the items of compacted.output in the input list, before the new message",
+      "Call compact a second time after the follow-up, so that the service saves the chat",
+      "Read the text of the compaction item and paste it into the new user message",
+      "Pass context_management in the follow-up, because it loads the compacted history"
+    ],
+    "why": [
+      null,
+      "Compact returns the items to your app. A second call doesn't add them to the follow-up.",
+      "The compaction item is encrypted and opaque. Pass the items on without changes.",
+      "That setting starts server-side compaction at a threshold. It doesn't load your compacted items."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The compact call returns a smaller set of items that carries the state of the chat. The next request must send those items as input, followed by the new user message.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+  },
+  {
+    "id": "CODE-41",
+    "domain": "vision",
+    "skill": "Multimodal input",
+    "type": "single",
+    "stem": "The app sends a local JPEG photo to a vision-enabled model. The service rejects the image. What is the fix?",
+    "lang": "python",
+    "code": "with open(\"shelf.jpg\", \"rb\") as f:\n    data = base64.b64encode(f.read()).decode(\"utf-8\")\n\nresponse = client.responses.create(\n    model=DEPLOYMENT,\n    input=[{\"role\": \"user\", \"content\": [\n        {\"type\": \"input_text\", \"text\": \"What is on the shelf?\"},\n        {\"type\": \"input_image\", \"image_url\": data},\n    ]}],\n)",
+    "options": [
+      "Set image_url to f\"data:image/jpeg;base64,{data}\"",
+      "Set image_url to the local path of the file, shelf.jpg",
+      "Change the type \"input_image\" to \"input_file\" for local photos",
+      "Remove the decode call so that image_url holds the raw bytes"
+    ],
+    "why": [
+      null,
+      "The service can't read a path on your computer. Send a data URL, a public URL or a file ID.",
+      "Input files are for documents such as PDF. A photo stays an input_image.",
+      "JSON can't carry raw bytes. The base64 text is correct, but it needs the data URL prefix."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The image_url value must be a URL. For local images, that is a data URL: the media type, the word base64, and then the encoded data. The code sends only the encoded data.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+  },
+  {
+    "id": "CODE-42",
+    "domain": "info",
+    "skill": "Document extraction",
+    "type": "single",
+    "stem": "The upload of this PDF for the Responses API fails in Azure. What is the fix?",
+    "lang": "python",
+    "code": "file = client.files.create(\n    file=open(\"contract.pdf\", \"rb\"),\n    purpose=\"user_data\",\n)\n\nresponse = client.responses.create(\n    model=DEPLOYMENT,\n    input=[{\"role\": \"user\", \"content\": [\n        {\"type\": \"input_file\", \"file_id\": file.id},\n        {\"type\": \"input_text\", \"text\": \"When does this contract end?\"},\n    ]}],\n)",
+    "options": [
+      "Set the purpose to \"assistants\"",
+      "Set the purpose to \"fine-tune\"",
+      "Convert the PDF to one JPEG image per page",
+      "Change \"input_file\" to \"input_image\""
+    ],
+    "why": [
+      null,
+      "This purpose is for training data in JSONL files. It isn't for documents that a model reads.",
+      "Models with vision accept PDF files. The model gets the text and an image of each page.",
+      "A PDF is an input_file. The upload fails before the response call runs."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Azure doesn't support the user_data purpose at this time. The documented workaround is to upload the file with the assistants purpose. The input_file part with the file ID is correct.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+  },
+  {
+    "id": "CODE-43",
+    "domain": "genai",
+    "skill": "Responses API",
+    "type": "single",
+    "stem": "The app starts a report that takes several minutes, and it must run in background mode. The service rejects this request. What is the fix?",
+    "lang": "python",
+    "code": "response = client.responses.create(\n    model=DEPLOYMENT,\n    input=\"Write the yearly market report.\",\n    background=True,\n    store=False,\n)",
+    "options": [
+      "Set store=True, because background mode needs a stored response",
+      "Set stream=True, because a background task must always be streamed",
+      "Remove background=True, and set a longer timeout for the store option",
+      "Add previous_response_id, because a background task must continue a chat"
+    ],
+    "why": [
+      null,
+      "Streaming is optional in background mode. You can poll the response ID instead.",
+      "Without background mode, the app must hold a connection for minutes. The store option has no timeout.",
+      "A background task can be the first request. The problem is that nothing is stored."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "In background mode, you collect the result later by its ID, so the service must store the response. A stateless request with store=False isn't supported.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+  },
+  {
+    "id": "CODE-44",
+    "domain": "genai",
+    "skill": "Responses API",
+    "type": "single",
+    "stem": "Policy says that the service must not store responses. The second call fails. What is the fix?",
+    "lang": "python",
+    "code": "first = client.responses.create(\n    model=DEPLOYMENT, input=chat, store=False,\n    include=[\"reasoning.encrypted_content\"],\n)\nsecond = client.responses.create(\n    model=DEPLOYMENT, store=False,\n    previous_response_id=first.id,\n    input=[{\"role\": \"user\", \"content\": \"Which option is safer?\"}],\n)",
+    "options": [
+      "Send the earlier items, first.output and the new question in input, without previous_response_id",
+      "Set store=True on the first call only, so that the second call can find the response by its ID",
+      "Remove the include option from the first call, because encrypted items block the ID from being used",
+      "Wait a few seconds before the second call, so that the service has time to save the first response"
+    ],
+    "why": [
+      null,
+      "This would work, but it breaks the policy that the service must not store responses.",
+      "The encrypted items don't cause the failure. The ID fails because the response wasn't stored.",
+      "With store=False, the response is never saved, so waiting doesn't help."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The service doesn't keep a response that has store=False, so its ID can't be used later. Keep all returned items, including the encrypted reasoning, and send them in the next input in the same order.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+  },
+  {
+    "id": "CODE-45",
+    "domain": "genai",
+    "skill": "Tools",
+    "type": "single",
+    "stem": "The app performs the model's clicks, but the next request in the computer use loop is rejected. What is the fix?",
+    "lang": "python",
+    "code": "call = next(i for i in response.output if i.type == \"computer_call\")\nshot = run_actions(call.actions)\n\nresponse = client.responses.create(\n    previous_response_id=response.id,\n    input=[{\n        \"type\": \"computer_call_output\",\n        \"output\": {\"type\": \"computer_screenshot\", \"image_url\": shot},\n    }],\n    extra_body=AGENT_REF,\n)",
+    "options": [
+      "Add \"call_id\": call.call_id to the computer_call_output item",
+      "Send one screenshot for each action in the batch, not only the last one",
+      "Change \"computer_call_output\" to \"function_call_output\" with the same data",
+      "Remove previous_response_id, because each screenshot starts a new task"
+    ],
+    "why": [
+      null,
+      "Send one new screenshot for the batch. Requests with several input images aren't supported.",
+      "The computer tool has its own output type. That type is for function tools.",
+      "The loop must continue the same task, so the link to the earlier response is needed."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The output must say which call it answers. Your application returns the new screenshot in a computer_call_output that has the call_id of the computer_call.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use"
+  },
+  {
+    "id": "CODE-46",
+    "domain": "genai",
+    "skill": "RAG",
+    "type": "single",
+    "stem": "The agent must use file search, but it says that it can't find any information about Contoso products. What is the fix?",
+    "lang": "python",
+    "code": "store = openai.vector_stores.create(name=\"products\")\nwith open(\"products.md\", \"rb\") as f:\n    openai.vector_stores.files.upload_and_poll(\n        vector_store_id=store.id, file=f)\n\nagent = project.agents.create_version(\n    agent_name=\"product-helper\",\n    definition=PromptAgentDefinition(\n        model=DEPLOYMENT,\n        instructions=\"Use file search to answer questions.\",\n        tools=[FileSearchTool(vector_store_ids=[])],\n    ),\n)",
+    "options": [
+      "Put store.id in the tool's vector_store_ids list",
+      "Replace upload_and_poll with an upload that doesn't wait",
+      "Put the content of products.md in the instructions",
+      "Create the vector store after the agent, not before it"
+    ],
+    "why": [
+      null,
+      "Waiting for ingestion is correct. Without the wait, the content might not be ready.",
+      "The agent must use file search, and this avoids it, and it adds the whole file to each call.",
+      "The tool needs the ID of the store, so the store must exist first."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The file is in the vector store, but the tool's list of stores is empty, so the agent has nothing to search. Pass the ID of the vector store to the file search tool.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search"
+  },
+  {
+    "id": "CODE-47",
+    "domain": "genai",
+    "skill": "Evaluation",
+    "type": "single",
+    "stem": "The coherence evaluator uses a model as a judge. The run gives errors instead of coherence scores. What is the fix?",
+    "lang": "python",
+    "code": "TestingCriterionAzureAIEvaluator(\n    type=\"azure_ai_evaluator\",\n    name=\"Coherence\",\n    evaluator_name=\"builtin.coherence\",\n    data_mapping={\n        \"query\": \"{{item.query}}\",\n        \"response\": \"{{sample.output_text}}\",\n    },\n)",
+    "options": [
+      "Add initialization_parameters with the deployment_name of a judge model",
+      "Change \"{{sample.output_text}}\" to \"{{item.response}}\" in the mapping",
+      "Change evaluator_name to \"coherence\", without the \"builtin.\" prefix",
+      "Remove the query from data_mapping, so that only the response is judged"
+    ],
+    "why": [
+      null,
+      "The agent creates the response during the run, so it is in sample. The item holds only your test data.",
+      "Built-in evaluators need the builtin prefix. The name is correct.",
+      "The documented mapping for coherence has the query and the response. The judge model is what is missing."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Coherence is an LLM-judge evaluator, so it needs a model that does the scoring. You supply it with the deployment name in initialization_parameters. A safety evaluator such as violence doesn't need this.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluate-agent"
+  },
+  {
+    "id": "CODE-48",
+    "domain": "genai",
+    "skill": "Evaluation",
+    "type": "single",
+    "stem": "A rubric scores whether the agent called the correct tools. The judge says that it can't see any tool calls. What is the fix?",
+    "lang": "python",
+    "code": "data_mapping={\n    \"query\": \"{{item.query}}\",\n    \"response\": \"{{sample.output_text}}\",\n}",
+    "options": [
+      "Map response to \"{{sample.output_items}}\"",
+      "Map response to \"{{item.output_items}}\"",
+      "Map query to \"{{sample.output_text}}\"",
+      "Map response to \"{{item.query}}\""
+    ],
+    "why": [
+      null,
+      "The item prefix reads your test data file. The agent's output is in sample.",
+      "The query comes from your test data. This would replace the question with the answer.",
+      "This would give the judge the question twice, and no output from the agent."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The output_text field has only the text of the final message. The output_items field has the full agent response, including tool calls, so a judge that scores tool use needs output_items.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluate-agent"
+  },
+  {
+    "id": "CODE-49",
+    "domain": "vision",
+    "skill": "Image generation",
+    "type": "single",
+    "stem": "The app uses a GPT-image-1 deployment. The download step fails because the URL is empty. What is the fix?",
+    "lang": "python",
+    "code": "result = client.images.generate(\n    model=IMAGE_DEPLOYMENT,\n    prompt=\"A red bicycle on a white background\",\n    size=\"1024x1024\",\n)\n\nimage = requests.get(result.data[0].url).content\nwith open(\"bicycle.png\", \"wb\") as f:\n    f.write(image)",
+    "options": [
+      "Decode result.data[0].b64_json and write the bytes",
+      "Wait for a few seconds, and then read the URL again",
+      "Add n=2, and read the URL from the second image",
+      "Write result.data[0].b64_json to the file as text"
+    ],
+    "why": [
+      null,
+      "GPT-image-1 never returns a URL, so waiting doesn't help.",
+      "Each image comes back as base64 data, whatever the number of images.",
+      "The field is base64 text. You must decode it to bytes, or the PNG file is not valid."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "GPT-image-1 models always return the image as base64 data in b64_json, not as a URL. Decode the string and write the bytes to a file.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e"
+  },
+  {
+    "id": "CODE-50",
+    "domain": "vision",
+    "skill": "Image generation controls",
+    "type": "single",
+    "stem": "A designer needs a logo with a transparent background from GPT-image-1. The request is rejected. What is the fix?",
+    "lang": "python",
+    "code": "result = client.images.generate(\n    model=IMAGE_DEPLOYMENT,\n    prompt=\"A simple blue whale logo\",\n    background=\"transparent\",\n    output_format=\"jpeg\",\n)",
+    "options": [
+      "Set output_format=\"png\"",
+      "Set output_compression=0",
+      "Set quality=\"high\"",
+      "Set background=\"auto\""
+    ],
+    "why": [
+      null,
+      "Compression changes the size of a JPEG. Compression can't make a JPEG transparent.",
+      "Quality changes the detail of the picture. It doesn't add transparency.",
+      "The request would work, but nothing would guarantee a transparent background."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A JPEG file can't be transparent. With GPT-image-1, a transparent background needs PNG output.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e"
+  },
+  {
+    "id": "CODE-51",
+    "domain": "text",
+    "skill": "Speech to text",
+    "type": "single",
+    "stem": "A caller asks one short question in German, but the app returns English words that make no sense. What is the fix?",
+    "lang": "python",
+    "code": "speech_config = speechsdk.SpeechConfig(\n    subscription=KEY, endpoint=ENDPOINT)\naudio = speechsdk.audio.AudioConfig(filename=\"question.wav\")\nrecognizer = speechsdk.SpeechRecognizer(\n    speech_config=speech_config, audio_config=audio)\nprint(recognizer.recognize_once().text)",
+    "options": [
+      "Set speech_config.speech_recognition_language = \"de-DE\" before the recognizer is created",
+      "Set speech_config.speech_synthesis_language = \"de-DE\" before the recognizer is created",
+      "Replace recognize_once with continuous recognition, so that the service hears more",
+      "Send the English text to Azure Translator, and translate it into German for the caller"
+    ],
+    "why": [
+      null,
+      "This sets the language of speech output, not of speech recognition.",
+      "Continuous recognition handles longer audio. It still listens for the wrong language.",
+      "The recognized text is already wrong, so a translation of it is wrong too."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The recognizer uses a default language when you don't set one. Set the input language on the speech configuration, and do it before you create the recognizer.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-recognize-speech"
+  },
+  {
+    "id": "CODE-52",
+    "domain": "text",
+    "skill": "Speech synthesis",
+    "type": "single",
+    "stem": "The app reads the XML tags aloud instead of adding a pause. What is the fix?",
+    "lang": "python",
+    "code": "ssml = \"\"\"<speak version=\"1.0\" xml:lang=\"en-US\"\n    xmlns=\"http://www.w3.org/2001/10/synthesis\">\n  <voice name=\"en-US-AvaNeural\">\n    Please wait. <break time=\"800ms\"/> Thank you.\n  </voice>\n</speak>\"\"\"\nsynthesizer.speak_text_async(ssml).get()",
+    "options": [
+      "Call speak_ssml_async instead of speak_text_async",
+      "Remove the voice element, so that the break tag works",
+      "Replace the break tag with three dots in the SSML text",
+      "Set the time of the break to 2s instead of 800ms"
+    ],
+    "why": [
+      null,
+      "SSML needs the voice element, and the break is correct inside it.",
+      "The other tags would still be read aloud, because the method expects plain text.",
+      "Both values are valid. The method treats the tag as text, whatever the time is."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The text method treats its input as plain text. The Speech SDK has a separate speak method for SSML, and it reads the tags as instructions.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup"
+  },
+  {
+    "id": "CODE-53",
+    "domain": "genai",
+    "skill": "Orchestration",
+    "type": "single",
+    "stem": "Two workflows run at the same time, and their plans get mixed up. What is the fix?",
+    "lang": "python",
+    "code": "manager = MyMagenticManager(agent=manager_agent)\n\ndef build_workflow():\n    return MagenticBuilder(\n        participants=[researcher, coder],\n        manager=manager,\n    ).build()\n\nawait asyncio.gather(\n    build_workflow().run(task_a),\n    build_workflow().run(task_b),\n)",
+    "options": [
+      "Pass a manager_factory that creates a new manager for each workflow",
+      "Set max_round_count to 1, so that each manager plans only one time",
+      "Give both workflows the same session, so that the manager keeps one history",
+      "Move the manager into the participants list with the other agents"
+    ],
+    "why": [
+      null,
+      "This limits the rounds. Both workflows would still share one manager and its state.",
+      "That shares more state. The workflows need separate state.",
+      "The manager coordinates the participants. This doesn't give each workflow its own manager."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The manager option shares one instance between all workflows, and that instance keeps state. A manager factory runs at each build, so each workflow gets its own manager with separate state.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic"
+  },
+  {
+    "id": "CODE-54",
+    "domain": "genai",
+    "skill": "Tools",
+    "type": "single",
+    "stem": "The OpenAPI tool in Foundry can't use this specification. What is the fix?",
+    "lang": "yaml",
+    "code": "openapi: 3.0.1\ninfo:\n  title: Orders API\n  version: \"1.0\"\nservers:\n  - url: https://api.contoso.com\npaths:\n  /orders/{id}:\n    get:\n      summary: Get one order\n      parameters:\n        - name: id\n          in: path\n          required: true\n          schema: { type: string }\n      responses:\n        \"200\": { description: The order }",
+    "options": [
+      "Add operationId: get_order to the get operation",
+      "Change the version from openapi 3.0.1 to swagger 2.0",
+      "Move the id parameter from the path into a JSON body",
+      "Add an OAuth security scheme to the specification"
+    ],
+    "why": [
+      null,
+      "The tool supports OpenAPI 3.0 and 3.1. An older version makes it worse.",
+      "Path parameters are normal in a GET operation. The missing part is the operation's ID.",
+      "The OpenAPI tool doesn't support OAuth passthrough, and authentication isn't the cause here."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Each operation in the specification must have an operationId, because the tool uses it to identify the function. It can have only letters, hyphens and underscores.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/openapi"
+  },
+  {
+    "id": "CODE-55",
+    "domain": "plan",
+    "skill": "CI/CD",
+    "type": "single",
+    "stem": "The Azure application already has a federated credential for this repository. The login step fails because it can't get an OIDC token. What is the fix?",
+    "lang": "yaml",
+    "code": "jobs:\n  evaluate:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n    steps:\n      - uses: azure/login@v2\n        with:\n          client-id: ${{ secrets.AZURE_CLIENT_ID }}\n          tenant-id: ${{ secrets.AZURE_TENANT_ID }}\n          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}",
+    "options": [
+      "Add id-token: write to the job's permissions",
+      "Add a client-secret value to the login step",
+      "Change contents: read to contents: write",
+      "Move the three IDs from secrets into the file"
+    ],
+    "why": [
+      null,
+      "This goes back to a stored secret. OpenID Connect works without one.",
+      "This lets the job change the repository. It doesn't let the job ask for a token.",
+      "The IDs are read correctly. Where you store them doesn't change the token permission."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The job must be allowed to ask GitHub for an OIDC token. That needs the id-token: write permission. When you list permissions, the ones that you leave out are not given.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"
+  },
+  {
+    "id": "CODE-56",
+    "domain": "info",
+    "skill": "Index updates",
+    "type": "single",
+    "stem": "Each night, an app sends price changes and new products to an Azure AI Search index. The new products fail with an error that the key wasn't found. Price changes must keep the other fields. What is the fix?",
+    "lang": "json",
+    "code": "{\n  \"value\": [\n    { \"@search.action\": \"merge\", \"id\": \"1001\", \"price\": 19.5 },\n    { \"@search.action\": \"merge\", \"id\": \"2002\", \"price\": 7.0,\n      \"name\": \"Desk lamp\" }\n  ]\n}",
+    "options": [
+      "Use mergeOrUpload as the action for the documents",
+      "Use upload as the action for all of the documents",
+      "Send the new products first in the same request",
+      "Delete each document, and then merge it again"
+    ],
+    "why": [
+      null,
+      "Upload replaces a document. The product with only a new price would lose its other values.",
+      "Merge fails for a new key, whatever the order. The service also doesn't guarantee an order.",
+      "After the delete, no document exists, so the merge fails for all of them."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Merge changes only documents that already exist, and fails when the key isn't in the index. MergeOrUpload merges when the document exists and uploads when it is new.",
+    "fix": true,
+    "source": "https://learn.microsoft.com/en-us/azure/search/search-howto-reindex"
   }
 ]

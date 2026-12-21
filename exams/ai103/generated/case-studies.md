@@ -472,3 +472,282 @@ Which setup shows token usage and latency per job while letting security control
 The Monitor tab shows the agent's operational data, which is stored in the connected Application Insights resource, so retention and billing follow that resource's configuration. The Monitor settings panel only controls which charts and evaluations run, and a deployment metrics page or project storage account is not where the page says the data is stored.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)
+
+## Litware Insurance
+
+Litware Insurance handles 40,000 motor and home claims each month. Customers send one PDF for each claim. That PDF often contains an accident form, repair invoices and a police report in any order, together with advertising pages that nobody needs. The team already has custom Document Intelligence models that extract fields from each form type, and it uses the 2024-11-30 (GA) version of the service.
+
+The extracted text goes to one Azure AI Search index that holds the passages of all claims, with a vector field and a filterable claim number. Claim handlers ask an assistant questions about one claim at a time. A claim has about 20 passages out of 9 million, and a missing passage has already caused a wrong payment. The index is in production, and the public claim portal reads it all day through an index alias. Search relevance in German is poor, because the description field was created with the default analyzer.
+
+Outside experts check a sample of closed claims. They must be able to follow who did what in a claim, but they must not see names, phone numbers or addresses. The text must also show clearly where a value was replaced. A nightly job pushes changed passages to the index in batches. During the storm season the job reported success, yet some passages were missing the next morning. The operations team wants to know which passages failed, and why, without sending all passages again.
+
+**Requirements**
+
+- R1 — One uploaded PDF must be divided into its separate documents automatically.
+- R2 — Advertising pages must not be sent to an extraction model.
+- R3 — An answer about one claim must use all the relevant passages of that claim.
+- R4 — The description field must use a German language analyzer, with no break in the portal's service.
+- R5 — Experts must be able to tell the people in a claim apart without personal data, and must see where a name was replaced.
+- R6 — The nightly job must find and resend only the passages that failed.
+- R7 — Customers must not have to sort or split their documents.
+
+### CS6-Q1
+
+Which design meets the requirements for the mixed PDF files?
+
+- **A.** Compose the models with a trained classifier, use splitMode auto, and leave the advertising type unmapped
+- **B.** Compose the models with a trained classifier, and use splitMode perPage for all of the uploaded PDF files
+- **C.** Call each custom extraction model on the full PDF, and keep the result with the highest confidence
+- **D.** Compose the models without a classifier, and set the confidence threshold to zero for all types
+
+**Answer:** A
+
+The classifier recognizes each document type and sends it to the right extraction model. With splitMode auto, it divides one file into its documents. A known type that has no extraction model is ignored, so advertising pages aren't extracted.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/train/composed-models)
+
+### CS6-Q2
+
+Which vector query setup finds the passages of one claim most reliably?
+
+- **A.** Pre-filter by claim number, with exhaustive search for this selective filter
+- **B.** Post-filter by claim number, with a small k so that the query stays fast
+- **C.** No filter, with the claim number added to the text that is embedded
+- **D.** Strict post-filter by claim number, so that only the global top k are checked
+
+**Answer:** A
+
+About 20 of 9 million passages match, so the filter is very selective. Prefiltering returns k results if they exist, so set k to at least the size of a claim. For a selective filter, exhaustive search is recommended. Postfiltering can miss matches.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/vector-search-filters)
+
+### CS6-Q3
+
+How should the team change the analyzer without interrupting the portal?
+
+- **A.** Delete the production index, create it again with the German analyzer, and run the full load
+- **B.** Set the German analyzer as the searchAnalyzer of the existing description field in the index
+- **C.** Update the analyzer property of the description field in the production index during the night
+- **D.** Build and test a new index with the German analyzer, and then point the index alias to it
+
+**Answer:** D
+
+An existing field can't get a new analyzer. For production changes, build a new index next to the old one, test it, and swap the index alias. The portal reads through the alias, so its code doesn't change.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-howto-reindex)
+
+### CS6-Q4
+
+Which PII redaction policy should the team use for the text that experts read?
+
+- **A.** characterMask, which puts asterisks in place of each name and number
+- **B.** entityMask, which puts labels such as [PERSON_1] in place of the text
+- **C.** noMask, which returns the list of detected entities with the response
+- **D.** syntheticReplacement, which puts another realistic name in each place
+
+**Answer:** B
+
+Entity mask replaces each value with its type and a number, so readers see that a person is meant and which one, without personal data. Character mask hides that difference, and no mask gives no redacted text.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/how-to/redact-text-pii)
+
+### CS6-Q5
+
+What should the nightly job do so that no failed passage is overlooked?
+
+- **A.** Send all passages again each night with the upload action, until the job runs without a timeout
+- **B.** Look for code 207, read the status of each item, and resend only the failed ones more slowly
+- **C.** Treat each 2xx response as a success, and compare the document count of the index each week
+- **D.** Put each passage in a request of its own, so that the order of the updates is always guaranteed
+
+**Answer:** B
+
+Code 207 means that at least one item failed. Each item has its own status, code and error message. A 503 can mean that the service is under load, so slow down and resend those items. A 400 means that the document must be corrected first.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-howto-reindex)
+
+## Adatum Airlines
+
+Adatum Airlines runs a customer service assistant that is written in Python with Microsoft Agent Framework. A triage agent greets the customer. Three specialist agents handle bookings, baggage and refunds. Today the triage agent asks a specialist for each answer and then repeats it, so customers must explain the same problem again when the topic becomes complex.
+
+The refund agent can call a function that pays money back to a customer's card. The finance department accepts this only if a person sees the amount and approves each payment before it happens. Last month a fault in the baggage system made the baggage agent call the same lookup function more than 400 times for one customer message. A developer had turned on detailed tool errors for a test and never turned them off. The error text of that system contains internal server names, and one of these names appeared in an answer to a customer.
+
+Frequent flyers want the assistant to remember their seat and meal preferences. These preferences are kept by the memory search tool of one Foundry prompt agent. The airline's web server calls this agent for all customers and signs in with a single managed identity. The assistant answers in English, and Azure Translator then translates the answer. Customers in Germany and Japan say that the translations are correct but too casual for an airline. The brand team wants a formal tone in all languages, and it has a short list of approved example translations.
+
+**Requirements**
+
+- R1 — A specialist must take over the full conversation, so that customers don't repeat themselves.
+- R2 — No refund can be paid before a person has seen and approved it.
+- R3 — One customer message must not cause an unlimited number of tool calls.
+- R4 — Internal error text must not reach the model or the customer.
+- R5 — The preferences of one customer must never be visible to another customer.
+- R6 — Translated answers must have a formal tone and follow the approved examples.
+- R7 — The triage agent stays the first contact for all customers.
+
+### CS7-Q1
+
+Which orchestration should the airline use for the triage agent and the specialists?
+
+- **A.** Sequential, where each question passes through all three specialists in turn
+- **B.** Concurrent, where all three specialists answer each question at the same time
+- **C.** Handoff, where the triage agent transfers the conversation to a specialist
+- **D.** Agent-as-tools, where the triage agent calls a specialist and repeats its answer
+
+**Answer:** C
+
+In a handoff, the conversation goes to another agent entirely, and that agent has the full context. With agent-as-tools, the main agent stays in control and may give only some of the information to the specialist.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff)
+
+### CS7-Q2
+
+How should the team make sure that a person approves each refund before it is paid?
+
+- **A.** Set approval_mode to always_require on the refund function, and approve it in code
+- **B.** Tell the refund agent in its instructions to ask the customer for permission first
+- **C.** Set approval_mode to always_require on the refund function, and resume with the decision
+- **D.** Log each refund with its amount, and let the finance team review the log each day
+
+**Answer:** C
+
+With always_require, the framework doesn't run the function. It returns a request with the function's name and arguments. The app shows these to a person, and resumes the run with the decision.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval)
+
+### CS7-Q3
+
+Which client settings meet the requirements for tool calls and error text?
+
+- **A.** A maximum for function calls, with detailed errors turned off again, which is the default
+- **B.** Concurrent tool calls turned off, so that the same lookup can't run more than one time
+- **C.** No limit, because the framework stops repeated calls by default, with detailed errors turned off
+- **D.** A maximum for function calls, with detailed errors kept on so that the model can correct itself
+
+**Answer:** A
+
+The number of function calls has no limit until you set one. With detailed errors off, the model gets only a generic result. Turn them off again, because exception text can contain sensitive data.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/agents/tools/function-tools)
+
+### CS7-Q4
+
+How should the team keep each customer's preferences separate in the memory search tool?
+
+- **A.** Set the scope to {{$userId}} and send nothing else, because the sign-in shows who the user is
+- **B.** Set the scope to a fixed name for the airline, and put each customer's name in the prompt
+- **C.** Set the scope to {{$userId}}, and send the customer's ID in the x-memory-user-id header
+- **D.** Create one agent for each customer, and give all of these agents the same memory scope
+
+**Answer:** C
+
+The {{$userId}} scope takes the user from the x-memory-user-id header. Without the header, it uses the identity of the caller. Here the caller is always the same web server, so the header is necessary.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/memory-usage)
+
+### CS7-Q5
+
+Which translation setup meets the brand team's requirements?
+
+- **A.** Standard neural machine translation, with the transliterate operation for German and Japanese
+- **B.** Standard neural machine translation, with a request to be formal added to the source text
+- **C.** Document translation of each answer as a file, with a glossary of the airline's product names
+- **D.** A supported large language model in Translator, with formal tone and the approved examples
+
+**Answer:** D
+
+In the 2026-06-06 version, translation with a language model supports formal, informal and neutral tone. You can also give up to five reference translations to guide the style. Tone controls belong to the language model option.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview)
+
+## Proseware Media
+
+Proseware Media is an advertising agency with 300 staff and many freelancers. It uses Microsoft Foundry for a set of prompt agents that write text, make images and prepare campaigns. All agents are in one Foundry project. Freelancers work with one agent only, the briefing agent. They use it through a small web app, and they must not see or change any other agent.
+
+The security team has a list of approved tools. Last week a developer saved an agent with the web search tool, which isn't on the list, and the agent used it for two days. The team wants to stop such an agent from being saved. If an unapproved tool gets through in some other way, it must not run. One customer has only an old desktop booking system without an API, and staff copy campaign dates into it by hand. The agency wants an agent to do this with the computer use tool.
+
+The image agent uses GPT-image-1.5. Designers place its logos on coloured backgrounds, and today they must cut out a white box around each logo by hand. Social networks often remove the metadata from published images. A new contract says that the sign of AI origin must not depend on metadata alone. The legal team must be able to test any image with a tool from Microsoft.
+
+**Requirements**
+
+- R1 — Freelancers can use the briefing agent, but no other agent.
+- R2 — An agent with an unapproved tool must not be saved.
+- R3 — An unapproved tool must not run, even if it is in a saved agent.
+- R4 — The agent that uses the booking system must not reach other systems of the agency.
+- R5 — Logos must have a transparent background without manual work.
+- R6 — The sign of AI origin must not depend on the image's metadata alone.
+- R7 — The legal team must be able to test any image for signs of AI origin.
+
+### CS8-Q1
+
+Which access should the freelancers get?
+
+- **A.** Foundry Agent Consumer on the Foundry account, assigned in the Azure portal
+- **B.** Foundry User on the project, because it is the least role that can call an agent
+- **C.** Reader on the Foundry project, because freelancers only read the answers
+- **D.** Foundry Agent Consumer on the briefing agent, assigned with Azure CLI
+
+**Answer:** D
+
+Agent Consumer lets a person call agent endpoints and nothing more. At agent scope, it covers only the briefing agent. The Azure portal assigns this role only at account scope, so use Azure CLI for the smaller scope.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry)
+
+### CS8-Q2
+
+Which controls meet both requirements for unapproved tools?
+
+- **A.** The project's toolControls list alone, because it also blocks agents from being saved
+- **B.** The built-in tool policy with the Deny effect, together with the project's toolControls list
+- **C.** The built-in tool policy with the Audit effect, together with an alert to the security team
+- **D.** The built-in tool policy with the Deny effect alone, because it also fills in the runtime list
+
+**Answer:** B
+
+The Deny effect stops an agent or toolbox with an unapproved tool from being saved. The toolControls list, with Deny as its default action, blocks tools at runtime. They are separate, so you need both.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/control-plane/govern-tools)
+
+### CS8-Q3
+
+Who provides the computer in this design, and how should it be set up?
+
+- **A.** The agency installs the tool on a staff member's PC, so that it can use saved passwords
+- **B.** The model connects to the booking system itself after it gets the network address
+- **C.** Foundry starts a virtual desktop for each session, and the agency only sends the task
+- **D.** The agency runs an isolated desktop, checks each proposed action, and executes it
+
+**Answer:** D
+
+The computer use tool gives your application a list of proposed actions. Your application is responsible for the environment, the rules and the execution. An isolated desktop limits what a wrong or manipulated action can reach.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/computer-use)
+
+### CS8-Q4
+
+Which request settings give designers logos that they can use without manual work?
+
+- **A.** A transparent background with PNG output
+- **B.** An automatic background with JPEG output and compression
+- **C.** A transparent background with JPEG output
+- **D.** A prompt that asks for a white background, with PNG output
+
+**Answer:** A
+
+The GPT-image-1 series has a background option with the value transparent. It works only with PNG output, because JPEG files can't hold transparent areas.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e)
+
+### CS8-Q5
+
+Which provenance signal is most likely to remain after a social network removes the metadata?
+
+- **A.** The prompt and time in the agent's traces, checked in the Foundry portal
+- **B.** The invisible watermark, checked with Microsoft's detection website
+- **C.** A note in the file name, checked by the legal team for each image
+- **D.** The C2PA Content Credentials, checked with Microsoft's detection website
+
+**Answer:** B
+
+Content Credentials are signed metadata, so they disappear with the metadata. An invisible watermark is part of the image itself and can remain. Microsoft's detection website looks for both signals.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/content-safety/provenance-disclosure)

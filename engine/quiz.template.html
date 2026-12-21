@@ -189,6 +189,7 @@ const CASE_Q_BY_ID = new Map(CASES.flatMap(c => c.questions.map(q => [q.id, Obje
 const CASE_QUESTIONS = [...CASE_Q_BY_ID.values()];
 const ALL_QUESTIONS = QUESTIONS.concat(CASE_QUESTIONS);   // bank first: bank-only counts and readiness keep their meaning
 const CODE_COUNT = QUESTIONS.filter(q => q.code).length;
+const FIX_COUNT = QUESTIONS.filter(q => q.fix).length;
 const FORMAT_COUNT = QUESTIONS.filter(q => q.type === 'order' || q.type === 'rows').length;
 const EXAM_SIZE = {{questionCount}};
 const EXAM_MINUTES = {{examMinutes}};
@@ -1480,6 +1481,18 @@ function setMissWhy(qid, key){
   }
   announce(r.missWhy ? 'Reason saved: ' + MISS_WHY[key].label + '.' : 'Reason removed.');
 }
+/* A review that falls on or after exam day would never happen, so it moves into the ten days before the exam.
+   The id picks the day, which spreads them out. The stored date never changes: a new exam date simply re-plans. */
+const FINAL_DAYS = 10;
+function dueAt(id, r){
+  const date = saved.plan.examDate;
+  if (!date || daysLeft(date) < 0) return r.due;
+  const [y, m, d] = date.split('-').map(Number);
+  if (r.due < new Date(y, m - 1, d).getTime()) return r.due;
+  if (r.lastAnswered >= new Date(y, m - 1, d - FINAL_DAYS).getTime()) return r.due;   // already had its last review
+  const n = [...id].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 9973, 7);
+  return new Date(y, m - 1, d - 1 - n % FINAL_DAYS).getTime();
+}
 function hasHistory(r){ return !!r && r.attempts > 0; }
 function trackedCount(){ return QUESTIONS.filter(q => hasHistory(saved.questions[q.id])).length; }
 function solidCount(){ return QUESTIONS.filter(q => hasHistory(saved.questions[q.id]) && saved.questions[q.id].box >= 2).length; }
@@ -1487,7 +1500,7 @@ function drillDue(){
   const now = Date.now();
   return ALL_QUESTIONS.filter(q => {
     const r = saved.questions[q.id];
-    return hasHistory(r) && r.due <= now;
+    return hasHistory(r) && dueAt(q.id, r) <= now;
   });
 }
 function nextDue(){
@@ -1495,8 +1508,9 @@ function nextDue(){
   let best = null;
   for (const q of ALL_QUESTIONS){
     const r = saved.questions[q.id];
-    if (!hasHistory(r) || r.due <= now) continue;
-    if (best === null || r.due < best) best = r.due;
+    if (!hasHistory(r)) continue;
+    const due = dueAt(q.id, r);
+    if (due > now && (best === null || due < best)) best = due;
   }
   return best;
 }
@@ -1634,7 +1648,7 @@ function readiness(){
       if (!hasHistory(r)) continue;
       seen++;
       if (r.box >= 2) solid++;
-      if (r.due <= now) due++;
+      if (dueAt(q.id, r) <= now) due++;
     }
     return { id: d.id, label: d.label, total: qs.length, seen, solid, due, w: weightPct(d) };
   });
@@ -1705,7 +1719,7 @@ const S = {
   mode: 'progress',
   status: '',
   statusKind: '',
-  filters: { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: '' },
+  filters: { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, fix: false, format: false, search: '' },
   filtersOpen: false, // Practice filter tray; question stays first when closed
   setSize: 20,        // Practice set length; 'all' is an explicit choice
   practice: null,     // { queue, idx, picked, guessed, submitted, answers, finished }
@@ -1717,6 +1731,7 @@ const S = {
   openBook: false,    // Open book for the next exam: a session flag, never saved
   recall: null,       // { queue, idx, revealed, section, requeued, firstTry, finished }
   recallAtHome: false,
+  listen: null,        // cards read aloud: { queue, idx, back, paused, finished }
   recallSection: 'all',
   cheatSection: 'all',
   cheatSearch: '',
@@ -2384,6 +2399,7 @@ function filteredPool(){
   }
   if (S.filters.starred) pool = pool.filter(q => saved.stars[q.id]);
   if (S.filters.code) pool = pool.filter(q => q.code);
+  if (S.filters.fix) pool = pool.filter(q => q.fix);
   if (S.filters.format) pool = pool.filter(q => q.type === 'order' || q.type === 'rows');
   const term = S.filters.search.trim().toLowerCase();
   if (term){
@@ -2603,8 +2619,9 @@ function cardStats(section){
   for (const c of cardsIn(section)){
     const r = saved.cards[c.id];
     if (!r){ fresh++; continue; }
-    if (r.due <= now) due++;
-    else nextDue = Math.min(nextDue, r.due);
+    const at = dueAt(c.id, r);
+    if (at <= now) due++;
+    else nextDue = Math.min(nextDue, at);
     if (r.box >= 2) solid++;
   }
   return { due, fresh, solid, nextDue };
@@ -2613,7 +2630,7 @@ function cardPool(section, dueOnly = false){
   const now = Date.now();
   const cards = cardsIn(section);
   const due = cards
-    .filter(c => saved.cards[c.id] && saved.cards[c.id].due <= now)
+    .filter(c => saved.cards[c.id] && dueAt(c.id, saved.cards[c.id]) <= now)
     .sort((a, b) => saved.cards[b.id].wrongs - saved.cards[a.id].wrongs || a.id.localeCompare(b.id));
   const fresh = dueOnly ? [] : shuffle(cards.filter(c => !saved.cards[c.id]));
   return [...due, ...fresh].slice(0, RECALL_CAP);
@@ -2683,6 +2700,103 @@ function resumeRecall(){
   render();
   window.scrollTo(0, 0);
   announce('Card ' + (S.recall.idx + 1) + ' of ' + S.recall.queue.length + '.');
+}
+/* ---------- listen: cards read aloud, nothing graded or saved ---------- */
+const CAN_LISTEN = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+const LISTEN_THINK = 5000, LISTEN_NEXT = 2000;
+let listenTimer = 0, listenTurn = 0, listenLock = null;
+function spoken(md){
+  return md.replace(/[*`]/g, '').replace(/✔/g, 'yes').replace(/✘/g, 'no').replace(/→/g, ' to ').replace(/\s*·\s*/g, '. ');
+}
+function listenQuiet(){
+  listenTurn++;   // a late event from the cancelled speech is ignored
+  clearTimeout(listenTimer);
+  if (CAN_LISTEN) speechSynthesis.cancel();
+}
+function listenAwake(on){
+  if (listenLock){ listenLock.release().catch(() => {}); listenLock = null; }
+  if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => {
+    if (S.listen && !S.listen.paused && !listenLock) listenLock = l; else l.release().catch(() => {});
+  }).catch(() => {});
+}
+function startListen(){
+  S.listen = { queue: shuffle(cardsIn(S.recallSection)), idx: 0, back: false, paused: false, finished: false };
+  pendingFocus = '[data-act="listen-pause"]';
+  listenAwake(true);
+  listenSay();
+  window.scrollTo(0, 0);
+}
+function stopListen(){
+  listenQuiet();
+  listenAwake(false);
+  S.listen = null;
+}
+function listenSay(){
+  const l = S.listen, card = l.queue[l.idx];
+  listenQuiet();
+  const turn = listenTurn;
+  // Some browsers cut a long utterance off, so the text goes in as sentences. They stay referenced until the end event has fired.
+  l.parts = (spoken(l.back ? card.back : card.front).match(/[^.;]+(?:[.;](?!\s)[^.;]+)*[.;]*/g) || []).map(t => t.trim()).filter(Boolean).map(text => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    u.onerror = () => { if (turn === listenTurn) listenPause(true, 'The browser stopped the voice. Select Resume to try again.'); };
+    return u;
+  });
+  l.parts.at(-1).onend = () => {
+    if (turn === listenTurn) listenTimer = setTimeout(listenStep, l.back ? LISTEN_NEXT : LISTEN_THINK);
+  };
+  l.parts.forEach(u => speechSynthesis.speak(u));
+  // The page redraws on its own here, so the control in use keeps its focus.
+  const act = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.act : '';
+  if (!pendingFocus && /^listen-/.test(act || '')) pendingFocus = '[data-act="' + act + '"]';
+  render();
+}
+function listenStep(){
+  const l = S.listen;
+  if (!l || l.paused || l.finished) return;
+  if (!l.back) l.back = true;
+  else listenMove();
+  if (!l.finished) listenSay();
+}
+function listenMove(){
+  const l = S.listen;
+  if (l.idx < l.queue.length - 1){ l.idx++; l.back = false; return; }
+  l.finished = true;
+  listenQuiet();
+  listenAwake(false);
+  pendingFocus = '#listenHeading';
+  render();
+}
+function listenPause(paused, note = ''){
+  const l = S.listen;
+  l.paused = paused;
+  l.note = note;
+  pendingFocus = '[data-act="listen-pause"]';
+  listenAwake(!paused);
+  if (paused){ listenQuiet(); render(); } else listenSay();
+}
+function listenView(){
+  const l = S.listen, card = l.queue[l.idx], n = l.queue.length;
+  const head = pageHead('Study · listen', 'Say the answer before you hear it.', 'Each card is read aloud, with a five-second pause before the answer. Nothing is graded or saved.');
+  if (l.finished) return head + `<div class="panel">
+      <h2 id="listenHeading" tabindex="-1">You heard all ${n} card${n === 1 ? '' : 's'}</h2>
+      <div class="actionbar">
+        <button class="btn ghost" type="button" data-act="listen-stop">Back to recall cards</button>
+        <button class="btn primary" type="button" data-act="listen-start">Listen again</button>
+      </div>
+    </div>`;
+  return head + `<div class="panel">
+      ${progressLine('Card ' + (l.idx + 1) + ' of ' + n, l.idx / n * 100, 'Listening progress')}
+      <div class="question-meta"><span class="badge accent">${esc(sectionLabel(card.section))}</span><span class="small muted">${l.paused ? 'Paused' : l.back ? 'Answer' : 'Say your answer'}</span></div>
+      <h2 class="question-text">${inlineMd(card.front)}</h2>
+      ${l.back ? `<div class="answer"><h3>Answer</h3><p>${inlineMd(card.back)}</p></div>` : ''}
+      ${l.note ? `<p class="small">${esc(l.note)}</p>` : ''}
+      <div class="actionbar">
+        <button class="btn ghost" type="button" data-act="listen-stop">Stop</button>
+        <button class="btn" type="button" data-act="listen-next">Next card</button>
+        <button class="btn primary" type="button" data-act="listen-pause">${l.paused ? 'Resume' : 'Pause'}</button>
+      </div>
+    </div>`;
 }
 function openRecallHome(){
   if (S.recall && S.recall.finished) S.recall = null;
@@ -2851,7 +2965,7 @@ function advance(){
 function practiseIds(ids){
   const set = ids.map(id => QUESTION_BY_ID.get(id) || CASE_Q_BY_ID.get(id)).filter(Boolean);
   if (!set.length) return;
-  S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: '' };
+  S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, fix: false, format: false, search: '' };
   pacePause();
   S.practice = { queue: freshOrders(shuffle(set)), idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false, external: set.some(q => q.caseId) };
   S.mode = 'practice';
@@ -2874,7 +2988,7 @@ function startQuickSet(n = 10){
   announce(S.status);
 }
 function startSkill(domain, skill){
-  S.filters = { domain, skill, mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: '' };
+  S.filters = { domain, skill, mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, fix: false, format: false, search: '' };
   S.practice = null;
   ensurePractice();
   S.mode = 'practice';
@@ -3402,6 +3516,7 @@ function codeBlock(q){
 function retiredNote(q){
   return q.retired ? `<p class="small muted"><strong>Exam-era feature.</strong> Retired ${esc(q.retired)}; the April 2026 exam still uses this wording. Use Agent Framework for current work.</p>` : '';
 }
+function plainWhy(q){ return q.plain ? `<p><strong>In plain English:</strong> ${esc(q.plain)}</p>` : ''; }
 function sourceLink(q){
   if (!q.source) return '';
   const link = `<a class="source" href="${esc(q.source)}" target="_blank" rel="noopener">{{sourceLabel}} source ↗</a>`;
@@ -3462,6 +3577,7 @@ function reviewDetails(items){
     ${codeBlock(q)}
     <p class="ans"><strong>Your answer</strong><br>${picked && picked.length ? optionLines(q, picked) : 'Not answered'}${q.type === 'single' || q.type === 'multi' ? pickedWhy(q, picked) : ''}</p>
     <p class="ans"><strong>Correct</strong><br>${optionLines(q, q.answer)}</p>
+    ${plainWhy(q)}
     <p>${esc(q.explanation)}</p>
     ${wordChips(q)}
     ${retiredNote(q)}
@@ -3920,12 +4036,12 @@ function reviewForecast(now = new Date()){
   let tracked = 0;
   for (const [id, r] of Object.entries(saved.questions)){
     if (!hasHistory(r)) continue;
-    put('q', r.due);   // case items fall due in Drill too
+    put('q', dueAt(id, r));   // case items fall due in Drill too
     if (!QUESTION_BY_ID.has(id)) continue;   // the tracked, box and unseen counts are bank-only
     tracked++;
     boxes[r.box]++;
   }
-  for (const r of Object.values(saved.cards)) put('c', r.due);
+  for (const [id, r] of Object.entries(saved.cards)) put('c', dueAt(id, r));
   return { days, later, boxes, tracked, unseen: QUESTIONS.length - tracked };
 }
 function forecastPanel(){
@@ -3946,7 +4062,7 @@ function forecastPanel(){
     </div>
     <p class="sr-only">${esc(summary)}.</p>
     <div class="fcgrid mt-3" aria-hidden="true">${cols.map((c, i) => `<div class="fccol"><span class="fcbar" style="height:${Math.round((c.q + c.c) / max * 56)}px"></span><b>${c.q + c.c}</b><span>${esc(short[i])}</span></div>`).join('')}</div>
-    <p class="tiny muted m-0 mt-2">Questions and recall cards falling due; overdue ones count as today. Reviews are scheduled 1 / 3 / 7 / 21 days after each correct answer.</p>
+    <p class="tiny muted m-0 mt-2">Questions and recall cards falling due; overdue ones count as today. Reviews are scheduled 1 / 3 / 7 / 21 days after each correct answer.${saved.plan.examDate && daysLeft(saved.plan.examDate) >= 0 ? ' A review that would land after your exam comes back in the last ' + FINAL_DAYS + ' days before it.' : ''}</p>
     <p class="small m-0 mt-2.5"><strong>Where your ${f.tracked} tracked question${f.tracked === 1 ? ' is' : 's are'}:</strong> ${f.boxes.map((n, i) => boxNames[i] + ' ' + n).join(' · ')} · Unseen ${f.unseen}</p>
   </div>`;
 }
@@ -4345,6 +4461,7 @@ function practiceView(){
   if (S.filters.trouble) active.push('trouble spots');
   if (S.filters.starred) active.push('starred');
   if (S.filters.code) active.push('code reading');
+  if (S.filters.fix) active.push('fix the code');
   if (S.filters.format) active.push('build list and rows');
   if (S.filters.domain !== 'all') active.push(domainLabelOf(S.filters.domain));
   if (S.filters.skill !== 'all') active.push('skill: ' + S.filters.skill);
@@ -4355,7 +4472,7 @@ function practiceView(){
   const tcount = troubleCount();
   const stcount = starCount();
 
-  const activeCount = [S.filters.mistakes, S.filters.sure, S.filters.guesses, S.filters.trouble, S.filters.starred, S.filters.code, S.filters.format,
+  const activeCount = [S.filters.mistakes, S.filters.sure, S.filters.guesses, S.filters.trouble, S.filters.starred, S.filters.code, S.filters.fix, S.filters.format,
     S.filters.domain !== 'all', S.filters.skill !== 'all', !!S.filters.search.trim()].filter(Boolean).length;
   const filtersOpen = !!S.filtersOpen || !sess.queue.length;
 
@@ -4385,6 +4502,8 @@ function practiceView(){
           aria-pressed="${S.filters.starred}"${!stcount && !S.filters.starred ? ' disabled' : ''}>Starred (${stcount})</button>
         <button class="chip ${S.filters.code ? 'active' : ''}" type="button" data-act="code"
           aria-pressed="${S.filters.code}">Code reading (${CODE_COUNT})</button>
+        ${FIX_COUNT ? `<button class="chip ${S.filters.fix ? 'active' : ''}" type="button" data-act="fix"
+          aria-pressed="${S.filters.fix}">Fix the code (${FIX_COUNT})</button>` : ''}
         <button class="chip ${S.filters.format ? 'active' : ''}" type="button" data-act="format"
           aria-pressed="${S.filters.format}">Build list &amp; rows (${FORMAT_COUNT})</button>
       </div>
@@ -4487,6 +4606,7 @@ function practiceFeedback(q, sess, rec){
       <span>Answer: ${ansStr(q, q.answer)}</span>
     </h3>
     ${guessed && rec && rec.lastGuessed ? '<p><strong>You marked this as a guess. It comes back tomorrow and does not count as solid.</strong></p>' : ''}
+    ${plainWhy(q)}
     <p>${esc(q.explanation)}</p>
     ${wordChips(q)}
     ${retiredNote(q)}
@@ -5115,6 +5235,7 @@ function caseView(){
     const ok = sameSet(picked, q.answer);
     const feedback = scored ? `<div class="feedback${ok ? '' : picked.length ? ' error' : ' neutral'}">
       <h3 class="fb-title"><span class="badge ${ok ? 'good' : picked.length ? 'bad' : ''}">${ok ? '✓ Correct' : picked.length ? '✕ Incorrect' : '○ Not answered'}</span><span>Answer: ${ansStr(q, q.answer)}</span></h3>
+      ${plainWhy(q)}
       <p>${esc(q.explanation)}</p>
       ${wordChips(q)}
       ${sourceLink(q)}
@@ -5253,8 +5374,8 @@ function drillQuestion(){
   const q = sess.queue[sess.idx];
   const rec = saved.questions[q.id];
   const pct = (sess.idx / sess.queue.length) * 100;
-  const dueLine = rec && rec.due > Date.now()
-    ? 'Next due in ' + daysUntil(rec.due) + ' day(s).'
+  const dueLine = rec && dueAt(q.id, rec) > Date.now()
+    ? 'Next due in ' + daysUntil(dueAt(q.id, rec)) + ' day(s).'
     : 'Due now — a miss comes back once more in this set.';
 
   return pageHead('Drill · question ' + (sess.idx + 1) + ' of ' + sess.queue.length,
@@ -5348,6 +5469,7 @@ function recallPanel(){
   </div>`;
 }
 function recallView(){
+  if (S.listen) return listenView();
   if (!S.recall || S.recallAtHome) return recallHome();
   return S.recall.finished ? recallSummary() : recallCard();
 }
@@ -5387,6 +5509,7 @@ function recallHome(){
             ${CARD_SECTIONS.map(s => chip(s.id, s.label, s.count)).join('')}
           </div>
           <div class="row mt-3.5">
+            ${CAN_LISTEN ? `<button class="btn" type="button" data-act="listen-start">Listen (${cardsIn(section).length})</button>` : ''}
             <button class="btn ghost" type="button" data-act="recall-back">Back to Drill</button>
             <button class="btn ghost" type="button" data-act="open-cheat">Open cheat sheet</button>
           </div>
@@ -5671,6 +5794,12 @@ function studyView(){
           <p>Short scenarios. Choose between two or three services that are easy to mix up.</p>
           <button class="btn" type="button" data-act="go" data-mode="pairs">Open the drill</button>
         </div>` : ''}
+        ${FIX_COUNT ? `<div class="quickcard accent-primary">
+          <div class="quickcard-head">${tileIcon('layers', 'primary')}<div class="quickcard-title"><span class="eyebrow">Code reading</span><h3>Fix the code</h3></div></div>
+          <div class="qcount">${FIX_COUNT}</div>
+          <p>Short code with one wrong or missing line. Find the change that makes it work.</p>
+          <button class="btn" type="button" data-act="fix-drill">Start fixing</button>
+        </div>` : ''}
       </div>
       <div class="panel mt-4">
         <label>
@@ -5830,6 +5959,7 @@ function docTitle(){
   return 'Home · ' + base;
 }
 function render(){
+  if (S.listen && S.mode !== 'recall') stopListen();
   paintNav();
   paintAccount();
   document.documentElement.dataset.view = S.mode;
@@ -5901,7 +6031,7 @@ function jumpGo(it){
     else {
       // The label promises one thing (the words, or one set), so no other filter may narrow it.
       const set = it.kind === 'Set' ? it.id : '';
-      S.filters = { domain: 'all', skill: 'all', mistakes: set === 'mistakes', sure: false, guesses: false, trouble: set === 'trouble', starred: set === 'starred', code: false, format: false, search: set ? '' : it.id };
+      S.filters = { domain: 'all', skill: 'all', mistakes: set === 'mistakes', sure: false, guesses: false, trouble: set === 'trouble', starred: set === 'starred', code: false, fix: false, format: false, search: set ? '' : it.id };
       buildPracticeSet();
     }
     S.mode = it.kind === 'Chapter' ? 'study' : 'practice';
@@ -6077,7 +6207,18 @@ app.addEventListener('click', async e => {
     return;
   }
   if (act === 'quick10'){ startQuickSet(); return; }
-  if (act === 'code' || act === 'format'){
+  if (act === 'fix-drill'){
+    S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, fix: true, format: false, search: '' };
+    pacePause();
+    buildPracticeSet();
+    S.mode = 'practice';
+    S.status = '';
+    pendingFocus = '#qHeading';
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (act === 'code' || act === 'fix' || act === 'format'){
     S.filters[act] = !S.filters[act];
     buildPracticeSet();
     S.mode = 'practice';
@@ -6086,7 +6227,7 @@ app.addEventListener('click', async e => {
     return;
   }
   if (act === 'clear-filters'){
-    S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: '' };
+    S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, fix: false, format: false, search: '' };
     buildPracticeSet();
     S.mode = 'practice';
     pendingFocus = '#filterToggle';
@@ -6400,6 +6541,10 @@ app.addEventListener('click', async e => {
   if (act === 'pairs-end'){ endPairs(); return; }
   if (act === 'pairs-next'){ nextPair(); return; }
   if (act === 'pair-pick'){ pickPair(Number(el.dataset.i)); return; }
+  if (act === 'listen-start'){ startListen(); return; }
+  if (act === 'listen-stop'){ stopListen(); openRecallHome(); return; }
+  if (act === 'listen-pause'){ listenPause(!S.listen.paused); return; }
+  if (act === 'listen-next'){ S.listen.paused = false; S.listen.note = ''; listenMove(); if (!S.listen.finished){ listenAwake(true); listenSay(); } return; }
   if (act === 'recall-back'){ setMode('drill'); return; }
   if (act === 'recall-reveal'){ revealCard(); return; }
   if (act === 'recall-grade'){ gradeCard(el.dataset.got === '1'); return; }
@@ -6903,6 +7048,7 @@ document.addEventListener('keydown', e => {
   }
 });
 
+window.addEventListener('pagehide', listenQuiet);   // speech can outlive the page
 /* Leaving the page during a live exam warns first. */
 window.addEventListener('beforeunload', e => {
   if (S.exam && !S.exam.finished){
@@ -6913,6 +7059,7 @@ window.addEventListener('beforeunload', e => {
 });
 /* Dwell pauses while the app is closed or hidden; the exam deadline does not. */
 document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && S.listen && !S.listen.paused && !S.listen.finished) listenAwake(true);   // hiding the page drops the screen lock
   // Pace runs before the exam guard: it applies whether or not an exam is live.
   if (document.hidden) pacePause();
   else if (S.mode === 'practice'){ paceBegin(); paceTick(); }

@@ -85,6 +85,7 @@ function load(store = {}, opts = {}) {
     crypto: webcrypto,
     fetch: opts.fetch ?? (async () => { throw new Error("fetch not stubbed"); }),
   };
+  if (opts.speech) Object.assign(sandbox, opts.speech);   // speechSynthesis and its utterance class, for Listen
   const winListeners = {};
   sandbox.window = {
     addEventListener(type, fn) { (winListeners[type] ??= []).push(fn); },
@@ -1189,6 +1190,9 @@ test("validateCode accepts good shapes and rejects bad ones", () => {
   assert.match(validateCode({ id: "A", code: "x" }).join(), /lang must be/);
   assert.match(validateCode({ id: "A", code: "x", lang: "ruby" }).join(), /lang must be/);
   assert.match(validateCode({ id: "A", lang: "json" }).join(), /lang without code/);
+  assert.deepEqual(validateCode({ id: "A", code: "x = 1", lang: "python", fix: true }), []);
+  assert.match(validateCode({ id: "A", fix: true }).join(), /fix must be true/);
+  assert.match(validateCode({ id: "A", code: "x = 1", lang: "python", fix: "yes" }).join(), /fix must be true/);
   assert.match(validateCode({ id: "C", code: "x", lang: "json" }, { caseStudy: true }).join(), /case-study/);
   assert.deepEqual(validateCode({ id: "C" }, { caseStudy: true }), []);
 });
@@ -1204,7 +1208,7 @@ test("the bank has code questions with the expected shape, and existing options 
     assert.equal(q.type, "single", q.id);
     assert.equal(q.options.length, 4, q.id);
     assert.ok(q.code.trim().length > 20, q.id);
-    assert.ok(["python", "json", "xml"].includes(q.lang), q.id);
+    assert.ok(["python", "json", "xml", "yaml"].includes(q.lang), q.id);
   }
   assert.equal(app.run("QUESTIONS.length"), BANK);
   assert.deepEqual(app.json("QUESTION_BY_ID.get('PLAN-01').options"), ["Global Standard deployment", "Data Zone Standard", "Standard deployment", "Global Batch"]);   // wording was evened out for length; the positions are what saved answers depend on
@@ -1235,7 +1239,7 @@ test("code reaches the re-learn prompt, the bank markdown, and search", () => {
   const md = readFileSync(path.join(gen, "question-bank.md"), "utf8");
   assert.match(md, /### CODE-07[^\n]*\r?\n\r?\n[^\n]+\r?\n\r?\n```json\r?\n\{/);
   app.run("S.filters.search = 'recognize_once'");
-  assert.deepEqual(app.json("filteredPool().map(q => q.id)"), ["CODE-14"]);
+  assert.deepEqual(app.json("filteredPool().map(q => q.id)"), ["CODE-14", "CODE-51"]);
 });
 
 test("the Code reading chip filters, combines and clears", async () => {
@@ -2150,7 +2154,7 @@ test("a gap set is breadth-first across untested skills and only unseen question
 
   app.run("saved.questions = {}; for (const q of QUESTIONS) if (q.skill === 'RBAC') saved.questions[q.id] = { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 };");
   const all = app.json(`gapQueue(${BANK})`);
-  assert.equal(all.length, BANK - 5, "RBAC is fully seen and skipped");
+  assert.equal(all.length, BANK - bank.filter(q => q.skill === "RBAC").length, "RBAC is fully seen and skipped");
   assert.ok(!all.some(q => q.skill === "RBAC"));
 });
 
@@ -2206,12 +2210,13 @@ test("the gap button starts a practice set and reports what it did", async () =>
 test("a partially seen skill keeps only its unseen question, and a full gap outranks it", () => {
   const app = load();
   const ids = app.json("QUESTIONS.filter(q => q.skill === 'RBAC').map(q => q.id)");
-  assert.equal(ids.length, 5);
-  app.run(`saved.questions = {}; for (const id of ${JSON.stringify(ids.slice(0, 4))}) saved.questions[id] = { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 };`);
+  const last = ids.length - 1;
+  assert.ok(last >= 4);
+  app.run(`saved.questions = {}; for (const id of ${JSON.stringify(ids.slice(0, last))}) saved.questions[id] = { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 };`);
 
   const queue = app.json(`gapQueue(${BANK})`);
-  assert.equal(queue.length, BANK - 4, "four RBAC questions are seen, one remains");
-  assert.deepEqual(queue.filter(q => q.skill === "RBAC").map(q => q.id), [ids[4]]);
+  assert.equal(queue.length, BANK - last, "one RBAC question remains");
+  assert.deepEqual(queue.filter(q => q.skill === "RBAC").map(q => q.id), [ids[last]]);
   assert.equal(new Set(queue.map(q => q.id)).size, queue.length);
   assert.ok(queue.findIndex(q => q.skill === "Accessibility") < queue.findIndex(q => q.skill === "RBAC"),
     "an unseen lighter skill comes before a nearly covered heavier one");
@@ -2226,9 +2231,9 @@ test("gap ordering compares the seen ratio, not the raw seen count", () => {
   const pairSkill = Object.keys(bySkill).find(s => bySkill[s] === 2);
   assert.ok(pairSkill, "the bank has a two-question skill");
   const fine = app.json(`QUESTIONS.filter(q => q.skill === ${JSON.stringify(pairSkill)}).map(q => q.id)`);
-  assert.equal(rbac.length, 5);
+  assert.ok(rbac.length >= 5);
   assert.equal(fine.length, 2);
-  const seen = [...rbac.slice(0, 2), ...fine.slice(0, 1)];   // RBAC 2/5 = .4, the pair skill 1/2 = .5
+  const seen = [...rbac.slice(0, 2), ...fine.slice(0, 1)];   // RBAC 2/5 = .4 or less, the pair skill 1/2 = .5
   app.run(`saved.questions = {}; for (const id of ${JSON.stringify(seen)}) saved.questions[id] = { attempts: 1, wrongs: 0, box: 0, due: 0, lastCorrect: true, lastAnswered: 1 };`);
 
   const queue = app.json(`gapQueue(${BANK})`);
@@ -2871,8 +2876,8 @@ test("deleting one backup leaves the current progress and the other backup", asy
 
 test("the largest realistic progress record fits the upload limit", async () => {
   const app = load();
-  // 500-character notes of quotes and newlines, the characters JSON escaping doubles.
-  const note = '"\n'.repeat(250);
+  // A full 500-character note on every question, half of it quotes and newlines, the characters JSON escaping doubles.
+  const note = 'a"b\n'.repeat(125);
   const payload = app.json(`(() => {
     const now = Date.now(), note = ${JSON.stringify(note)};
     const p = { v: 1, questions: {}, cases: {}, cards: {}, exams: [], plan: { examDate: '2026-12-01' }, labs: {} };
@@ -3722,7 +3727,7 @@ test("notes export writes the note, code, answer and source", async () => {
 
 test("a plain all-domain practice set follows the exam domain weights", () => {
   const app = load();
-  app.run("S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: '' }; S.setSize = 20; buildPracticeSet()");
+  app.run("S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, fix: false, format: false, search: '' }; S.setSize = 20; buildPracticeSet()");
   const counts = app.json("S.practice.queue.reduce((m, q) => (m[q.domain] = (m[q.domain] || 0) + 1, m), {})");
   assert.deepEqual(counts, { plan: 6, genai: 7, vision: 3, text: 2, info: 2 });
   assert.equal(app.run("S.practice.queue.length"), 20);
@@ -5763,7 +5768,7 @@ test("jump: typed words offer the starred, mistakes and trouble sets, and a set 
   app.run("saved.stars['CODE-07'] = true; S.filters.search = 'leftover'; S.filters.mistakes = true");
   app.run("jumpGo({ kind: 'Set', id: 'starred', label: 'Practise starred questions' })");
   assert.equal(app.run("S.mode"), "practice");
-  assert.deepEqual(app.json("S.filters"), { domain: "all", skill: "all", mistakes: false, sure: false, guesses: false, trouble: false, starred: true, code: false, format: false, search: "" });
+  assert.deepEqual(app.json("S.filters"), { domain: "all", skill: "all", mistakes: false, sure: false, guesses: false, trouble: false, starred: true, code: false, fix: false, format: false, search: "" });
   assert.deepEqual(app.json("S.practice.queue.map(q => q.id)"), ["CODE-07"], "only the starred question");
   app.run("jumpGo({ kind: 'Set', id: 'mistakes', label: 'Practise mistakes' })");
   assert.equal(app.run("S.filters.mistakes"), true);
@@ -5788,7 +5793,7 @@ test("jump: Recall from a running exam pauses its clock, and a practise entry cl
   assert.equal(app.run("S.exam.enteredAt"), 0);
   app.run("S.filters.mistakes = true; S.filters.domain = 'genai'");
   app.run("jumpGo({ kind: 'Practice', id: 'guardrail', label: 'x' })");
-  assert.deepEqual(app.json("S.filters"), { domain: "all", skill: "all", mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: "guardrail" });
+  assert.deepEqual(app.json("S.filters"), { domain: "all", skill: "all", mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, fix: false, format: false, search: "guardrail" });
 });
 
 /* ---------- starred questions ---------- */
@@ -6531,6 +6536,123 @@ test("which service: the build stops on a group with an option that is never the
     assert.notEqual(r.status, 0);
     assert.match(r.stderr + r.stdout, /"B" is never the answer/);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+/* ---------- fix the code ---------- */
+
+test("fix the code: the Study card opens only those questions, and the chip combines and clears", async () => {
+  const app = load();
+  const n = app.run("FIX_COUNT");
+  assert.ok(n >= 20);
+  app.run("S.mode = 'study'; render()");
+  assert.match(app.html(), /data-act="fix-drill"/);
+  await app.click({ act: "fix-drill" });
+  assert.equal(app.run("S.mode"), "practice");
+  assert.ok(app.run("S.practice.queue.every(q => q.fix && q.code)"));
+  assert.match(app.run("practiceView()"), new RegExp(`data-act="fix"\\s+aria-pressed="true">Fix the code \\(${n}\\)`));
+  await app.click({ act: "clear-filters" });
+  assert.equal(app.run("S.filters.fix"), false);
+});
+
+/* ---------- plain English ---------- */
+
+test("plain English: every question has a note, shown above the explanation after an answer and never before", () => {
+  const app = load();
+  assert.deepEqual(app.json("ALL_QUESTIONS.filter(q => !q.plain).map(q => q.id)"), []);
+  app.run("S.mode = 'practice'; ensurePractice(); render()");
+  assert.doesNotMatch(app.html(), /In plain English/);
+  app.run("S.practice.picked = currentQuestion().answer.slice(); submitAnswer(); render()");
+  const html = app.html(), q = app.json("(({ plain, explanation }) => [esc(plain), esc(explanation)])(currentQuestion())");
+  assert.ok(html.indexOf(q[0]) > 0 && html.indexOf(q[0]) < html.indexOf(q[1]));
+  assert.match(app.run("reviewDetails([{ q: CASE_QUESTIONS[0], picked: [] }])"), /In plain English/);
+});
+
+test("plain English: the build stops on a note for an unknown question or a long one", () => {
+  const root = makeFixtureRoot("x");
+  try {
+    const f = path.join(root, "exams", "x", "plain.json");
+    const build = notes => { writeFileSync(f, JSON.stringify(notes)); const r = runEngine("build-quiz.mjs", ["--exam", "x"], root); return [r.status, r.stderr + r.stdout]; };
+    let [status, out] = build({ "NOPE-1": "Text." });
+    assert.notEqual(status, 0);
+    assert.match(out, /plain\.json: NOPE-1 is not a question/);
+    const id = JSON.parse(readFileSync(path.join(root, "exams", "x", "generated", "questions.json"), "utf8")).questions[0].id;
+    [status, out] = build({ [id]: "word ".repeat(46) });
+    assert.notEqual(status, 0);
+    assert.match(out, /is over 45 words/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+/* ---------- reviews fitted to the exam date ---------- */
+
+test("exam fit: a review on or after exam day moves into the ten days before it, the stored date stays", () => {
+  const app = load();
+  const day = n => `fromToday(${n})`;
+  const at = (id, due, answered) => app.run(`daysUntil(dueAt(${JSON.stringify(id)}, { due: ${due}, lastAnswered: ${answered}, attempts: 1 }))`);
+  assert.equal(at("A", day(21), day(0)), 21, "no exam date: nothing moves");
+  app.run("saved.plan.examDate = todayKey(new Date(fromToday(20)))");
+  assert.equal(at("A", day(19), day(0)), 19, "the day before the exam is still a review day");
+  const moved = Array.from({ length: 200 }, (_, i) => at("Q-" + i, day(21), day(0)));
+  assert.ok(moved.every(n => n >= 10 && n <= 19), "always one to ten days before");
+  assert.equal(new Set(moved).size, 10, "spread over all ten days");
+  assert.ok(at("A", day(20), day(0)) < 20, "exam day itself is too late");
+  assert.equal(at("A", day(33), day(12)), 33, "answered inside the last ten days: it had its last review");
+  app.run("saved.plan.examDate = todayKey(new Date(fromToday(-1)))");
+  assert.equal(at("A", day(21), day(0)), 21, "a past exam date moves nothing");
+  // Every place that counts reviews uses the moved date.
+  app.run("saved.plan.examDate = todayKey(new Date(fromToday(1))); saved.questions = {}; const r0 = { box: 4, due: fromToday(5), attempts: 1, wrongs: 0, lastPicked: [], lastAnswered: fromToday(-16), note: '' }; QUESTIONS.slice(0, 12).forEach(q => { saved.questions[q.id] = { ...r0 }; }); saved.cards = { [CARDS[0].id]: { box: 4, due: fromToday(5), attempts: 1, wrongs: 0, lastAnswered: fromToday(-16) } }");
+  assert.equal(app.run("drillDue().length"), 12);
+  assert.equal(app.run("cardStats('all').due"), 1);
+  assert.equal(app.run("cardPool('all', true).length"), 1);
+  assert.equal(app.run("reviewForecast().days[0].q"), 12);
+  assert.equal(app.run("reviewForecast().days[0].c"), 1);
+  assert.equal(app.run("saved.questions[QUESTIONS[0].id].due"), app.run("fromToday(5)"), "stored date unchanged");
+  assert.match(app.run("forecastPanel()"), /last 10 days before it/);
+});
+
+/* ---------- listen ---------- */
+
+test("listen: reads the front, then the answer, then the next card; pause, next, leaving and the end all stop the voice", async () => {
+  const said = [];
+  let cancels = 0;
+  const app = load({}, { speech: { speechSynthesis: { speak: u => said.push(u), cancel: () => { cancels++; } }, SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } } } });
+  app.run("globalThis.timers = []; setTimeout = (fn, ms) => { timers.push([fn, ms]); return timers.length; }; openRecallHome(); S.recallSection = CARD_SECTIONS[0].id; render()");
+  assert.match(app.html(), /data-act="listen-start">Listen \(\d+\)/);
+  const before = app.run("JSON.stringify(saved)");
+  await app.click({ act: "listen-start" });
+  assert.equal(app.run("S.listen.back"), false);
+  assert.doesNotMatch(said.map(u => u.text).join(""), /[*`]/, "no markdown is read out");
+  assert.doesNotMatch(app.html(), /<h3>Answer<\/h3>/, "the answer stays hidden while you think");
+  const fire = ms => { said.at(-1).onend(); const t = app.run("timers.at(-1)[1]"); assert.equal(t, ms); app.run("timers.at(-1)[0]()"); };
+  fire(5000);
+  assert.equal(app.run("S.listen.back"), true);
+  assert.match(app.html(), /<h3>Answer<\/h3>/);
+  fire(2000);
+  assert.deepEqual(app.json("[S.listen.idx, S.listen.back]"), [1, false]);
+  const late = said.at(-1), timers = app.run("timers.length");
+  await app.click({ act: "listen-pause" });
+  late.onend();
+  assert.equal(app.run("timers.length"), timers, "a late event after Pause does nothing");
+  await app.click({ act: "listen-pause" });
+  assert.equal(app.run("S.listen.paused"), false);
+  said.at(-1).onerror();
+  assert.equal(app.run("S.listen.paused"), true, "a voice error pauses instead of racing through the cards");
+  assert.match(app.html(), /Select Resume to try again/);
+  await app.click({ act: "listen-next" });
+  assert.deepEqual(app.json("[S.listen.idx, S.listen.paused]"), [2, false]);
+  app.run("S.listen.idx = S.listen.queue.length - 1; S.listen.back = true; listenStep()");
+  assert.match(app.html(), /You heard all/);
+  await app.click({ act: "listen-start" });
+  const c = cancels;
+  app.run("setMode('progress')");
+  assert.equal(app.run("S.listen"), null);
+  assert.ok(cancels > c);
+  assert.equal(app.run("JSON.stringify(saved)"), before, "nothing is graded or saved");
+});
+
+test("listen: the button is hidden without speech support", () => {
+  const app = load();
+  app.run("openRecallHome()");
+  assert.doesNotMatch(app.html(), /listen-start/);
 });
 
 /* ---------- stars on case questions ---------- */

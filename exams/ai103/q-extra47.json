@@ -1,0 +1,262 @@
+[
+  {
+    "id": "TXT-62",
+    "domain": "text",
+    "skill": "PII detection",
+    "late": true,
+    "type": "rows",
+    "stem": "Choose the PII redaction policy that gives each output for \"John Doe called from 424-878-9193\".",
+    "rows": [
+      {
+        "label": "\"Sam Johnson called from 401-255-6901\"",
+        "options": [
+          "Entity mask",
+          "Synthetic replacement",
+          "Character mask"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "\"[PERSON_1] called from [PHONENUMBER_1]\"",
+        "options": [
+          "Entity mask",
+          "No mask",
+          "Synthetic replacement"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "\"******** called from ************\"",
+        "options": [
+          "Entity mask",
+          "No mask",
+          "Character mask"
+        ],
+        "answer": 2
+      },
+      {
+        "label": "The entities are listed, but there is no redacted text",
+        "options": [
+          "Character mask",
+          "No mask",
+          "Synthetic replacement"
+        ],
+        "answer": 1
+      }
+    ],
+    "explanation": "Synthetic replacement puts in realistic but false values. Entity mask puts in the entity type and a number. Character mask is the default and keeps the length of the text. No mask leaves the redacted text out of the response.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/how-to/redact-text-pii"
+  },
+  {
+    "id": "TXT-63",
+    "domain": "text",
+    "skill": "Speech to text",
+    "late": true,
+    "type": "rows",
+    "stem": "An app uses the Speech SDK to recognize one spoken phrase. Choose the result reason for each situation.",
+    "rows": [
+      {
+        "label": "The user spoke clearly, and the text is ready",
+        "options": [
+          "NoMatch",
+          "Canceled",
+          "RecognizedSpeech"
+        ],
+        "answer": 2
+      },
+      {
+        "label": "There was sound, but the service couldn't recognize any words",
+        "options": [
+          "RecognizedSpeech",
+          "NoMatch",
+          "Canceled"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "An error stopped the attempt, for example a wrong resource key",
+        "options": [
+          "Canceled",
+          "NoMatch",
+          "RecognizedSpeech"
+        ],
+        "answer": 0
+      }
+    ],
+    "explanation": "RecognizedSpeech means that the text is ready. NoMatch means that no speech could be recognized. Canceled means that an error stopped the attempt, and the cancellation details tell you why.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-recognize-speech"
+  },
+  {
+    "id": "TXT-64",
+    "domain": "text",
+    "skill": "Voice Live / voice agents",
+    "late": true,
+    "type": "rows",
+    "stem": "You plan a customer phone agent with the Voice Live API. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "You must deploy a generative model yourself before the API can answer callers.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "Echo cancellation stops the agent from picking up its own voice.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "End-of-turn detection lets a caller pause without the agent answering too soon.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "You must connect separate speech to text and text to speech services in your own code.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ],
+    "explanation": "Voice Live is one fully managed interface for speech recognition, generative AI and speech output. You don't deploy models or join the parts yourself. Echo cancellation and end-of-turn detection make the conversation natural.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live"
+  },
+  {
+    "id": "TXT-65",
+    "domain": "text",
+    "skill": "Translation",
+    "late": true,
+    "type": "rows",
+    "stem": "You move an app to the 2026-06-06 version of the Azure Translator text translation API. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "You can choose between neural machine translation and a supported large language model.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "The request and response JSON keep the same shape as in version 3.0.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "Translation with a large language model needs a Microsoft Foundry resource.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Formal and informal tone controls work with standard neural machine translation.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ],
+    "explanation": "The new version changes the JSON schema: requests use inputs, and responses use value. You select neural machine translation or a language model. The language model needs a Foundry resource, and the tone and gender controls work with it.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/overview"
+  },
+  {
+    "id": "TXT-66",
+    "domain": "text",
+    "skill": "Translation",
+    "late": true,
+    "type": "multi",
+    "stem": "Users report bad translations from Azure Translator. Which three situations are known issues? (Choose three.)",
+    "options": [
+      "One sentence contains words in two languages",
+      "The text has a third-person pronoun whose meaning depends on an earlier sentence",
+      "The source document has a visible watermark over its text",
+      "The request names the correct source language",
+      "Each text segment is in one language only"
+    ],
+    "why": [
+      null,
+      null,
+      null,
+      "Naming the source language is a recommended workaround, not a cause of errors.",
+      "Single-language segments are the recommended way to split mixed text."
+    ],
+    "answer": [
+      0,
+      1,
+      2
+    ],
+    "explanation": "Mixed-language sentences aren't supported, and context for pronouns isn't always kept. Watermarks and seals can cover the text of a document. Naming the source language and splitting text into single-language segments are the workarounds.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/translator/reference/known-issues"
+  },
+  {
+    "id": "INFO-90",
+    "domain": "info",
+    "skill": "Vector compression",
+    "late": true,
+    "type": "order",
+    "stem": "An Azure AI Search index must store smaller vectors with built-in scalar quantization. You follow the documented steps to update the index. Arrange the actions in the correct order.",
+    "options": [
+      "Add a named scalar quantization configuration under vectorSearch.compressions",
+      "Create a new vector profile that uses the named configuration",
+      "Create a new vector field that has the new profile",
+      "Load the float32 data, which is quantized during indexing"
+    ],
+    "explanation": "The profile refers to the compression by its name, so the configuration comes first. A field refers to a profile, so the profile comes second. The service quantizes the vectors while it loads them into the new field.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
+  },
+  {
+    "id": "INFO-91",
+    "domain": "info",
+    "skill": "Vector compression",
+    "late": true,
+    "type": "order",
+    "stem": "A query runs against a scalar-quantized vector field that has rescoring turned on. Put the service's internal steps in order. Arrange the actions in the correct order.",
+    "options": [
+      "The query runs over the compressed vectors",
+      "The query returns more candidates than k, because of oversampling",
+      "The candidates are scored again with the original full-precision vectors",
+      "The results are adjusted so that the best matches come first"
+    ],
+    "explanation": "The search over small vectors is fast but less exact. Oversampling picks extra candidates to make up for that. Rescoring uses the original vectors, so you must keep them, and then the final order is corrected.",
+    "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
+  },
+  {
+    "id": "INFO-92",
+    "domain": "info",
+    "skill": "Document Intelligence",
+    "late": true,
+    "type": "order",
+    "stem": "You need one Document Intelligence model ID that handles several custom form types. You use the 2024-11-30 (GA) model compose operation. Arrange the actions in the correct order.",
+    "options": [
+      "Collect sample documents of each type, including types to ignore",
+      "Train a classifier, and train an extraction model for each type",
+      "Compose the classifier and the extraction models into one model",
+      "Analyze new documents with the composed model ID"
+    ],
+    "explanation": "The GA version needs a classifier that you train yourself. It decides which extraction model gets each document. You can compose only models that are already trained, and then you call the single composed model ID.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/train/composed-models"
+  }
+]

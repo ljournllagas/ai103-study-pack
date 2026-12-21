@@ -1151,3 +1151,26 @@ The naming table in `README.md` also shows the rename.
 **"Which service?" drill (`pairs.json`).** 23 groups and 69 scenarios, written from the decision tables and Learn. The scenarios have no per-item quote check: each group links one Learn page.
 
 **Page dates.** Nine newly cited pages joined the baseline. `configure-private-link` changed from 2026-12-14 to 2026-12-18; every quote that cites it is still there, and the step order in PLAN-108 still matches.
+
+## 49. 75 new questions, plain-English notes and blind reviews (2026-12-21)
+
+**What was added.** 40 questions in the four other formats (10 each of multiple response, Yes/No, matching and ordering; `q-extra44.json` to `q-extra48.json`), 20 "fix the code" questions (CODE-37 to CODE-56, `"fix": true`) and three case studies (Litware Insurance, Adatum Airlines, Proseware Media; CS6 to CS8). Each was written from a Learn page, and `verify-sources.mjs` finds its quote on the live page. No existing question's options or answers moved.
+
+**Blind review of CODE-17 to CODE-36.** A reviewer answered all 20 without the key and agreed with every answer. Four texts were corrected (CODE-19, CODE-20, CODE-21 and CODE-34). This closes the open point in §48.
+
+**Blind review of the 75 new questions, plus CODE-20 and CODE-21 again.** Three reviewers answered 77 items from the cited pages before they opened the key. All 77 answers agreed. They reported these problems, which were fixed:
+
+| Items | Finding | Change |
+|---|---|---|
+| INFO-99 | A fourth option was also right when `semanticQuery` is used. | The stem now names `queryType` semantic. |
+| GEN-138, INFO-93, PLAN-113, GEN-148 | Another order would also work. | The stem or explanation says that the documented order is asked. |
+| CODE-43, CODE-46 | A second option also removed the symptom. | The stem states the requirement that rules it out. |
+| CODE-51, CODE-54 | The sample had a second fault (a long recording, no server address). | Samples corrected. |
+| CS6-Q4 | Synthetic replacement was also defensible. | A requirement says that replaced values must be visible. |
+| CS7-Q3, CS7-Q4, CS8-Q5 | The background did not fully fit the answer. | Backgrounds and requirements corrected. |
+
+Smaller wording and quote fixes were made in other items. 30 edited items were then answered blind again by a fourth reviewer: all 30 agreed, and two more texts (INFO-100, CODE-21) were corrected with that reviewer's wording.
+
+**Plain-English notes (`plain.json`).** All 583 items have one, 45 words at most. The notes for the new questions were read by the reviewers. The notes for the 508 older items were written from their existing explanations and were not reviewed independently.
+
+**Not done.** No code sample was run against a live Azure service.

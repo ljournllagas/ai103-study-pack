@@ -1,0 +1,284 @@
+[
+  {
+    "id": "PLAN-113",
+    "domain": "plan",
+    "skill": "CI/CD",
+    "late": true,
+    "type": "order",
+    "stem": "A GitHub Actions workflow must sign in to Azure without a stored client secret. You follow the documented OpenID Connect setup with a Microsoft Entra application. Arrange the actions in the correct order.",
+    "options": [
+      "Create the Microsoft Entra application with a service principal, and copy its IDs",
+      "Assign the service principal a role on the Azure resources",
+      "Configure a federated identity credential that trusts tokens from the GitHub repository",
+      "Save the client ID, tenant ID and subscription ID as GitHub secrets",
+      "Add the Azure Login step and the id-token: write permission to the workflow"
+    ],
+    "explanation": "This is Microsoft's order. The role, the credential and the secrets all need the application first, but not each other. The credential makes Azure trust the repository's tokens, so no client secret is stored.",
+    "source": "https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"
+  },
+  {
+    "id": "PLAN-114",
+    "domain": "plan",
+    "skill": "RBAC",
+    "late": true,
+    "type": "rows",
+    "stem": "Choose the least-privilege Foundry role for each person.",
+    "rows": [
+      {
+        "label": "Calls agent endpoints in a project, but never builds or changes an agent",
+        "options": [
+          "Foundry User",
+          "Foundry Agent Consumer",
+          "Foundry Project Manager"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "Builds and tests agents in a project that already exists",
+        "options": [
+          "Foundry User",
+          "Foundry Account Owner",
+          "Foundry Agent Consumer"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "Creates projects for the team and also builds in them",
+        "options": [
+          "Foundry User",
+          "Foundry Agent Consumer",
+          "Foundry Project Manager"
+        ],
+        "answer": 2
+      },
+      {
+        "label": "Manages the resource and deploys models, but doesn't build in projects",
+        "options": [
+          "Foundry Agent Consumer",
+          "Foundry User",
+          "Foundry Account Owner"
+        ],
+        "answer": 2
+      }
+    ],
+    "explanation": "Agent Consumer only interacts with agent endpoints. Foundry User builds and tests agents. Project Manager also creates projects. Account Owner manages the resource and its deployments, but can't build in projects without the Foundry User role.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry"
+  },
+  {
+    "id": "PLAN-115",
+    "domain": "plan",
+    "skill": "Tool governance",
+    "late": true,
+    "type": "rows",
+    "stem": "You govern agent tools with the built-in Azure Policy for approved tools and with the project's toolControls property. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "The Audit effect of the policy blocks an agent from being saved with a tool that isn't approved.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "Project toolControls can block a tool at runtime even though the agent was saved with that tool.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Assigning the policy also fills in the project's list of allowed tools.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "Project toolControls has no audit mode, so you should test the full list in a test project first.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      }
+    ],
+    "explanation": "Audit only reports, and Deny blocks the save. The policy works when an agent or toolbox is saved; toolControls works at runtime. Neither one updates the other, so you must keep both lists aligned.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/control-plane/govern-tools"
+  },
+  {
+    "id": "PLAN-116",
+    "domain": "plan",
+    "skill": "CI/CD evaluation",
+    "late": true,
+    "type": "multi",
+    "stem": "You add the AI agent evaluation action to a GitHub workflow. The action must test two versions of one agent. Which three inputs does it require? (Choose three.)",
+    "options": [
+      "The model deployment that the evaluation uses",
+      "The baseline agent that the other agent is compared with",
+      "The agents to test, each as a name and a version",
+      "The connection string of the Application Insights resource",
+      "The path of the file with the evaluators and test queries"
+    ],
+    "why": [
+      null,
+      "The baseline is optional. Without it, the first agent in the list is the baseline.",
+      null,
+      "The action has no input for Application Insights. It sends the test queries to the agents itself.",
+      null
+    ],
+    "answer": [
+      0,
+      2,
+      4
+    ],
+    "explanation": "The required inputs are the project endpoint, the model deployment, the data path and the agent IDs. The baseline agent is optional, and the first agent is used when you leave it out.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action"
+  },
+  {
+    "id": "PLAN-117",
+    "domain": "plan",
+    "skill": "Monitoring",
+    "late": true,
+    "type": "order",
+    "stem": "An agent runs on another cloud. You need to see its traces in Microsoft Foundry and then evaluate them. You follow the documented steps. Arrange the actions in the correct order.",
+    "options": [
+      "Instrument the agent so that it sends OpenTelemetry spans to the project's Application Insights resource",
+      "Register the agent in Foundry as an external agent with the same agent ID as its spans",
+      "Verify that the agent's traces appear in the Foundry portal",
+      "Run a trace-based evaluation over the collected telemetry"
+    ],
+    "explanation": "The spans must carry the agent ID before registration can match them. Registration then links the traces to the agent in Foundry. You check that they appear, and only then do you evaluate them. Foundry never hosts or calls this agent.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/register-external-agent"
+  },
+  {
+    "id": "PLAN-118",
+    "domain": "plan",
+    "skill": "Monitoring",
+    "late": true,
+    "type": "rows",
+    "stem": "Choose the chart on the agent's Monitor tab that you check first for each question.",
+    "rows": [
+      {
+        "label": "Are the prompts and answers longer than they need to be?",
+        "options": [
+          "Latency",
+          "Token usage",
+          "Run success rate"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "Is model throttling making users wait?",
+        "options": [
+          "Latency",
+          "Evaluation metrics",
+          "Token usage"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "Do more than 5% of the runs fail?",
+        "options": [
+          "Red teaming results",
+          "Latency",
+          "Run success rate"
+        ],
+        "answer": 2
+      },
+      {
+        "label": "Did the scheduled attack scans find a security risk?",
+        "options": [
+          "Evaluation metrics",
+          "Red teaming results",
+          "Run success rate"
+        ],
+        "answer": 1
+      }
+    ],
+    "explanation": "High token usage can mean wordy prompts or answers. Latency above 10 seconds can mean throttling, complex tool calls or network issues. A success rate below 95% needs investigation. Failed red team scans show possible security risks.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard"
+  },
+  {
+    "id": "PLAN-119",
+    "domain": "plan",
+    "skill": "Guardrails",
+    "late": true,
+    "type": "multi",
+    "stem": "An agent reads emails and web pages and then answers users. You configure Prompt Shields in Foundry to protect it. Which two statements are true? (Choose two.)",
+    "options": [
+      "Document attack detection must be turned on, because it is off by default",
+      "The system prompt should be sent to Prompt Shields with the user's message",
+      "Prompt Shields also check that the answer is grounded in the source text",
+      "Emails and web pages belong in the documents part of the request, not in the user prompt",
+      "User prompt attack detection must be turned on, because it is off by default"
+    ],
+    "why": [
+      null,
+      "Don't send the system prompt. Its rules and examples can look like an attack and cause false positives.",
+      "Prompt Shields look for attacks. They don't check whether an answer is grounded or accurate.",
+      null,
+      "User prompt attack detection is on by default. Document attack detection is the one that is off."
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "Foundry turns on user prompt attack detection by default, but leaves document attack detection off. Third-party content such as emails, web pages and tool results goes in documents. Keep your trusted system prompt out of the check.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection"
+  },
+  {
+    "id": "PLAN-120",
+    "domain": "plan",
+    "skill": "Model choice",
+    "late": true,
+    "type": "rows",
+    "stem": "You consider Foundry Local for an app that runs on staff laptops. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "The app can run a downloaded model with no internet connection.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Each user needs an Azure subscription to run the model.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "Foundry Local is designed as a shared server for many users at the same time.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "Inference on the laptop has no cost per token.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      }
+    ],
+    "explanation": "Foundry Local runs the model on the user's own device. It works offline, needs no Azure subscription and has no per-token cost. It is built for one user at a time, so use a server inference framework for many users.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry-local/what-is-foundry-local"
+  }
+]
