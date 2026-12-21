@@ -559,7 +559,8 @@ function sanitizeProgress(p){
   const out = {};
   for (const [id, r] of Object.entries(p.questions)){
     if (id === '__proto__' || id === 'constructor' || id === 'prototype') continue;
-    if (!QUESTION_BY_ID.has(id)) continue;
+    const q = QUESTION_BY_ID.get(id) || CASE_Q_BY_ID.get(id);
+    if (!q) continue;
     if (!r || typeof r !== 'object' || !Number.isFinite(r.due)) continue;
     const attempts = Math.max(0, Math.floor(Number(r.attempts) || 0));
     const wrongs = Math.min(attempts, Math.max(0, Math.floor(Number(r.wrongs) || 0)));
@@ -569,7 +570,7 @@ function sanitizeProgress(p){
       attempts,
       wrongs,
       // only indices the question really has: a stale or hand-edited import must not break the exports, which look each one up
-      lastPicked: Array.isArray(r.lastPicked) ? r.lastPicked.filter(i => Number.isInteger(i) && i >= 0 && i < QUESTION_BY_ID.get(id).options.length) : [],
+      lastPicked: Array.isArray(r.lastPicked) ? r.lastPicked.filter(i => Number.isInteger(i) && i >= 0 && i < q.options.length) : [],
       lastAnswered: Number(r.lastAnswered) || 0,
       // null = written before lastCorrect existed, so "wrong" is unknown, not false
       lastCorrect: r.lastCorrect === true ? true : r.lastCorrect === false ? false : null,
@@ -3717,10 +3718,11 @@ function reviewForecast(now = new Date()){
   const boxes = Array(BOX_DAYS.length).fill(0);
   let tracked = 0;
   for (const [id, r] of Object.entries(saved.questions)){
-    if (!QUESTION_BY_ID.has(id) || !hasHistory(r)) continue;
+    if (!hasHistory(r)) continue;
+    put('q', r.due);   // case items fall due in Drill too
+    if (!QUESTION_BY_ID.has(id)) continue;   // the tracked, box and unseen counts are bank-only
     tracked++;
     boxes[r.box]++;
-    put('q', r.due);
   }
   for (const r of Object.values(saved.cards)) put('c', r.due);
   return { days, later, boxes, tracked, unseen: QUESTIONS.length - tracked };

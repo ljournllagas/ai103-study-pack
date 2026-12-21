@@ -610,6 +610,30 @@ test("a missed case item enters Drill and can be practised, without inflating ba
   assert.equal(app.json("S.practice.queue[0].caseId"), q.caseId);
 });
 
+test("a missed case item and its reason survive reload and merge, and stay in Drill and the forecast", () => {
+  const app = load();
+  app.run("startExam()");
+  const q = app.json("S.exam.queue.find(x => x.caseId)");
+  const id = JSON.stringify(q.id);
+  app.run(`S.exam.queue.filter(x => x.caseId).forEach((x, i) => { S.exam.picks[x.id] = i ? x.answer.slice() : [(x.answer[0] + 1) % x.options.length]; })`);
+  app.run(`finishExam(); setMissWhy(${id}, "misread")`);
+  const before = app.json("saved.questions");
+
+  const again = load({ "ai103.progress.v1": app.run("localStorage.getItem(KEY_PROGRESS)") });
+  assert.deepEqual(again.json("saved.questions"), before, "all five case records load unchanged");
+  assert.ok(again.json("drillDue().map(x => x.id)").includes(q.id), "the miss is still due");
+  assert.match(again.run("missWhyPanel()"), new RegExp(`Misread the question[\\s\\S]*data-ids="${q.id}"`));
+  assert.equal(again.run(`mergeProgress(saved, saved).questions[${id}].missWhy`), "misread");
+  assert.equal(again.run("trackedCount()"), 0, "bank counts stay bank-only");
+  const f = again.json("reviewForecast()");
+  assert.equal(f.days[0].q, again.run("drillDue().length"), "the forecast agrees with Drill");
+  assert.equal(f.tracked, 0);
+  assert.equal(f.unseen, again.run("QUESTIONS.length"));
+
+  assert.equal(again.run(`sanitizeProgress({ v: 1, questions: { "CS99-Q1": saved.questions[${id}] } }).questions["CS99-Q1"]`), undefined, "an unknown id is still dropped");
+  assert.deepEqual(again.json(`sanitizeProgress({ v: 1, questions: { ${id}: { ...saved.questions[${id}], lastPicked: [0, 99] } } }).questions[${id}].lastPicked`), [0], "picks are checked against the case question");
+});
+
 test("a case-study result opens that case in the study view", async () => {
   const app = load();
   app.run("startExam(); const cs = S.exam.queue.find(q => q.caseId); S.exam.picks[cs.id] = cs.answer.slice(); finishExam()");
