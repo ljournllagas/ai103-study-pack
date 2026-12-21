@@ -140,7 +140,7 @@
     "type": "rows",
     "late": true,
     "stem": "You are evaluating Azure Speech transcription for a meeting-notes product. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
-    "explanation": "Fast transcription returns results synchronously and faster than real-time audio. Real-time transcription can transcribe up to two audio channels independently and tag each result with its channel. Diarization identifies up to 35 speakers and throws an error if more are recognized, rather than truncating. Azure Transcribe, not Azure LLM Speech, is the default fast transcription model when enhanced mode is not enabled.",
+    "explanation": "Fast transcription returns results synchronously and faster than real-time audio. Real-time transcription can transcribe up to two audio channels independently and tag each result with its channel; this multichannel feature is in preview. Diarization identifies up to 35 speakers and throws an error if more are recognized, rather than truncating. Azure Transcribe, not Azure LLM Speech, is the default fast transcription model when enhanced mode is not enabled.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-to-text",
     "rows": [
       {
@@ -153,7 +153,7 @@
         "fixed": true
       },
       {
-        "label": "Real-time transcription can transcribe up to two audio channels independently.",
+        "label": "Real-time transcription (multichannel, in preview) can transcribe up to two audio channels independently.",
         "options": [
           "Yes",
           "No"

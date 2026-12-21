@@ -124,24 +124,24 @@
     "domain": "vision",
     "skill": "Captioning",
     "type": "single",
-    "stem": "An app displays the first caption returned by Image Analysis describe. How does the service order the captions?",
+    "stem": "An app must caption six product photos in one chat call to a vision-enabled model and return one caption per photo. How should the request be built?",
     "options": [
-      "By caption length, with the shortest caption first",
-      "From highest to lowest confidence",
-      "In random order, so the app must sort them first",
-      "Grouped by visual feature, one list per feature"
+      "Send one request per photo, because a message's content array can hold only one image",
+      "One user message whose content array holds a text instruction and one image_url part per photo",
+      "Put the six image URLs as plain text in the system message so the model downloads them",
+      "Set detail to low so the request can carry the photos past the per-call image limit"
     ],
     "why": [
-      "Captions are not ordered by length; they are ordered from highest to lowest confidence.",
+      "The content can be an array of text and images, so several images fit in one request (up to 10 per chat call).",
       null,
-      "The order is not random; the list runs from highest to lowest confidence.",
-      "The service returns one list of descriptions ordered by confidence, not lists grouped by feature."
+      "Images go in the message content as image_url parts or base64 data, not as plain-text URLs in the system message.",
+      "The detail setting changes resolution and token use; it doesn't change the limit of 10 images per chat call."
     ],
     "answer": [
       1
     ],
-    "explanation": "The service returns several descriptions based on different visual features, each with a confidence score, and the final output is a list of descriptions ordered from highest to lowest confidence. Length, random order and grouping by feature are not how the list is arranged.",
-    "source": "https://learn.microsoft.com/en-us/azure/ai-services/computer-vision/concept-describing-images"
+    "explanation": "For vision-enabled chat models, message content can be an array containing text and images, each image as an image_url part with a URL or base64 data. Six photos fit in one call because the limit is 10 images per chat request. Ask for one caption per image in the text part, and set max_tokens high enough that the captions aren't cut off. This replaces Image Analysis captioning, which is deprecated and retires on September 25, 2028.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
   },
   {
     "id": "VIS-07",
@@ -309,7 +309,7 @@
     "answer": [
       1
     ],
-    "explanation": "Object detection returns the bounding box coordinates in pixels for each object found in the image, along with a confidence value. A prose description, a higher image detail level or a larger output token limit isn't described as returning coordinates.",
+    "explanation": "Object detection returns the bounding box coordinates in pixels for each object found in the image, along with a confidence value. A prose description, a higher image detail level or a larger output token limit isn't described as returning coordinates. The Image Analysis API this page documents is deprecated and retires on September 25, 2028; Microsoft points new work to GPT vision models or Content Understanding, so learn the concept rather than the API.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/computer-vision/concept-object-detection"
   }
 ]

@@ -30,23 +30,23 @@
     "skill": "Video editing",
     "type": "single",
     "late": true,
-    "stem": "A team wants to edit a specific region of an existing video with Sora 2 by supplying a video file and a prompt. Which documented request structure supports video inpainting?",
+    "stem": "A team wants Sora 2 to generate a new clip from an input video file and a prompt, using only part of the input frame. Which documented request structure supports this?",
     "options": [
       "A multipart job request with inpaint_items specifying type video, the file and crop_bounds",
       "A text-only JSON request with remix_video_id and no input file or crop bounds",
       "An image-plus-text JSON request that animates a still frame into a whole new clip",
-      "A request for four variants that lets the service choose the region to edit automatically"
+      "A request for four variants that lets the service choose which part of the frame to use"
     ],
     "why": [
       null,
-      "Remix references a completed video by ID and applies a prompt; video inpainting uses a multipart request with inpaint_items.",
-      "Image plus text animates a still or sets a starting frame; it does not specify a region of existing video to edit.",
-      "Variants create alternate takes; they do not select the region to edit."
+      "Remix references a completed video by ID and applies a prompt; it doesn't take an input video file or crop bounds.",
+      "Image plus text animates a still or sets a starting frame; it doesn't take an input video or pick part of its frame.",
+      "Variants create alternate takes; they don't select which part of the input frame is used."
     ],
     "answer": [
       0
     ],
-    "explanation": "The video-generation quickstart shows video inpainting as a multipart create-job request. Its inpaint_items entry sets type to video, names the input video file, and uses crop_bounds to specify the region to change; the prompt describes the new scene.",
+    "explanation": "The video-generation quickstart's video-input example is a multipart create-job request. Its inpaint_items entry sets type to video and names the input video file; crop_bounds selects which part of the input frame is used in the generation, and the optional frame_index sets where the input video starts in the new clip. The prompt describes the new scene. Sora 2 is in preview.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation"
   },
   {

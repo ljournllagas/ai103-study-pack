@@ -86,7 +86,7 @@
       "A second project does not change the fact that the workflow designer does not support hosted agents."
     ],
     "explanation": "The workflow designer does not support hosted agents. To coordinate tasks, call other agents or orchestrate workflows within a hosted agent, use Microsoft Agent Framework workflows, or another agent framework with workflow capabilities, from the hosted agent's code. Retirement: Foundry retires workflows, including the designer, on 1 December 2026.",
-    "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow",
     "answer": [
       0
     ],

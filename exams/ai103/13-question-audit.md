@@ -1109,3 +1109,23 @@ node --test engine/...                     410 tests, 410 pass, 0 fail
 ```
 
 **Final verdict:** latest question bank and case studies validated — **488/488 pass** across correctness, source support, distractors, explanation/`why` accuracy, clarity, domain fit, format and duplicate checks. Residual risk remains only that Microsoft Learn pages can change after this date; `verify-sources.mjs`, `page-dates.mjs` and the independent audit reports are the re-check.
+
+## 47. Independent re-audit fixes (2026-12-21)
+
+A fresh audit of all 488 items against the live Microsoft Learn pages (fetched 2026-12-21) found one wrong key and nine items whose stem, explanation or source no longer matched Learn. All are fixed here; every other key was confirmed.
+
+| Item | Finding | Change |
+|---|---|---|
+| INFO-30 | Keyed 200 custom models per composed model; the v4.0 (2024-11-30) API allows 500. | Key is now 500, 200 kept as the outdated distractor; source is the composed-models page. |
+| GEN-04 | Explanation said the project client runs agents and evaluations. | Project client for connections and tracing; `get_openai_client()` for agents, evaluations and model calls. |
+| GEN-82 | Source URL used the old `/ai-foundry/` path. | Source moved to `/azure/foundry/`; the exam-era retired note stays. |
+| GEN-129 | Row 4 (structured outputs not supported in Foundry Agent Service) conflicts with the workflow page. | Row 4 now tests JSON mode versus structured outputs (No). |
+| VIS-06 | Tested Image Analysis caption ordering; Image Analysis is deprecated (retires 2028-09-25). | Rewritten as multi-image captioning with a vision-enabled chat model. |
+| VIS-13 | Relied on deprecated Image Analysis without saying so. | Explanation notes the deprecation and the current alternatives. |
+| VIS-27 | Said crop_bounds marks the region to change. | crop_bounds selects which part of the input frame is used; frame_index sets the start. |
+| VIS-56 | Asked for image-region grounding; Content Understanding returns source locations for document analyzers only. | Re-scoped to scanned forms and `estimateFieldSourceAndConfidence`; source is the analyzer reference. |
+| TXT-58 | Presented multichannel real-time transcription as GA. | Row and explanation say it is in preview. |
+| INFO-03 | Source no longer states the mismatch error. | Now asks what the field's `dimensions` must be, which the page states. |
+| 05-computer-vision.md | Said Content Understanding grounding covers images and video. | Grounding limited to document analyzers; object detection noted as the photo answer. |
+
+The independent verdict files that `audit-criteria.mjs` reads for C2 are not in the repository, so C2 reports one problem on `main` and on this change alike.

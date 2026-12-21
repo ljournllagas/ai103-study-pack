@@ -187,8 +187,8 @@ Both are valid answers; the discriminator is usually **modality** or **output sh
 
 ### Region / object identification
 
-- Content Understanding can return **bounding regions / grounding** for extracted values, and object detection over images/video segments.
-- For "identify the components on this shelf" or "which region of the scan contains the signature", Content Understanding grounding is the modern answer; classic object detection is the fallback.
+- With a **document analyzer**, Content Understanding returns the **source location** (page number and bounding box) and a confidence score for each extracted value when `estimateFieldSourceAndConfidence` is on. Microsoft documents this for document analyzers only, not image or video analyzers.
+- For "which region of the scan contains the signature", that document grounding is the modern answer. For "the pixel coordinates of each item on this shelf" in a photo, the answer is an object-detection model that returns bounding boxes and confidence; Image Analysis object detection still works but is deprecated and retires on September 25, 2028.
 
 ---
 

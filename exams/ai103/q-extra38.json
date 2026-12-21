@@ -350,7 +350,7 @@
         "fixed": true
       },
       {
-        "label": "Structured outputs are supported when you use the model through Foundry Agents Service.",
+        "label": "JSON mode guarantees that the output matches the schema you supply.",
         "options": [
           "Yes",
           "No"
@@ -359,7 +359,7 @@
         "fixed": true
       }
     ],
-    "explanation": "Azure OpenAI structured outputs allow up to 100 object properties and five levels of nesting, and all fields must be required, so an optional field is emulated with a union type that includes null. Root objects can't be the anyOf type, and structured outputs aren't supported with Foundry Agents Service.",
+    "explanation": "Azure OpenAI structured outputs allow up to 100 object properties and five levels of nesting, and all fields must be required, so an optional field is emulated with a union type that includes null. Root objects can't be the anyOf type. The older JSON mode guarantees valid JSON but can't ensure strict adherence to the supplied schema; that's what structured outputs add.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs"
   },
   {
