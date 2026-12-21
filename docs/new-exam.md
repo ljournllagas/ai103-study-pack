@@ -72,6 +72,7 @@ The Worker is deployed without `exams/`, so its lists are literals in `engine/wo
 - [ ] Questions go in `q-*.json` (any mix of domains; `late: true` questions are balanced on their own sequence, so add new ones in a new file with a higher number). Each needs a `source` URL on `source.host`.
 - [ ] `source-evidence.json` maps each question id to one verbatim quote from its cited page. A missing quote, or one for an unknown id, fails `verify-sources.mjs`.
 - [ ] Optional `glossary.json`: a list of `{ "term", "aliases"?, "meaning" }` in plain English. The build stops on a bad or repeated entry; without the file the app shows no word list.
+- [ ] Optional `pairs.json`: groups of 2–3 look-alike services for the "Which service?" drill, `{ "title", "source", "options": [{ "name", "use" }], "cases": [{ "ask", "answer" }] }` (`answer` is the option's position, from 0). Every option must be the answer at least once. Without the file the app shows no drill.
 - [ ] Optional `coverage-topics.json`: a list of `{ "name", "pattern" }` (pattern is a case-insensitive regex). `engine/coverage.mjs` finds it by name; without it, it prints that there is nothing to check and exits 0.
 - [ ] Labs, when `parts.labs` is on: each lab carries a `**Cost:**` line and a `**Cleanup:**` line. They are required when `requireCostCleanup` is `true`.
 

@@ -157,6 +157,7 @@ try {
         <tr><th scope="row" class="text-left font-semibold">Exam question map</th><td><kbd>Esc</kbd></td><td>back to the question</td></tr>
         <tr><th scope="row" class="text-left font-semibold">Recall cards</th><td><kbd>Space</kbd> / <kbd>Enter</kbd></td><td>reveal the answer</td></tr>
         <tr><th scope="row" class="text-left font-semibold">Recall cards</th><td><kbd>1</kbd> / <kbd>2</kbd></td><td>Missed it / Got it</td></tr>
+        <tr><th scope="row" class="text-left font-semibold">Which service?</th><td><kbd>1</kbd>–<kbd>3</kbd> / <kbd>Enter</kbd></td><td>pick a service / next scenario</td></tr>
         <tr><th scope="row" class="text-left font-semibold">Study</th><td><kbd>[</kbd> / <kbd>]</kbd></td><td>previous / next chapter</td></tr>
         <tr><th scope="row" class="text-left font-semibold">Study chapter list</th><td><kbd>/</kbd></td><td>jump to the search box</td></tr>
         <tr><th scope="row" class="text-left font-semibold">Anywhere</th><td><kbd>?</kbd></td><td>this list</td></tr>
@@ -201,9 +202,13 @@ const DRAW = {{draw}};
 const MISS_WHY = {
   unknown: { label: "Didn't know it", fix: 'Read the chapter section for these, then practise them.' },
   misread: { label: 'Misread the question', fix: 'Read the last sentence first. Look for words such as "least", "first" and "must".' },
-  confused: { label: 'Mixed up two services', fix: 'Compare the two services on the Cheat sheet, then practise these.' },
+  confused: { label: 'Mixed up two services', fix: 'Do the "Which service?" drill, then practise these.' },
   guessed: { label: 'Guessed', fix: 'Treat these as not known. Use the re-learn prompt, then practise them.' }
 };
+
+/* Look-alike services for the "Which service?" drill (pairs.json). */
+const PAIRS = DATA.pairs || [];
+const PAIR_SET = 10;
 
 const KEY_PROGRESS = '{{keyProgress}}';
 const KEY_EXAM = '{{keyExam}}';       // live exam snapshot only
@@ -1724,7 +1729,7 @@ const S = {
   caseScored: {}      // caseId -> true
 };
 let pendingFocus = null;
-const HASH_MODES = new Set(['progress', 'practice', 'exam', 'case', 'study', 'drill', 'recall', 'cheat'].filter(m => m !== 'case' || PART('caseStudies')));
+const HASH_MODES = new Set(['progress', 'practice', 'exam', 'case', 'study', 'drill', 'recall', 'cheat', 'pairs'].filter(m => (m !== 'case' || PART('caseStudies')) && (m !== 'pairs' || PAIRS.length)));
 let noteTimer = 0;
 let clockHandle = null;
 let paceHandle = null;   // Pace timer, separate from the exam's clockHandle
@@ -2700,6 +2705,54 @@ function recallKey(e){
   if (sess.revealed && (e.key === '1' || e.key === '2')) gradeCard(e.key === '2');
 }
 
+/* ---------- "Which service?" drill: short scenarios, kept in memory only ---------- */
+
+/* Each scenario takes the shape of a question, so the normal option rows can show it. */
+const PAIR_ITEMS = PAIRS.flatMap((g, gi) => g.cases.map((c, ci) => ({
+  id: 'pair-' + gi + '-' + ci, group: gi, type: 'single', stem: c.ask, options: g.options.map(o => o.name), why: g.options.map(o => o.use), answer: [c.answer], source: g.source
+})));
+function startPairs(items){
+  S.pairs = { queue: shuffle(items).slice(0, PAIR_SET), idx: 0, picked: null, missed: [], finished: false };
+  S.mode = 'pairs';
+  S.status = '';
+  pendingFocus = '#pairHeading';
+  render();
+  window.scrollTo(0, 0);
+  announce('Scenario 1 of ' + S.pairs.queue.length + '.');
+}
+function endPairs(){
+  S.pairs = null;
+  pendingFocus = '#pageHeading';
+  render();
+  window.scrollTo(0, 0);
+}
+function pickPair(i){
+  const sess = S.pairs;
+  if (!sess || sess.finished || sess.picked !== null) return;
+  const q = sess.queue[sess.idx];
+  if (!(i >= 0 && i < q.options.length)) return;
+  sess.picked = i;
+  if (i !== q.answer[0]) sess.missed.push(q);
+  pendingFocus = '#pairResult';
+  render();
+  announce(i === q.answer[0] ? 'Correct.' : 'Not correct. The answer is ' + q.options[q.answer[0]] + '.');
+}
+function nextPair(){
+  const sess = S.pairs;
+  if (!sess || sess.finished || sess.picked === null) return;
+  sess.picked = null;
+  if (sess.idx < sess.queue.length - 1){ sess.idx++; pendingFocus = '#pairHeading'; }
+  else { sess.finished = true; pendingFocus = '#summaryHeading'; }
+  render();
+  window.scrollTo(0, 0);
+  announce(sess.finished ? 'Set complete.' : 'Scenario ' + (sess.idx + 1) + ' of ' + sess.queue.length + '.');
+}
+function pairKey(e){
+  if (/^[1-9]$/.test(e.key)){ pickPair(Number(e.key) - 1); return; }
+  if (e.key !== 'Enter' || (e.target && (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' || e.target.tagName === 'SUMMARY'))) return;   // the focused control handles it
+  if (S.pairs && S.pairs.picked !== null){ e.preventDefault(); nextPair(); }
+}
+
 /* ---------- shared question actions ---------- */
 
 function togglePick(i, refocus = true){
@@ -3392,6 +3445,7 @@ function missWhyPanel(){
         <div class="rowcard-main">
           <span>${esc(g.label)}</span>
           <div class="rowcard-meta">${esc(g.fix)}</div>
+          ${g.label === MISS_WHY.confused.label && PAIRS.length ? '<button class="btn sm mt-2" type="button" data-act="go" data-mode="pairs">Open "Which service?"</button>' : ''}
           <button class="btn sm mt-2" type="button" data-act="practise-missed" data-ids="${g.ids.join(',')}" aria-label="Practise ${g.ids.length}: ${esc(g.label)}">Practise ${g.ids.length}</button>
         </div>
         <div class="rowcard-value">${g.ids.length}</div>
@@ -5414,6 +5468,73 @@ function recallSummary(){
 
 /* ---------- render ---------- */
 
+function pairsView(){
+  if (!S.pairs) return pairsHome();
+  return S.pairs.finished ? pairsSummary() : pairCard();
+}
+function pairsHome(){
+  return pageHead('Study · look-alike services', 'Which service?',
+      'Read one short scenario and choose between two or three services that are easy to mix up. This drill does not change your exam readiness.') +
+    `<div class="nextup">
+      <div>
+        <p class="eyebrow">Mixed set</p>
+        <h2>${PAIR_SET} scenarios from all groups</h2>
+        <p class="small muted">${PAIR_ITEMS.length} scenarios in ${PAIRS.length} groups. You get a new mix each time.</p>
+      </div>
+      <div class="row justify-end"><button class="btn primary" type="button" data-act="pairs-start">Start a mixed set</button></div>
+    </div>
+    <div class="panel mt-4">
+      <h2 class="m-0">Or choose one group</h2>
+      <ul class="rows mt-2">${PAIRS.map((g, i) => `<li class="rowcard">
+        <div class="rowcard-main"><span>${esc(g.title)}</span><div class="rowcard-meta">${esc(g.options.map(o => o.name).join(' · '))}</div></div>
+        <div><button class="btn sm" type="button" data-act="pairs-start" data-group="${i}" aria-label="Practise: ${esc(g.title)}">Practise</button></div>
+      </li>`).join('')}</ul>
+    </div>`;
+}
+function pairCard(){
+  const sess = S.pairs, q = sess.queue[sess.idx], done = sess.picked !== null;
+  const at = 'Scenario ' + (sess.idx + 1) + ' of ' + sess.queue.length;
+  return pageHead('Which service? · ' + at.toLowerCase(), 'Which service?', '') +
+    `<div class="panel">
+      ${progressLine(at, (sess.idx + (done ? 1 : 0)) / sess.queue.length * 100, 'Scenario progress')}
+      <div class="question-meta"><span class="badge accent">${esc(PAIRS[q.group].title)}</span></div>
+      <h2 id="pairHeading" class="question-text" tabindex="-1">${esc(q.stem)}</h2>
+      ${done ? '' : `<p class="small muted">Keys 1–${q.options.length}</p>`}
+      <div class="options">${optionRows(q, done ? [sess.picked] : [], { feedback: done, disabled: done, act: 'pair-pick' })}</div>
+      ${done ? `<div class="answer">
+        <h3 id="pairResult" tabindex="-1">${sess.picked === q.answer[0] ? 'Correct' : 'Not correct'}</h3>
+        ${sourceLink(q)}
+      </div>` : ''}
+      <div class="actionbar">
+        <button class="btn ghost" type="button" data-act="pairs-end">End drill</button>
+        <div class="actions">${done ? `<button class="btn primary" type="button" data-act="pairs-next">${sess.idx < sess.queue.length - 1 ? 'Next scenario' : 'See result'}</button>` : ''}</div>
+      </div>
+    </div>`;
+}
+function pairsSummary(){
+  const { queue, missed } = S.pairs, right = queue.length - missed.length, pct = Math.round(right / queue.length * 100);
+  return `<div class="pagehead"><div>
+      <p class="eyebrow">Which service? · set complete</p>
+      <h1 id="summaryHeading" tabindex="-1">${right} of ${queue.length} correct</h1>
+      <p class="lead">${missed.length ? 'Read the rules below, then do the missed scenarios again.' : 'You kept all of them apart.'}</p>
+    </div></div>
+    <div class="panel">
+      <div class="scoreline"><strong>${pct}%</strong><span class="muted">This result is not saved.</span></div>
+      <div class="row mt-4">
+        ${missed.length ? `<button class="btn primary" type="button" data-act="pairs-again">Do the ${missed.length} missed again</button>` : ''}
+        <button class="btn${missed.length ? '' : ' primary'}" type="button" data-act="pairs-start">New mixed set</button>
+        <button class="btn ghost" type="button" data-act="pairs-end">All groups</button>
+      </div>
+    </div>
+    ${missed.length ? `<div class="panel mt-4">
+      <h2>Missed</h2>
+      <ul class="rows">${missed.map(q => `<li class="rowcard"><div class="rowcard-main">
+        <div class="small muted">${esc(q.stem)}</div>
+        ${q.options.map((o, i) => `<div class="mt-1">${i === q.answer[0] ? `<strong>${esc(o)} ✓</strong>` : esc(o)}: ${esc(q.why[i])}</div>`).join('')}
+      </div></li>`).join('')}</ul>
+    </div>` : ''}`;
+}
+
 /* ---------- Cheat sheet: the decision tables as one searchable reference ---------- */
 
 function cheatCards(){
@@ -5544,6 +5665,12 @@ function studyView(){
           <p>Every decision table on one searchable page. This is the reference; recall cards test the same material.</p>
           <button class="btn" type="button" data-act="go" data-mode="cheat">Open cheat sheet</button>
         </div>
+        ${PAIRS.length ? `<div class="quickcard accent-primary">
+          <div class="quickcard-head">${tileIcon('layers', 'primary')}<div class="quickcard-title"><span class="eyebrow">Look-alike services</span><h3>Which service?</h3></div></div>
+          <div class="qcount">${PAIR_ITEMS.length}</div>
+          <p>Short scenarios. Choose between two or three services that are easy to mix up.</p>
+          <button class="btn" type="button" data-act="go" data-mode="pairs">Open the drill</button>
+        </div>` : ''}
       </div>
       <div class="panel mt-4">
         <label>
@@ -5668,7 +5795,7 @@ function toggleRead(id, done){
 function paintNav(){
   const due = drillDue().length;
   // Study is one destination for the reader, drill, recall, and cheat sheet.
-  const nav = { progress: 'progress', practice: 'practice', exam: 'exam', case: 'case', study: 'study', drill: 'study', recall: 'study', cheat: 'study' };
+  const nav = { progress: 'progress', practice: 'practice', exam: 'exam', case: 'case', study: 'study', drill: 'study', recall: 'study', cheat: 'study', pairs: 'study' };
   const current = nav[S.mode] || 'progress';
   document.querySelectorAll('.navbtn[data-mode]').forEach(b => {
     if (b.dataset.mode === current) b.setAttribute('aria-current', 'page');
@@ -5698,6 +5825,7 @@ function docTitle(){
   if (S.mode === 'drill') return 'Drill · ' + base;
   if (S.mode === 'recall') return 'Recall cards · ' + base;
   if (S.mode === 'cheat') return 'Cheat sheet · ' + base;
+  if (S.mode === 'pairs') return 'Which service? · ' + base;
   if (S.mode === 'study') return (S.study ? (DATA.chapters.find(c => c.id === S.study) || {}).title + ' · ' : '') + 'Study · ' + base;
   return 'Home · ' + base;
 }
@@ -5720,6 +5848,7 @@ function render(){
   else if (S.mode === 'drill') html += drillView();
   else if (S.mode === 'recall') html += recallView();
   else if (S.mode === 'cheat') html += cheatView();
+  else if (S.mode === 'pairs') html += pairsView();
   else if (S.mode === 'study') html += studyView();
   app.innerHTML = html;
   if (S.mode === 'practice') paceBegin();
@@ -5734,8 +5863,8 @@ function render(){
   }
 }
 /* ---------- Jump to (Ctrl+K) ---------- */
-const JUMP_MODES = [['progress', 'Home'], ['practice', 'Practice'], ['exam', 'Exam'], ['case', 'Case studies'], ['study', 'Study'], ['drill', 'Drill'], ['recall', 'Recall cards'], ['cheat', 'Cheat sheet']].filter(m => m[0] !== 'case' || PART('caseStudies'));
-const JUMP_SETS = [['starred', 'Starred questions'], ['mistakes', 'Mistakes'], ['trouble', 'Trouble spots']];   // typed words only, so the empty list stays at eight screens
+const JUMP_MODES = [['progress', 'Home'], ['practice', 'Practice'], ['exam', 'Exam'], ['case', 'Case studies'], ['study', 'Study'], ['drill', 'Drill'], ['recall', 'Recall cards'], ['cheat', 'Cheat sheet'], ['pairs', 'Which service?']].filter(m => (m[0] !== 'case' || PART('caseStudies')) && (m[0] !== 'pairs' || PAIRS.length));
+const JUMP_SETS = [['starred', 'Starred questions'], ['mistakes', 'Mistakes'], ['trouble', 'Trouble spots']];   // typed words only, so the empty list stays at the screens
 const JUMP_MAX = 10;
 let jumpShown = [];
 function jumpItems(term){
@@ -5796,7 +5925,7 @@ function setMode(mode){
   pendingFocus = '#pageHeading';
   render();
   window.scrollTo(0, 0);
-  announce(mode === 'progress' ? 'Home' : mode === 'case' ? 'Case studies' : mode === 'study' ? 'Study' : mode.charAt(0).toUpperCase() + mode.slice(1));
+  announce(mode === 'progress' ? 'Home' : mode === 'case' ? 'Case studies' : mode === 'study' ? 'Study' : mode === 'pairs' ? 'Which service?' : mode.charAt(0).toUpperCase() + mode.slice(1));
 }
 
 /* ---------- events ---------- */
@@ -5838,6 +5967,7 @@ function resetAllProgress(){
   S.practice = null;
   S.drill = null;
   S.recall = null;
+  S.pairs = null;
   S.recallAtHome = false;
   S.casePicks = {};
   S.caseScored = {};
@@ -6265,6 +6395,11 @@ app.addEventListener('click', async e => {
   if (act === 'resume-recall'){ resumeRecall(); return; }
   if (act === 'start-recall'){ startRecall(S.recallSection); return; }
   if (act === 'end-recall'){ endRecall(); return; }
+  if (act === 'pairs-start'){ startPairs(el.dataset.group === undefined ? PAIR_ITEMS : PAIR_ITEMS.filter(q => q.group === Number(el.dataset.group))); return; }
+  if (act === 'pairs-again'){ startPairs(S.pairs.missed); return; }
+  if (act === 'pairs-end'){ endPairs(); return; }
+  if (act === 'pairs-next'){ nextPair(); return; }
+  if (act === 'pair-pick'){ pickPair(Number(el.dataset.i)); return; }
   if (act === 'recall-back'){ setMode('drill'); return; }
   if (act === 'recall-reveal'){ revealCard(); return; }
   if (act === 'recall-grade'){ gradeCard(el.dataset.got === '1'); return; }
@@ -6736,6 +6871,7 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;   // browser shortcuts and held keys
   if (e.key === '?'){ e.preventDefault(); $('#keysDlg').showModal(); return; }
   if (S.mode === 'recall'){ recallKey(e); return; }
+  if (S.mode === 'pairs'){ pairKey(e); return; }
   if (S.mode === 'study'){ studyKey(e); return; }
   if (S.mode !== 'practice' && S.mode !== 'drill' && S.mode !== 'exam') return;
   const q = currentQuestion();

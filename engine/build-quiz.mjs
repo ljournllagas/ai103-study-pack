@@ -458,7 +458,23 @@ if (existsSync(path.join(dir, "glossary.json"))) {
   }).find(Boolean);
   if (bad) { console.error(`glossary.json: ${bad}`); process.exit(1); }
 }
-const html = template.replace("/*__CSS__*/", () => css.replace(/<\/style/gi, "<\\/style")).replace("/*__DATA__*/", () => JSON.stringify({ ...payload, chapters, glossary }).replace(/</g, "\\u003c"));
+// Optional look-alike services for the "Which service?" drill, page only: [{ title, source, options: [{ name, use }], cases: [{ ask, answer }] }].
+let pairs = [];
+if (existsSync(path.join(dir, "pairs.json"))) {
+  try { pairs = JSON.parse(await readFile(path.join(dir, "pairs.json"), "utf8")); }
+  catch (e) { console.error(`pairs.json: invalid JSON — ${e.message}`); process.exit(1); }
+  const text = s => typeof s === "string" && s.trim() !== "";
+  const bad = !Array.isArray(pairs) ? "expected an array" : pairs.map(g => {
+    const at = `group ${JSON.stringify(g?.title)}`;
+    if (!g || !text(g.title) || !text(g.source) || !g.source.startsWith("https://")) return `${at} needs a title and an https source`;
+    if (!Array.isArray(g.options) || g.options.length < 2 || g.options.length > 3 || !g.options.every(o => text(o?.name) && text(o?.use))) return `${at} needs 2 or 3 options, each with a name and a use`;
+    if (!Array.isArray(g.cases) || !g.cases.every(c => text(c?.ask) && Number.isInteger(c.answer) && g.options[c.answer])) return `${at} has a bad case`;
+    const never = g.options.find((o, i) => !g.cases.some(c => c.answer === i));
+    return never ? `${at}: "${never.name}" is never the answer` : "";
+  }).find(Boolean);
+  if (bad) { console.error(`pairs.json: ${bad}`); process.exit(1); }
+}
+const html = template.replace("/*__CSS__*/", () => css.replace(/<\/style/gi, "<\\/style")).replace("/*__DATA__*/", () => JSON.stringify({ ...payload, chapters, glossary, pairs }).replace(/</g, "\\u003c"));
 await mkdir(site, { recursive: true });
 await writeFile(path.join(site, "quiz.html"), html, "utf8");
 // The service worker and manifest are rendered per exam; the icons are the exam's own files, served from its base.

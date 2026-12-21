@@ -1244,7 +1244,8 @@ test("the Code reading chip filters, combines and clears", async () => {
   app.run("S.mode = 'practice'; ensurePractice()");
   assert.match(app.run("practiceView()"), new RegExp(`data-act="code"\\s+aria-pressed="false">Code reading \\(${codeCount}\\)`));
   await app.click({ act: "code" });
-  assert.equal(app.run("S.practice.queue.length"), codeCount);
+  assert.equal(app.run("S.practice.queue.length"), Math.min(20, codeCount));   // the default set size
+  assert.ok(app.run("S.practice.queue.every(q => q.code)"));
   app.run("S.filters.domain = 'vision'");
   assert.equal(app.run("filteredPool().length"), app.run("QUESTIONS.filter(q => q.code && q.domain === 'vision').length"));
   app.run("S.filters.mistakes = true; buildPracticeSet()");
@@ -5715,7 +5716,7 @@ test("jump: Ctrl+K and Cmd+K open it, a plain K, Shift, Alt or an open modal do 
 test("jump: no words lists the screens, words match screens and chapters, long words add a practise entry", () => {
   const app = load();
   const none = app.json("jumpItems('')");
-  assert.deepEqual(none.map(i => i.id), ["progress", "practice", "exam", "case", "study", "drill", "recall", "cheat"]);
+  assert.deepEqual(none.map(i => i.id), ["progress", "practice", "exam", "case", "study", "drill", "recall", "cheat", "pairs"]);
   assert.ok(none.every(i => i.kind === "Screen"), "no practise entry without words");
   const cheat = app.json("jumpItems('Cheat')");
   assert.deepEqual(cheat.map(i => i.kind), ["Screen", "Practice"]);
@@ -6472,6 +6473,64 @@ test("glossary: terms match whole words only", () => {
   const hit = text => app.json(`wordsIn({ stem: ${JSON.stringify(text)}, options: [], explanation: '' }).map(g => g.term)`);
   assert.ok(hit("Use RAG here.").some(t => /RAG/.test(t)));
   assert.ok(!hit("Drag the fragment.").some(t => /RAG/.test(t)));
+});
+
+/* ---------- "Which service?" drill ---------- */
+
+test("which service: a miss shows every rule, comes back in the missed set, and saves nothing", async () => {
+  const app = load();
+  assert.ok(app.run("PAIRS.length") >= 20);
+  app.run("setMode('study')");
+  assert.match(app.html(), /data-mode="pairs"/);
+  await app.click({ act: "go", mode: "pairs" });
+  assert.match(app.html(), /Start a mixed set/);
+  const before = app.json("saved");
+  await app.click({ act: "pairs-start" });
+  assert.equal(app.run("S.pairs.queue.length"), 10);
+  assert.doesNotMatch(app.html(), /opt-why|Correct answer/, "no hint before the pick");
+  app.run("nextPair()");
+  assert.equal(app.run("S.pairs.idx"), 0, "no skip without an answer");
+  const wrong = app.run("(S.pairs.queue[0].answer[0] + 1) % S.pairs.queue[0].options.length");
+  await app.click({ act: "pair-pick", i: String(wrong) });
+  await app.click({ act: "pair-pick", i: String(app.run("S.pairs.queue[0].answer[0]")) });
+  assert.equal(app.run("S.pairs.picked"), wrong, "the first pick counts");
+  assert.match(app.html(), /Not correct/);
+  assert.equal((app.html().match(/class="opt-why"/g) || []).length, app.run("S.pairs.queue[0].options.length"));
+  await app.click({ act: "pairs-next" });
+  for (let i = 1; i < 10; i++) app.run("pickPair(S.pairs.queue[S.pairs.idx].answer[0]); nextPair()");
+  assert.match(app.html(), /9 of 10 correct/);
+  assert.deepEqual(app.json("saved"), before, "nothing is saved");
+  const missed = app.json("S.pairs.missed.map(q => q.id)");
+  await app.click({ act: "pairs-again" });
+  assert.deepEqual(app.json("S.pairs.queue.map(q => q.id)"), missed);
+  await app.click({ act: "pairs-end" });
+  await app.click({ act: "pairs-start", group: "0" });
+  assert.ok(app.json("S.pairs.queue").every(q => q.group === 0));
+});
+
+test("which service: number keys pick, Enter goes on, a focused button keeps its own Enter", () => {
+  const app = load();
+  app.run("startPairs(PAIR_ITEMS)");
+  const key = (k, tag) => app.run(`pairKey({ key: '${k}', target: ${tag ? `{ tagName: '${tag}' }` : null}, preventDefault() {} })`);
+  key("Enter"); key("9");
+  assert.equal(app.run("S.pairs.picked"), null);
+  key("2");
+  assert.equal(app.run("S.pairs.picked"), 1);
+  key("Enter", "BUTTON");
+  assert.equal(app.run("S.pairs.idx"), 0);
+  key("Enter");
+  assert.equal(app.run("S.pairs.idx"), 1);
+});
+
+test("which service: the build stops on a group with an option that is never the answer", () => {
+  const root = makeFixtureRoot("x");
+  try {
+    const f = path.join(root, "exams", "x", "pairs.json");
+    writeFileSync(f, JSON.stringify([{ title: "T", source: "https://learn.microsoft.com/x", options: [{ name: "A", use: "a" }, { name: "B", use: "b" }], cases: [{ ask: "?", answer: 0 }] }]));
+    const r = runEngine("build-quiz.mjs", ["--exam", "x"], root);
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr + r.stdout, /"B" is never the answer/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 /* ---------- stars on case questions ---------- */

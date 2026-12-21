@@ -388,5 +388,525 @@
     ],
     "explanation": "A vectorizer is defined in a search index and assigned to vector fields through a vector profile. At query time it calls an embedding model to generate a vector from the query input. Indexers run at ingestion, and the semantic ranker reranks results rather than embedding queries.",
     "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-configure-vectorizer"
+  },
+  {
+    "id": "CODE-17",
+    "domain": "genai",
+    "skill": "Responses API",
+    "type": "single",
+    "stem": "A long report job is created and its status is still queued. The loop ends after a few seconds and the program prints an empty line. What must change?",
+    "lang": "python",
+    "code": "job = openai.responses.create(\n    input=\"Write the full market report.\",\n    background=True,\n)\nwhile job.status == \"queued\":\n    sleep(2)\n    job = openai.responses.retrieve(job.id)\nprint(job.output_text)",
+    "options": [
+      "Also poll while the status is in_progress",
+      "Increase sleep(2) to sleep(60) in the loop",
+      "Set background to False inside the loop",
+      "Call responses.create in the loop instead"
+    ],
+    "why": [
+      null,
+      "A longer wait still leaves the loop as soon as the status changes from queued to in_progress.",
+      "The background setting belongs to the create request; the loop only reads the job's status.",
+      "Another create call starts a new job; it does not read the first job's result."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A background response moves from queued to in_progress before it completes. The loop stops at the first change, so it prints before there is any text. The documented loop polls while the status is either queued or in_progress. A longer sleep, a changed setting or a new job doesn't wait for completion.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components"
+  },
+  {
+    "id": "CODE-18",
+    "domain": "genai",
+    "skill": "Tool approval",
+    "type": "single",
+    "stem": "The user approves the tool call, but the agent does not run the pending refund. What is missing from the second run?",
+    "lang": "python",
+    "code": "session = agent.create_session()\nresult = await agent.run(\"Refund order 88.\", session=session)\nrequest = result.user_input_requests[0]\nreply = Message(\n    role=\"user\",\n    contents=[request.to_function_approval_response(True)],\n)\nfinal = await agent.run(reply)",
+    "options": [
+      "The same session: agent.run(reply, session=session)",
+      "A new session: agent.run(reply, session=agent.create_session())",
+      "The original question: agent.run([\"Refund order 88.\", \"Approved\"])",
+      "A different role: Message(role=\"system\", contents=[...]) for the approval"
+    ],
+    "why": [
+      null,
+      "A new session holds no pending request, so the approval has nothing to match.",
+      "Plain text is not an approval response, and this run also has no session with the pending request.",
+      "The documented approval message uses the user role; the role is not the fault here."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The pending approval request is recorded in the session. The approval response must go back in the same AgentSession so the framework can match it and run the tool. A new session, or no session, holds no pending request, and plain text is not an approval response.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval"
+  },
+  {
+    "id": "CODE-19",
+    "domain": "genai",
+    "skill": "Conversations",
+    "type": "single",
+    "stem": "This function handles each chat message. The agent answers every message as if it were the first one. What is the fix?",
+    "lang": "python",
+    "code": "def on_message(text):\n    conversation = openai.conversations.create()\n    response = openai.responses.create(\n        conversation=conversation.id,\n        input=text,\n    )\n    return response.output_text",
+    "options": [
+      "Create the conversation once for each chat",
+      "Pass the conversation object instead of its ID",
+      "Create two conversations, one for each speaker",
+      "Return response.id from the function as well"
+    ],
+    "why": [
+      null,
+      "The API takes the ID; sending the object doesn't bring back earlier turns.",
+      "More conversations split the history further. One conversation holds both sides of the chat.",
+      "Returning an ID links nothing unless a later request passes it."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A conversation keeps the history only when later turns use the same conversation ID. This function makes an empty conversation for each message, so nothing earlier is there to read. Create it once per chat, store its ID and pass that ID on each turn.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components"
+  },
+  {
+    "id": "CODE-20",
+    "domain": "genai",
+    "skill": "Function tools",
+    "type": "single",
+    "stem": "The model sometimes invents a tenant_id value. The app already knows the correct value for each run. Which change keeps tenant_id out of the model's control?",
+    "lang": "python",
+    "code": "@tool\ndef list_invoices(month: str, tenant_id: str) -> str:\n    \"\"\"List the invoices of a tenant for one month.\"\"\"\n    return billing.list(tenant_id, month)\n\nresult = await agent.run(\"Show my March invoices.\")",
+    "options": [
+      "Read it from a FunctionInvocationContext parameter, and pass it to run in function_invocation_kwargs",
+      "Give tenant_id a clearer description with Annotated and Field, so that the model knows it must not guess the value",
+      "Add the tenant ID to the agent's instructions and tell the model to copy it exactly into every call that it makes",
+      "Rename the parameter to _tenant_id, because a leading underscore removes it from the schema"
+    ],
+    "why": [
+      null,
+      "A better description still leaves the value for the model to supply.",
+      "Instructions still let the model write the value, so it can be wrong or changed by a prompt.",
+      "The documented way to hide a value is the injected context parameter, not a naming rule."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Normal parameters are values that the model supplies. Runtime-only values, such as a tenant ID, go in FunctionInvocationContext and are passed with function_invocation_kwargs. The context parameter is hidden from the schema, so the model can't see or invent the value. Descriptions and instructions leave the model in control.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/agents/tools/function-tools"
+  },
+  {
+    "id": "CODE-21",
+    "domain": "genai",
+    "skill": "Function tools",
+    "type": "single",
+    "stem": "The model asks for both tools in one assistant message. Sometimes the total is read before the item is added. Which setting fixes the order?",
+    "lang": "python",
+    "code": "basket = []\n\n@tool\ndef add_item(price: float) -> str:\n    \"\"\"Add an item to the basket.\"\"\"\n    basket.append(price)\n    return \"added\"\n\n@tool\ndef get_total() -> float:\n    \"\"\"Return the basket total.\"\"\"\n    return sum(basket)",
+    "options": [
+      "allow_concurrent_invocation set to False in the client's function invocation configuration",
+      "max_function_calls set to 1 in the client's function invocation configuration, so that only one of the two tools can run",
+      "approval_mode set to always_require on get_total, so that a person starts the second tool",
+      "max_iterations set to 2 in the client's function invocation configuration"
+    ],
+    "why": [
+      null,
+      "A limit of one call stops tool use after the limit; it does not put the two calls in order.",
+      "Approval adds a person to the process, but it is not the setting for the order of tools in one message.",
+      "Iterations count round trips to the model, not the order of calls inside one message."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Function calls from one assistant message run at the same time by default. These tools share the basket list, so the result depends on timing. Setting allow_concurrent_invocation to False runs them in the model's order. The call and iteration limits control how much runs, not the order.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/agents/tools/function-tools"
+  },
+  {
+    "id": "CODE-22",
+    "domain": "genai",
+    "skill": "Orchestration",
+    "type": "single",
+    "stem": "The reviewer must judge only the translated text, but it keeps commenting on the user's original request. Which change to the builder fixes this?",
+    "lang": "python",
+    "code": "workflow = SequentialBuilder(\n    participants=[writer, translator, reviewer],\n).build()",
+    "options": [
+      "Add chain_only_agent_responses=True",
+      "Add intermediate_output_from=[translator]",
+      "Change SequentialBuilder to ConcurrentBuilder",
+      "Move reviewer to the start of the list"
+    ],
+    "why": [
+      null,
+      "This setting shows the translator's output as events; it does not change what the reviewer reads.",
+      "Concurrent agents work on the same task independently, so the reviewer would never see the translation.",
+      "In first position the reviewer runs before there is any translation to judge."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "By default each agent reads the previous agent's full conversation, input messages included. With chain_only_agent_responses=True each agent reads only the previous agent's response messages, so the reviewer sees the translation alone. The intermediate setting changes which events you receive, not what the agents read.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential"
+  },
+  {
+    "id": "CODE-23",
+    "domain": "genai",
+    "skill": "Orchestration",
+    "type": "single",
+    "stem": "A team expects this loop to show the work of all three agents. What does it receive?",
+    "lang": "python",
+    "code": "workflow = SequentialBuilder(\n    participants=[writer, reviewer, editor],\n).build()\n\nasync for event in workflow.run(task, stream=True):\n    if event.type == \"output\":\n        show(event.data)",
+    "options": [
+      "Output from editor only",
+      "Output from writer, reviewer and editor, in that order",
+      "Output from writer only, because it receives the task",
+      "One merged summary that the builder writes for all three agents"
+    ],
+    "why": [
+      null,
+      "Earlier participants appear only when you name them in intermediate_output_from, and then as intermediate events.",
+      "The first participant is not the default output source; the last one is.",
+      "A sequential workflow doesn't write a summary; its output is the last agent's response."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "SequentialBuilder makes the last participant the source of the terminal output. To see the earlier agents, name them in intermediate_output_from and also handle events of type intermediate. No merged summary is made.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential"
+  },
+  {
+    "id": "CODE-24",
+    "domain": "genai",
+    "skill": "Orchestration",
+    "type": "single",
+    "stem": "The workflow must return one short recommendation. It returns three separate messages instead. What should the team add?",
+    "lang": "python",
+    "code": "workflow = ConcurrentBuilder(\n    participants=[researcher, marketer, legal],\n).build()",
+    "options": [
+      "A callback in with_aggregator that writes the recommendation from the results",
+      "intermediate_output_from with all three participants, so that their answers are joined into one message",
+      "chain_only_agent_responses=True, so that each agent shortens the answer of the agent before it",
+      "A fourth participant that is told in its instructions to summarize the other three answers"
+    ],
+    "why": [
+      null,
+      "This surfaces each agent's output as extra events; it joins nothing.",
+      "That is a sequential builder setting. Concurrent agents don't read each other's answers.",
+      "A fourth participant runs at the same time as the others, so it can't read their answers."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The default aggregator returns one assistant message for each participant. A custom aggregator replaces that behaviour and can turn the results into one text. A fourth participant would run in parallel with the others, so it has no answers to summarize.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/concurrent"
+  },
+  {
+    "id": "CODE-25",
+    "domain": "genai",
+    "skill": "Orchestration",
+    "type": "single",
+    "stem": "This workflow runs at night with no user present. It stops as soon as an agent answers without handing off. Which call lets it continue?",
+    "lang": "python",
+    "code": "workflow = (\n    HandoffBuilder(\n        name=\"night_triage\",\n        participants=[triage, billing, shipping],\n    )\n    .with_start_agent(triage)\n    .build()\n)",
+    "options": [
+      "with_autonomous_mode()",
+      "enable_return_to_previous(False)",
+      "add_handoff(triage, [billing, shipping])",
+      "with_start_agent(billing) in place of triage"
+    ],
+    "why": [
+      null,
+      "This changes which agent receives the user's reply; the workflow still waits for that reply.",
+      "This limits who can take over the conversation; it doesn't remove the wait for input.",
+      "Another start agent also waits for input when it answers without a handoff."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Handoff is interactive: when an agent doesn't hand off, the workflow asks for user input. Autonomous mode answers those requests with a default message, so the agents continue on their own. You can also set a turn limit for each agent. The other calls change routing only.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff"
+  },
+  {
+    "id": "CODE-26",
+    "domain": "genai",
+    "skill": "Streaming",
+    "type": "single",
+    "stem": "Users see nothing for several seconds, and then the whole answer appears at once. Which change shows the text while the model writes it?",
+    "lang": "python",
+    "code": "stream = client.responses.create(\n    model=\"MODEL_NAME\",\n    input=question,\n    stream=True,\n)\nfor event in stream:\n    if event.type == \"response.completed\":\n        print(event.response.output_text)",
+    "options": [
+      "Print event.delta for each response.output_text.delta event",
+      "Print event.response for each response.created event",
+      "Remove stream=True and print the text after the call",
+      "Set background=True and poll until the job ends"
+    ],
+    "why": [
+      null,
+      "The created event comes at the start, before there is any text to show.",
+      "Without streaming, the user still waits for the whole answer.",
+      "Background mode is for long jobs that you poll; the text still appears only at the end."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The request does stream, but the loop ignores every event until the last one. The text arrives in response.output_text.delta events, and each one holds a small piece in event.delta. Print those pieces as they arrive. The other changes still show the answer only at the end, or show nothing.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses"
+  },
+  {
+    "id": "CODE-27",
+    "domain": "genai",
+    "skill": "Structured output",
+    "type": "single",
+    "stem": "The code needs a Ticket object, but the last line fails because output_text is a string. Which attribute should it use?",
+    "lang": "python",
+    "code": "class Ticket(BaseModel):\n    product: str\n    severity: int\n\nresponse = client.responses.parse(\n    model=\"MODEL_NAME\",\n    input=email_text,\n    text_format=Ticket,\n)\nprint(response.output_text.severity)",
+    "options": [
+      "response.output_parsed",
+      "response.output[0].arguments",
+      "response.choices[0].message.parsed",
+      "response.text_format"
+    ],
+    "why": [
+      null,
+      "Arguments belong to a function call item; this request defines no function.",
+      "That is the shape of a Chat Completions result, not a Responses API result.",
+      "text_format is the request parameter that names the model class; it holds no result."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "responses.parse turns the Pydantic model into a JSON Schema and returns the parsed value in output_parsed, so response.output_parsed.severity works. The choices path belongs to Chat Completions, and arguments belong to function calls.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs"
+  },
+  {
+    "id": "CODE-28",
+    "domain": "genai",
+    "skill": "Structured output",
+    "type": "single",
+    "stem": "The functions use strict schemas. When the model calls both functions in one turn, the arguments don't always match the schemas. What should the request set?",
+    "lang": "python",
+    "code": "response = client.chat.completions.create(\n    model=\"MODEL_NAME\",\n    messages=messages,\n    tools=[\n        openai.pydantic_function_tool(GetOrder),\n        openai.pydantic_function_tool(GetRefund),\n    ],\n)",
+    "options": [
+      "parallel_tool_calls=False",
+      "tool_choice=\"none\"",
+      "temperature=0 and top_p=0",
+      "response_format={\"type\": \"json_object\"}"
+    ],
+    "why": [
+      null,
+      "This stops the model from calling any function.",
+      "Lower randomness doesn't make structured outputs work with parallel calls.",
+      "JSON mode gives valid JSON in the answer, but it doesn't follow a schema or change function arguments."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Structured outputs don't support parallel function calls. With parallel_tool_calls set to False, the model makes one call at a time and the strict schema applies. Turning tools off, lowering the temperature or using JSON mode doesn't solve that limit.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs"
+  },
+  {
+    "id": "CODE-29",
+    "domain": "genai",
+    "skill": "Parameters",
+    "type": "single",
+    "stem": "The deployment changed from a standard chat model to gpt-5-mini, a reasoning model. The request now returns an error about an unsupported parameter. What is the fix?",
+    "lang": "python",
+    "code": "response = client.chat.completions.create(\n    model=\"gpt-5-mini\",\n    messages=messages,\n    max_tokens=800,\n)",
+    "options": [
+      "Use max_completion_tokens instead of max_tokens",
+      "Keep max_tokens and add temperature=1",
+      "Use max_output_tokens instead of max_tokens",
+      "Keep max_tokens and lower reasoning_effort"
+    ],
+    "why": [
+      null,
+      "max_tokens is still in the request, and temperature is also on the unsupported list.",
+      "max_output_tokens is the Responses API name; this call uses Chat Completions.",
+      "Reasoning effort is supported, but the unsupported max_tokens is still there."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Reasoning models such as gpt-5-mini don't support max_tokens. In the Chat Completions API, the limit is max_completion_tokens, and it covers reasoning tokens and visible text. The Responses API uses the name max_output_tokens. Adding other parameters leaves the unsupported one in place.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning"
+  },
+  {
+    "id": "CODE-30",
+    "domain": "genai",
+    "skill": "Tools",
+    "type": "single",
+    "stem": "Code Interpreter made a chart, and note is its container_file_citation annotation. The download fails because the file isn't found. Which call gets the chart?",
+    "lang": "python",
+    "code": "note = message.content[-1].annotations[-1]\nchart = openai.files.content(note.file_id)\nwith open(\"chart.png\", \"wb\") as f:\n    f.write(chart.read())",
+    "options": [
+      "openai.containers.files.content.retrieve(file_id=note.file_id, container_id=note.container_id)",
+      "openai.vector_stores.files.retrieve(file_id=note.file_id, vector_store_id=note.container_id)",
+      "openai.files.create(purpose=\"assistants\", file=note.filename), and then the same download call again",
+      "openai.responses.retrieve(note.file_id), and then read the chart from the output_text of that response"
+    ],
+    "why": [
+      null,
+      "A vector store holds files for File Search; Code Interpreter writes its files in a container.",
+      "This uploads a file. It doesn't fetch the chart from the container.",
+      "A file ID isn't a response ID, and a chart isn't in the text of a response."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Files that Code Interpreter makes are in its container, not in the normal file store. The annotation gives both the file ID and the container ID, and the download needs both. Vector stores serve File Search, and a new upload doesn't return the chart.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter"
+  },
+  {
+    "id": "CODE-31",
+    "domain": "genai",
+    "skill": "Evaluation",
+    "type": "single",
+    "stem": "This evaluation must check which tools the agent called. The evaluator receives no tool data. Which mapping is correct?",
+    "lang": "python",
+    "code": "data_mapping={\n    \"query\": \"{{item.query}}\",\n    \"response\": \"{{sample.output_text}}\",\n}",
+    "options": [
+      "\"response\": \"{{sample.output_items}}\"",
+      "\"response\": \"{{item.output_text}}\"",
+      "\"response\": \"{{item.query}}\"",
+      "\"response\": \"{{sample.output_text.tools}}\""
+    ],
+    "why": [
+      null,
+      "The item prefix reads your test data, not what the agent answered.",
+      "This sends the question to the evaluator as if it were the answer.",
+      "output_text is only the message text, so it has no tool data inside it."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "sample.output_text is only the message text. sample.output_items is the full agent response, including the tool calls, so an evaluator that checks tools needs it. The item prefix reads fields from your test data.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluate-agent"
+  },
+  {
+    "id": "CODE-32",
+    "domain": "genai",
+    "skill": "Toolbox",
+    "type": "single",
+    "stem": "A team promotes version 4 of its toolbox to default, but this agent still uses the tools of version 3. Which URL lets the agent follow each promoted version without a code change?",
+    "lang": "python",
+    "code": "url = (\n    f\"{PROJECT_ENDPOINT}/toolboxes/support-tools\"\n    \"/versions/3/mcp?api-version=v1\"\n)\ntools = FoundryToolbox(credential, url=url)",
+    "options": [
+      "{PROJECT_ENDPOINT}/toolboxes/support-tools/mcp?api-version=v1",
+      "{PROJECT_ENDPOINT}/toolboxes/support-tools/versions/4/mcp?api-version=v1",
+      "{PROJECT_ENDPOINT}/toolboxes/support-tools/versions/3/mcp?api-version=v4",
+      "{PROJECT_ENDPOINT}/agents/support-tools/versions/default/mcp?api-version=v1"
+    ],
+    "why": [
+      null,
+      "This works for version 4 only; the next promotion needs another code change.",
+      "api-version is the version of the API, not of the toolbox.",
+      "A toolbox isn't under the agents path, and this isn't one of the two documented endpoints."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A toolbox has two endpoints. The one with a version number is for testing that version. The consumer endpoint has no version number and always serves the default version, so agents get a promoted version with no code change.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox"
+  },
+  {
+    "id": "CODE-33",
+    "domain": "genai",
+    "skill": "Tools",
+    "type": "single",
+    "stem": "Users who type exact titles get good answers, but users who ask in their own words get none. The index already has a vector field and a semantic configuration. What should change?",
+    "lang": "python",
+    "code": "AISearchIndexResource(\n    project_connection_id=connection.id,\n    index_name=\"policies\",\n    query_type=AzureAISearchQueryType.SIMPLE,\n)",
+    "options": [
+      "Set query_type to the vector_semantic_hybrid value",
+      "Set top_k to 50 with the simple query type",
+      "Add the same index again through a second connection",
+      "Remove the project_connection_id parameter"
+    ],
+    "why": [
+      null,
+      "More results of a keyword search still miss documents that use different words.",
+      "The same index with the same query type returns the same results.",
+      "The connection ID is required; without it the tool can't reach the index."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The simple query type matches words, so a question in other words finds little. vector_semantic_hybrid joins keyword and vector search and then reranks by meaning. It is also the tool's default value. A higher top_k or a second copy of the index doesn't change how the text is matched.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/ai-search"
+  },
+  {
+    "id": "CODE-34",
+    "domain": "genai",
+    "skill": "Observability",
+    "type": "single",
+    "stem": "A review finds customer messages in the production traces. The team still needs span timing and tool names. Which change should it make?",
+    "lang": "python",
+    "code": "use_microsoft_opentelemetry(\n    enable_azure_monitor=True,\n    azure_monitor_connection_string=CONNECTION,\n    sampling_ratio=1.0,\n    enable_sensitive_data=True,\n)",
+    "options": [
+      "Set enable_sensitive_data to False only",
+      "Set enable_azure_monitor to False and keep the rest",
+      "Set sampling_ratio to 0.1 and keep the rest",
+      "Write the traces to a local file instead"
+    ],
+    "why": [
+      null,
+      "This stops the export, so the team loses the timing and tool data that it needs.",
+      "Sampling records fewer traces, but those traces still hold customer messages.",
+      "This moves the customer messages to a file and removes the traces from Application Insights."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "enable_sensitive_data controls whether prompts and answers are recorded in the traces. It is useful in development and should be off in production. The spans, with their timing, are still sent. Sampling only reduces the number of traces that hold customer text.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-framework"
+  },
+  {
+    "id": "CODE-35",
+    "domain": "genai",
+    "skill": "Function tools",
+    "type": "single",
+    "stem": "The agent never uses this tool for questions about delivery dates. What does the model know about the tool, and what is the best fix?",
+    "lang": "python",
+    "code": "@tool\ndef lookup(x: str) -> str:\n    return shipping.get_date(x)\n\nagent = Agent(client=client, tools=[lookup])",
+    "options": [
+      "Only the name lookup and a parameter x; add a clear name, a description and parameter text",
+      "The full function body; add comments beside the return line so that the model can read what it does",
+      "Nothing, because tools must be written in the instructions; paste the function's code there",
+      "The return type only; change it from str to a date type so that the model knows it returns dates"
+    ],
+    "why": [
+      null,
+      "The model doesn't see the code or its comments; it sees the name, the description and the schema.",
+      "The tools list already gives the tool to the model. The code doesn't belong in the instructions.",
+      "The model chooses a tool by its name and description, not by a Python return type."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The framework sends the function's name, its docstring as the description and a schema of its parameters. This function has no docstring and has vague names, so the model can't tell when to use it. Set a name and description in the decorator, or write a docstring, and describe the parameter.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/agents/tools/function-tools"
+  },
+  {
+    "id": "CODE-36",
+    "domain": "genai",
+    "skill": "Agents",
+    "type": "single",
+    "stem": "This loop works for simple questions. It fails with an attribute error when the agent uses web search. What is the fix?",
+    "lang": "python",
+    "code": "for item in response.output:\n    print(item.content[0].text)",
+    "options": [
+      "Read content only when item.type is \"message\"",
+      "Read item.content[1].text in place of index 0",
+      "Read only the first item in response.output",
+      "Turn off web search when text is needed"
+    ],
+    "why": [
+      null,
+      "A web search item has no content list, so another position in the list also fails.",
+      "With tool use, the first item can be the tool call and not the answer.",
+      "Tool call items and the final message are in the same response by design."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "When an agent uses a tool, response.output has tool call items, such as web_search_call, beside the final message. Only the message has content with text. Check item.type first, or read response.output_text when you need only the text.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components"
   }
 ]

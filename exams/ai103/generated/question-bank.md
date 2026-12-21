@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**463 questions.** Plan and manage: 122 · Generative AI and agents: 132 · Computer vision: 56 · Text analysis and speech: 62 · Information extraction: 91
+**483 questions.** Plan and manage: 122 · Generative AI and agents: 152 · Computer vision: 56 · Text analysis and speech: 62 · Information extraction: 91
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -2094,6 +2094,490 @@ tool = MCPTool(
 With require_approval set to always, the application reviews the requested server, tool and arguments, then continues by submitting an mcp_approval_response in the same conversation. Nothing approves by itself, and calling the server by hand or renaming the label bypasses the control rather than satisfying it.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol)
+
+### CODE-17 · Responses API
+
+A long report job is created and its status is still queued. The loop ends after a few seconds and the program prints an empty line. What must change?
+
+```python
+job = openai.responses.create(
+    input="Write the full market report.",
+    background=True,
+)
+while job.status == "queued":
+    sleep(2)
+    job = openai.responses.retrieve(job.id)
+print(job.output_text)
+```
+
+- **A.** Also poll while the status is in_progress
+- **B.** Set background to False inside the loop
+- **C.** Call responses.create in the loop instead
+- **D.** Increase sleep(2) to sleep(60) in the loop
+
+**Answer:** A
+
+A background response moves from queued to in_progress before it completes. The loop stops at the first change, so it prints before there is any text. The documented loop polls while the status is either queued or in_progress. A longer sleep, a changed setting or a new job doesn't wait for completion.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components)
+
+### CODE-18 · Tool approval
+
+The user approves the tool call, but the agent does not run the pending refund. What is missing from the second run?
+
+```python
+session = agent.create_session()
+result = await agent.run("Refund order 88.", session=session)
+request = result.user_input_requests[0]
+reply = Message(
+    role="user",
+    contents=[request.to_function_approval_response(True)],
+)
+final = await agent.run(reply)
+```
+
+- **A.** The original question: agent.run(["Refund order 88.", "Approved"])
+- **B.** The same session: agent.run(reply, session=session)
+- **C.** A different role: Message(role="system", contents=[...]) for the approval
+- **D.** A new session: agent.run(reply, session=agent.create_session())
+
+**Answer:** B
+
+The pending approval request is recorded in the session. The approval response must go back in the same AgentSession so the framework can match it and run the tool. A new session, or no session, holds no pending request, and plain text is not an approval response.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval)
+
+### CODE-19 · Conversations
+
+This function handles each chat message. The agent answers every message as if it were the first one. What is the fix?
+
+```python
+def on_message(text):
+    conversation = openai.conversations.create()
+    response = openai.responses.create(
+        conversation=conversation.id,
+        input=text,
+    )
+    return response.output_text
+```
+
+- **A.** Create two conversations, one for each speaker
+- **B.** Return response.id from the function as well
+- **C.** Pass the conversation object instead of its ID
+- **D.** Create the conversation once for each chat
+
+**Answer:** D
+
+A conversation keeps the history only when later turns use the same conversation ID. This function makes an empty conversation for each message, so nothing earlier is there to read. Create it once per chat, store its ID and pass that ID on each turn.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components)
+
+### CODE-20 · Function tools
+
+The model sometimes invents a tenant_id value. The app already knows the correct value for each run. Which change keeps tenant_id out of the model's control?
+
+```python
+@tool
+def list_invoices(month: str, tenant_id: str) -> str:
+    """List the invoices of a tenant for one month."""
+    return billing.list(tenant_id, month)
+
+result = await agent.run("Show my March invoices.")
+```
+
+- **A.** Rename the parameter to _tenant_id, because a leading underscore removes it from the schema
+- **B.** Add the tenant ID to the agent's instructions and tell the model to copy it exactly into every call that it makes
+- **C.** Read it from a FunctionInvocationContext parameter, and pass it to run in function_invocation_kwargs
+- **D.** Give tenant_id a clearer description with Annotated and Field, so that the model knows it must not guess the value
+
+**Answer:** C
+
+Normal parameters are values that the model supplies. Runtime-only values, such as a tenant ID, go in FunctionInvocationContext and are passed with function_invocation_kwargs. The context parameter is hidden from the schema, so the model can't see or invent the value. Descriptions and instructions leave the model in control.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/agents/tools/function-tools)
+
+### CODE-21 · Function tools
+
+The model asks for both tools in one assistant message. Sometimes the total is read before the item is added. Which setting fixes the order?
+
+```python
+basket = []
+
+@tool
+def add_item(price: float) -> str:
+    """Add an item to the basket."""
+    basket.append(price)
+    return "added"
+
+@tool
+def get_total() -> float:
+    """Return the basket total."""
+    return sum(basket)
+```
+
+- **A.** allow_concurrent_invocation set to False in the client's function invocation configuration
+- **B.** approval_mode set to always_require on get_total, so that a person starts the second tool
+- **C.** max_function_calls set to 1 in the client's function invocation configuration, so that only one of the two tools can run
+- **D.** max_iterations set to 2 in the client's function invocation configuration
+
+**Answer:** A
+
+Function calls from one assistant message run at the same time by default. These tools share the basket list, so the result depends on timing. Setting allow_concurrent_invocation to False runs them in the model's order. The call and iteration limits control how much runs, not the order.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/agents/tools/function-tools)
+
+### CODE-22 · Orchestration
+
+The reviewer must judge only the translated text, but it keeps commenting on the user's original request. Which change to the builder fixes this?
+
+```python
+workflow = SequentialBuilder(
+    participants=[writer, translator, reviewer],
+).build()
+```
+
+- **A.** Add intermediate_output_from=[translator]
+- **B.** Add chain_only_agent_responses=True
+- **C.** Move reviewer to the start of the list
+- **D.** Change SequentialBuilder to ConcurrentBuilder
+
+**Answer:** B
+
+By default each agent reads the previous agent's full conversation, input messages included. With chain_only_agent_responses=True each agent reads only the previous agent's response messages, so the reviewer sees the translation alone. The intermediate setting changes which events you receive, not what the agents read.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential)
+
+### CODE-23 · Orchestration
+
+A team expects this loop to show the work of all three agents. What does it receive?
+
+```python
+workflow = SequentialBuilder(
+    participants=[writer, reviewer, editor],
+).build()
+
+async for event in workflow.run(task, stream=True):
+    if event.type == "output":
+        show(event.data)
+```
+
+- **A.** One merged summary that the builder writes for all three agents
+- **B.** Output from writer only, because it receives the task
+- **C.** Output from editor only
+- **D.** Output from writer, reviewer and editor, in that order
+
+**Answer:** C
+
+SequentialBuilder makes the last participant the source of the terminal output. To see the earlier agents, name them in intermediate_output_from and also handle events of type intermediate. No merged summary is made.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential)
+
+### CODE-24 · Orchestration
+
+The workflow must return one short recommendation. It returns three separate messages instead. What should the team add?
+
+```python
+workflow = ConcurrentBuilder(
+    participants=[researcher, marketer, legal],
+).build()
+```
+
+- **A.** intermediate_output_from with all three participants, so that their answers are joined into one message
+- **B.** A fourth participant that is told in its instructions to summarize the other three answers
+- **C.** chain_only_agent_responses=True, so that each agent shortens the answer of the agent before it
+- **D.** A callback in with_aggregator that writes the recommendation from the results
+
+**Answer:** D
+
+The default aggregator returns one assistant message for each participant. A custom aggregator replaces that behaviour and can turn the results into one text. A fourth participant would run in parallel with the others, so it has no answers to summarize.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/concurrent)
+
+### CODE-25 · Orchestration
+
+This workflow runs at night with no user present. It stops as soon as an agent answers without handing off. Which call lets it continue?
+
+```python
+workflow = (
+    HandoffBuilder(
+        name="night_triage",
+        participants=[triage, billing, shipping],
+    )
+    .with_start_agent(triage)
+    .build()
+)
+```
+
+- **A.** with_autonomous_mode()
+- **B.** add_handoff(triage, [billing, shipping])
+- **C.** with_start_agent(billing) in place of triage
+- **D.** enable_return_to_previous(False)
+
+**Answer:** A
+
+Handoff is interactive: when an agent doesn't hand off, the workflow asks for user input. Autonomous mode answers those requests with a default message, so the agents continue on their own. You can also set a turn limit for each agent. The other calls change routing only.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff)
+
+### CODE-26 · Streaming
+
+Users see nothing for several seconds, and then the whole answer appears at once. Which change shows the text while the model writes it?
+
+```python
+stream = client.responses.create(
+    model="MODEL_NAME",
+    input=question,
+    stream=True,
+)
+for event in stream:
+    if event.type == "response.completed":
+        print(event.response.output_text)
+```
+
+- **A.** Set background=True and poll until the job ends
+- **B.** Remove stream=True and print the text after the call
+- **C.** Print event.delta for each response.output_text.delta event
+- **D.** Print event.response for each response.created event
+
+**Answer:** C
+
+The request does stream, but the loop ignores every event until the last one. The text arrives in response.output_text.delta events, and each one holds a small piece in event.delta. Print those pieces as they arrive. The other changes still show the answer only at the end, or show nothing.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+### CODE-27 · Structured output
+
+The code needs a Ticket object, but the last line fails because output_text is a string. Which attribute should it use?
+
+```python
+class Ticket(BaseModel):
+    product: str
+    severity: int
+
+response = client.responses.parse(
+    model="MODEL_NAME",
+    input=email_text,
+    text_format=Ticket,
+)
+print(response.output_text.severity)
+```
+
+- **A.** response.output_parsed
+- **B.** response.output[0].arguments
+- **C.** response.text_format
+- **D.** response.choices[0].message.parsed
+
+**Answer:** A
+
+responses.parse turns the Pydantic model into a JSON Schema and returns the parsed value in output_parsed, so response.output_parsed.severity works. The choices path belongs to Chat Completions, and arguments belong to function calls.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs)
+
+### CODE-28 · Structured output
+
+The functions use strict schemas. When the model calls both functions in one turn, the arguments don't always match the schemas. What should the request set?
+
+```python
+response = client.chat.completions.create(
+    model="MODEL_NAME",
+    messages=messages,
+    tools=[
+        openai.pydantic_function_tool(GetOrder),
+        openai.pydantic_function_tool(GetRefund),
+    ],
+)
+```
+
+- **A.** response_format={"type": "json_object"}
+- **B.** temperature=0 and top_p=0
+- **C.** tool_choice="none"
+- **D.** parallel_tool_calls=False
+
+**Answer:** D
+
+Structured outputs don't support parallel function calls. With parallel_tool_calls set to False, the model makes one call at a time and the strict schema applies. Turning tools off, lowering the temperature or using JSON mode doesn't solve that limit.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs)
+
+### CODE-29 · Parameters
+
+The deployment changed from a standard chat model to gpt-5-mini, a reasoning model. The request now returns an error about an unsupported parameter. What is the fix?
+
+```python
+response = client.chat.completions.create(
+    model="gpt-5-mini",
+    messages=messages,
+    max_tokens=800,
+)
+```
+
+- **A.** Keep max_tokens and lower reasoning_effort
+- **B.** Use max_completion_tokens instead of max_tokens
+- **C.** Use max_output_tokens instead of max_tokens
+- **D.** Keep max_tokens and add temperature=1
+
+**Answer:** B
+
+Reasoning models such as gpt-5-mini don't support max_tokens. In the Chat Completions API, the limit is max_completion_tokens, and it covers reasoning tokens and visible text. The Responses API uses the name max_output_tokens. Adding other parameters leaves the unsupported one in place.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning)
+
+### CODE-30 · Tools
+
+Code Interpreter made a chart, and note is its container_file_citation annotation. The download fails because the file isn't found. Which call gets the chart?
+
+```python
+note = message.content[-1].annotations[-1]
+chart = openai.files.content(note.file_id)
+with open("chart.png", "wb") as f:
+    f.write(chart.read())
+```
+
+- **A.** openai.files.create(purpose="assistants", file=note.filename), and then the same download call again
+- **B.** openai.containers.files.content.retrieve(file_id=note.file_id, container_id=note.container_id)
+- **C.** openai.responses.retrieve(note.file_id), and then read the chart from the output_text of that response
+- **D.** openai.vector_stores.files.retrieve(file_id=note.file_id, vector_store_id=note.container_id)
+
+**Answer:** B
+
+Files that Code Interpreter makes are in its container, not in the normal file store. The annotation gives both the file ID and the container ID, and the download needs both. Vector stores serve File Search, and a new upload doesn't return the chart.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter)
+
+### CODE-31 · Evaluation
+
+This evaluation must check which tools the agent called. The evaluator receives no tool data. Which mapping is correct?
+
+```python
+data_mapping={
+    "query": "{{item.query}}",
+    "response": "{{sample.output_text}}",
+}
+```
+
+- **A.** "response": "{{item.query}}"
+- **B.** "response": "{{sample.output_text.tools}}"
+- **C.** "response": "{{item.output_text}}"
+- **D.** "response": "{{sample.output_items}}"
+
+**Answer:** D
+
+sample.output_text is only the message text. sample.output_items is the full agent response, including the tool calls, so an evaluator that checks tools needs it. The item prefix reads fields from your test data.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluate-agent)
+
+### CODE-32 · Toolbox
+
+A team promotes version 4 of its toolbox to default, but this agent still uses the tools of version 3. Which URL lets the agent follow each promoted version without a code change?
+
+```python
+url = (
+    f"{PROJECT_ENDPOINT}/toolboxes/support-tools"
+    "/versions/3/mcp?api-version=v1"
+)
+tools = FoundryToolbox(credential, url=url)
+```
+
+- **A.** {PROJECT_ENDPOINT}/toolboxes/support-tools/mcp?api-version=v1
+- **B.** {PROJECT_ENDPOINT}/toolboxes/support-tools/versions/3/mcp?api-version=v4
+- **C.** {PROJECT_ENDPOINT}/toolboxes/support-tools/versions/4/mcp?api-version=v1
+- **D.** {PROJECT_ENDPOINT}/agents/support-tools/versions/default/mcp?api-version=v1
+
+**Answer:** A
+
+A toolbox has two endpoints. The one with a version number is for testing that version. The consumer endpoint has no version number and always serves the default version, so agents get a promoted version with no code change.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox)
+
+### CODE-33 · Tools
+
+Users who type exact titles get good answers, but users who ask in their own words get none. The index already has a vector field and a semantic configuration. What should change?
+
+```python
+AISearchIndexResource(
+    project_connection_id=connection.id,
+    index_name="policies",
+    query_type=AzureAISearchQueryType.SIMPLE,
+)
+```
+
+- **A.** Remove the project_connection_id parameter
+- **B.** Add the same index again through a second connection
+- **C.** Set query_type to the vector_semantic_hybrid value
+- **D.** Set top_k to 50 with the simple query type
+
+**Answer:** C
+
+The simple query type matches words, so a question in other words finds little. vector_semantic_hybrid joins keyword and vector search and then reranks by meaning. It is also the tool's default value. A higher top_k or a second copy of the index doesn't change how the text is matched.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/ai-search)
+
+### CODE-34 · Observability
+
+A review finds customer messages in the production traces. The team still needs span timing and tool names. Which change should it make?
+
+```python
+use_microsoft_opentelemetry(
+    enable_azure_monitor=True,
+    azure_monitor_connection_string=CONNECTION,
+    sampling_ratio=1.0,
+    enable_sensitive_data=True,
+)
+```
+
+- **A.** Set enable_sensitive_data to False only
+- **B.** Set sampling_ratio to 0.1 and keep the rest
+- **C.** Set enable_azure_monitor to False and keep the rest
+- **D.** Write the traces to a local file instead
+
+**Answer:** A
+
+enable_sensitive_data controls whether prompts and answers are recorded in the traces. It is useful in development and should be off in production. The spans, with their timing, are still sent. Sampling only reduces the number of traces that hold customer text.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-framework)
+
+### CODE-35 · Function tools
+
+The agent never uses this tool for questions about delivery dates. What does the model know about the tool, and what is the best fix?
+
+```python
+@tool
+def lookup(x: str) -> str:
+    return shipping.get_date(x)
+
+agent = Agent(client=client, tools=[lookup])
+```
+
+- **A.** Nothing, because tools must be written in the instructions; paste the function's code there
+- **B.** The full function body; add comments beside the return line so that the model can read what it does
+- **C.** The return type only; change it from str to a date type so that the model knows it returns dates
+- **D.** Only the name lookup and a parameter x; add a clear name, a description and parameter text
+
+**Answer:** D
+
+The framework sends the function's name, its docstring as the description and a schema of its parameters. This function has no docstring and has vague names, so the model can't tell when to use it. Set a name and description in the decorator, or write a docstring, and describe the parameter.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/agents/tools/function-tools)
+
+### CODE-36 · Agents
+
+This loop works for simple questions. It fails with an attribute error when the agent uses web search. What is the fix?
+
+```python
+for item in response.output:
+    print(item.content[0].text)
+```
+
+- **A.** Turn off web search when text is needed
+- **B.** Read content only when item.type is "message"
+- **C.** Read item.content[1].text in place of index 0
+- **D.** Read only the first item in response.output
+
+**Answer:** B
+
+When an agent uses a tool, response.output has tool call items, such as web_search_call, beside the final message. Only the message has content with text. Check item.type first, or read response.output_text when you need only the text.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components)
 
 ### GEN-03 · Responses API
 

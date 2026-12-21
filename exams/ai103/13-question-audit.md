@@ -1129,3 +1129,25 @@ A fresh audit of all 488 items against the live Microsoft Learn pages (fetched 2
 | 05-computer-vision.md | Said Content Understanding grounding covers images and video. | Grounding limited to document analyzers; object detection noted as the photo answer. |
 
 The independent verdict files that `audit-criteria.mjs` reads for C2 are not in the repository, so C2 reports one problem on `main` and on this change alike.
+
+## 48. Python questions, glossary check and the "Which service?" drill (2026-12-21)
+
+**20 new Python questions (CODE-17 to CODE-36).** All are in the generative AI and agents domain: Responses API, tool approval, Agent Framework orchestration, evaluation, tracing, toolbox and AI Search tool settings. Each was written from a Learn page fetched on 2026-12-21, and `verify-sources.mjs` finds its quote on that page. No existing question's options moved. **Not done:** no independent reviewer has read these 20, so `audit-criteria.mjs` C2 lists them.
+
+**Glossary (88 entries).** The meanings of services and features were compared with their Learn pages. General terms with no page of their own, such as golden dataset and small language model, were only read for sense. Eight entries changed:
+
+| Entry | Finding | Change |
+|---|---|---|
+| Computer use | Said the model uses the mouse and keyboard. | The model proposes the action; your app does it. |
+| Foundry IQ | Learn now says "Azure AI Search is now Foundry IQ". | Meaning gives both uses of the name. |
+| Indexer, Integrated vectorization | Same rename. | Both names are shown. |
+| Data Zone | Asia Pacific was missing. | US, EU or Asia Pacific. |
+| File Search | "Only a few files" suggested a small limit. | Now says why the setup is small. |
+| Knowledge store | Did not say where it is. | It is in Azure Storage. |
+| Spotlighting | Said the model does not obey hidden instructions. | The text is less trusted; the risk is lower, not zero. |
+
+The naming table in `README.md` also shows the rename.
+
+**"Which service?" drill (`pairs.json`).** 23 groups and 69 scenarios, written from the decision tables and Learn. The scenarios have no per-item quote check: each group links one Learn page.
+
+**Page dates.** Nine newly cited pages joined the baseline. `configure-private-link` changed from 2026-12-14 to 2026-12-18; every quote that cites it is still there, and the step order in PLAN-108 still matches.
