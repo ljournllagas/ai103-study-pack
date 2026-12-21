@@ -152,24 +152,24 @@
   {
     "id": "VIS-56",
     "domain": "vision",
-    "skill": "Visual question answering",
+    "skill": "Content Understanding grounding",
     "type": "single",
     "late": true,
-    "stem": "A visual review app must let a reviewer check each answer against the exact image region that supports it. Which Content Understanding capability provides that?",
+    "stem": "A claims app runs a Content Understanding document analyzer on scanned forms. Reviewers must check each extracted value against the spot on the page it came from. What should the analyzer enable?",
     "options": [
-      "Grounding with page and region coordinates",
-      "One confidence score for the whole analyzer",
-      "A single caption for the whole image",
-      "A content filter on the output"
+      "Turn on estimateFieldSourceAndConfidence for the fields",
+      "Rely on one overall confidence score for the whole result",
+      "Ask for one caption that describes the whole scanned page",
+      "Apply a content filter to the analyzer's output"
     ],
     "why": [
       null,
-      "An analyzer-level confidence score does not locate the evidence.",
-      "A whole-image caption cannot point to the source region.",
-      "A content filter classifies harm; it does not locate evidence."
+      "One overall score doesn't locate the evidence for each value.",
+      "A whole-page caption can't point to where each value came from.",
+      "A content filter classifies harm; it doesn't locate evidence."
     ],
-    "explanation": "Content Understanding grounding identifies the specific regions in the content where each value was extracted or generated, with page numbers and bounding-region coordinates. That lets a reviewer trace an answer to the image or document region behind it. A confidence score, a caption or a content filter does not provide that location.",
-    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/overview",
+    "explanation": "Setting estimateFieldSourceAndConfidence returns the source location (page number and bounding box) and a confidence score for each extracted field value, which is what a review screen needs to highlight the evidence. Microsoft documents this for document analyzers, not for image or video analyzers, so the scenario uses scanned forms.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/analyzer-reference",
     "answer": [
       0
     ]

@@ -54,22 +54,22 @@
     "type": "single",
     "stem": "An app must send any document to a single model ID that routes it to the right one of many trained custom extraction models. What is the maximum number of trained custom models in one composed model in the current Document Intelligence API?",
     "options": [
-      "200",
+      "500",
       "10",
       "50",
-      "1,000"
+      "200"
     ],
     "why": [
       null,
-      "The current limit is 200, not 10.",
-      "The current limit is 200, not 50.",
-      "The current limit is 200, not 1,000."
+      "The current limit is 500, not 10.",
+      "The current limit is 500, not 50.",
+      "200 was the limit before the v4.0 (2024-11-30) API; the current limit is 500."
     ],
     "answer": [
       0
     ],
-    "explanation": "A composed model collects trained custom models behind a single model ID, and in the current API you can assign up to 200 of them. The older v2.1 API allowed 100, so a lower figure is a sign of outdated material.",
-    "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
+    "explanation": "A composed model collects trained custom models behind a single model ID. In the current v4.0 (2024-11-30) API you can assign up to 500 of them, and composing now needs an explicit classifier to route each document. Earlier API versions allowed 200, so 200 is a sign of outdated material.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/train/composed-models"
   },
   {
     "id": "INFO-31",

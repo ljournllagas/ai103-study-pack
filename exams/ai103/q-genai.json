@@ -86,7 +86,7 @@
       "SpeechConfig with a Speech resource subscription key and region"
     ],
     "why": [
-      "The plain OpenAI client covers model calls but not project agents, connections or evaluations, and here uses a key.",
+      "A stand-alone OpenAI client with a key isn't project-scoped, so it can't reach project connections, and the key breaks the keyless requirement.",
       null,
       "SearchClient talks to Azure AI Search only, and an admin key breaks the keyless requirement.",
       "SpeechConfig is for the Speech service and uses a subscription key."
@@ -94,7 +94,7 @@
     "answer": [
       1
     ],
-    "explanation": "AIProjectClient is the project-scoped entry point for agents, connections, evaluations and tracing, and it accepts a token credential. The plain OpenAI client works for model calls but does not expose project-level capabilities.",
+    "explanation": "Create AIProjectClient with the project endpoint and DefaultAzureCredential. Use it for Foundry-native operations such as project connections and tracing, and call get_openai_client() on it to get the OpenAI-compatible client that runs agents, evaluations and model calls. A stand-alone OpenAI client with a key has no project scope and uses a key.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/sdk-overview"
   },
   {

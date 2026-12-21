@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-17",
+  "generated": "2026-12-21",
   "domains": [
     {
       "id": "plan",
@@ -3429,7 +3429,7 @@
         "SearchClient with the search service endpoint and an admin key"
       ],
       "why": [
-        "The plain OpenAI client covers model calls but not project agents, connections or evaluations, and here uses a key.",
+        "A stand-alone OpenAI client with a key isn't project-scoped, so it can't reach project connections, and the key breaks the keyless requirement.",
         null,
         "SpeechConfig is for the Speech service and uses a subscription key.",
         "SearchClient talks to Azure AI Search only, and an admin key breaks the keyless requirement."
@@ -3437,7 +3437,7 @@
       "answer": [
         1
       ],
-      "explanation": "AIProjectClient is the project-scoped entry point for agents, connections, evaluations and tracing, and it accepts a token credential. The plain OpenAI client works for model calls but does not expose project-level capabilities.",
+      "explanation": "Create AIProjectClient with the project endpoint and DefaultAzureCredential. Use it for Foundry-native operations such as project connections and tracing, and call get_openai_client() on it to get the OpenAI-compatible client that runs agents, evaluations and model calls. A stand-alone OpenAI client with a key has no project scope and uses a key.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/sdk-overview"
     },
     {
@@ -4444,12 +4444,12 @@
           "n": 2
         },
         {
-          "label": "Structured outputs are supported when you use the model through Foundry Agents Service.",
+          "label": "JSON mode guarantees that the output matches the schema you supply.",
           "start": 6,
           "n": 2
         }
       ],
-      "explanation": "Azure OpenAI structured outputs allow up to 100 object properties and five levels of nesting, and all fields must be required, so an optional field is emulated with a union type that includes null. Root objects can't be the anyOf type, and structured outputs aren't supported with Foundry Agents Service.",
+      "explanation": "Azure OpenAI structured outputs allow up to 100 object properties and five levels of nesting, and all fields must be required, so an optional field is emulated with a union type that includes null. Root objects can't be the anyOf type. The older JSON mode guarantees valid JSON but can't ensure strict adherence to the supplied schema; that's what structured outputs add.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs",
       "options": [
         "Yes",
@@ -6371,7 +6371,7 @@
         "The designer does not support hosted agents, so an Invoke agent node cannot select one."
       ],
       "explanation": "The workflow designer does not support hosted agents. To coordinate tasks, call other agents or orchestrate workflows within a hosted agent, use Microsoft Agent Framework workflows, or another agent framework with workflow capabilities, from the hosted agent's code. Retirement: Foundry retires workflows, including the designer, on 1 December 2026.",
-      "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/agents/concepts/workflow",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow",
       "answer": [
         1
       ],
@@ -7011,24 +7011,24 @@
       "domain": "vision",
       "skill": "Captioning",
       "type": "single",
-      "stem": "An app displays the first caption returned by Image Analysis describe. How does the service order the captions?",
+      "stem": "An app must caption six product photos in one chat call to a vision-enabled model and return one caption per photo. How should the request be built?",
       "options": [
-        "By caption length, with the shortest caption first",
-        "In random order, so the app must sort them first",
-        "Grouped by visual feature, one list per feature",
-        "From highest to lowest confidence"
+        "Send one request per photo, because a message's content array can hold only one image",
+        "Put the six image URLs as plain text in the system message so the model downloads them",
+        "Set detail to low so the request can carry the photos past the per-call image limit",
+        "One user message whose content array holds a text instruction and one image_url part per photo"
       ],
       "why": [
-        "Captions are not ordered by length; they are ordered from highest to lowest confidence.",
-        "The order is not random; the list runs from highest to lowest confidence.",
-        "The service returns one list of descriptions ordered by confidence, not lists grouped by feature.",
+        "The content can be an array of text and images, so several images fit in one request (up to 10 per chat call).",
+        "Images go in the message content as image_url parts or base64 data, not as plain-text URLs in the system message.",
+        "The detail setting changes resolution and token use; it doesn't change the limit of 10 images per chat call.",
         null
       ],
       "answer": [
         3
       ],
-      "explanation": "The service returns several descriptions based on different visual features, each with a confidence score, and the final output is a list of descriptions ordered from highest to lowest confidence. Length, random order and grouping by feature are not how the list is arranged.",
-      "source": "https://learn.microsoft.com/en-us/azure/ai-services/computer-vision/concept-describing-images"
+      "explanation": "For vision-enabled chat models, message content can be an array containing text and images, each image as an image_url part with a URL or base64 data. Six photos fit in one call because the limit is 10 images per chat request. Ask for one caption per image in the text part, and set max_tokens high enough that the captions aren't cut off. This replaces Image Analysis captioning, which is deprecated and retires on September 25, 2028.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
     },
     {
       "id": "VIS-07",
@@ -7196,7 +7196,7 @@
       "answer": [
         2
       ],
-      "explanation": "Object detection returns the bounding box coordinates in pixels for each object found in the image, along with a confidence value. A prose description, a higher image detail level or a larger output token limit isn't described as returning coordinates.",
+      "explanation": "Object detection returns the bounding box coordinates in pixels for each object found in the image, along with a confidence value. A prose description, a higher image detail level or a larger output token limit isn't described as returning coordinates. The Image Analysis API this page documents is deprecated and retires on September 25, 2028; Microsoft points new work to GPT vision models or Content Understanding, so learn the concept rather than the API.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/computer-vision/concept-object-detection"
     },
     {
@@ -7525,23 +7525,23 @@
       "skill": "Video editing",
       "type": "single",
       "late": true,
-      "stem": "A team wants to edit a specific region of an existing video with Sora 2 by supplying a video file and a prompt. Which documented request structure supports video inpainting?",
+      "stem": "A team wants Sora 2 to generate a new clip from an input video file and a prompt, using only part of the input frame. Which documented request structure supports this?",
       "options": [
-        "A request for four variants that lets the service choose the region to edit automatically",
+        "A request for four variants that lets the service choose which part of the frame to use",
         "A text-only JSON request with remix_video_id and no input file or crop bounds",
         "An image-plus-text JSON request that animates a still frame into a whole new clip",
         "A multipart job request with inpaint_items specifying type video, the file and crop_bounds"
       ],
       "why": [
-        "Variants create alternate takes; they do not select the region to edit.",
-        "Remix references a completed video by ID and applies a prompt; video inpainting uses a multipart request with inpaint_items.",
-        "Image plus text animates a still or sets a starting frame; it does not specify a region of existing video to edit.",
+        "Variants create alternate takes; they don't select which part of the input frame is used.",
+        "Remix references a completed video by ID and applies a prompt; it doesn't take an input video file or crop bounds.",
+        "Image plus text animates a still or sets a starting frame; it doesn't take an input video or pick part of its frame.",
         null
       ],
       "answer": [
         3
       ],
-      "explanation": "The video-generation quickstart shows video inpainting as a multipart create-job request. Its inpaint_items entry sets type to video, names the input video file, and uses crop_bounds to specify the region to change; the prompt describes the new scene.",
+      "explanation": "The video-generation quickstart's video-input example is a multipart create-job request. Its inpaint_items entry sets type to video and names the input video file; crop_bounds selects which part of the input frame is used in the generation, and the optional frame_index sets where the input video starts in the new clip. The prompt describes the new scene. Sora 2 is in preview.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation"
     },
     {
@@ -8371,24 +8371,24 @@
     {
       "id": "VIS-56",
       "domain": "vision",
-      "skill": "Visual question answering",
+      "skill": "Content Understanding grounding",
       "type": "single",
       "late": true,
-      "stem": "A visual review app must let a reviewer check each answer against the exact image region that supports it. Which Content Understanding capability provides that?",
+      "stem": "A claims app runs a Content Understanding document analyzer on scanned forms. Reviewers must check each extracted value against the spot on the page it came from. What should the analyzer enable?",
       "options": [
-        "A content filter on the output",
-        "A single caption for the whole image",
-        "One confidence score for the whole analyzer",
-        "Grounding with page and region coordinates"
+        "Apply a content filter to the analyzer's output",
+        "Ask for one caption that describes the whole scanned page",
+        "Rely on one overall confidence score for the whole result",
+        "Turn on estimateFieldSourceAndConfidence for the fields"
       ],
       "why": [
-        "A content filter classifies harm; it does not locate evidence.",
-        "A whole-image caption cannot point to the source region.",
-        "An analyzer-level confidence score does not locate the evidence.",
+        "A content filter classifies harm; it doesn't locate evidence.",
+        "A whole-page caption can't point to where each value came from.",
+        "One overall score doesn't locate the evidence for each value.",
         null
       ],
-      "explanation": "Content Understanding grounding identifies the specific regions in the content where each value was extracted or generated, with page numbers and bounding-region coordinates. That lets a reviewer trace an answer to the image or document region behind it. A confidence score, a caption or a content filter does not provide that location.",
-      "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/overview",
+      "explanation": "Setting estimateFieldSourceAndConfidence returns the source location (page number and bounding box) and a confidence score for each extracted field value, which is what a review screen needs to highlight the evidence. Microsoft documents this for document analyzers, not for image or video analyzers, so the scenario uses scanned forms.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/analyzer-reference",
       "answer": [
         3
       ]
@@ -9966,7 +9966,7 @@
       "type": "rows",
       "late": true,
       "stem": "You are evaluating Azure Speech transcription for a meeting-notes product. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
-      "explanation": "Fast transcription returns results synchronously and faster than real-time audio. Real-time transcription can transcribe up to two audio channels independently and tag each result with its channel. Diarization identifies up to 35 speakers and throws an error if more are recognized, rather than truncating. Azure Transcribe, not Azure LLM Speech, is the default fast transcription model when enhanced mode is not enabled.",
+      "explanation": "Fast transcription returns results synchronously and faster than real-time audio. Real-time transcription can transcribe up to two audio channels independently and tag each result with its channel; this multichannel feature is in preview. Diarization identifies up to 35 speakers and throws an error if more are recognized, rather than truncating. Azure Transcribe, not Azure LLM Speech, is the default fast transcription model when enhanced mode is not enabled.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-to-text",
       "rows": [
         {
@@ -9975,7 +9975,7 @@
           "n": 2
         },
         {
-          "label": "Real-time transcription can transcribe up to two audio channels independently.",
+          "label": "Real-time transcription (multichannel, in preview) can transcribe up to two audio channels independently.",
           "start": 2,
           "n": 2
         },
@@ -10336,23 +10336,23 @@
       "domain": "info",
       "skill": "Vector index",
       "type": "single",
-      "stem": "A vector field is declared with 1536 dimensions, but an indexer loads vectors from the data source that have 3072 dimensions. What happens?",
+      "stem": "A vector field will store embeddings from text-embedding-3-large called with its dimensions setting at 1024. What should the field's dimensions property be?",
       "options": [
-        "The field is ignored and queries against it fall back to keyword search instead",
-        "The indexer silently truncates each vector to 1536 dimensions and continues",
-        "The indexer throws an error on documents whose vectors don't match the field",
-        "The documents are indexed with zero padding, so queries are slower but still correct"
+        "Any value, because Azure AI Search resizes vectors to fit the field",
+        "3072, the model's maximum, so that any output size fits in the field",
+        "1024, the number of dimensions the embedding model actually produces",
+        "1536, the fixed size that every Azure OpenAI embedding model returns"
       ],
       "why": [
-        "The field is not ignored and queries do not fall back to keyword search; the indexer reports an error.",
-        "The indexer does not silently truncate vectors; mismatched documents cause an error.",
+        "Vectors aren't resized; the field must be declared with the size the model produces.",
+        "The field's dimensions must equal what the model produces, not the model's maximum.",
         null,
-        "Vectors are not zero padded; mismatched documents cause an error."
+        "Only text-embedding-ada-002 is fixed at 1536; the text-embedding-3 models have a range."
       ],
       "answer": [
         2
       ],
-      "explanation": "The dimensions of all vectors from the data source must be the same and match the index definition for the field they map to, and the indexer throws an error on any documents that don't match. A mismatch is not truncated, padded, or ignored.",
+      "explanation": "A vector field's dimensions property is the number of dimensions generated by the embedding model. text-embedding-3-large can output from 1 to 3072, so a call set to 1024 needs a 1024-dimension field. With integrated vectorization, set it to the same value the embedding skill uses.",
       "source": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-create-index"
     },
     {
@@ -10988,22 +10988,22 @@
       "type": "single",
       "stem": "An app must send any document to a single model ID that routes it to the right one of many trained custom extraction models. What is the maximum number of trained custom models in one composed model in the current Document Intelligence API?",
       "options": [
-        "1,000",
-        "50",
         "200",
+        "50",
+        "500",
         "10"
       ],
       "why": [
-        "The current limit is 200, not 1,000.",
-        "The current limit is 200, not 50.",
+        "200 was the limit before the v4.0 (2024-11-30) API; the current limit is 500.",
+        "The current limit is 500, not 50.",
         null,
-        "The current limit is 200, not 10."
+        "The current limit is 500, not 10."
       ],
       "answer": [
         2
       ],
-      "explanation": "A composed model collects trained custom models behind a single model ID, and in the current API you can assign up to 200 of them. The older v2.1 API allowed 100, so a lower figure is a sign of outdated material.",
-      "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview"
+      "explanation": "A composed model collects trained custom models behind a single model ID. In the current v4.0 (2024-11-30) API you can assign up to 500 of them, and composing now needs an explicit classifier to route each document. Earlier API versions allowed 200, so 200 is a sign of outdated material.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/train/composed-models"
     },
     {
       "id": "INFO-31",
