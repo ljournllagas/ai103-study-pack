@@ -6153,3 +6153,127 @@ test("booking check: all five met reads 'All checks met' with the study-checklis
   assert.match(view, /All checks met/);
   assert.match(view, /not a predicted score/);
 });
+
+/* ---------- honest practice: shuffled repeats, first-try score, miss reasons, STE prompts ---------- */
+
+test("options keep the bank order the first time and move on a repeat, while saved picks stay bank indices", async () => {
+  const app = load();
+  const id = app.json("QUESTIONS.find(q => q.type === 'single' && q.options.length === 4).id");
+  const q = `QUESTION_BY_ID.get(${JSON.stringify(id)})`;
+  assert.deepEqual(app.json(`viewOrder(${q})`), [0, 1, 2, 3]);
+  const seen = new Set();
+  for (let n = 1; n <= 12; n++) {
+    app.run(`recordAnswer(${JSON.stringify(id)}, ${q}.answer, true); freshOrders([${q}])`);
+    const order = app.json(`viewOrder(${q})`);
+    assert.deepEqual(order.slice().sort(), [0, 1, 2, 3], "a permutation");
+    seen.add(order.indexOf(app.json(`${q}.answer[0]`)));
+  }
+  assert.ok(seen.size >= 3, "the right option does not stay on one letter");
+  // screen order, letters, answer line and digit keys must agree
+  app.run(`practiseIds([${JSON.stringify(id)}])`);
+  const order = app.json(`viewOrder(${q})`);
+  assert.deepEqual([...app.html().matchAll(/data-act="pick" data-i="(\d)"/g)].map(m => Number(m[1])), order);
+  const at = order.indexOf(app.json(`${q}.answer[0]`));
+  await app.key(String(at + 1));
+  app.run("submitAnswer()");
+  assert.equal(app.run("S.practice.answers[S.practice.queue[0].id].correct"), true, "the digit picks what is shown there");
+  assert.deepEqual(app.json(`viewOrder(${q})`), order, "feedback keeps the order that was answered");
+  assert.ok(app.html().includes("Answer: " + String.fromCharCode(65 + at)));
+  assert.deepEqual(app.json(`saved.questions[${JSON.stringify(id)}].lastPicked`), app.json(`${q}.answer`));
+});
+
+test("across the bank a repeat spreads the right option over the letters", () => {
+  const app = load();
+  const n = app.json(`(() => {
+    const out = [0, 0, 0, 0];
+    for (const q of QUESTIONS) if (q.type === 'single' && q.options.length === 4){
+      saved.questions[q.id] = { attempts: 1 };
+      out[viewOrder(q).indexOf(q.answer[0])]++;
+    }
+    return out;
+  })()`);
+  const total = n.reduce((a, b) => a + b, 0);
+  assert.ok(n.every(x => x / total > 0.17 && x / total < 0.33), "letters: " + n);
+});
+
+test("prompt letters match the shuffled options, and rows questions never move", () => {
+  const app = load();
+  const id = app.json("QUESTIONS.find(q => q.type === 'multi').id");
+  const q = `QUESTION_BY_ID.get(${JSON.stringify(id)})`;
+  app.run(`recordAnswer(${JSON.stringify(id)}, [0], false)`);
+  const prompt = app.run(`buildLearnPrompt(${q}, [0])`);
+  const right = prompt.split("CORRECT ANSWER:\n")[1].split("\n\n")[0].split("\n");
+  const options = prompt.split("OPTIONS\n")[1].split("\n\n")[0].split("\n");
+  assert.equal(right.length, app.json(`${q}.answer.length`));
+  for (const line of right) assert.ok(options.includes(line), line);
+  assert.deepEqual(right, right.slice().sort(), "letters read in order");
+  const rows = app.json(`(() => { const r = QUESTIONS.find(q => q.type === 'rows'); recordAnswer(r.id, r.answer, true); return viewOrder(r); })()`);
+  assert.deepEqual(rows, rows.map((_, i) => i));
+});
+
+test("a reloaded exam shows the same option order, even after an answer was recorded", () => {
+  const store = {};
+  const app = load(store);
+  app.run("for (const q of QUESTIONS) recordAnswer(q.id, q.answer, true); startExam(); S.exam.picks[S.exam.queue[0].id] = S.exam.queue[0].answer.slice(); advanceExam()");
+  const before = app.json("S.exam.queue.filter(q => !q.caseId).map(q => viewOrder(q))");
+  assert.equal(app.json("Object.keys(S.exam.recorded).length"), 1);
+  const again = load({ "ai103.progress.v1": app.run("localStorage.getItem(KEY_PROGRESS)"), "ai103.exam.v1": app.run("localStorage.getItem(KEY_EXAM)") });
+  again.run("S.exam = loadExamSnapshot()");
+  assert.deepEqual(again.json("S.exam.queue.filter(q => !q.caseId).map(q => viewOrder(q))"), before);
+});
+
+test("the first-try score counts only questions never answered before the paper", () => {
+  const app = load();
+  app.run("for (const q of QUESTIONS.slice(0, -40)) recordAnswer(q.id, q.answer, true); startExam()");
+  const fresh = app.json("S.exam.queue.filter(q => S.exam.fresh[q.id]).map(q => q.id)");
+  assert.deepEqual(fresh, app.json("S.exam.queue.filter(q => q.caseId || !hasHistory(saved.questions[q.id])).map(q => q.id)"));
+  assert.deepEqual(app.json("loadExamSnapshot().fresh"), app.json("S.exam.fresh"), "survives a reload");
+  app.run(`for (const q of S.exam.queue) if (!S.exam.fresh[q.id] || q.id === ${JSON.stringify(fresh[0])}) S.exam.picks[q.id] = q.answer.slice(); finishExam()`);
+  assert.deepEqual(app.json("saved.exams.at(-1).fresh"), [1, fresh.length]);
+  assert.match(app.html(), new RegExp(`First-try score: \\d+% \\(1 of ${fresh.length}\\)`));
+  assert.match(app.run("examHistoryPanel()"), /First try \d+% \(1 of/);
+  assert.match(app.run("buildCoachPrompt()"), /first try, on questions never answered before/);
+  assert.deepEqual(app.json("sanitizeProgress(JSON.parse(JSON.stringify(saved))).exams.at(-1).fresh"), [1, fresh.length]);
+  assert.equal(app.run("sanitizeExams([{ at: 1, total: 5, correct: 1, fresh: [4, 9] }])[0].fresh"), undefined, "an impossible pair is dropped");
+  // an attempt or snapshot from before this feature shows no figure
+  app.run("delete S.exam.fresh; render()");
+  assert.doesNotMatch(app.html(), /First-try score/);
+});
+
+test("a miss reason is saved, survives reload and merge, and clears on the next answer", async () => {
+  const app = load();
+  const id = app.json("QUESTIONS.find(q => q.type === 'single').id");
+  const q = `QUESTION_BY_ID.get(${JSON.stringify(id)})`;
+  const wrong = app.json(`${q}.options.findIndex((_, i) => !${q}.answer.includes(i))`);
+  app.run(`practiseIds([${JSON.stringify(id)}]); togglePick(${wrong}); submitAnswer()`);
+  assert.match(app.html(), /Why did you miss it\?/);
+  assert.equal(app.run("missWhyPanel()"), "", "no panel before a reason is given");
+  await app.click({ act: "miss-why", q: id, why: "confused" });
+  assert.equal(app.run(`saved.questions[${JSON.stringify(id)}].missWhy`), "confused");
+  // a saved miss with a reason must load: the reasons are read while progress loads
+  const again = load({ "ai103.progress.v1": app.run("localStorage.getItem(KEY_PROGRESS)") });
+  assert.equal(again.run(`saved.questions[${JSON.stringify(id)}].missWhy`), "confused");
+  assert.equal(again.run("progressError"), "");
+  assert.equal(again.run(`mergeProgress(saved, saved).questions[${JSON.stringify(id)}].missWhy`), "confused");
+  assert.match(again.run("missWhyPanel()"), new RegExp(`Mixed up two services[\\s\\S]*data-ids="${id}"`));
+  assert.match(again.run(`buildLearnPrompt(${q}, [${wrong}])`), /WHY I THINK I MISSED IT: Mixed up two services/);
+  assert.match(again.run("buildCoachPrompt()"), /Mixed up two services 1/);
+  again.run(`setMissWhy(${JSON.stringify(id)}, "constructor")`);
+  assert.equal(again.run(`saved.questions[${JSON.stringify(id)}].missWhy`), "confused", "an unknown reason is ignored");
+  await again.click({ act: "miss-why", q: id, why: "confused" });
+  assert.equal(again.run(`saved.questions[${JSON.stringify(id)}].missWhy`), undefined, "a second press removes it");
+  app.run(`recordAnswer(${JSON.stringify(id)}, ${q}.answer, true)`);
+  assert.equal(app.run(`saved.questions[${JSON.stringify(id)}].missWhy`), undefined, "a right answer clears it");
+  assert.equal(app.run(`missWhyChips(${JSON.stringify(id)})`), "");
+});
+
+test("both AI prompts carry the Simplified Technical English rules", () => {
+  const app = load();
+  for (const text of [app.run("buildLearnPrompt(QUESTIONS[0], [0])"), app.run("buildCoachPrompt()")]) {
+    assert.match(text, /ASD-STE100 Simplified Technical English/);
+    assert.match(text, /maximum of 20 words in an instruction and 25 words/);
+    assert.match(text, /Keep product names, code, and exam terms exact/);
+  }
+  const learn = app.run("buildLearnPrompt(QUESTIONS[0], [0])");
+  assert.deepEqual([...learn.matchAll(/^(\d)\. [A-Z]/gm)].map(m => m[1]), ["1", "2", "3", "4", "5", "6"]);
+});

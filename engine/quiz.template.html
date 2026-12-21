@@ -197,6 +197,13 @@ const SECS_PER_QUESTION = Math.round(EXAM_MINUTES * 60 / EXAM_TOTAL);
 const PASS_MARK = {{passMark}};
 const BOX_DAYS = [0, 1, 3, 7, 21];   // box index = consecutive correct answers
 const DRAW = {{draw}};
+/* The learner's own reason for the latest miss. It goes when the question is answered again. */
+const MISS_WHY = {
+  unknown: { label: "Didn't know it", fix: 'Read the chapter section for these, then practise them.' },
+  misread: { label: 'Misread the question', fix: 'Read the last sentence first. Look for words such as "least", "first" and "must".' },
+  confused: { label: 'Mixed up two services', fix: 'Compare the two services on the Cheat sheet, then practise these.' },
+  guessed: { label: 'Guessed', fix: 'Treat these as not known. Use the re-learn prompt, then practise them.' }
+};
 
 const KEY_PROGRESS = '{{keyProgress}}';
 const KEY_EXAM = '{{keyExam}}';       // live exam snapshot only
@@ -244,10 +251,41 @@ function nextPick(q, cur, i){
   if (q.type === 'rows') return [...cur.filter(x => rowOf(q, x) !== rowOf(q, i)), i].sort((a, b) => a - b);
   return [i];
 }
-function optLetter(q, i){ return letter(q.type === 'rows' ? i - q.rows[rowOf(q, i)].start : i); }
+/* Option order on screen. Saved picks and answers are always bank indices; only the display moves, so a repeat
+   cannot be answered by remembering a letter. The first time keeps the bank order. Seeded by the answer count, so
+   a reloaded exam shows the same order; kept until the question is served again, so feedback matches what was seen. */
+const viewOrders = new Map();
+function viewOrder(q){
+  if (viewOrders.has(q.id)) return viewOrders.get(q.id);
+  const out = q.options.map((_, i) => i);
+  const r = saved.questions[q.id], c = CASE_Q_BY_ID.get(q.id), ex = S.exam;
+  // An answer the live exam has already recorded is not an earlier sighting.
+  const n = (r ? r.attempts : 0) + ((c && saved.cases[c.caseId] || {}).attempts || 0) - (ex && !ex.finished && ex.recorded?.[q.id] ? 1 : 0);
+  if (n > 0 && q.type !== 'rows'){
+    let h = 2166136261;
+    for (const ch of q.id + '#' + n) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    for (let i = out.length - 1; i > 0; i--){
+      h = (Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9) | 0;
+      const j = ((h ^ (h >>> 13)) >>> 0) % (i + 1);
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+  }
+  viewOrders.set(q.id, out);
+  return out;
+}
+/* Questions about to be served: the next render works out their order again. */
+function freshOrders(queue){
+  for (const q of queue) viewOrders.delete(q.id);
+  return queue;
+}
+function optLetter(q, i){ return letter(q.type === 'rows' ? i - q.rows[rowOf(q, i)].start : viewOrder(q).indexOf(i)); }
+/* Picks in reading order; an ordering question keeps its sequence. */
+function byView(q, idx){
+  return q.type === 'order' || q.type === 'rows' ? idx : viewOrder(q).filter(i => idx.includes(i));
+}
 function ansStr(q, idx){
   if (q.type === 'rows') return idx.map(i => (rowOf(q, i) + 1) + optLetter(q, i)).join(', ');
-  return idx.map(letter).join(q.type === 'order' ? ' → ' : ', ');
+  return byView(q, idx).map(i => optLetter(q, i)).join(q.type === 'order' ? ' → ' : ', ');
 }
 function pickHint(q){
   if (q.type === 'multi') return 'Select all that apply · keys 1–' + Math.min(9, q.options.length);
@@ -259,13 +297,13 @@ function pickHint(q){
 function pickLines(q, idx){
   if (q.type === 'order') return idx.map((i, k) => (k + 1) + '. ' + q.options[i]);
   if (q.type === 'rows') return idx.map(i => (rowOf(q, i) + 1) + '. ' + q.rows[rowOf(q, i)].label + ' → ' + q.options[i]);
-  return idx.map(i => letter(i) + '. ' + q.options[i]);
+  return byView(q, idx).map(i => optLetter(q, i) + '. ' + q.options[i]);
 }
 /* Markdown lines that show every option, for exports and the re-learn prompt. */
 function optionList(q){
   if (q.type === 'rows') return q.rows.flatMap((row, r) => ['- **' + (r + 1) + '. ' + row.label + '**',
     ...q.options.slice(row.start, row.start + row.n).map((o, k) => '  - **' + letter(k) + '.** ' + o)]);
-  return q.options.map((o, i) => '- **' + letter(i) + '.** ' + o);
+  return viewOrder(q).map((i, k) => '- **' + letter(k) + '.** ' + q.options[i]);
 }
 function fmtClock(ms){
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -537,6 +575,7 @@ function sanitizeProgress(p){
       lastCorrect: r.lastCorrect === true ? true : r.lastCorrect === false ? false : null,
       lastGuessed: r.lastGuessed === true,
       lastSure: r.lastSure === true,
+      ...(r.lastCorrect === false && Object.hasOwn(MISS_WHY, r.missWhy) ? { missWhy: r.missWhy } : {}),
       note: typeof r.note === 'string' ? r.note.trim().slice(0, 500) : ''
     };
   }
@@ -662,6 +701,8 @@ function sanitizeExams(list){
       domains,
       missed: Array.isArray(e.missed) ? e.missed.filter(id => QUESTION_BY_ID.has(id)) : [],
       expiredAway: !!e.expiredAway,
+      ...(Array.isArray(e.fresh) && e.fresh.length === 2 && e.fresh.every(Number.isInteger) &&
+          e.fresh[0] >= 0 && e.fresh[0] <= e.fresh[1] && e.fresh[1] <= e.total ? { fresh: [e.fresh[0], e.fresh[1]] } : {}),
       ...(e.focus === true ? { focus: true } : {}),
       ...(e.openBook === true ? { openBook: true } : {})
     });
@@ -1272,6 +1313,7 @@ function recordAnswer(qid, picked, correct, guessed = null, save = true){
     (saved.questions[qid] = { box: 0, due: 0, attempts: 0, wrongs: 0, lastPicked: [], lastAnswered: 0, lastCorrect: null, lastGuessed: false, lastSure: false, note: '' });
   r.attempts++;
   bumpActivity();
+  delete r.missWhy;
   r.lastPicked = picked.slice();
   r.lastAnswered = Date.now();
   r.lastCorrect = correct;
@@ -1331,6 +1373,7 @@ function recordExam(){
     domains,
     missed: ex.queue.filter(q => !q.caseId && !isRight(q, ex.picks[q.id] || [])).map(q => q.id),
     expiredAway: r.expiredAway,
+    ...(ex.fresh ? { fresh: firstTry(ex) } : {}),
     ...(ex.focus ? { focus: true } : {}),
     ...(ex.openBook ? { openBook: true } : {})
   });
@@ -1385,6 +1428,7 @@ function resetHistory(qid){
   r.lastSure = false;
   r.lastPicked = [];
   r.lastAnswered = 0;
+  delete r.missWhy;
   if (!r.note) delete saved.questions[qid];
   saveProgress();
   if (S.drill && !S.drill.finished){
@@ -1405,6 +1449,22 @@ function resetHistory(qid){
   }
 }
 
+function missWhyOf(r){ return hasHistory(r) && r.lastCorrect === false && Object.hasOwn(MISS_WHY, r.missWhy) ? r.missWhy : ''; }
+function setMissWhy(qid, key){
+  const r = saved.questions[qid];
+  if (!hasHistory(r) || r.lastCorrect !== false || !Object.hasOwn(MISS_WHY, key)) return;
+  if (r.missWhy === key) delete r.missWhy;
+  else r.missWhy = key;
+  saveProgress();
+  // Updated in place, not rendered, so an open review item stays open and focus stays put.
+  for (const el of document.querySelectorAll('[data-act="miss-why"]')){
+    if (el.dataset.q !== qid) continue;
+    const on = r.missWhy === el.dataset.why;
+    el.setAttribute('aria-pressed', String(on));
+    el.className = 'chip' + (on ? ' active' : '');
+  }
+  announce(r.missWhy ? 'Reason saved: ' + MISS_WHY[key].label + '.' : 'Reason removed.');
+}
 function hasHistory(r){ return !!r && r.attempts > 0; }
 function trackedCount(){ return QUESTIONS.filter(q => hasHistory(saved.questions[q.id])).length; }
 function solidCount(){ return QUESTIONS.filter(q => hasHistory(saved.questions[q.id]) && saved.questions[q.id].box >= 2).length; }
@@ -1678,6 +1738,7 @@ function saveExam(){
     flags: ex.flags,
     idx: ex.idx,
     recorded: ex.recorded,
+    ...(ex.fresh ? { fresh: ex.fresh } : {}),
     dwell: ex.dwell,
     endsAt: ex.endsAt,
     ...(ex.openBook ? { openBook: true, lookups: ex.lookups, away: ex.away, awayFrom: ex.awayFrom, awayQ: ex.awayQ } : {})
@@ -1741,6 +1802,7 @@ function loadExamSnapshot(raw = null){
     picks,
     flags,
     recorded,
+    ...(p.fresh && typeof p.fresh === 'object' ? { fresh: Object.fromEntries(queue.filter(q => p.fresh[q.id]).map(q => [q.id, 1])) } : {}),
     dwell,
     idx: Math.min(Math.max(0, Math.floor(Number(p.idx) || 0)), queue.length - 1),
     endsAt: p.endsAt,
@@ -1993,6 +2055,7 @@ function amendAnswer(qid, picked, correct){
     r.box = 0;
     r.due = Date.now();
   }
+  delete r.missWhy;
   r.lastPicked = picked.slice();
   r.lastAnswered = Date.now();
   r.lastCorrect = correct;
@@ -2083,8 +2146,24 @@ function recordOpenBook(ex){
     recordAnswer(q.id, picked.slice(), isRight(q, picked), looked ? true : null, false);   // recordExam saves once
   }
 }
+/* Questions never answered before this paper: the only ones a remembered answer cannot help with. */
+function neverAnswered(queue){
+  const out = {};
+  for (const q of queue) if (!hasHistory(saved.questions[q.id]) && !(q.caseId && saved.cases[q.caseId])) out[q.id] = 1;
+  return out;
+}
+/* [right, total] on those questions, or null when the paper did not record them (older snapshots and attempts). */
+function firstTry(ex){
+  if (!ex.fresh) return null;
+  const qs = ex.queue.filter(q => ex.fresh[q.id]);
+  return [qs.filter(q => isRight(q, ex.picks[q.id] || [])).length, qs.length];
+}
+const FIRST_TRY_MIN = 10;   // fewer new questions than this is too small a sample to read
+function firstTryText(pair){
+  return Math.round(pair[0] / pair[1] * 100) + '% (' + pair[0] + ' of ' + pair[1] + ')';
+}
 function startExam(focus = false){
-  const queue = drawExam(focus);
+  const queue = freshOrders(drawExam(focus));
   S.exam = {
     focus,
     ...(S.openBook ? { openBook: true, lookups: {}, away: {}, awayFrom: 0, awayQ: null } : {}),
@@ -2093,6 +2172,7 @@ function startExam(focus = false){
     picks: {},
     flags: {},
     recorded: {},
+    fresh: neverAnswered(queue),
     dwell: {},
     idx: 0,
     endsAt: Date.now() + EXAM_MINUTES * 60000,
@@ -2166,7 +2246,7 @@ function examKey(e){
   const q = ex.queue[ex.idx];
   if (/^[1-9]$/.test(e.key)){
     const i = Number(e.key) - 1;
-    if (q.type !== 'rows' && i < q.options.length) togglePick(i, true);
+    if (q.type !== 'rows' && i < q.options.length) togglePick(viewOrder(q)[i], true);
     return;
   }
   if (e.key === 'f' || e.key === 'F'){
@@ -2261,7 +2341,7 @@ function buildPracticeSet(){
   const pool = shuffle(filteredPool());
   const cap = S.setSize === 'all' ? pool.length : Math.min(pool.length, Number(S.setSize) || 20);
   S.practice = {
-    queue: weightedPractice(pool, cap),
+    queue: freshOrders(weightedPractice(pool, cap)),
     idx: 0,
     picked: [],
     guessed: false,
@@ -2351,7 +2431,7 @@ function startDrill(){
     return;
   }
   S.drill = {
-    queue: pool,
+    queue: freshOrders(pool),
     idx: 0,
     picked: [],
     guessed: false,
@@ -2572,6 +2652,7 @@ function advance(){
   if (S.mode === 'practice') paceReset(sess);
   if (sess.idx < sess.queue.length - 1){
     sess.idx++;
+    freshOrders([sess.queue[sess.idx]]);   // a missed drill question returns in a new order
     sess.picked = [];
     sess.guessed = false;
     sess.submitted = false;
@@ -2592,7 +2673,7 @@ function practiseIds(ids){
   if (!set.length) return;
   S.filters = { domain: 'all', skill: 'all', mistakes: false, sure: false, guesses: false, trouble: false, starred: false, code: false, format: false, search: '' };
   pacePause();
-  S.practice = { queue: shuffle(set), idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false, external: set.some(q => q.caseId) };
+  S.practice = { queue: freshOrders(shuffle(set)), idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false, external: set.some(q => q.caseId) };
   S.mode = 'practice';
   S.status = '';
   pendingFocus = '#qHeading';
@@ -2603,7 +2684,7 @@ function startQuickSet(n = 10){
   const pool = shuffle(filteredPool()).slice(0, n);
   if (!pool.length) return;
   pacePause();
-  S.practice = { queue: pool, idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false };
+  S.practice = { queue: freshOrders(pool), idx: 0, picked: [], guessed: false, submitted: false, answers: {}, finished: false };
   S.mode = 'practice';
   S.status = 'Quick set: ' + pool.length + ' question' + (pool.length === 1 ? '' : 's') + '.';
   S.statusKind = '';
@@ -2784,6 +2865,7 @@ function mergeProgress(base, incoming){
       lastCorrect: newer.lastCorrect,
       lastGuessed: newer.lastGuessed === true,
       lastSure: newer.lastSure === true,
+      ...(newer.missWhy ? { missWhy: newer.missWhy } : {}),
       note: newer.note || a.note || b.note || ''
     };
   }
@@ -2852,12 +2934,26 @@ function pickFile(mode){
 
 /* ---------- copy a re-learn prompt ---------- */
 
+/* The main ASD-STE100 writing rules, spelled out so every AI applies the same ones. */
+const STE_RULES = [
+  'LANGUAGE: Follow the ASD-STE100 Simplified Technical English writing rules in all of your answer.',
+  '- Write a maximum of 20 words in an instruction and 25 words in all other sentences.',
+  '- Put only one idea in each sentence. Write a maximum of 6 sentences in each paragraph.',
+  '- Use the active voice and simple verb tenses.',
+  '- Use common words. Use one word for one meaning, and do not change to a synonym.',
+  '- Do not use idioms, slang, or groups of more than 3 nouns.',
+  '- Keep product names, code, and exam terms exact. Explain each one in one short sentence the first time you use it.',
+  '- Before you reply, check each sentence against these rules. Write it again if it does not obey them.'
+];
+
 function buildLearnPrompt(q, picked, context, background){
-  const opts = (q.type === 'rows' ? optionList(q).map(l => l.replace(/[*]{2}/g, '')) : q.options.map((o, i) => letter(i) + '. ' + o)).join('\n') +
+  const opts = (q.type === 'rows' ? optionList(q).map(l => l.replace(/[*]{2}/g, '')) : viewOrder(q).map((i, k) => letter(k) + '. ' + q.options[i])).join('\n') +
     (q.type === 'order' ? '\n(Put these in the correct order.)' : '');
   const mine = picked && picked.length ? pickLines(q, picked).join('\n') : 'no answer selected';
   const right = pickLines(q, q.answer).join('\n');
   const where = context || domainLabelOf(q.domain) || 'case study';
+  const rec = saved.questions[q.id];
+  const why = picked && picked.length && rec && samePick(q, picked, rec.lastPicked) ? missWhyOf(rec) : '';
   const lines = [
     'You are helping me study for {{sourceLabel}} Exam {{shortName}} ({{fullTitle}}).',
     'I got this practice question wrong. Teach me the mistake - do not just restate the answer.',
@@ -2872,6 +2968,7 @@ function buildLearnPrompt(q, picked, context, background){
     'MY ANSWER (marked wrong):',
     mine,
     '',
+    ...(why ? ['WHY I THINK I MISSED IT: ' + MISS_WHY[why].label + '. Help me correct this cause.', ''] : []),
     'CORRECT ANSWER:',
     right,
     '',
@@ -2905,21 +3002,20 @@ function buildLearnPrompt(q, picked, context, background){
     '   Give the underlying rule in one sentence, then show how this question satisfies that rule.',
     '',
     '3. IN PLAIN ENGLISH',
-    '   Explain it to someone with no Azure background at all. No jargon. If a technical term is unavoidable, define it in the same sentence.',
+    '   Compare the rule to one everyday thing (post office, library, restaurant, traffic). Three sentences maximum.',
     '',
-    "4. LIKE I'M FIVE",
-    '   Three sentences maximum, using an everyday analogy (post office, library, restaurant, traffic).',
-    '',
-    '5. A SIMPLE SCENARIO',
+    '4. A SIMPLE SCENARIO',
     '   Invent a short, realistic situation with people\'s names and some numbers, where this rule is what decides between my answer and the correct one. Three to five sentences.',
     '',
-    '6. MEMORY HOOK',
+    '5. MEMORY HOOK',
     '   One line that separates the two answers, so I do not confuse them again.',
     '',
-    '7. CHECK ME',
-    '   Ask me one new question on the same rule and stop. Do not reveal its answer until I reply.',
+    '6. CHECK ME',
+    '   Ask me one new question on the same rule and stop. Write this question in normal exam wording, so that I practise the real style. Do not reveal its answer until I reply.',
     '',
-    'Rules: be concrete, no praise, no filler. Keep sections 1-5 under 350 words. If the official explanation looks wrong or outdated next to the {{sourceLabel}} source, say so instead of inventing a justification.'
+    ...STE_RULES,
+    '',
+    'Rules: be concrete, no praise, no filler. Keep sections 1-4 under 350 words. If the official explanation looks wrong or outdated next to the {{sourceLabel}} source, say so instead of inventing a justification.'
   );
   return lines.join('\n');
 }
@@ -3086,7 +3182,7 @@ function optionRows(q, picked, { feedback = false, disabled = false, act = 'pick
       <div class="options">${q.options.slice(row.start, row.start + row.n).map((text, k) => opt(text, row.start + k)).join('')}</div>
     </fieldset>`).join('');
   }
-  return q.options.map(opt).join('');
+  return viewOrder(q).map(i => opt(q.options[i], i)).join('');
 }
 function noteBlock(q, rec, correct = false){
   const prompt = correct ? 'What should you remember about this one?' : 'What made this hard? What should you remember?';
@@ -3120,7 +3216,42 @@ function sourceLink(q){
 }
 /* The note for each wrong option you picked, so a review says why that choice failed, not only what was right. */
 function pickedWhyNotes(q, picked){
-  return (picked || []).filter(i => !q.answer.includes(i) && q.why?.[i]).map(i => ({ letter: letter(i), note: q.why[i] }));
+  return byView(q, picked || []).filter(i => !q.answer.includes(i) && q.why?.[i]).map(i => ({ letter: optLetter(q, i), note: q.why[i] }));
+}
+function missWhyChips(qid){
+  const r = saved.questions[qid];
+  if (!hasHistory(r) || r.lastCorrect !== false) return '';
+  return `<div class="row mt-3" role="group" aria-label="Why did you miss ${esc(qid)}?">
+    <span class="small muted">Why did you miss it?</span>
+    ${Object.entries(MISS_WHY).map(([key, m]) => `<button class="chip${r.missWhy === key ? ' active' : ''}" type="button" data-act="miss-why" data-q="${esc(qid)}" data-why="${key}" aria-pressed="${r.missWhy === key}">${esc(m.label)}</button>`).join('')}
+  </div>`;
+}
+/* Open misses grouped by the reason given, most common first. */
+function missWhyGroups(){
+  const by = new Map();
+  for (const q of ALL_QUESTIONS){
+    const key = missWhyOf(saved.questions[q.id]);
+    if (key) by.set(key, [...(by.get(key) || []), q.id]);
+  }
+  return [...by].map(([key, ids]) => ({ ...MISS_WHY[key], ids })).sort((a, b) => b.ids.length - a.ids.length);
+}
+function missWhyPanel(){
+  const groups = missWhyGroups();
+  if (!groups.length) return '';
+  return `<div class="panel">
+    <h2 class="m-0">Why you miss questions</h2>
+    <p class="small muted m-0 mt-2">Your own reasons, for questions whose latest answer was wrong. Each reason needs a different fix.</p>
+    <ul class="rows mt-2">
+      ${groups.map(g => `<li class="rowcard">
+        <div class="rowcard-main">
+          <span>${esc(g.label)}</span>
+          <div class="rowcard-meta">${esc(g.fix)}</div>
+          <button class="btn sm mt-2" type="button" data-act="practise-missed" data-ids="${g.ids.join(',')}" aria-label="Practise ${g.ids.length}: ${esc(g.label)}">Practise ${g.ids.length}</button>
+        </div>
+        <div class="rowcard-value">${g.ids.length}</div>
+      </li>`).join('')}
+    </ul>
+  </div>`;
 }
 function pickedWhy(q, picked){
   return pickedWhyNotes(q, picked).map(n => `<br><span class="small muted">Why not ${n.letter}: ${esc(n.note)}</span>`).join('');
@@ -3136,6 +3267,7 @@ function reviewDetails(items){
     ${q.diagramHtml || ''}
     ${sourceLink(q)}
     ${chapterLink(q)}
+    ${copy && picked && picked.length ? missWhyChips(q.id) : ''}
     ${copy ? `<div class="row mt-2.5">
       <button class="btn sm" type="button" data-act="copy" data-q="${q.id}" data-picked="${(picked || []).join(',')}">Copy re-learn prompt</button>
     </div>` : ''}
@@ -3402,6 +3534,7 @@ function examHistoryPanel(){
               ${e.openBook ? '<span class="badge warn">Open book</span>' : ''}
             </div>
             <div class="rowcard-meta mt-1">${DOMAINS.filter(d => e.domains[d.id]).map(d => esc(d.label) + ' ' + Math.round(e.domains[d.id][0] / e.domains[d.id][1] * 100) + '%').join(' · ')}</div>
+            ${e.fresh && e.fresh[1] ? `<div class="rowcard-meta">First try ${firstTryText(e.fresh)}</div>` : ''}
             ${ids.length && !live ? `<button class="btn sm mt-2" type="button" data-act="practise-missed" data-ids="${ids.join(',')}" aria-label="Practise ${ids.length} missed from the attempt on ${new Date(e.at).toLocaleDateString('en-CA')}">Practise ${ids.length} missed</button>` : ''}
           </div>
           <div class="rowcard-value">${pct(e)}%</div>
@@ -3520,9 +3653,11 @@ function buildCoachPrompt(){
   const date = saved.plan && saved.plan.examDate;
   const left = date ? daysLeft(date) : null;
   const st = activityStats();
-  const exams = saved.exams.filter(e => !e.openBook).slice(-3).map(e => Math.round(e.correct / e.total * 100) + '%' + (e.focus ? ' (weak-spot paper)' : ''));
+  const exams = saved.exams.filter(e => !e.openBook).slice(-3).map(e => Math.round(e.correct / e.total * 100) + '%' + (e.focus ? ' (weak-spot paper)' : '') +
+    (e.fresh && e.fresh[1] ? ' [first try, on questions never answered before: ' + firstTryText(e.fresh) + ']' : ''));
   const skills = skillStats();
   const trouble = troubleList().slice(0, 5);
+  const whys = missWhyGroups();
   const lines = [
     'You are my study coach for the {{sourceLabel}} {{shortName}} exam ({{coachTitle}}). This practice paper has ' + EXAM_TOTAL + ' questions in ' + EXAM_MINUTES + ' minutes; the real paper\'s question count is not published. The study threshold is {{passMark}}%. Below is a snapshot of my practice progress. Use only this snapshot and {{sourceLabel}} Learn; do not invent exam content.',
     '',
@@ -3546,6 +3681,7 @@ function buildCoachPrompt(){
   lines.push(
     '',
     '- Confident misses (answered wrong without marking a guess): ' + sureCount() + '; right answers I marked as guesses: ' + guessCount(),
+    ...(whys.length ? ['- Why I missed questions (my own reasons): ' + whys.map(g => g.label + ' ' + g.ids.length).join(', ')] : []),
     '',
     '## What I want from you',
     '1. The three things most worth my time this week, in order, and why (weight x weakness).',
@@ -3553,6 +3689,8 @@ function buildCoachPrompt(){
       ? 'A day-by-day plan until the exam date, with a daily mix of new questions, due reviews and recall cards, and a lighter final two days.'
       : 'A day-by-day plan for the next 14 days, ' + (date ? 'since my exam date has passed (ask me for a new one)' : 'since I have not set an exam date') + ', with a daily mix of new questions, due reviews and recall cards.'),
     '3. For each weak skill, which {{sourceLabel}} Learn module or page to reread, and one question to ask myself to check I got it.',
+    '',
+    ...STE_RULES,
     '',
     'Rules: be concrete, no filler. If you are not sure a fact is current, say so and tell me to check {{sourceLabel}} Learn.'
   );
@@ -3880,6 +4018,7 @@ function progressView(){
         ${bookingPanel()}
         ${weakSkillsPanel()}
         ${troublePanel()}
+        ${missWhyPanel()}
         ${forecastPanel()}
         ${coveragePanel()}
         ${notesPanel()}
@@ -4149,6 +4288,7 @@ function practiceFeedback(q, sess, rec){
     ${q.diagramHtml || ''}
     ${sourceLink(q)}
     ${chapterLink(q)}
+    ${correct ? '' : missWhyChips(q.id)}
     ${noteBlock(q, rec, correct)}
     <div class="row mt-3.5">
       <button class="btn sm" type="button" data-act="star" data-q="${q.id}">${saved.stars[q.id] ? '★ Starred' : '☆ Star for later'}</button>
@@ -4606,6 +4746,11 @@ function examResults(ex){
       return !picked.length || !isRight(q, picked);
     })
     .map(q => ({ q, picked: ex.picks[q.id] || [] }));
+  const first = firstTry(ex);
+  const firstLine = !first ? ''
+    : !first[1] ? 'First-try score: none. You had answered every question in this paper before, so memory may have helped.'
+    : 'First-try score: ' + firstTryText(first) + ' on questions you had never answered before. ' +
+      (first[1] < FIRST_TRY_MIN ? 'That is too few to judge by.' : 'Trust this more than the full score: memory cannot help here.');
   const missedBank = missed.filter(m => !m.q.caseId);   // Practise cannot open case items
   const caseQs = ex.queue.filter(q => q.caseId);
   const caseRight = caseQs.filter(q => isRight(q, ex.picks[q.id] || [])).length;
@@ -4649,6 +4794,7 @@ function examResults(ex){
           <span class="badge ${pass ? 'good' : 'bad'}">${pass ? 'At or above threshold' : 'Below threshold'}</span>
           <div class="scoreline"><span class="muted">${r.correct} correct of ${r.total} · study threshold ${PASS_MARK}%</span></div>
           <p class="small muted">${r.unanswered ? r.unanswered + ' unanswered question(s) counted wrong. ' : ''}${r.flagged} question(s) flagged for review.</p>
+          ${firstLine ? `<p class="small"><strong>${firstLine}</strong></p>` : ''}
           ${prev ? `<p class="small">${pointsDelta(r.pct, prevPct) ? deltaHtml(r.pct, prevPct) + ' points since your attempt on ' + prevWhen + '.' : 'Same score as your attempt on ' + prevWhen + '.'}</p>` : ''}
         </div>
         <div class="result-next">
@@ -4759,7 +4905,7 @@ function caseView(){
     const picked = picks[q.id] || [];
     const ok = sameSet(picked, q.answer);
     const feedback = scored ? `<div class="feedback${ok ? '' : picked.length ? ' error' : ' neutral'}">
-      <h3 class="fb-title"><span class="badge ${ok ? 'good' : picked.length ? 'bad' : ''}">${ok ? '✓ Correct' : picked.length ? '✕ Incorrect' : '○ Not answered'}</span><span>Answer: ${q.answer.map(letter).join(', ')}</span></h3>
+      <h3 class="fb-title"><span class="badge ${ok ? 'good' : picked.length ? 'bad' : ''}">${ok ? '✓ Correct' : picked.length ? '✕ Incorrect' : '○ Not answered'}</span><span>Answer: ${ansStr(q, q.answer)}</span></h3>
       <p>${esc(q.explanation)}</p>
       ${sourceLink(q)}
       ${!ok ? `<div class="row mt-3">
@@ -5600,6 +5746,7 @@ app.addEventListener('click', async e => {
     render();
     return;
   }
+  if (act === 'miss-why'){ setMissWhy(el.dataset.q, el.dataset.why); return; }
   if (act === 'star'){
     const id = el.dataset.q;
     if (!QUESTION_BY_ID.has(id)) return;
@@ -5785,6 +5932,7 @@ app.addEventListener('click', async e => {
     });
     if (ok){
       paceReset(sess);
+      freshOrders(sess.queue);
       sess.idx = 0;
       sess.picked = [];
       sess.guessed = false;
@@ -6057,6 +6205,7 @@ app.addEventListener('click', async e => {
     if (!ok) return;
     S.casePicks[S.caseId] = {};
     S.caseScored[S.caseId] = false;
+    freshOrders(CASES.find(c => c.id === S.caseId).questions);
     S.status = '';
     render();
     window.scrollTo(0, 0);
@@ -6409,7 +6558,7 @@ document.addEventListener('keydown', e => {
   if (/^[1-9]$/.test(e.key)){
     if ((S.mode === 'practice' && !S.practice.submitted) || (S.mode === 'drill' && !S.drill.submitted)){
       const i = Number(e.key) - 1;
-      if (q.type !== 'rows' && i < q.options.length) togglePick(i, true);
+      if (q.type !== 'rows' && i < q.options.length) togglePick(viewOrder(q)[i], true);
     }
     return;
   }
