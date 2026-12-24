@@ -291,6 +291,12 @@ Practical facts:
 
 Use when **accuracy beats latency** (compliance, money, medical, code). Do not use for chat.
 
+Reflection loops between agents are the **maker-checker** pattern: the checker needs clear acceptance criteria, and the loop needs an **iteration cap** plus a fallback (for example, a human reviewer) for when the cap is reached. Chain-of-thought prompting is for **non-reasoning** models only; for a reasoning model, read its reasoning with the **reasoning summary** parameter.
+
+### Model router
+
+A trained routing model (not an LLM) that picks a model from its pool for each request. **Balanced** (default) picks the cheapest model close to the best one; **Cost** accepts a wider quality band; **Quality** picks the best model at any cost. A **model subset** limits routing to approved models, and failover stays inside it (choose at least two). The effective context window is the **smallest** in the pool. Each response's `model` field names the model that answered.
+
 ### Hybrid LLM + rules
 
 Deterministic work belongs in code: tax tables, discount rules, eligibility checks, currency maths, ID validation. The LLM's job is to understand the request, call the deterministic component as a tool, and explain the result. This is the answer to "the calculation must be exact" and to "the model must never invent a price".

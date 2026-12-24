@@ -1,0 +1,125 @@
+[
+  {
+    "id": "VIS-64",
+    "domain": "vision",
+    "skill": "Content Understanding modes",
+    "type": "single",
+    "late": true,
+    "stem": "A team uses the processing modes of the Content Understanding 2025-05-01-preview API. One analyzer must combine fields from several input documents and check them against an external knowledge base. Which mode fits?",
+    "options": [
+      "Pro mode, which adds reasoning and supports multiple input documents",
+      "Standard mode, because it is the default mode for every analyzer",
+      "Standard mode with a video analyzer, which combines several files",
+      "Either mode, because both modes can use an external knowledge base"
+    ],
+    "why": [
+      null,
+      "Standard is the default, but pro mode adds reasoning, multiple input documents and the external knowledge base.",
+      "Pro mode is the mode for several input documents. A video analyzer doesn't combine documents.",
+      "The external knowledge base is a feature of pro mode."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The 2025-05-01-preview release introduced two modes: standard, the default, and pro. Pro mode adds reasoning, support for multiple input documents and an external knowledge base for linking, enrichment and validation. In that preview, pro mode took only documents. The April 2026 skills outline still says pro mode, and later documentation describes agentic mode as its successor.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/whats-new"
+  },
+  {
+    "id": "VIS-65",
+    "domain": "vision",
+    "skill": "Content Understanding modes",
+    "late": true,
+    "type": "rows",
+    "stem": "You review the processing modes of Content Understanding. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "rows": [
+      {
+        "label": "In the 2025-05-01-preview API, standard is the default mode for all analyzers.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "In that preview, pro mode accepts video and audio as well as documents.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      },
+      {
+        "label": "In the 2026-06-01-preview API, you set config.workflow to agentic to use agentic mode.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 0,
+        "fixed": true
+      },
+      {
+        "label": "Agentic mode is meant for results that are one extractable value, such as a single date field.",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "answer": 1,
+        "fixed": true
+      }
+    ],
+    "explanation": "The 2025-05-01-preview release added standard and pro modes, with standard as the default. Pro mode was limited to documents as inputs. The 2026-06-01-preview API adds agentic mode for document analyzers: set config.workflow to agentic to turn it on. Agentic mode reasons over a document for results that aren't a single extractable value, such as multistep calculations and validation.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/whats-new"
+  },
+  {
+    "id": "VIS-66",
+    "domain": "vision",
+    "skill": "Alt text",
+    "type": "single",
+    "late": true,
+    "stem": "A site turns AI-generated image captions into alt text automatically. The team wants to keep inaccurate captions off its pages. What does Microsoft's alt text guidance for Image Analysis recommend?",
+    "options": [
+      "Accept only captions above a confidence level that fits your images and scenario",
+      "Accept every caption, because the captioning model doesn't mislabel any people",
+      "Use one fixed confidence level for every kind of image and every usage scenario",
+      "Reject every caption, because AI-generated captions can't be used as alt text"
+    ],
+    "why": [
+      null,
+      "Microsoft says that captions can, on rare occasions, contain embarrassing errors, such as mislabeling a person.",
+      "The right confidence level varies with the type of images and the usage scenario.",
+      "Microsoft says that you can use AI-generated captions as alt text."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Image Analysis captioning models generate one-sentence descriptions that you can use as alt text. To keep alt text accurate, accept only captions above a confidence level. The right level varies with the type of images and the usage scenario. Image Analysis 4.0 is deprecated and retires on September 25, 2028, so plan new work on one of the documented alternatives.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/computer-vision/use-case-alt-text"
+  },
+  {
+    "id": "GEN-157",
+    "domain": "genai",
+    "skill": "Model router",
+    "type": "single",
+    "late": true,
+    "stem": "A team calls its model router deployment through the Responses API and must log which underlying model answered each request. Where does the team find this?",
+    "options": [
+      "In the model field of each response, which names the model that answered",
+      "In the deployment name, because model router always uses one fixed model",
+      "Only in the Azure activity log, because responses hide the model that answered",
+      "In a request header that the app sets to the model that it wants to use"
+    ],
+    "why": [
+      null,
+      "Model router chooses a model for each request, so the deployment name doesn't show which model answered.",
+      "Each response names the model. The Monitor tab also shows requests by model.",
+      "The app sets model to the deployment name, and model router chooses the model."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The model field in every Responses, Chat Completions and Messages response names the model that served the request, for example gpt-5.6-luna-2026-07-09. Log it to track where your traffic goes. For a model router deployment, the Requests by model chart on the Monitor tab shows the share of requests that went to each model.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/model-router"
+  }
+]
