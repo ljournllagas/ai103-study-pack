@@ -1174,3 +1174,27 @@ Smaller wording and quote fixes were made in other items. 30 edited items were t
 **Plain-English notes (`plain.json`).** All 583 items have one, 45 words at most. The notes for the new questions were read by the reviewers. The notes for the 508 older items were written from their existing explanations and were not reviewed independently.
 
 **Not done.** No code sample was run against a live Azure service.
+
+## 50. Questions for untested skills and a shift toward Domain 2 (2026-12-24)
+
+**Gaps.** Four official skills had no targeted question after §47–§49: 2.3b (reflection, chain-of-thought evaluation, self-critique loops), 3.2d (alt text aligned to accessibility guidelines), 3.2e (visual characteristics with Content Understanding) and 3.2g (single-task and pro mode). Model router (2.3d) and connecting an app to a project (2.1f) each had at most one question.
+
+**15 new questions**, each written from a Learn page fetched on 2026-12-24:
+
+| Skill | Items | Source |
+|---|---|---|
+| 2.3b | GEN-149, GEN-150, GEN-151 | AI agent orchestration patterns (maker-checker); prompt engineering techniques; chain of thought prompting (.NET) |
+| 2.3d | GEN-152, GEN-153, GEN-157, GEN-154 | How model router works; model router quickstart; AI agent orchestration patterns (deterministic routing) |
+| 2.1f | GEN-155, GEN-156 | Foundry SDKs and endpoints |
+| 3.2d | VIS-61, VIS-66 | Create accessible images (training); generate alt text with Image Analysis |
+| 3.2e | VIS-62, VIS-63 | Content Understanding image overview |
+| 3.2g | VIS-64, VIS-65 | Content Understanding what's new (2025-05-01-preview modes, 2026-06-01-preview agentic mode) |
+
+**11 low-value items replaced in place.** The 2026-12-21 audit marked these as trivia: `TXT-49`, `TXT-50`, `TXT-51`, `TXT-52` (SSML hosting and clamping rules), `INFO-54`, `INFO-75`, `INFO-76`, `INFO-79`, `INFO-80` (analyzer override, indexer mapping and status details) and `PLAN-77`, `PLAN-79` (preview GitHub Action inputs). Each new question took the old one's file and position, and all are `late`, so no other question's options moved (0 of 572 shared items differ in the built `questions.json`). The old ids are retired; saved answers for them are ignored. VIS-64, VIS-65, VIS-66 and GEN-157 are in the new `q-extra49.json`.
+
+**Blind review.** A reviewer answered all 15 from the cited pages without the key and agreed with every answer. Fixes made from the review: GEN-152 (stem says "about five points", new distractor), GEN-153 (stem states the context windows), VIS-63 (two weak distractors replaced) and VIS-65 row 4 (now tests what agentic mode is for, which the cited page states).
+
+**Chapters.** `03` gains a model router section and a note on maker-checker loops and reasoning summaries. `05` now gives the Learn figure for alt text length (under 150 characters, was ~125).
+
+**Not done.** `verify-sources.mjs` and `page-dates.mjs` were not run (no direct network to Learn from the build machine); the evidence quotes were copied from the fetched pages. The plain-English notes for the 15 items were not reviewed independently.
+

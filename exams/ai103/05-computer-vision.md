@@ -96,7 +96,7 @@ client.responses.create(
 |---|---|---|
 | **Concise caption** | "one sentence, max 15 words" | short, factual |
 | **Detailed caption** | "describe subjects, setting, actions, and any visible text" | complete but not speculative |
-| **Alt text** | "functional alt text for a screen-reader user; state the purpose, no 'image of', max ~125 chars" | accessibility guidelines |
+| **Alt text** | "functional alt text for a screen-reader user; state the purpose, no 'image of', under 150 characters" | accessibility guidelines |
 | **Extended description** | "for a complex chart, describe the trend, axes, and the takeaway" | complex images only |
 | **Decorative image** | `alt=""` (empty) | do not describe decoration |
 | **Visual Q&A** | "answer only from what is visible; if it is not visible, say you cannot tell" | must not guess |

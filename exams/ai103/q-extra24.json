@@ -150,28 +150,28 @@
     ]
   },
   {
-    "id": "INFO-54",
-    "domain": "info",
-    "skill": "Analyzers",
+    "id": "GEN-153",
+    "domain": "genai",
+    "skill": "Model router",
     "type": "single",
     "late": true,
-    "stem": "A developer wants every searchable string field in an index to use the pattern analyzer instead of the default analyzer, and looks for a single index-level setting. Is there one?",
+    "stem": "Model router must use only two models that the compliance team approved. Both approved models have large context windows, and some user prompts are very long. Which configuration follows the model router guidance?",
     "options": [
-      "There is no global override, so the analyzer property must be set on each field that should replace the default analyzer",
-      "The analyzers section of the index definition takes a default entry that applies to every searchable string field at once",
-      "The search service has a service-level analyzer setting, which every index created afterwards inherits",
-      "The first searchable field's analyzer is applied to the rest of the fields that do not name one of their own"
+      "Route to a subset that holds only the two approved models",
+      "Keep the full model pool and set the Quality mode, which uses only approved models",
+      "Keep the full model pool, because the router uses the largest context window in it",
+      "Route to a subset with one approved model, because failover can leave the subset"
     ],
     "why": [
       null,
-      "The analyzers section defines custom analyzers; it has no default entry applied to every field.",
-      "There is no service-level analyzer setting; analyzers are set per field.",
-      "A field that names no analyzer keeps the default; it does not inherit another field's analyzer."
+      "Quality considers all eligible models. It doesn't limit routing to the models that you approved.",
+      "The effective context window is the smallest one among the models that the router can use.",
+      "Failover stays inside the subset. Choose at least two models to keep failover."
     ],
-    "explanation": "The analyzer element overrides the default standard Lucene analyzer on a field-by-field basis, and there is no global override. A searchable string field that names no analyzer keeps the default. The same field-level rule applies to custom analyzers, which are defined in the index and then referenced by name.",
-    "source": "https://learn.microsoft.com/en-us/azure/search/search-analyzers",
     "answer": [
       0
-    ]
+    ],
+    "explanation": "A model subset limits routing to the models that you choose, and failover stays inside the subset, so prompts don't go to models that you didn't approve. Choose at least two models to keep failover. The effective context window is the smallest one among the models in the pool, so for long prompts choose models with large context windows.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router-how-it-works"
   }
 ]

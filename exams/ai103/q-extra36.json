@@ -100,54 +100,54 @@
     ]
   },
   {
-    "id": "INFO-75",
-    "domain": "info",
-    "skill": "Indexer field mappings",
+    "id": "GEN-154",
+    "domain": "genai",
+    "skill": "Hybrid LLM and rules",
     "type": "single",
     "late": true,
-    "stem": "An indexer fails with the error \"Field mapping specifies target field 'Address/city' that doesn't exist in the index\". What is the cause?",
+    "stem": "Each support ticket has a category field, and a fixed rule maps every category to exactly one specialist agent. A team plans a handoff orchestration in which the agents decide among themselves who takes each ticket. What does the Azure Architecture Center recommend instead?",
     "options": [
-      "Target field mappings can't be a complex type, so a node inside a complex field cannot be a mapping target",
-      "The index is missing a complex field named Address, so it must be created with a nested city field before mapping",
-      "The source field name is case sensitive, so Address/city must be written in lower case in the mapping",
-      "The mapping function is missing, so a function such as split must be applied to the nested value"
+      "A deterministic router or a simple dispatcher that sends each ticket by its category",
+      "A group chat in which all specialists discuss each ticket before one of them answers",
+      "A magentic orchestration in which a manager agent builds a plan for each new ticket",
+      "A concurrent orchestration that sends each ticket to every specialist at the same time"
     ],
     "why": [
       null,
-      "Creating an Address field with a nested city does not help, because a node inside a complex field still cannot be a mapping target.",
-      "Names in field mappings are compared case-insensitively, so casing is not the cause.",
-      "A mapping function does not make a nested node a valid target; the target must be a top-level simple field or a collection."
+      "Avoid group chat when a deterministic workflow without discussion fits better.",
+      "Avoid magentic orchestration when the solution path is known or should be deterministic.",
+      "Here only one agent is right for each ticket, so there is no reason to run all of them."
     ],
-    "explanation": "Complex fields aren't supported in a field mapping: target field mappings can't be a complex type, and the target must be a top-level simple field or a collection. A nested or hierarchical source must match the complex type in the index so that the default mappings work. To get individual nodes, flatten the data into a string collection, as described for outputFieldMappings.",
-    "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
     "answer": [
       0
-    ]
+    ],
+    "explanation": "When the right agent is clear from the initial input, the guide says to use deterministic routing or a simpler dispatcher that classifies the input and sends it to that agent. It also says to avoid handoff when task routing is deterministic and rule-based. The agents then spend their effort on the work that needs language understanding.",
+    "source": "https://learn.microsoft.com/azure/architecture/ai-ml/guide/ai-agent-design-patterns"
   },
   {
-    "id": "INFO-76",
-    "domain": "info",
-    "skill": "Indexer field mappings",
+    "id": "GEN-155",
+    "domain": "genai",
+    "skill": "Connect to a project",
     "type": "single",
     "late": true,
-    "stem": "A developer maps a source field named Title to an index field whose name uses different casing. How does Azure AI Search compare field mapping names?",
+    "stem": "An app connects to a Foundry project with AIProjectClient and the project endpoint. Agent and Responses API calls work, but embedding requests fail. What should the developer do?",
     "options": [
-      "Case-insensitively: casing need not match, but fields cannot differ only by case",
-      "Case-insensitively: every source field name is converted to lower case in the index automatically",
-      "By position in the schema: field names themselves are ignored during mapping",
-      "Case-sensitively: Title and title are treated as two different fields and both can be mapped"
+      "Send embedding requests to the /openai/v1 endpoint with the OpenAI SDK",
+      "Assign the Foundry Account Owner role so that the endpoint allows embeddings",
+      "Create a second project, because one project can't serve agents and embeddings",
+      "Replace DefaultAzureCredential with an API key, because embeddings need keys"
     ],
     "why": [
       null,
-      "Names are not converted to lower case in the index; a data source or index cannot have fields that differ only by case.",
-      "Field mapping names are matched by name, not by position in the schema.",
-      "Names are compared case-insensitively, so Title and title cannot be two separate mappable fields."
+      "The role isn't the cause. The project endpoint doesn't currently route embedding requests.",
+      "A second project changes nothing. Use the OpenAI SDK endpoint for embeddings.",
+      "The credential isn't the cause. The project endpoint doesn't route embedding requests."
     ],
-    "explanation": "Azure AI Search uses case-insensitive comparison to resolve the field and function names in field mappings, so casing does not need to match. The same rule means a data source or index cannot have fields that differ only by case; names are matched by name, not by position, and neither field is renamed automatically.",
-    "source": "https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings",
     "answer": [
       0
-    ]
+    ],
+    "explanation": "The Foundry SDK uses the project endpoint, https://<resource-name>.services.ai.azure.com/api/projects/<project-name>, for agents, evaluations and other Foundry features. That endpoint doesn't currently route embedding requests. Microsoft says to use the OpenAI SDK endpoint, https://<resource-name>.openai.azure.com/openai/v1, for embeddings.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/sdk-overview"
   },
   {
     "id": "INFO-77",
@@ -200,54 +200,54 @@
     ]
   },
   {
-    "id": "INFO-79",
-    "domain": "plan",
-    "skill": "Indexer monitoring",
+    "id": "GEN-156",
+    "domain": "genai",
+    "skill": "Connect to a project",
     "type": "single",
     "late": true,
-    "stem": "An indexer's status shows Reset. What does this mean, and what does the next run do?",
+    "stem": "A developer runs a Python app on a laptop. It creates AIProjectClient with the project endpoint and DefaultAzureCredential, but the credential fails. The developer must not store keys and needs only day-to-day development access. What should the developer do?",
     "options": [
-      "The indexer's internal change tracking state was reset, so the next run is a full run that refreshes all documents",
-      "The indexer's schedule was reset, so the next run waits for the first scheduled time before processing anything",
-      "The indexer's data source was reset, so the next run recreates the data source connection and the index",
-      "The indexer's error count was reset, so the next run ignores earlier errors and processes only new documents"
+      "Run az login with an identity that has the Foundry User role on the project",
+      "Copy the resource's API key into the code and pass it to the client instead",
+      "Get the Foundry Account Owner role on the resource before connecting again",
+      "Replace the project endpoint with the resource's /openai/v1 endpoint instead"
     ],
     "why": [
       null,
-      "Reset refers to change tracking state, not the schedule.",
-      "Reset does not recreate the data source connection or the index.",
-      "Reset means a full run that refreshes all documents, not only new ones."
+      "A key in the code breaks the rule not to store keys. DefaultAzureCredential uses a Microsoft Entra sign-in.",
+      "Foundry Account Owner is for creating projects and managing account-level resources. Foundry User is enough for development.",
+      "The endpoint isn't the cause. The credential needs a signed-in identity with the right role."
     ],
-    "explanation": "The Reset status means the indexer's internal change tracking state was reset. The indexer then runs in full, refreshing all documents and not just those with newer timestamps.",
-    "source": "https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers",
     "answer": [
       0
-    ]
+    ],
+    "explanation": "The SDK samples authenticate with Microsoft Entra ID through DefaultAzureCredential. If it fails, check that the Azure CLI is signed in and run az login with an identity that has the required Foundry role. Foundry User on the project covers day-to-day development. Foundry Account Owner on the resource is for creating projects and managing account-level resources.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/sdk-overview"
   },
   {
-    "id": "INFO-80",
-    "domain": "plan",
-    "skill": "Indexer monitoring",
+    "id": "VIS-61",
+    "domain": "vision",
+    "skill": "Alt text",
     "type": "single",
     "late": true,
-    "stem": "An indexer over millions of source documents always shows In Progress in the Azure portal. What should the team conclude?",
+    "stem": "An app uses a vision-enabled model to write alt text for a news site. Screen-reader users say that the descriptions are too long, and the model also describes the page's border graphics. Which prompt rules follow Microsoft's accessibility guidance?",
     "options": [
-      "In Progress is expected, since indexers over millions of documents run for 24 hours and restart almost at once",
-      "The indexer has failed once In Progress lasts more than an hour, and it must be reset before it can continue",
-      "The indexer is waiting on the data source, because the portal shows In Progress only while a request is pending",
-      "The schedule is wrong, because In Progress appears only for the very first run of an indexer"
+      "Say why the image is there in under 150 characters, and mark borders as decorative",
+      "Describe every visible detail, because screen readers let users skip parts of it",
+      "Write alt text for every graphic, borders included, so that no image lacks one",
+      "Use the image file name as the alt text, because screen readers announce it well"
     ],
     "why": [
       null,
-      "In Progress is not a sign of failure after an hour, and a reset is not required.",
-      "In Progress shows active execution, not a pending request to the data source.",
-      "In Progress is not limited to the first run, and the schedule is not wrong."
+      "Keep alt text under 150 characters. Assistive technologies read the whole description, and users can't skip through it.",
+      "Mark images that are only part of the page design, such as borders, as decorative.",
+      "Alt text should give the purpose of the image in the content. A file name doesn't."
     ],
-    "explanation": "In Progress indicates active execution. Indexers that handle millions of source documents can run for 24 hours and then restart almost immediately to pick up where they left off, so the status for high-volume indexers might always say In Progress. Even when an indexer is running, details about ongoing progress and previous runs are available.",
-    "source": "https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers",
     "answer": [
       0
-    ]
+    ],
+    "explanation": "Alt text is a brief description that helps people who can't see an image understand its content and purpose. Microsoft recommends that alt text gives the \"why\" of the image, and that it stays under 150 characters, because assistive technologies read the whole description without a way to skip. Decorative images, such as borders, should be marked as decorative.",
+    "source": "https://learn.microsoft.com/en-us/training/modules/create-accessible-content/3-create-accessible-images"
   },
   {
     "id": "INFO-81",

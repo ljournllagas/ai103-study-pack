@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**543 questions.** Plan and manage: 131 · Generative AI and agents: 174 · Computer vision: 63 · Text analysis and speech: 69 · Information extraction: 106
+**547 questions.** Plan and manage: 127 · Generative AI and agents: 183 · Computer vision: 69 · Text analysis and speech: 65 · Information extraction: 103
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -131,36 +131,6 @@ An indexer run shows the status Success, yet some documents are missing from the
 **Answer:** B
 
 An indexer run can be successful even if individual documents have errors, if the number of errors is less than the indexer's Max failed items setting. Failed means the number of errors exceeded Max failed items and indexing stopped. The Errors and Warnings of the run's execution details list the document-specific problems.
-
-[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers)
-
-### INFO-79 · Indexer monitoring
-
-An indexer's status shows Reset. What does this mean, and what does the next run do?
-
-- **A.** The indexer's schedule was reset, so the next run waits for the first scheduled time before processing anything
-- **B.** The indexer's error count was reset, so the next run ignores earlier errors and processes only new documents
-- **C.** The indexer's data source was reset, so the next run recreates the data source connection and the index
-- **D.** The indexer's internal change tracking state was reset, so the next run is a full run that refreshes all documents
-
-**Answer:** D
-
-The Reset status means the indexer's internal change tracking state was reset. The indexer then runs in full, refreshing all documents and not just those with newer timestamps.
-
-[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers)
-
-### INFO-80 · Indexer monitoring
-
-An indexer over millions of source documents always shows In Progress in the Azure portal. What should the team conclude?
-
-- **A.** The indexer is waiting on the data source, because the portal shows In Progress only while a request is pending
-- **B.** The schedule is wrong, because In Progress appears only for the very first run of an indexer
-- **C.** In Progress is expected, since indexers over millions of documents run for 24 hours and restart almost at once
-- **D.** The indexer has failed once In Progress lasts more than an hour, and it must be reset before it can continue
-
-**Answer:** C
-
-In Progress indicates active execution. Indexers that handle millions of source documents can run for 24 hours and then restart almost immediately to pick up where they left off, so the status for high-volume indexers might always say In Progress. Even when an indexer is running, details about ongoing progress and previous runs are available.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers)
 
@@ -1732,21 +1702,6 @@ To minimize costs, evaluation should not run on every commit. The sample workflo
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action)
 
-### PLAN-77 · CI/CD
-
-A team passes agent-ids as "my-agent:1,my-agent:2" to the evaluation action and gives no baseline-agent-id. Which agent is the baseline, and how are the two compared?
-
-- **A.** The latest version, my-agent:2, is the baseline, and the agents are compared by response latency
-- **B.** No baseline is used, because comparing more than one agent in a single run is not supported by the action
-- **C.** The first agent, my-agent:1, is the baseline, and the agents are compared with statistical test results
-- **D.** The agent with the highest average score is the baseline, and the agents are compared by their raw averages only
-
-**Answer:** C
-
-agent-ids takes one or more agents in the format agent-name:version, comma-separated, and multiple agents are compared with statistical test results. baseline-agent-id is optional; if it is not provided, the first agent is used as the baseline. The action is in preview.
-
-[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action)
-
 ### PLAN-78 · CI/CD
 
 A team wants an evaluation run that supports confidence interval calculation and the statistical test, but its dataset has only two queries. What should it do?
@@ -1759,21 +1714,6 @@ A team wants an evaluation run that supports confidence interval calculation and
 **Answer:** D
 
 The sample dataset list describes dataset.json as having all supported evaluator types and enough queries for confidence interval calculation and statistical test, while dataset-tiny.json has a small number of test queries and evaluators. Results include confidence intervals and tests for statistical significance. The action is in preview.
-
-[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action)
-
-### PLAN-79 · CI/CD
-
-A team's evaluation data file uses its own column names instead of query, ground_truth and context. Which data file property lets the evaluators map those columns?
-
-- **A.** data_mapping, which holds custom data field mappings and is autogenerated from the data if it is not provided
-- **B.** name, which labels the dataset and is matched to the evaluator catalog entry with the same name
-- **C.** evaluator_parameters, which holds evaluator initialization settings such as thresholds and custom settings
-- **D.** openai_graders, which holds the configuration of the label, score and string check graders
-
-**Answer:** A
-
-The data file has a name, a list of evaluators and an array of data objects with a query and optional fields such as ground_truth and context, which are automapped to evaluators. Use data_mapping to override the automatic mapping with your own column names. evaluator_parameters configures evaluators, and openai_graders configures the OpenAI-based graders. The action is in preview.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action)
 
@@ -4092,6 +4032,21 @@ Microsoft uploads the dataset first, and the run needs it. An evaluation holds t
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluate-agent)
 
+### GEN-149 · Reflection loops
+
+A writer agent drafts product notices, and a reviewer agent checks each draft against the style policy and sends it back with feedback. Some drafts go back and forth without end. Which change follows Microsoft's guidance for this maker-checker loop?
+
+- **A.** Set an iteration cap and a fallback, such as sending the best draft to a person
+- **B.** Remove the reviewer's acceptance criteria so that it judges each draft more freely
+- **C.** Let the two agents reply in any order instead of in a fixed sequence of turns
+- **D.** Add more reviewer agents to the chat so that the group reaches a decision faster
+
+**Answer:** A
+
+In a maker-checker loop, also called a reflection or critic loop, the checker evaluates the maker's output against defined criteria and sends feedback until it approves the result. Give the checker clear acceptance criteria, set an iteration cap to prevent infinite refinement, and define a fallback for when the cap is reached, such as escalation to a human reviewer.
+
+[Microsoft source](https://learn.microsoft.com/azure/architecture/ai-ml/guide/ai-agent-design-patterns)
+
 ### GEN-15 · Function calling
 
 In a function-calling flow, what does the model actually do when it decides a function is needed?
@@ -4106,6 +4061,126 @@ In a function-calling flow, what does the model actually do when it decides a fu
 Function calling is a contract: the model emits the call and arguments, and your application executes the function and submits the output back. Only service-side tools such as OpenAPI or MCP are executed by the service or the tool server.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling)
+
+### GEN-150 · Chain-of-thought
+
+A team moves an evaluation prompt from a non-reasoning chat model to gpt-5, a reasoning model. The prompt tells the model to take a step-by-step approach and show all its reasoning, so that reviewers can check how it reached each answer. What should the team do?
+
+- **A.** Move the instruction from the system message to a developer message so that it works
+- **B.** Remove that instruction and use the reasoning summary parameter to see the reasoning
+- **C.** Keep the instruction, because chain-of-thought prompts work best with reasoning models
+- **D.** Add few-shot examples that make the model copy its hidden reasoning into the answer
+
+**Answer:** B
+
+The prompt engineering guide says that chain-of-thought prompting applies only to non-reasoning models, and that its techniques aren't recommended for reasoning models such as gpt-5 and the o-series. To see how a reasoning model reasoned, use the reasoning summary parameter. Other methods that try to extract its reasoning aren't supported, may violate the Acceptable Use Policy and may result in throttling or suspension.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/prompt-engineering)
+
+### GEN-151 · Chain-of-thought
+
+A non-reasoning model sorts expense claims into policy categories and sometimes gets them wrong. The team wants each answer to show where the mistake starts, so that it knows which part of the prompt to fix. Which prompt technique fits?
+
+- **A.** Ask the model for its answer first and then for a single confidence score
+- **B.** Lower max_tokens so that the model has less room to make reasoning errors
+- **C.** Tell the model to work step by step and to output the result of each step
+- **D.** Tell the model to give only the final category, so that the output stays short
+
+**Answer:** C
+
+Chain-of-thought prompting asks a model to perform a task step by step and to present each step and its result in order. Models make more reasoning errors when they answer right away. The step output also makes it easier to connect a problem to a specific step, so you know where to focus further work on the prompt.
+
+[Microsoft source](https://learn.microsoft.com/en-us/dotnet/ai/conceptual/chain-of-thought-prompting)
+
+### GEN-152 · Model router
+
+A team deploys model router for a help-desk chat. Cost matters most, and the team accepts answers from a model that is about five points below the best model for each prompt. Which routing mode fits?
+
+- **A.** Balanced, which picks the cheapest model in a very narrow band
+- **B.** Quality, which picks the best model for the prompt at any cost
+- **C.** Cost, which picks the cheapest model in a wider quality band
+- **D.** Any mode, because model router always picks the cheapest model in its pool
+
+**Answer:** C
+
+Model router is a trained routing model that chooses a model from its pool for each request. Balanced, the default, picks the most cost-effective model within a small quality range of the best model for the prompt. Cost picks the most cost-effective model within a wider quality band. Quality picks the highest-quality model regardless of cost.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router-how-it-works)
+
+### GEN-153 · Model router
+
+Model router must use only two models that the compliance team approved. Both approved models have large context windows, and some user prompts are very long. Which configuration follows the model router guidance?
+
+- **A.** Route to a subset with one approved model, because failover can leave the subset
+- **B.** Keep the full model pool, because the router uses the largest context window in it
+- **C.** Route to a subset that holds only the two approved models
+- **D.** Keep the full model pool and set the Quality mode, which uses only approved models
+
+**Answer:** C
+
+A model subset limits routing to the models that you choose, and failover stays inside the subset, so prompts don't go to models that you didn't approve. Choose at least two models to keep failover. The effective context window is the smallest one among the models in the pool, so for long prompts choose models with large context windows.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router-how-it-works)
+
+### GEN-154 · Hybrid LLM and rules
+
+Each support ticket has a category field, and a fixed rule maps every category to exactly one specialist agent. A team plans a handoff orchestration in which the agents decide among themselves who takes each ticket. What does the Azure Architecture Center recommend instead?
+
+- **A.** A concurrent orchestration that sends each ticket to every specialist at the same time
+- **B.** A group chat in which all specialists discuss each ticket before one of them answers
+- **C.** A magentic orchestration in which a manager agent builds a plan for each new ticket
+- **D.** A deterministic router or a simple dispatcher that sends each ticket by its category
+
+**Answer:** D
+
+When the right agent is clear from the initial input, the guide says to use deterministic routing or a simpler dispatcher that classifies the input and sends it to that agent. It also says to avoid handoff when task routing is deterministic and rule-based. The agents then spend their effort on the work that needs language understanding.
+
+[Microsoft source](https://learn.microsoft.com/azure/architecture/ai-ml/guide/ai-agent-design-patterns)
+
+### GEN-155 · Connect to a project
+
+An app connects to a Foundry project with AIProjectClient and the project endpoint. Agent and Responses API calls work, but embedding requests fail. What should the developer do?
+
+- **A.** Send embedding requests to the /openai/v1 endpoint with the OpenAI SDK
+- **B.** Create a second project, because one project can't serve agents and embeddings
+- **C.** Assign the Foundry Account Owner role so that the endpoint allows embeddings
+- **D.** Replace DefaultAzureCredential with an API key, because embeddings need keys
+
+**Answer:** A
+
+The Foundry SDK uses the project endpoint, https://<resource-name>.services.ai.azure.com/api/projects/<project-name>, for agents, evaluations and other Foundry features. That endpoint doesn't currently route embedding requests. Microsoft says to use the OpenAI SDK endpoint, https://<resource-name>.openai.azure.com/openai/v1, for embeddings.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/sdk-overview)
+
+### GEN-156 · Connect to a project
+
+A developer runs a Python app on a laptop. It creates AIProjectClient with the project endpoint and DefaultAzureCredential, but the credential fails. The developer must not store keys and needs only day-to-day development access. What should the developer do?
+
+- **A.** Replace the project endpoint with the resource's /openai/v1 endpoint instead
+- **B.** Get the Foundry Account Owner role on the resource before connecting again
+- **C.** Copy the resource's API key into the code and pass it to the client instead
+- **D.** Run az login with an identity that has the Foundry User role on the project
+
+**Answer:** D
+
+The SDK samples authenticate with Microsoft Entra ID through DefaultAzureCredential. If it fails, check that the Azure CLI is signed in and run az login with an identity that has the required Foundry role. Foundry User on the project covers day-to-day development. Foundry Account Owner on the resource is for creating projects and managing account-level resources.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/sdk-overview)
+
+### GEN-157 · Model router
+
+A team calls its model router deployment through the Responses API and must log which underlying model answered each request. Where does the team find this?
+
+- **A.** In a request header that the app sets to the model that it wants to use
+- **B.** In the deployment name, because model router always uses one fixed model
+- **C.** In the model field of each response, which names the model that answered
+- **D.** Only in the Azure activity log, because responses hide the model that answered
+
+**Answer:** C
+
+The model field in every Responses, Chat Completions and Messages response names the model that served the request, for example gpt-5.6-luna-2026-07-09. Log it to track where your traffic goes. For a model router deployment, the Requests by model chart on the Monitor tab shows the share of requests that went to each model.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/model-router)
 
 ### GEN-16 · Tools
 
@@ -6427,6 +6502,104 @@ Transparent backgrounds need PNG, and output compression applies only to JPEG. A
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e)
 
+### VIS-61 · Alt text
+
+An app uses a vision-enabled model to write alt text for a news site. Screen-reader users say that the descriptions are too long, and the model also describes the page's border graphics. Which prompt rules follow Microsoft's accessibility guidance?
+
+- **A.** Use the image file name as the alt text, because screen readers announce it well
+- **B.** Write alt text for every graphic, borders included, so that no image lacks one
+- **C.** Say why the image is there in under 150 characters, and mark borders as decorative
+- **D.** Describe every visible detail, because screen readers let users skip parts of it
+
+**Answer:** C
+
+Alt text is a brief description that helps people who can't see an image understand its content and purpose. Microsoft recommends that alt text gives the "why" of the image, and that it stays under 150 characters, because assistive technologies read the whole description without a way to skip. Decorative images, such as borders, should be marked as decorative.
+
+[Microsoft source](https://learn.microsoft.com/en-us/training/modules/create-accessible-content/3-create-accessible-images)
+
+### VIS-62 · Content Understanding images
+
+A factory wants structured results from photos of parts on its production line: whether a scratch, crack or misalignment is visible, and how many parts are in each photo. Which approach fits?
+
+- **A.** An Azure AI Search index with only the OCR skill, queried for each defect name
+- **B.** A Content Understanding document analyzer that runs OCR and layout on each photo
+- **C.** A Content Understanding image analyzer with a schema that defines each field
+- **D.** A chat model prompt that asks for a free-text description of each part photo
+
+**Answer:** C
+
+With Content Understanding image analyzers, you define a schema with the fields, descriptions and output types to extract, and the service returns structured data from each image. Microsoft lists detecting and counting retail products, and detecting defects and anomalies such as scratches, cracks or misalignments on production lines, as use cases.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/image/overview)
+
+### VIS-63 · Content Understanding images
+
+A team photographs printed delivery notes and uses a Content Understanding image analyzer to get the order number, date and address. The results are poor. What does Microsoft recommend?
+
+- **A.** Use a document field extraction schema, because the goal is to extract text
+- **B.** Add more fields to the image schema, because the analyzer needs more context
+- **C.** Add an OCR field to the image schema, so that the analyzer reads text
+- **D.** Split each photo into smaller crops, so that each crop holds one field
+
+**Answer:** A
+
+Image analyzers aren't optimized for scenarios where the analysis depends mainly on extracted text. If the main goal is to extract and analyze text from images, Microsoft recommends a document field extraction schema instead.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/image/overview)
+
+### VIS-64 · Content Understanding modes
+
+A team uses the processing modes of the Content Understanding 2025-05-01-preview API. One analyzer must combine fields from several input documents and check them against an external knowledge base. Which mode fits?
+
+- **A.** Standard mode with a video analyzer, which combines several files
+- **B.** Either mode, because both modes can use an external knowledge base
+- **C.** Pro mode, which adds reasoning and supports multiple input documents
+- **D.** Standard mode, because it is the default mode for every analyzer
+
+**Answer:** C
+
+The 2025-05-01-preview release introduced two modes: standard, the default, and pro. Pro mode adds reasoning, support for multiple input documents and an external knowledge base for linking, enrichment and validation. In that preview, pro mode took only documents. The April 2026 skills outline still says pro mode, and later documentation describes agentic mode as its successor.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/whats-new)
+
+### VIS-65 · Content Understanding modes
+
+You review the processing modes of Content Understanding. For each of the following statements, select Yes if the statement is true. Otherwise, select No.
+
+- **1. In the 2025-05-01-preview API, standard is the default mode for all analyzers.**
+  - **A.** Yes
+  - **B.** No
+- **2. In that preview, pro mode accepts video and audio as well as documents.**
+  - **A.** Yes
+  - **B.** No
+- **3. In the 2026-06-01-preview API, you set config.workflow to agentic to use agentic mode.**
+  - **A.** Yes
+  - **B.** No
+- **4. Agentic mode is meant for results that are one extractable value, such as a single date field.**
+  - **A.** Yes
+  - **B.** No
+
+**Answer:** 1A, 2B, 3A, 4B
+
+The 2025-05-01-preview release added standard and pro modes, with standard as the default. Pro mode was limited to documents as inputs. The 2026-06-01-preview API adds agentic mode for document analyzers: set config.workflow to agentic to turn it on. Agentic mode reasons over a document for results that aren't a single extractable value, such as multistep calculations and validation.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/whats-new)
+
+### VIS-66 · Alt text
+
+A site turns AI-generated image captions into alt text automatically. The team wants to keep inaccurate captions off its pages. What does Microsoft's alt text guidance for Image Analysis recommend?
+
+- **A.** Accept every caption, because the captioning model doesn't mislabel any people
+- **B.** Accept only captions above a confidence level that fits your images and scenario
+- **C.** Reject every caption, because AI-generated captions can't be used as alt text
+- **D.** Use one fixed confidence level for every kind of image and every usage scenario
+
+**Answer:** B
+
+Image Analysis captioning models generate one-sentence descriptions that you can use as alt text. To keep alt text accurate, accept only captions above a confidence level. The right level varies with the type of images and the usage scenario. Image Analysis 4.0 is deprecated and retires on September 25, 2028, so plan new work on one of the documented alternatives.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/computer-vision/use-case-alt-text)
+
 ## Text analysis and speech (10–15%)
 
 ### CODE-14 · Speech to text
@@ -7274,66 +7447,6 @@ An app requests viseme output with the mstts:viseme element. Choose the viseme t
 **Answer:** 1A, 2A, 3A, 4A
 
 The mstts:viseme element requests viseme output, and its required type attribute selects redlips_front, which gives lip-sync with viseme ID and audio offset output, or FacialExpression, which gives blend shapes output. At present redlips_front supports only neural voices in en-US, and FacialExpression supports neural voices in en-US and zh-CN.
-
-[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
-
-### TXT-49 · Text to speech
-
-A team adds an audio element to its SSML so that a recorded jingle plays between sentences, pointing at a file on an internal HTTP server. The audio is skipped. What must be true of the hosted audio?
-
-- **A.** The audio must be hosted on an internet-accessible HTTPS endpoint whose domain presents a valid, trusted TLS/SSL certificate
-- **B.** The audio must be a base64 string inside the SSML document, because the audio element accepts no URL
-- **C.** The audio must be hosted on any reachable endpoint, because the service only checks that the file is a valid audio file
-- **D.** The audio must be uploaded to the Speech resource's own storage, because SSML cannot reference external URLs
-
-**Answer:** A
-
-Audio included in an SSML document must be a valid audio file hosted on an internet-accessible HTTPS endpoint, and the domain hosting the file must present a valid, trusted TLS/SSL certificate. The audio must also not contain any customer-specific or other sensitive information.
-
-[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
-
-### TXT-50 · Text to speech
-
-A developer asks for an output duration of 30 seconds for text that the voice would naturally read in 10 seconds, with no other rate settings. What happens?
-
-- **A.** The audio is stretched to exactly 30 seconds, because any duration up to 300 seconds is honoured
-- **B.** The request is outside 0.5 to 2 times the original, so the duration is set to the maximum multiple, 20 seconds
-- **C.** The audio is generated at 10 seconds, because a duration setting is ignored without a rate setting
-- **D.** The request fails with an error, because the requested duration must equal the original duration
-
-**Answer:** B
-
-The requested duration can be in seconds or milliseconds, up to a maximum of 300 seconds, and should be within 0.5 to 2 times the original audio without any other rate settings; a request for 30 s needs an original of 15 to 60 s. If you set a value outside these boundaries, the duration is set according to the respective minimum or maximum multiple, here twice 10 s, or 20 s.
-
-[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
-
-### TXT-51 · Text to speech
-
-An SSML document sets an audio duration for one passage and now needs a different duration, or none, for the next passage with the same voice. How should the developer reset or change the setting?
-
-- **A.** Close and reopen the speak element, because duration settings last for one speak element only
-- **B.** Add a break element with a negative duration, because that clears the previous duration setting
-- **C.** Use a new voice element, with either the same voice or a different voice
-- **D.** Repeat the duration attribute in the next prosody element, because the latest attribute always overrides
-
-**Answer:** C
-
-To reset or change the audio duration setting again, you must use a new voice element with either the same voice or a different voice; the same applies to changing the viseme setting.
-
-[Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
-
-### TXT-52 · Text to speech
-
-A prosody element sets a pitch of 1 MHz and a volume of 120. What does text to speech do with values like these?
-
-- **A.** It rejects the document, since any unsupported attribute value makes the SSML invalid
-- **B.** It ignores the whole prosody element, since a single unsupported attribute cancels the others
-- **C.** It limits or substitutes values that aren't supported, since prosodic values are interpreted as a suggestion
-- **D.** It applies the values exactly, since the voice model scales its output to any pitch and volume
-
-**Answer:** C
-
-Because prosodic attribute values can vary over a wide range, the service interprets the assigned values as a suggestion of what the actual prosodic values of the selected voice should be. Text to speech limits or substitutes values that aren't supported; examples of unsupported values are a pitch of 1 MHz or a volume of 120.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup-voice)
 
@@ -8755,21 +8868,6 @@ If a search fails to return the expected results, the most likely scenario is to
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-analyzers)
 
-### INFO-54 · Analyzers
-
-A developer wants every searchable string field in an index to use the pattern analyzer instead of the default analyzer, and looks for a single index-level setting. Is there one?
-
-- **A.** The first searchable field's analyzer is applied to the rest of the fields that do not name one of their own
-- **B.** The search service has a service-level analyzer setting, which every index created afterwards inherits
-- **C.** There is no global override, so the analyzer property must be set on each field that should replace the default analyzer
-- **D.** The analyzers section of the index definition takes a default entry that applies to every searchable string field at once
-
-**Answer:** C
-
-The analyzer element overrides the default standard Lucene analyzer on a field-by-field basis, and there is no global override. A searchable string field that names no analyzer keeps the default. The same field-level rule applies to custom analyzers, which are defined in the index and then referenced by name.
-
-[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-analyzers)
-
 ### INFO-55 · Hybrid search tuning
 
 In a hybrid query, vector similarity search generally outperforms the text side. Which preview setting should the team lower, and what does that setting control?
@@ -9072,36 +9170,6 @@ A source integer field must be searchable, so the index defines it as Edm.String
 **Answer:** B
 
 A type discrepancy is a use case for an explicit field mapping: because the types are different, a field mapping is needed for the data path to succeed. The field's data type is specified in the index definition, so the mapping only needs the field name. Azure AI Search supports a smaller set of data types than many data sources.
-
-[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings)
-
-### INFO-75 · Indexer field mappings
-
-An indexer fails with the error "Field mapping specifies target field 'Address/city' that doesn't exist in the index". What is the cause?
-
-- **A.** The index is missing a complex field named Address, so it must be created with a nested city field before mapping
-- **B.** The mapping function is missing, so a function such as split must be applied to the nested value
-- **C.** The source field name is case sensitive, so Address/city must be written in lower case in the mapping
-- **D.** Target field mappings can't be a complex type, so a node inside a complex field cannot be a mapping target
-
-**Answer:** D
-
-Complex fields aren't supported in a field mapping: target field mappings can't be a complex type, and the target must be a top-level simple field or a collection. A nested or hierarchical source must match the complex type in the index so that the default mappings work. To get individual nodes, flatten the data into a string collection, as described for outputFieldMappings.
-
-[Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings)
-
-### INFO-76 · Indexer field mappings
-
-A developer maps a source field named Title to an index field whose name uses different casing. How does Azure AI Search compare field mapping names?
-
-- **A.** Case-insensitively: casing need not match, but fields cannot differ only by case
-- **B.** Case-sensitively: Title and title are treated as two different fields and both can be mapped
-- **C.** By position in the schema: field names themselves are ignored during mapping
-- **D.** Case-insensitively: every source field name is converted to lower case in the index automatically
-
-**Answer:** A
-
-Azure AI Search uses case-insensitive comparison to resolve the field and function names in field mappings, so casing does not need to match. The same rule means a data source or index cannot have fields that differ only by case; names are matched by name, not by position, and neither field is renamed automatically.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/search/search-indexer-field-mappings)
 
