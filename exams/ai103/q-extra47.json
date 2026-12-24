@@ -44,7 +44,7 @@
         "answer": 1
       }
     ],
-    "explanation": "Synthetic replacement puts in realistic but false values. Entity mask puts in the entity type and a number. Character mask is the default and keeps the length of the text. No mask leaves the redacted text out of the response.",
+    "explanation": "Synthetic replacement, a preview feature, puts in realistic but false values. Entity mask puts in the entity type and a number. Character mask is the default and keeps the length of the text. No mask leaves the redacted text out of the response. These redaction policies came in with the 2025-11-15-preview API.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/how-to/redact-text-pii"
   },
   {

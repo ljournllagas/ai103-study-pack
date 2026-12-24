@@ -250,7 +250,7 @@
         "List Indexers returns the definitions of indexers, not their execution history.",
         "Run Indexer starts a run and does not return the history of earlier invocations."
       ],
-      "explanation": "An indexer can be monitored in the Azure portal, through REST calls or with an Azure SDK. The Get Indexer Status command (GET .../indexers/[name]/status) returns the overall indexer status, the last or in-progress invocation and the history of recent invocations. Azure Monitor metrics also report the documents processed count and the skill execution invocation count.",
+      "explanation": "An indexer can be monitored in the Azure portal, through REST calls or with an Azure SDK. The Get Indexer Status call (GET .../indexers('[name]')/search.status) returns the overall indexer status, the last or in-progress invocation and recent execution history, up to the 50 most recent runs. Azure Monitor metrics also report the documents processed count and the skill execution invocation count.",
       "source": "https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers",
       "answer": [
         0
@@ -859,7 +859,7 @@
         null,
         "Temperature changes sampling and makes the decision less deterministic."
       ],
-      "explanation": "Agent controls is a managed policy service that evaluates a proposed action at an intervention point such as pre_tool_call and returns allow, deny or transform verdicts. An approval request can accompany a deny decision when the host's review process must approve it. The agent stays free to plan the task, but the application enforces the boundary before the tool runs; a prompt, a content filter or a sampling setting does not enforce the limit.",
+      "explanation": "Agent controls (preview) is a managed policy service that evaluates a proposed action at an intervention point such as pre_tool_call and returns allow, deny or transform verdicts. An approval request can accompany a deny decision when the host's review process must approve it. The agent stays free to plan the task, but the application enforces the boundary before the tool runs; a prompt, a content filter or a sampling setting does not enforce the limit.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agent-controls/overview",
       "answer": [
         2
@@ -1007,7 +1007,7 @@
           "n": 3
         },
         {
-          "label": "Creates projects for the team and also builds in them",
+          "label": "Builds in projects, publishes agents and assigns Foundry User to the team",
           "start": 6,
           "n": 3
         },
@@ -1017,7 +1017,7 @@
           "n": 3
         }
       ],
-      "explanation": "Agent Consumer only interacts with agent endpoints. Foundry User builds and tests agents. Project Manager also creates projects. Account Owner manages the resource and its deployments, but can't build in projects without the Foundry User role.",
+      "explanation": "Agent Consumer only interacts with agent endpoints. Foundry User builds and tests agents. Project Manager also builds, publishes agents, and can assign the Foundry User role to others. Account Owner manages the resource and its model deployments, but can't build in projects without the Foundry User role.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry",
       "options": [
         "Foundry User",
@@ -1821,8 +1821,8 @@
       "answer": [
         3
       ],
-      "explanation": "The architecture page describes projects reusing existing model deployments and connections without repeated IT setup, with Azure AI Search referenced by the Foundry resource through connections. A connection defined once at the resource level fits that. Per-project connections or services repeat the setup, and a key embedded in each application scatters the credential.",
-      "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/architecture"
+      "explanation": "Connections can be created at the Foundry resource level or at the project level, and connections configured at the resource level are available to all projects. Projects then reuse existing model deployments and connections without repeated IT setup. Per-project connections or services repeat the setup, and a key embedded in each application scatters the credential.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/planning"
     },
     {
       "id": "PLAN-36",
@@ -2361,14 +2361,14 @@
       ],
       "why": [
         "A scheduled evaluation is a different mode and does not address the hourly limit on this rule.",
-        "The Foundry User role fixes missing results, a different symptom from skipped runs.",
+        "Foundry User for the project managed identity, assigned on the Foundry project's resource, fixes missing results. That is a different symptom from skipped runs.",
         "Recreating Application Insights does not raise the hourly run limit that caused the skips.",
         null
       ],
       "answer": [
         3
       ],
-      "explanation": "Skipped evaluation runs mean the hourly run limit was reached. Increase max_hourly_runs in the evaluation rule or wait for the next hour; the default limit is 100 runs per hour. The Foundry User role is the fix when continuous evaluation results do not appear, which is a different symptom.",
+      "explanation": "Skipped evaluation runs mean the hourly run limit was reached. Increase max_hourly_runs in the evaluation rule or wait for the next hour; the default limit is 100 runs per hour. Assigning the project managed identity the Foundry User role on the Foundry project's resource is the fix when continuous evaluation results do not appear, which is a different symptom.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation"
     },
     {
@@ -2443,7 +2443,7 @@
       "answer": [
         0
       ],
-      "explanation": "Foundry only stores registration metadata for an external agent; it does not host, proxy or invoke it. Before registering, the agent is configured to export OpenTelemetry spans to the Application Insights resource connected to the project, and the top-level invoke_agent span carries the gen_ai.agent.id attribute so Foundry can match traces to the registration. Continuous evaluation runs when Foundry agent responses complete, so it does not apply to external agents; use a scheduled trace evaluation instead.",
+      "explanation": "Foundry only stores registration metadata for an external agent; it does not host, proxy or invoke it. Before registering, the agent is configured to export OpenTelemetry spans to the Application Insights resource connected to the project, and each span carries the gen_ai.agent.id attribute so Foundry can match traces to the registration. Continuous evaluation runs when Foundry agent responses complete, so it does not apply to external agents; use a scheduled trace evaluation instead.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/register-external-agent"
     },
     {
@@ -2600,7 +2600,7 @@
           "n": 4
         }
       ],
-      "explanation": "MCP, OpenAPI, Azure Functions and A2A tools use your virtual network subnet. File Search uses a private endpoint. (Azure AI Search appears under both flows on the page, so it is not asked here.) Code Interpreter and function calling stay on the Microsoft backbone network and need no private endpoints. Bing Grounding, web search and SharePoint grounding use public endpoints.",
+      "explanation": "MCP, OpenAPI, Azure Functions and A2A tools use your virtual network subnet. File Search uses a private endpoint. (Foundry IQ, which runs on Azure AI Search, appears under both flows on the page, so it is not asked here.) Code Interpreter and function calling stay on the Microsoft backbone network and need no private endpoints. Bing Grounding, web search and SharePoint grounding use public endpoints.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
       "answer": [
         1,
@@ -2671,7 +2671,7 @@
         "Opening the project to all networks defeats the restriction the team wants to keep.",
         null
       ],
-      "explanation": "If a Foundry project restricts network access, a subset of trusted Azure services can be granted access while network rules still apply to other apps. The trusted services, such as Foundry Tools, Azure AI Search and Azure Machine Learning, authenticate with managed identity and need the appropriate role assignment. The exception is created with the REST API or the Azure portal.",
+      "explanation": "If a Foundry project restricts network access, a subset of trusted Azure services can be granted access while network rules still apply to other apps. The trusted services are Foundry Tools, Foundry IQ (Microsoft.Search, the Azure AI Search provider) and Azure Machine Learning. They authenticate with managed identity and need the appropriate role assignment. The exception is created with the REST API or the Azure portal.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
       "answer": [
         3
@@ -3803,7 +3803,7 @@
       "answer": [
         0
       ],
-      "explanation": "Handoff is interactive: when an agent doesn't hand off, the workflow asks for user input. Autonomous mode answers those requests with a default message, so the agents continue on their own. You can also set a turn limit for each agent. The other calls change routing only.",
+      "explanation": "Handoff is interactive: when an agent doesn't hand off, the workflow asks for user input. Autonomous mode, an experimental feature, answers those requests with a default message, so the agents continue on their own. You can also set a turn limit for each agent; the default is 50 autonomous turns. The other calls change routing only.",
       "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff"
     },
     {
@@ -4037,7 +4037,7 @@
       "answer": [
         0
       ],
-      "explanation": "enable_sensitive_data controls whether prompts and answers are recorded in the traces. It is useful in development and should be off in production. The spans, with their timing, are still sent. Sampling only reduces the number of traces that hold customer text. Spans that Foundry itself emits can still contain content, so also restrict access to the traces.",
+      "explanation": "enable_sensitive_data controls whether prompt and completion content is captured in the traces. Microsoft recommends turning content recording on during development and off in production. The spans themselves, with their timing and tool names, are still recorded; only the content attributes are left out. Sampling only reduces how many traces hold customer text. Trace data is still production telemetry, so apply access controls to it.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-framework"
     },
     {
@@ -4489,7 +4489,7 @@
       "domain": "genai",
       "skill": "Parameters",
       "type": "single",
-      "stem": "A developer migrating a chat app to a reasoning model other than GPT-6 Astra tries to raise temperature for hard tasks. Which statement about sampling parameters is correct?",
+      "stem": "A developer migrating a chat app to a GPT-5 series reasoning model such as gpt-5-mini tries to raise temperature for hard tasks. Which statement about sampling parameters is correct?",
       "options": [
         "Temperature has no effect on the output of any model, reasoning or chat",
         "Raising temperature improves factual accuracy on any model",
@@ -4497,7 +4497,7 @@
         "They do not support temperature, top_p or the penalty parameters"
       ],
       "why": [
-        "Overreaches: GPT-6 Astra is the exception, and temperature does change chat model output.",
+        "Overreaches: temperature does change the output of chat models, and some newer models accept it.",
         "Temperature controls randomness, not factual accuracy, and these reasoning models do not support it.",
         "These reasoning models do not accept temperature at all, so it cannot be raised.",
         null
@@ -4505,7 +4505,7 @@
       "answer": [
         3
       ],
-      "explanation": "Reasoning models other than GPT-6 Astra don't support temperature, top_p, presence_penalty, frequency_penalty, logprobs, top_logprobs, logit_bias or max_tokens, so raising temperature is not a lever for hard tasks. The claim that temperature never matters for any model overreaches, because GPT-6 Astra is the exception.",
+      "explanation": "Reasoning models such as the GPT-5 series don't support temperature, top_p, presence_penalty, frequency_penalty, logprobs, top_logprobs, logit_bias or max_tokens, so raising temperature is not a lever for hard tasks. The page names GPT-6 Astra as an exception. The claim that temperature never matters for any model overreaches.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning"
     },
     {
@@ -5526,7 +5526,7 @@
           "n": 2
         },
         {
-          "label": "When the target is a Foundry agent, streaming responses are supported over A2A.",
+          "label": "When the target is a non-hosted Foundry agent, streaming responses are supported over A2A.",
           "start": 2,
           "n": 2
         },
@@ -5541,7 +5541,7 @@
           "n": 2
         }
       ],
-      "explanation": "The classic Connected Agents tool isn't available in the new service; the A2A tool replaces it. For Foundry agent targets only text modality is supported and streaming isn't, and the caller needs the Foundry Agent Consumer role or higher. Otherwise the agent card is fetched anonymously, so authenticated agent cards need send_credentials_for_agent_card set to true.",
+      "explanation": "The classic Connected Agents tool isn't available in the new service; the A2A tool replaces it. For non-hosted Foundry agent targets only text modality is supported and streaming isn't, and the caller needs the Foundry Agent Consumer role or higher. Otherwise the agent card is fetched anonymously, so authenticated agent cards need send_credentials_for_agent_card set to true.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent",
       "options": [
         "Yes",
@@ -7351,13 +7351,13 @@
       "why": [
         "Invocations (WebSocket) is for real-time two-way streaming, not one-off webhook payloads.",
         "Responses is the OpenAI-compatible /responses contract for conversational agents, not arbitrary JSON in and out.",
-        "Activity is bridged for Teams and Microsoft 365 channels, not for webhook JSON.",
+        "Activity hosts Microsoft 365 Agents SDK handlers for channel messages, not webhook JSON.",
         null
       ],
       "answer": [
         3
       ],
-      "explanation": "The Invocations protocol takes arbitrary JSON in and returns arbitrary JSON out, so it suits webhook receivers, batch and non-conversational work where the external system sends its own payload format. Responses is the OpenAI-compatible /responses contract for conversational agents, WebSocket invocations are for real-time two-way streaming, and Activity is bridged for Teams and Microsoft 365 channels.",
+      "explanation": "The Invocations protocol takes arbitrary JSON in and returns arbitrary JSON out, so it suits webhook receivers, batch and non-conversational work where the external system sends its own payload format. Responses is the OpenAI-compatible /responses contract for conversational agents, WebSocket invocations are for real-time two-way streaming, and Activity hosts Microsoft 365 Agents SDK handlers for native channel messages, events and card actions.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents"
     },
     {
@@ -8040,7 +8040,7 @@
         "Converting to a prompt agent is not the documented route; coordinate from the hosted agent's code with Agent Framework workflows.",
         "The designer does not support hosted agents, so an Invoke agent node cannot select one."
       ],
-      "explanation": "The workflow designer does not support hosted agents. To coordinate tasks, call other agents or orchestrate workflows within a hosted agent, use Microsoft Agent Framework workflows, or another agent framework with workflow capabilities, from the hosted agent's code. Retirement: Foundry retires workflows, including the designer, on 1 December 2026.",
+      "explanation": "The workflow designer does not support hosted agents. To coordinate tasks, call other agents or orchestrate workflows within a hosted agent, use Microsoft Agent Framework workflows, or another agent framework with workflow capabilities, from the hosted agent's code. Foundry retired workflows on 1 December 2026: the visual designer and in-portal execution are no longer supported, and new workflows should be built with Microsoft Agent Framework.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow",
       "answer": [
         1
@@ -8778,7 +8778,7 @@
       "answer": [
         3
       ],
-      "explanation": "For vision-enabled chat models, message content can be an array containing text and images, each image as an image_url part with a URL or base64 data. Six photos fit in one call because the limit is 10 images per chat request. Ask for one caption per image in the text part, and set max_tokens high enough that the captions aren't cut off. This replaces Image Analysis captioning, which is deprecated and retires on September 25, 2028.",
+      "explanation": "For vision-enabled chat models, message content can be an array containing text and images, each image as an image_url part with a URL or base64 data. Six photos fit in one call because the limit is 10 images per chat request. Ask for one caption per image in the text part, and set max_tokens high enough that the captions aren't cut off. The Azure Vision Image Analysis API retires on September 25, 2028, and Microsoft's migration guidance points to the GPT model series in Foundry for custom vision solutions such as this.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
     },
     {
@@ -8899,8 +8899,8 @@
       "answer": [
         2
       ],
-      "explanation": "Foundry's content filtering works alongside core models and image generation models and runs both the prompt and the completion through classification models. It acts on harmful content in both input prompts and output completions. A system prompt is an instruction, not one of these classification-based filters.",
-      "source": "https://learn.microsoft.com/en-us/azure/foundry-classic/foundry-models/concepts/content-filter"
+      "explanation": "Foundry's default guardrails apply core-harm filters to both user prompts (input) and model completions (output), and for image generation models each harm category covers prompts and completions. A system prompt is an instruction, not one of these classification-based filters.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/default-safety-policies"
     },
     {
       "id": "VIS-12",
@@ -8947,7 +8947,7 @@
       "answer": [
         2
       ],
-      "explanation": "Object detection returns the bounding box coordinates in pixels for each object found in the image, along with a confidence value. A prose description, a higher image detail level or a larger output token limit isn't described as returning coordinates. The Image Analysis API this page documents is deprecated and retires on September 25, 2028; Microsoft points new work to GPT vision models or Content Understanding, so learn the concept rather than the API.",
+      "explanation": "Object detection returns the bounding box coordinates in pixels for each object found in the image, along with a confidence value. A prose description, a higher image detail level or a larger output token limit isn't described as returning coordinates. The Image Analysis API (v3.2 and v4.0) retires on September 25, 2028, and Microsoft's migration guide points other scenarios to GPT models in Foundry or Content Understanding, so learn the concept rather than the API.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/computer-vision/concept-object-detection"
     },
     {
@@ -9574,7 +9574,7 @@
         "A plain text transcript only, with the visual content described by a separate image analyzer in a second pass",
         "A single JSON blob of raw frame embeddings, which must be chunked and captioned before it can be indexed",
         "A set of video clips cut at each shot, which the agent must transcribe with a speech model before indexing",
-        "Markdown with an inline WebVTT transcript, key-frame thumbnails and segment descriptions, ready for a vector store"
+        "Markdown with an inline WebVTT transcript and key-frame thumbnails, plus JSON segment descriptions"
       ],
       "why": [
         "The output covers the visuals too, so a second image-analysis pass and a transcript-only result are not needed.",
@@ -9582,7 +9582,7 @@
         "The output is Markdown with an inline WebVTT transcript, so no clips need separate speech transcription.",
         null
       ],
-      "explanation": "The pre-built video analyzer outputs RAG-ready content: in Markdown it gives an inline transcript in standard WEBVTT format and ordered key-frame thumbnails, and the output can drop straight into a vector store for an agent or RAG workflow with no post-processing.",
+      "explanation": "The pre-built video analyzer outputs RAG-ready content. Its Markdown has an inline transcript in standard WEBVTT format and ordered key-frame thumbnails, and its JSON adds natural-language segment descriptions and scene segmentation. The output can go straight into a vector store for an agent or RAG workflow, with no post-processing.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
       "answer": [
         3
@@ -9963,8 +9963,8 @@
         null,
         "A content filter blocks unsafe content; it does not record where the image came from."
       ],
-      "explanation": "Generated images include Content Credentials, a tamper-evident C2PA manifest that is cryptographically signed and describes the image's origin and generation history. Recipients verify it with the Content Credentials Verify site or CAI open-source tools. A visible watermark can support disclosure policy, but it is not the signed provenance record.",
-      "source": "https://learn.microsoft.com/en-us/azure/foundry-classic/openai/concepts/content-credentials",
+      "explanation": "Generated images include Content Credentials, C2PA metadata that is cryptographically signed and records the image's origin and generation history, so recipients can verify it wasn't altered after creation. Verification tools include the Content Provenance Detection website and API. A visible watermark can support disclosure policy, but it is not the signed provenance record.",
+      "source": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/content-safety/provenance-disclosure",
       "answer": [
         2
       ]
@@ -9988,7 +9988,7 @@
         "Alt text sits beside the image and is not a provenance signal.",
         "A C2PA manifest is metadata, so removing metadata removes it."
       ],
-      "explanation": "Invisible watermarks embed machine-readable provenance signals directly in the pixels or waveform, and they might remain available even when metadata is removed. C2PA Content Credentials are signed metadata and can be lost when a file is re-saved, cropped or transcoded by a tool that does not preserve them.",
+      "explanation": "Invisible watermarks embed machine-readable provenance signals directly into the content, and they might remain available even when metadata is removed. C2PA Content Credentials are signed metadata, so they can be lost when content is re-saved in an app that doesn't preserve provenance metadata, cropped or resized, or converted, transcoded or compressed.",
       "source": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/content-safety/provenance-disclosure",
       "answer": [
         1
@@ -10402,7 +10402,7 @@
       "skill": "Content Understanding modes",
       "type": "single",
       "late": true,
-      "stem": "A team uses the processing modes of the Content Understanding 2025-05-01-preview API. One analyzer must combine fields from several input documents and check them against an external knowledge base. Which mode fits?",
+      "stem": "The Content Understanding 2025-05-01-preview API introduced two processing modes. In that API, one analyzer had to combine fields from several input documents and check them against an external knowledge base. Which mode fit?",
       "options": [
         "Standard mode with a video analyzer, which combines several files",
         "Either mode, because both modes can use an external knowledge base",
@@ -10418,7 +10418,7 @@
       "answer": [
         2
       ],
-      "explanation": "The 2025-05-01-preview release introduced two modes: standard, the default, and pro. Pro mode adds reasoning, support for multiple input documents and an external knowledge base for linking, enrichment and validation. In that preview, pro mode took only documents. The April 2026 skills outline still says pro mode, and later documentation describes agentic mode as its successor.",
+      "explanation": "The 2025-05-01-preview release introduced two modes: standard, the default, and pro. Pro mode added reasoning, support for multiple input documents and an external knowledge base for linking, enrichment and validation, and it took only documents as inputs. That preview API is now retired. The April 2026 skills outline still names pro mode, but current documentation says to migrate to agentic mode in the 2026-06-01-preview API. Agentic mode isn't a drop-in replacement, and its first preview takes one input file per request.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/whats-new"
     },
     {
@@ -10450,7 +10450,7 @@
           "n": 2
         }
       ],
-      "explanation": "The 2025-05-01-preview release added standard and pro modes, with standard as the default. Pro mode was limited to documents as inputs. The 2026-06-01-preview API adds agentic mode for document analyzers: set config.workflow to agentic to turn it on. Agentic mode reasons over a document for results that aren't a single extractable value, such as multistep calculations and validation.",
+      "explanation": "The 2025-05-01-preview release added standard and pro modes, with standard as the default. Pro mode was limited to documents as inputs. That preview API is now retired, and documentation says to migrate to agentic mode. The 2026-06-01-preview API adds agentic mode for document analyzers: set config.workflow to agentic to turn it on. Agentic mode reasons over a document for results that aren't a single extractable value, such as multistep calculations and validation.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/whats-new",
       "options": [
         "Yes",
@@ -10598,7 +10598,7 @@
       ],
       "explanation": "The text method treats its input as plain text. The Speech SDK has a separate speak method for SSML, and it reads the tags as instructions.",
       "fix": true,
-      "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup"
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-speech-synthesis"
     },
     {
       "id": "TXT-01",
@@ -12185,7 +12185,7 @@
           "n": 3
         }
       ],
-      "explanation": "Synthetic replacement puts in realistic but false values. Entity mask puts in the entity type and a number. Character mask is the default and keeps the length of the text. No mask leaves the redacted text out of the response.",
+      "explanation": "Synthetic replacement, a preview feature, puts in realistic but false values. Entity mask puts in the entity type and a number. Character mask is the default and keeps the length of the text. No mask leaves the redacted text out of the response. These redaction policies came in with the 2025-11-15-preview API.",
       "source": "https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/how-to/redact-text-pii",
       "options": [
         "Entity mask",
@@ -12523,14 +12523,14 @@
       "why": [
         "translate is not a field method.",
         null,
-        "extract pulls a value out of the content as it appears; the call-center sample uses generate for Summary because the model composes it.",
+        "extract takes values that appear directly in the content, and it is supported only for document analyzers.",
         "classify chooses from a fixed set of values, as Sentiment does here, and a summary is free text."
       ],
       "answer": [
         1
       ],
-      "explanation": "Microsoft's call-center sample uses generate for Summary, because the value is composed by the model. classify chooses from an enum, as Sentiment does here, and extract pulls a value out of the content as it appears. translate isn't a field method.",
-      "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/tutorial/create-custom-analyzer"
+      "explanation": "Use generate for values that need inference or summarization, such as a summary. classify picks from predefined options, as Sentiment does here. extract takes values that appear directly in the content and is supported only for document analyzers, so this audio analyzer can't use it. translate isn't a field method.",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/best-practices"
     },
     {
       "id": "CODE-16",
@@ -12608,7 +12608,7 @@
       "answer": [
         0
       ],
-      "explanation": "Azure AI Search sends a batch of records, each with a recordId. The skill must return the same recordId with each result, because the results can come back in a different order.",
+      "explanation": "Azure AI Search sends a batch of records, each with a recordId. The skill must return that recordId with each result, so that the caller can match the results to the inputs.",
       "fix": true,
       "source": "https://learn.microsoft.com/en-us/azure/search/cognitive-search-custom-skill-interface"
     },
@@ -13125,7 +13125,7 @@
       "answer": [
         0
       ],
-      "explanation": "The keyword analyzer treats the entire content of a field as a single token, which suits IDs, zip codes and some product names, so a code like AB-12/34 is matched as one value. The standard analyzer is the default, a language analyzer applies language-specific processing, and the semantic ranker is a reranking layer rather than an analyzer.",
+      "explanation": "The keyword analyzer treats the entire content of a field as a single token, which suits IDs, zip codes and some product names, so a code like AB-12/34 is matched as one value. The default standard analyzer discards special characters and splits such codes into separate tokens. For case-insensitive whole-term matching, Learn recommends a custom analyzer with a keyword tokenizer and a lowercase token filter. A language analyzer applies language-specific processing, and the semantic ranker is a reranking layer rather than an analyzer.",
       "source": "https://learn.microsoft.com/en-us/azure/search/index-add-custom-analyzers"
     },
     {

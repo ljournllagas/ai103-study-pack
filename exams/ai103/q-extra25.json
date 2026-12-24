@@ -201,7 +201,7 @@
     "late": true,
     "stem": "A team wants an agent to answer questions about a library of videos using retrieval-augmented generation, and wants to avoid writing glue code that reshapes the analyzer output. Which output does the pre-built video analyzer give them?",
     "options": [
-      "Markdown with an inline WebVTT transcript, key-frame thumbnails and segment descriptions, ready for a vector store",
+      "Markdown with an inline WebVTT transcript and key-frame thumbnails, plus JSON segment descriptions",
       "A single JSON blob of raw frame embeddings, which must be chunked and captioned before it can be indexed",
       "A plain text transcript only, with the visual content described by a separate image analyzer in a second pass",
       "A set of video clips cut at each shot, which the agent must transcribe with a speech model before indexing"
@@ -212,7 +212,7 @@
       "The output covers the visuals too, so a second image-analysis pass and a transcript-only result are not needed.",
       "The output is Markdown with an inline WebVTT transcript, so no clips need separate speech transcription."
     ],
-    "explanation": "The pre-built video analyzer outputs RAG-ready content: in Markdown it gives an inline transcript in standard WEBVTT format and ordered key-frame thumbnails, and the output can drop straight into a vector store for an agent or RAG workflow with no post-processing.",
+    "explanation": "The pre-built video analyzer outputs RAG-ready content. Its Markdown has an inline transcript in standard WEBVTT format and ordered key-frame thumbnails, and its JSON adds natural-language segment descriptions and scene segmentation. The output can go straight into a vector store for an agent or RAG workflow, with no post-processing.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/video/overview",
     "answer": [
       0

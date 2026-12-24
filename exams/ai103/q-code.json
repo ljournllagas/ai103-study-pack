@@ -301,15 +301,15 @@
     ],
     "why": [
       null,
-      "extract pulls a value out of the content as it appears; the call-center sample uses generate for Summary because the model composes it.",
+      "extract takes values that appear directly in the content, and it is supported only for document analyzers.",
       "classify chooses from a fixed set of values, as Sentiment does here, and a summary is free text.",
       "translate is not a field method."
     ],
     "answer": [
       0
     ],
-    "explanation": "Microsoft's call-center sample uses generate for Summary, because the value is composed by the model. classify chooses from an enum, as Sentiment does here, and extract pulls a value out of the content as it appears. translate isn't a field method.",
-    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/tutorial/create-custom-analyzer"
+    "explanation": "Use generate for values that need inference or summarization, such as a summary. classify picks from predefined options, as Sentiment does here. extract takes values that appear directly in the content and is supported only for document analyzers, so this audio analyzer can't use it. translate isn't a field method.",
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/best-practices"
   },
   {
     "id": "CODE-14",
@@ -620,7 +620,7 @@
     "answer": [
       0
     ],
-    "explanation": "Handoff is interactive: when an agent doesn't hand off, the workflow asks for user input. Autonomous mode answers those requests with a default message, so the agents continue on their own. You can also set a turn limit for each agent. The other calls change routing only.",
+    "explanation": "Handoff is interactive: when an agent doesn't hand off, the workflow asks for user input. Autonomous mode, an experimental feature, answers those requests with a default message, so the agents continue on their own. You can also set a turn limit for each agent; the default is 50 autonomous turns. The other calls change routing only.",
     "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff"
   },
   {
@@ -854,7 +854,7 @@
     "answer": [
       0
     ],
-    "explanation": "enable_sensitive_data controls whether prompts and answers are recorded in the traces. It is useful in development and should be off in production. The spans, with their timing, are still sent. Sampling only reduces the number of traces that hold customer text. Spans that Foundry itself emits can still contain content, so also restrict access to the traces.",
+    "explanation": "enable_sensitive_data controls whether prompt and completion content is captured in the traces. Microsoft recommends turning content recording on during development and off in production. The spans themselves, with their timing and tool names, are still recorded; only the content attributes are left out. Sampling only reduces how many traces hold customer text. Trace data is still production telemetry, so apply access controls to it.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-framework"
   },
   {
@@ -959,7 +959,7 @@
     "answer": [
       0
     ],
-    "explanation": "Azure AI Search sends a batch of records, each with a recordId. The skill must return the same recordId with each result, because the results can come back in a different order.",
+    "explanation": "Azure AI Search sends a batch of records, each with a recordId. The skill must return that recordId with each result, so that the caller can match the results to the inputs.",
     "fix": true,
     "source": "https://learn.microsoft.com/en-us/azure/search/cognitive-search-custom-skill-interface"
   },
@@ -1339,7 +1339,7 @@
     ],
     "explanation": "The text method treats its input as plain text. The Speech SDK has a separate speak method for SSML, and it reads the tags as instructions.",
     "fix": true,
-    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-synthesis-markup"
+    "source": "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-speech-synthesis"
   },
   {
     "id": "CODE-53",

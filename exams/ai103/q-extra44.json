@@ -43,7 +43,7 @@
         "answer": 0
       },
       {
-        "label": "Creates projects for the team and also builds in them",
+        "label": "Builds in projects, publishes agents and assigns Foundry User to the team",
         "options": [
           "Foundry User",
           "Foundry Agent Consumer",
@@ -61,7 +61,7 @@
         "answer": 2
       }
     ],
-    "explanation": "Agent Consumer only interacts with agent endpoints. Foundry User builds and tests agents. Project Manager also creates projects. Account Owner manages the resource and its deployments, but can't build in projects without the Foundry User role.",
+    "explanation": "Agent Consumer only interacts with agent endpoints. Foundry User builds and tests agents. Project Manager also builds, publishes agents, and can assign the Foundry User role to others. Account Owner manages the resource and its model deployments, but can't build in projects without the Foundry User role.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry"
   },
   {

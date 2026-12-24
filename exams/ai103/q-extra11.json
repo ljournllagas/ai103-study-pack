@@ -16,12 +16,12 @@
       null,
       "Responses is the OpenAI-compatible /responses contract for conversational agents, not arbitrary JSON in and out.",
       "Invocations (WebSocket) is for real-time two-way streaming, not one-off webhook payloads.",
-      "Activity is bridged for Teams and Microsoft 365 channels, not for webhook JSON."
+      "Activity hosts Microsoft 365 Agents SDK handlers for channel messages, not webhook JSON."
     ],
     "answer": [
       0
     ],
-    "explanation": "The Invocations protocol takes arbitrary JSON in and returns arbitrary JSON out, so it suits webhook receivers, batch and non-conversational work where the external system sends its own payload format. Responses is the OpenAI-compatible /responses contract for conversational agents, WebSocket invocations are for real-time two-way streaming, and Activity is bridged for Teams and Microsoft 365 channels.",
+    "explanation": "The Invocations protocol takes arbitrary JSON in and returns arbitrary JSON out, so it suits webhook receivers, batch and non-conversational work where the external system sends its own payload format. Responses is the OpenAI-compatible /responses contract for conversational agents, WebSocket invocations are for real-time two-way streaming, and Activity hosts Microsoft 365 Agents SDK handlers for native channel messages, events and card actions.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents"
   },
   {

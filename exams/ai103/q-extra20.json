@@ -39,14 +39,14 @@
     ],
     "why": [
       null,
-      "The Foundry User role fixes missing results, a different symptom from skipped runs.",
+      "Foundry User for the project managed identity, assigned on the Foundry project's resource, fixes missing results. That is a different symptom from skipped runs.",
       "Recreating Application Insights does not raise the hourly run limit that caused the skips.",
       "A scheduled evaluation is a different mode and does not address the hourly limit on this rule."
     ],
     "answer": [
       0
     ],
-    "explanation": "Skipped evaluation runs mean the hourly run limit was reached. Increase max_hourly_runs in the evaluation rule or wait for the next hour; the default limit is 100 runs per hour. The Foundry User role is the fix when continuous evaluation results do not appear, which is a different symptom.",
+    "explanation": "Skipped evaluation runs mean the hourly run limit was reached. Increase max_hourly_runs in the evaluation rule or wait for the next hour; the default limit is 100 runs per hour. Assigning the project managed identity the Foundry User role on the Foundry project's resource is the fix when continuous evaluation results do not appear, which is a different symptom.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation"
   },
   {
@@ -121,7 +121,7 @@
     "answer": [
       0
     ],
-    "explanation": "Foundry only stores registration metadata for an external agent; it does not host, proxy or invoke it. Before registering, the agent is configured to export OpenTelemetry spans to the Application Insights resource connected to the project, and the top-level invoke_agent span carries the gen_ai.agent.id attribute so Foundry can match traces to the registration. Continuous evaluation runs when Foundry agent responses complete, so it does not apply to external agents; use a scheduled trace evaluation instead.",
+    "explanation": "Foundry only stores registration metadata for an external agent; it does not host, proxy or invoke it. Before registering, the agent is configured to export OpenTelemetry spans to the Application Insights resource connected to the project, and each span carries the gen_ai.agent.id attribute so Foundry can match traces to the registration. Continuous evaluation runs when Foundry agent responses complete, so it does not apply to external agents; use a scheduled trace evaluation instead.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/register-external-agent"
   }
 ]

@@ -332,7 +332,7 @@
     "answer": [
       1
     ],
-    "explanation": "The keyword analyzer treats the entire content of a field as a single token, which suits IDs, zip codes and some product names, so a code like AB-12/34 is matched as one value. The standard analyzer is the default, a language analyzer applies language-specific processing, and the semantic ranker is a reranking layer rather than an analyzer.",
+    "explanation": "The keyword analyzer treats the entire content of a field as a single token, which suits IDs, zip codes and some product names, so a code like AB-12/34 is matched as one value. The default standard analyzer discards special characters and splits such codes into separate tokens. For case-insensitive whole-term matching, Learn recommends a custom analyzer with a keyword tokenizer and a lowercase token filter. A language analyzer applies language-specific processing, and the semantic ranker is a reranking layer rather than an analyzer.",
     "source": "https://learn.microsoft.com/en-us/azure/search/index-add-custom-analyzers"
   },
   {

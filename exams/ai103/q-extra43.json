@@ -18,7 +18,7 @@
       "A content filter classifies harmful content, not business thresholds.",
       "Temperature changes sampling and makes the decision less deterministic."
     ],
-    "explanation": "Agent controls is a managed policy service that evaluates a proposed action at an intervention point such as pre_tool_call and returns allow, deny or transform verdicts. An approval request can accompany a deny decision when the host's review process must approve it. The agent stays free to plan the task, but the application enforces the boundary before the tool runs; a prompt, a content filter or a sampling setting does not enforce the limit.",
+    "explanation": "Agent controls (preview) is a managed policy service that evaluates a proposed action at an intervention point such as pre_tool_call and returns allow, deny or transform verdicts. An approval request can accompany a deny decision when the host's review process must approve it. The agent stays free to plan the task, but the application enforces the boundary before the tool runs; a prompt, a content filter or a sampling setting does not enforce the limit.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agent-controls/overview",
     "answer": [
       0
