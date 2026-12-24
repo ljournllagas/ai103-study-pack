@@ -140,7 +140,7 @@
     "answer": [
       1
     ],
-    "explanation": "For vision-enabled chat models, message content can be an array containing text and images, each image as an image_url part with a URL or base64 data. Six photos fit in one call because the limit is 10 images per chat request. Ask for one caption per image in the text part, and set max_tokens high enough that the captions aren't cut off. This replaces Image Analysis captioning, which is deprecated and retires on September 25, 2028.",
+    "explanation": "For vision-enabled chat models, message content can be an array containing text and images, each image as an image_url part with a URL or base64 data. Six photos fit in one call because the limit is 10 images per chat request. Ask for one caption per image in the text part, and set max_tokens high enough that the captions aren't cut off. The Azure Vision Image Analysis API retires on September 25, 2028, and Microsoft's migration guidance points to the GPT model series in Foundry for custom vision solutions such as this.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision"
   },
   {
@@ -261,8 +261,8 @@
     "answer": [
       2
     ],
-    "explanation": "Foundry's content filtering works alongside core models and image generation models and runs both the prompt and the completion through classification models. It acts on harmful content in both input prompts and output completions. A system prompt is an instruction, not one of these classification-based filters.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry-classic/foundry-models/concepts/content-filter"
+    "explanation": "Foundry's default guardrails apply core-harm filters to both user prompts (input) and model completions (output), and for image generation models each harm category covers prompts and completions. A system prompt is an instruction, not one of these classification-based filters.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/default-safety-policies"
   },
   {
     "id": "VIS-12",
@@ -309,7 +309,7 @@
     "answer": [
       1
     ],
-    "explanation": "Object detection returns the bounding box coordinates in pixels for each object found in the image, along with a confidence value. A prose description, a higher image detail level or a larger output token limit isn't described as returning coordinates. The Image Analysis API this page documents is deprecated and retires on September 25, 2028; Microsoft points new work to GPT vision models or Content Understanding, so learn the concept rather than the API.",
+    "explanation": "Object detection returns the bounding box coordinates in pixels for each object found in the image, along with a confidence value. A prose description, a higher image detail level or a larger output token limit isn't described as returning coordinates. The Image Analysis API (v3.2 and v4.0) retires on September 25, 2028, and Microsoft's migration guide points other scenarios to GPT models in Foundry or Content Understanding, so learn the concept rather than the API.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/computer-vision/concept-object-detection"
   }
 ]

@@ -164,8 +164,8 @@
     "answer": [
       1
     ],
-    "explanation": "The architecture page describes projects reusing existing model deployments and connections without repeated IT setup, with Azure AI Search referenced by the Foundry resource through connections. A connection defined once at the resource level fits that. Per-project connections or services repeat the setup, and a key embedded in each application scatters the credential.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/architecture"
+    "explanation": "Connections can be created at the Foundry resource level or at the project level, and connections configured at the resource level are available to all projects. Projects then reuse existing model deployments and connections without repeated IT setup. Per-project connections or services repeat the setup, and a key embedded in each application scatters the credential.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/planning"
   },
   {
     "id": "GEN-34",

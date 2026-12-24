@@ -380,7 +380,7 @@
         "fixed": true
       },
       {
-        "label": "When the target is a Foundry agent, streaming responses are supported over A2A.",
+        "label": "When the target is a non-hosted Foundry agent, streaming responses are supported over A2A.",
         "options": [
           "Yes",
           "No"
@@ -407,7 +407,7 @@
         "fixed": true
       }
     ],
-    "explanation": "The classic Connected Agents tool isn't available in the new service; the A2A tool replaces it. For Foundry agent targets only text modality is supported and streaming isn't, and the caller needs the Foundry Agent Consumer role or higher. Otherwise the agent card is fetched anonymously, so authenticated agent cards need send_credentials_for_agent_card set to true.",
+    "explanation": "The classic Connected Agents tool isn't available in the new service; the A2A tool replaces it. For non-hosted Foundry agent targets only text modality is supported and streaming isn't, and the caller needs the Foundry Agent Consumer role or higher. Otherwise the agent card is fetched anonymously, so authenticated agent cards need send_credentials_for_agent_card set to true.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent"
   },
   {

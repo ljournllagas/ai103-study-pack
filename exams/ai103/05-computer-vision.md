@@ -167,7 +167,7 @@ flowchart TD
 
 ### Analyzing video
 
-Content Understanding processes a video in **two stages**: *content extraction* (transcript, shots, key frames) and then *field extraction*, where a generative model fills the custom fields you define in a `fieldSchema` and creates segments. The pre-built video analyzer's output is RAG-ready: Markdown with an inline **WebVTT** transcript, key-frame thumbnails and segment descriptions that drop straight into a vector store.
+Content Understanding processes a video in **two stages**: *content extraction* (transcript, shots, key frames) and then *field extraction*, where a generative model fills the custom fields you define in a `fieldSchema` and creates segments. The pre-built video analyzer's output is RAG-ready: Markdown with an inline **WebVTT** transcript and key-frame thumbnails, and JSON with segment descriptions and scene segmentation, all ready to drop straight into a vector store.
 
 - **Segmentation:** `enableSegment: false` treats the whole video as one segment (compliance checks anywhere in an ad, full-length summaries). `enableSegment: true` slices it by a natural-language description in `contentCategories`; video supports **one** `contentCategories` object in this version. **Segmentation uses the generative model and consumes tokens even with no fields defined.**
 - **Details are opt-in:** shot boundaries (`cameraShotTimesMs`, milliseconds) and sentence-level timestamps are returned only when `returnDetails` is `true`.

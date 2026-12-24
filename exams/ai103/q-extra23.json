@@ -85,7 +85,7 @@
       "Converting to a prompt agent is not the documented route; coordinate from the hosted agent's code with Agent Framework workflows.",
       "A second project does not change the fact that the workflow designer does not support hosted agents."
     ],
-    "explanation": "The workflow designer does not support hosted agents. To coordinate tasks, call other agents or orchestrate workflows within a hosted agent, use Microsoft Agent Framework workflows, or another agent framework with workflow capabilities, from the hosted agent's code. Retirement: Foundry retires workflows, including the designer, on 1 December 2026.",
+    "explanation": "The workflow designer does not support hosted agents. To coordinate tasks, call other agents or orchestrate workflows within a hosted agent, use Microsoft Agent Framework workflows, or another agent framework with workflow capabilities, from the hosted agent's code. Foundry retired workflows on 1 December 2026: the visual designer and in-portal execution are no longer supported, and new workflows should be built with Microsoft Agent Framework.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow",
     "answer": [
       0

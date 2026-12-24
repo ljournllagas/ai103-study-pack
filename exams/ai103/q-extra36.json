@@ -293,7 +293,7 @@
       "Get Index Statistics reports index size and counts, not the indexer's status.",
       "List Indexers returns the definitions of indexers, not their execution history."
     ],
-    "explanation": "An indexer can be monitored in the Azure portal, through REST calls or with an Azure SDK. The Get Indexer Status command (GET .../indexers/[name]/status) returns the overall indexer status, the last or in-progress invocation and the history of recent invocations. Azure Monitor metrics also report the documents processed count and the skill execution invocation count.",
+    "explanation": "An indexer can be monitored in the Azure portal, through REST calls or with an Azure SDK. The Get Indexer Status call (GET .../indexers('[name]')/search.status) returns the overall indexer status, the last or in-progress invocation and recent execution history, up to the 50 most recent runs. Azure Monitor metrics also report the documents processed count and the skill execution invocation count.",
     "source": "https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers",
     "answer": [
       0

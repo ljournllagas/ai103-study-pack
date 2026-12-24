@@ -126,7 +126,7 @@
     "domain": "genai",
     "skill": "Parameters",
     "type": "single",
-    "stem": "A developer migrating a chat app to a reasoning model other than GPT-6 Astra tries to raise temperature for hard tasks. Which statement about sampling parameters is correct?",
+    "stem": "A developer migrating a chat app to a GPT-5 series reasoning model such as gpt-5-mini tries to raise temperature for hard tasks. Which statement about sampling parameters is correct?",
     "options": [
       "Temperature should be raised for hard reasoning tasks",
       "They do not support temperature, top_p or the penalty parameters",
@@ -137,12 +137,12 @@
       "These reasoning models do not accept temperature at all, so it cannot be raised.",
       null,
       "Temperature controls randomness, not factual accuracy, and these reasoning models do not support it.",
-      "Overreaches: GPT-6 Astra is the exception, and temperature does change chat model output."
+      "Overreaches: temperature does change the output of chat models, and some newer models accept it."
     ],
     "answer": [
       1
     ],
-    "explanation": "Reasoning models other than GPT-6 Astra don't support temperature, top_p, presence_penalty, frequency_penalty, logprobs, top_logprobs, logit_bias or max_tokens, so raising temperature is not a lever for hard tasks. The claim that temperature never matters for any model overreaches, because GPT-6 Astra is the exception.",
+    "explanation": "Reasoning models such as the GPT-5 series don't support temperature, top_p, presence_penalty, frequency_penalty, logprobs, top_logprobs, logit_bias or max_tokens, so raising temperature is not a lever for hard tasks. The page names GPT-6 Astra as an exception. The claim that temperature never matters for any model overreaches.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning"
   },
   {

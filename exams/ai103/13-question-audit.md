@@ -1198,3 +1198,40 @@ Smaller wording and quote fixes were made in other items. 30 edited items were t
 
 **Not done.** `verify-sources.mjs` and `page-dates.mjs` were not run (no direct network to Learn from the build machine); the evidence quotes were copied from the fetched pages. The plain-English notes for the 15 items were not reviewed independently.
 
+
+## 51. Full re-audit of all 587 items (2026-12-24)
+
+Every item (547 bank questions and 40 case questions) was checked against the Learn page it cites, fetched on 2026-12-24 (WebFetch served stored copies dated 2026-10 to 2026-12-23). For each item the key, every distractor's note, the explanation and the fit to the April 16, 2026 skills outline were checked; the outline itself is unchanged (page updated 2026-10-31). 110 of the items had no page-by-page check before this one.
+
+**Result.** No wrong key and no item with two defensible answers. 27 items and one chapter line had a wrong, outdated or unsupported detail; all are fixed below. No answer key, option order or question position moved (0 of 587 built items changed answer; only VIS-38 changed an option's wording).
+
+| Item | Finding | Change |
+|---|---|---|
+| CODE-13 | Cited a "call-center sample" that is not on Learn; missed that `extract` works only for document analyzers. | Why note and explanation rewritten; source is Content Understanding best practices. |
+| VIS-38 | Said the video analyzer's Markdown holds segment descriptions; they are in the JSON. | Keyed option and explanation corrected (Markdown: transcript and key frames; JSON: segment descriptions). |
+| GEN-53 | Said Activity is "bridged" for Teams; Activity is the native Microsoft 365 Agents SDK path. | Why note and explanation corrected. |
+| PLAN-114 | Row 3 said Project Manager creates projects; Learn's permission table marks that ✘. | Row now names what the page states without conflict (builds, publishes agents, assigns Foundry User). |
+| VIS-64 | Stem presented the retired 2025-05-01-preview API as in use; called agentic mode a "successor". | Stem in past tense; explanation says the API is retired and agentic mode is not a drop-in replacement. |
+| VIS-65 | Did not say the 2025-05-01-preview API is retired. | Explanation adds it. |
+| CODE-34 | Explanation claimed Foundry-emitted spans still carry content, which Learn does not state. | Explanation limited to what the tracing pages say. |
+| GEN-82 | Said Foundry "retires" workflows on 1 December 2026, a date now past. | Past tense: designer and in-portal execution are no longer supported. |
+| GEN-07 | Learn's reasoning page conflicts on GPT-6 models other than Astra. | Stem now uses a GPT-5 series model; why note and explanation follow. |
+| GEN-130 | Row 2's no-streaming limit applies to non-hosted Foundry agent targets only. | Row and explanation say "non-hosted". |
+| PLAN-57 | Why note implied Foundry User on Application Insights fixes missing results. | Role is assigned on the Foundry project's resource. |
+| PLAN-60 | Said only the top-level span carries `gen_ai.agent.id`; Learn says each span. | Explanation corrected. |
+| PLAN-66, PLAN-68 | The private-link page now names the search entry Foundry IQ (Microsoft.Search). | Explanations use the page's name. |
+| PLAN-109 | Agent controls is in preview. | "(preview)" added. |
+| CODE-25 | Autonomous mode is experimental; default of 50 autonomous turns. | Explanation adds both. |
+| TXT-62 | Synthetic replacement is preview; policies came with 2025-11-15-preview. | Explanation adds both. |
+| VIS-06, VIS-13 | Retirement wording went beyond the migration page. | Reworded to the migration page's terms. |
+| VIS-50 | Said watermarks sit "in the pixels or waveform"; Learn says "into the content". | Explanation uses the page's wording and its list of ways metadata is lost. |
+| CODE-38 | Gave a reason for recordId that Learn doesn't give. | Explanation: the caller matches results to inputs by recordId. |
+| INFO-18 | Standard-analyzer behaviour was not stated. | Explanation adds it and Learn's keyword tokenizer + lowercase filter advice. |
+| INFO-82 | Old REST path for Get Indexer Status. | Path is `indexers('[name]')/search.status`; history holds up to 50 runs. |
+| VIS-11, VIS-49 | Cited classic-portal pages. | Sources are the current default-safety-policies and provenance-disclosure pages; VIS-49 names the current verification tools. |
+| PLAN-35, CODE-52 | Cited page did not state the keyed fact. | Sources are the Foundry planning page and the speech synthesis how-to; evidence quotes updated. |
+| 05-computer-vision.md | Same segment-descriptions error as VIS-38. | Corrected. |
+
+**Kept as they are.** INFO-30's "earlier versions allowed 200" is right (service limits page) though its cited page gives only 500. Several Azure AI Search pages now say "Foundry IQ (Azure AI Search)"; the bank keeps "Azure AI Search", which is still in the page titles and URLs. Govern-tools items (PLAN-110, PLAN-115, CS8-Q2) teach a preview feature without calling it GA.
+
+**Checks.** Build OK; 439/439 tests; length-bias 0 flagged; STE100 advisory output unchanged; C2 fails as on `main`. `verify-sources.mjs` was not run (no direct network to Learn from the build machine).

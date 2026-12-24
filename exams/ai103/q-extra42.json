@@ -18,8 +18,8 @@
       "A content filter blocks unsafe content; it does not record where the image came from.",
       "A blocklist blocks terms; it does not record where the image came from."
     ],
-    "explanation": "Generated images include Content Credentials, a tamper-evident C2PA manifest that is cryptographically signed and describes the image's origin and generation history. Recipients verify it with the Content Credentials Verify site or CAI open-source tools. A visible watermark can support disclosure policy, but it is not the signed provenance record.",
-    "source": "https://learn.microsoft.com/en-us/azure/foundry-classic/openai/concepts/content-credentials",
+    "explanation": "Generated images include Content Credentials, C2PA metadata that is cryptographically signed and records the image's origin and generation history, so recipients can verify it wasn't altered after creation. Verification tools include the Content Provenance Detection website and API. A visible watermark can support disclosure policy, but it is not the signed provenance record.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/content-safety/provenance-disclosure",
     "answer": [
       0
     ]
@@ -43,7 +43,7 @@
       "EXIF is metadata and is stripped with the rest of it.",
       "Alt text sits beside the image and is not a provenance signal."
     ],
-    "explanation": "Invisible watermarks embed machine-readable provenance signals directly in the pixels or waveform, and they might remain available even when metadata is removed. C2PA Content Credentials are signed metadata and can be lost when a file is re-saved, cropped or transcoded by a tool that does not preserve them.",
+    "explanation": "Invisible watermarks embed machine-readable provenance signals directly into the content, and they might remain available even when metadata is removed. C2PA Content Credentials are signed metadata, so they can be lost when content is re-saved in an app that doesn't preserve provenance metadata, cropped or resized, or converted, transcoded or compressed.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/content-safety/provenance-disclosure",
     "answer": [
       0

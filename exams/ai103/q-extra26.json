@@ -173,7 +173,7 @@
         "answer": 3
       }
     ],
-    "explanation": "MCP, OpenAPI, Azure Functions and A2A tools use your virtual network subnet. File Search uses a private endpoint. (Azure AI Search appears under both flows on the page, so it is not asked here.) Code Interpreter and function calling stay on the Microsoft backbone network and need no private endpoints. Bing Grounding, web search and SharePoint grounding use public endpoints.",
+    "explanation": "MCP, OpenAPI, Azure Functions and A2A tools use your virtual network subnet. File Search uses a private endpoint. (Foundry IQ, which runs on Azure AI Search, appears under both flows on the page, so it is not asked here.) Code Interpreter and function calling stay on the Microsoft backbone network and need no private endpoints. Bing Grounding, web search and SharePoint grounding use public endpoints.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
     "answer": [
       0,
@@ -226,7 +226,7 @@
       "Opening the project to all networks defeats the restriction the team wants to keep.",
       "A second open project is a workaround that does not give Azure AI Search access to this project."
     ],
-    "explanation": "If a Foundry project restricts network access, a subset of trusted Azure services can be granted access while network rules still apply to other apps. The trusted services, such as Foundry Tools, Azure AI Search and Azure Machine Learning, authenticate with managed identity and need the appropriate role assignment. The exception is created with the REST API or the Azure portal.",
+    "explanation": "If a Foundry project restricts network access, a subset of trusted Azure services can be granted access while network rules still apply to other apps. The trusted services are Foundry Tools, Foundry IQ (Microsoft.Search, the Azure AI Search provider) and Azure Machine Learning. They authenticate with managed identity and need the appropriate role assignment. The exception is created with the REST API or the Azure portal.",
     "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link",
     "answer": [
       0

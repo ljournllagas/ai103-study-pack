@@ -5,7 +5,7 @@
     "skill": "Content Understanding modes",
     "type": "single",
     "late": true,
-    "stem": "A team uses the processing modes of the Content Understanding 2025-05-01-preview API. One analyzer must combine fields from several input documents and check them against an external knowledge base. Which mode fits?",
+    "stem": "The Content Understanding 2025-05-01-preview API introduced two processing modes. In that API, one analyzer had to combine fields from several input documents and check them against an external knowledge base. Which mode fit?",
     "options": [
       "Pro mode, which adds reasoning and supports multiple input documents",
       "Standard mode, because it is the default mode for every analyzer",
@@ -21,7 +21,7 @@
     "answer": [
       0
     ],
-    "explanation": "The 2025-05-01-preview release introduced two modes: standard, the default, and pro. Pro mode adds reasoning, support for multiple input documents and an external knowledge base for linking, enrichment and validation. In that preview, pro mode took only documents. The April 2026 skills outline still says pro mode, and later documentation describes agentic mode as its successor.",
+    "explanation": "The 2025-05-01-preview release introduced two modes: standard, the default, and pro. Pro mode added reasoning, support for multiple input documents and an external knowledge base for linking, enrichment and validation, and it took only documents as inputs. That preview API is now retired. The April 2026 skills outline still names pro mode, but current documentation says to migrate to agentic mode in the 2026-06-01-preview API. Agentic mode isn't a drop-in replacement, and its first preview takes one input file per request.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/whats-new"
   },
   {
@@ -69,7 +69,7 @@
         "fixed": true
       }
     ],
-    "explanation": "The 2025-05-01-preview release added standard and pro modes, with standard as the default. Pro mode was limited to documents as inputs. The 2026-06-01-preview API adds agentic mode for document analyzers: set config.workflow to agentic to turn it on. Agentic mode reasons over a document for results that aren't a single extractable value, such as multistep calculations and validation.",
+    "explanation": "The 2025-05-01-preview release added standard and pro modes, with standard as the default. Pro mode was limited to documents as inputs. That preview API is now retired, and documentation says to migrate to agentic mode. The 2026-06-01-preview API adds agentic mode for document analyzers: set config.workflow to agentic to turn it on. Agentic mode reasons over a document for results that aren't a single extractable value, such as multistep calculations and validation.",
     "source": "https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/whats-new"
   },
   {
