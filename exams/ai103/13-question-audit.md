@@ -1238,7 +1238,7 @@ Every item (547 bank questions and 40 case questions) was checked against the Le
 
 ## 52. More Domain 2 questions (2026-12-27)
 
-**Gap.** By the skill each item tests, Domain 2 (generative AI and agents) was 26.7% of the 587 items, and the exam weights it at 30–35%. By the app's domain label it was already 33.5%, because some `genai` items test Domain 1 or Domain 4 skills. Reaching 30% by skill needed at least 28 items.
+**Gap.** By the skill each item tests, Domain 2 (generative AI and agents) was 26.7% of the 587 items, and the exam weights it at 30–35%. By the app's domain label it was already 33.5%, because some `genai` items test Domain 1 or Domain 4 skills. Reaching 30% by skill needed at least 28 items. The new items raise the label share to 37.1% of the 579 bank questions. Practice exams still draw 17 of 51 questions from the label, so their mix doesn't change.
 
 **32 new questions**, `GEN-158` to `GEN-192` (170, 179 and 182 are not used), all `late` in the new `q-extra50.json`. Each was written from a Learn page read through WebFetch on 2026-12-27.
 
@@ -1266,6 +1266,6 @@ Every item (547 bank questions and 40 case questions) was checked against the Le
 
 The count by skill is a judgment for some items, so read it as about one point either way.
 
-**Blind review.** Two reviewers answered all 32 from the cited pages without the key and agreed with every answer. Ten items were reworded or got better distractors, and a third reviewer answered those again without the key and agreed with all ten. The main fixes: GEN-162 (a second option was a documented setup), GEN-174 (the existing connections must be removed first) and GEN-188 (Python has a built-in pause for feedback). GEN-164, GEN-171, GEN-174, GEN-186 and GEN-188 then got small wording or distractor changes, and a fourth blind check agreed with all five. After it, the GEN-186 stem was limited to GPT-5.5, because later models use cache breakpoints, and one GEN-174 note was softened.
+**Blind review.** Two reviewers answered all 32 from the cited pages without the key and agreed with every answer. Ten items were reworded or got better distractors, and a third reviewer answered those again without the key and agreed with all ten. The main fixes: GEN-162 (a second option was a documented setup), GEN-174 (the existing connections must be removed first) and GEN-188 (Python has a built-in pause for feedback). GEN-164, GEN-171, GEN-174, GEN-186 and GEN-188 then got small wording or distractor changes, and a fourth blind check agreed with all five. After it, the GEN-186 stem was limited to GPT-5.5, because later models use cache breakpoints, and one wrong-option note each in GEN-171 and GEN-174 was reworded.
 
 **Not done.** `verify-sources.mjs` was not run (no direct network to Learn from the build machine), so the pages and evidence quotes come from WebFetch's stored copies. The plain-English notes were not reviewed independently. The chapters were not changed.
