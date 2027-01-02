@@ -1,0 +1,884 @@
+[
+  {
+    "id": "GEN-158",
+    "domain": "genai",
+    "skill": "Deployments",
+    "type": "single",
+    "late": true,
+    "stem": "One Foundry resource has two deployments of the same model, chat-prod and chat-test, with different content filters. An app uses the OpenAI v1 API. How does it send a request to the test deployment?",
+    "options": [
+      "Set the model field of the request to chat-test",
+      "Set the model field to the model's name and version",
+      "Add an api-version query parameter for chat-test",
+      "Give the client a new API key made for chat-test"
+    ],
+    "why": [
+      null,
+      "Both deployments use the same model, so its name doesn't tell them apart. The field takes the deployment name.",
+      "The /openai/v1/ route uses implicit versioning, so the app doesn't pass an api-version.",
+      "One authentication mechanism can serve more than one deployment. The key doesn't select the deployment."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A deployment is an alias for a model. It has its own model version, capacity type, content filtering and rate limits. With the OpenAI v1 API, the app calls the same base URL for each deployment and passes the deployment name in the model field.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/endpoints"
+  },
+  {
+    "id": "GEN-159",
+    "domain": "genai",
+    "skill": "Model versions",
+    "type": "rows",
+    "late": true,
+    "stem": "You set the version update policy of Standard model deployments. Choose the policy that fits each requirement.",
+    "rows": [
+      {
+        "label": "The deployment moves to each new default version within two weeks of the change.",
+        "options": [
+          "OnceNewDefaultVersionAvailable",
+          "OnceCurrentVersionExpired",
+          "NoAutoUpgrade"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "The deployment keeps its tested version until that version retires, and then it continues on the default version.",
+        "options": [
+          "OnceNewDefaultVersionAvailable",
+          "OnceCurrentVersionExpired",
+          "NoAutoUpgrade"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "The version never changes by itself, even if the deployment stops working on the retirement date.",
+        "options": [
+          "OnceNewDefaultVersionAvailable",
+          "OnceCurrentVersionExpired",
+          "NoAutoUpgrade"
+        ],
+        "answer": 2
+      }
+    ],
+    "explanation": "OnceNewDefaultVersionAvailable upgrades within two weeks after a new version becomes the default. OnceCurrentVersionExpired waits until the retirement date and then upgrades to the current default version. NoAutoUpgrade never upgrades, so the deployment stops working on the retirement date and the code must point to another deployment.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/working-with-models"
+  },
+  {
+    "id": "GEN-160",
+    "domain": "genai",
+    "skill": "Model migration",
+    "type": "multi",
+    "late": true,
+    "stem": "A production app must move from a model that retires soon to a newer model. Which three actions follow Microsoft's migration guidance? (Choose three.)",
+    "options": [
+      "Test both models on one frozen dataset with the same evaluators",
+      "Run the current prompts unchanged on the new model before you tune them",
+      "Keep the old deployment reachable until you trust the new one",
+      "Add new test cases between the old model's run and the new model's run",
+      "Tune the prompts for the new model first, and then measure a baseline",
+      "Copy each parameter value, because parameters work the same in all models"
+    ],
+    "why": [
+      null,
+      null,
+      null,
+      "If the dataset changes between the runs, you can't compare the two models.",
+      "Run the current configuration first. Then you can tell the model's changes from your own changes.",
+      "Parameters such as temperature and max_tokens don't map one-to-one across model generations."
+    ],
+    "answer": [
+      0,
+      1,
+      2
+    ],
+    "explanation": "Freeze the dataset and the success criteria so that the results stay comparable. Replay the current configuration unchanged to see what the model itself changed. Keep the old deployment as a rollback path while you move traffic in stages.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/model-migration"
+  },
+  {
+    "id": "GEN-161",
+    "domain": "genai",
+    "skill": "Deployment options",
+    "type": "single",
+    "late": true,
+    "stem": "A team moves an app from a serverless API deployment to an open-source model on managed compute in Foundry. Which protection must the team now add itself?",
+    "options": [
+      "Content filtering of prompts and responses",
+      "Keyless sign-in with Microsoft Entra ID",
+      "Private networking for the endpoint",
+      "Patching of the GPU hosts that run the model"
+    ],
+    "why": [
+      null,
+      "Managed compute supports both Microsoft Entra ID and key-based authentication.",
+      "Managed compute supports private networking, as the serverless API does.",
+      "Microsoft owns the infrastructure and manages the GPU capacity for managed compute."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Content filtering is built in and customizable with the serverless API, but it isn't available with managed compute. The team must add its own safety checks, for example in the app. Private networking and Entra ID authentication work with both options, and Microsoft runs the GPU capacity.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/deployments-overview"
+  },
+  {
+    "id": "GEN-162",
+    "domain": "genai",
+    "skill": "Code models",
+    "type": "single",
+    "late": true,
+    "stem": "A developer connects Codex to a code model in Foundry through the v1 Responses API and sends no api-version. The key is valid, but every request returns 404 Not Found. The base_url in config.toml is \"https://contoso.openai.azure.com/openai\". What is the fix?",
+    "options": [
+      "Add /v1 to the end of the base_url value",
+      "Put the deployment name in the base_url value",
+      "Put the API key itself in the env_key setting",
+      "Create a new API key for the Foundry resource"
+    ],
+    "why": [
+      null,
+      "The model setting holds the deployment name. The base_url value ends with /openai/v1.",
+      "env_key must name an environment variable. A key in that setting causes a 401 or 403 error, not a 404.",
+      "The key is valid. A problem with the key shows as a 401 or 403 error, not a 404."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "With the v1 API, base_url must contain the resource name, the correct domain and /v1. A 404 error points to the URL. A 401 or 403 error points to the key or to how env_key is set.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/codex"
+  },
+  {
+    "id": "GEN-163",
+    "domain": "genai",
+    "skill": "Latency",
+    "type": "single",
+    "late": true,
+    "stem": "A chat app got slower after a job that writes long reports started to use the same model deployment. The chat prompts did not change. What does Microsoft recommend?",
+    "options": [
+      "Give the chat and the reports separate deployments",
+      "Raise max_tokens on each of the chat requests",
+      "Set n to a higher value on the chat requests",
+      "Turn off streaming for the chat requests"
+    ],
+    "why": [
+      null,
+      "A higher max_tokens value reserves more compute time. The advice is to set it as low as possible.",
+      "A higher n value makes more outputs per request, so it can increase latency.",
+      "Streaming shows the first text sooner. Without it, users wait for the full answer."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Requests on one endpoint are batched together, so short calls can wait for long completions. Different workloads also compete for the same cache space. Microsoft recommends a separate deployment for each workload where possible.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/latency"
+  },
+  {
+    "id": "GEN-164",
+    "domain": "genai",
+    "skill": "RAG query translation",
+    "type": "rows",
+    "late": true,
+    "stem": "A RAG app changes user queries before it searches. Choose the technique that fits each situation.",
+    "rows": [
+      {
+        "label": "The query is short and vague. The app must keep it as it is and add context to it.",
+        "options": [
+          "Query augmentation",
+          "Query decomposition",
+          "Hypothetical document embeddings (HyDE)"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "One question has several parts, and each part needs its own search.",
+        "options": [
+          "Query augmentation",
+          "Query decomposition",
+          "Hypothetical document embeddings (HyDE)"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "Users word their questions very differently from the documents, so the embeddings match badly. The app should search with the embedding of a draft answer.",
+        "options": [
+          "Query augmentation",
+          "Query decomposition",
+          "Hypothetical document embeddings (HyDE)"
+        ],
+        "answer": 2
+      }
+    ],
+    "explanation": "Augmentation keeps the original query and adds context to it. Decomposition splits a complex query into simpler subqueries, runs each one and combines the top results. HyDE has a language model write an answer, and then it uses the embedding of that answer to find the closest matches.",
+    "source": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-information-retrieval"
+  },
+  {
+    "id": "GEN-165",
+    "domain": "genai",
+    "skill": "RAG prompts",
+    "type": "single",
+    "late": true,
+    "stem": "The system message of a RAG assistant says \"Use the context if it is helpful\". The assistant mixes in facts from its training. It also guesses when the context has no answer. Which change to the prompt fits Microsoft's guidance?",
+    "options": [
+      "Tell it to answer only from the context, and what to do if the answer isn't there",
+      "Move the retrieved context so that it comes after the user's question",
+      "Ask it to use the context more often and to be more careful with facts",
+      "Remove the instruction, because the model already prefers the context"
+    ],
+    "why": [
+      null,
+      "The guidance is to put the context before the question. The position doesn't stop the model from guessing.",
+      "An instruction to be \"more careful\" is still vague. The guidance is to give a direct constraint.",
+      "Without a constraint, the model can use what it learned in training."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "State the grounding constraint directly: the model must use only the information in the context. Also define the fallback, which is what the model does when the context doesn't contain the answer. Vague wording such as \"use the context if helpful\" is an example of what to avoid.",
+    "source": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-prompt-engineering"
+  },
+  {
+    "id": "GEN-166",
+    "domain": "genai",
+    "skill": "RAG design",
+    "type": "single",
+    "late": true,
+    "stem": "An assistant answers questions about one product manual. Each answer is in one short section, and the app's single search finds it. An architect proposes agentic RAG, where an agent plans and repeats searches. What fits Microsoft's guidance?",
+    "options": [
+      "Keep standard RAG, because an agent adds latency and cost without a need",
+      "Use agentic RAG, because it splits each question into several subqueries",
+      "Use agentic RAG, but set a limit of 5 searches for each question",
+      "Keep standard RAG, but add a second agent that repeats each search"
+    ],
+    "why": [
+      null,
+      "Subqueries help with complex questions that need several searches. One search is enough here.",
+      "A limit controls the cost, but these questions don't need repeated searches at all.",
+      "A second search adds latency and tokens, and the first search already finds the answer."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Standard RAG is the better fit when a single search against a single index can resolve the queries. Each reasoning step of an agent adds latency, tokens and complexity. Agentic RAG is worth it for multistep reasoning, dynamic source selection, query decomposition or iterative refinement.",
+    "source": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-agentic"
+  },
+  {
+    "id": "GEN-167",
+    "domain": "genai",
+    "skill": "RAG evaluation",
+    "type": "rows",
+    "late": true,
+    "stem": "You evaluate a RAG app in Foundry. Choose the evaluator that fits each need.",
+    "rows": [
+      {
+        "label": "You have human relevance labels for each document and want precise search metrics such as NDCG.",
+        "options": [
+          "Retrieval",
+          "Document Retrieval",
+          "Response Completeness (preview)"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "You have no labels and want an LLM judge to rate how relevant the retrieved chunks are.",
+        "options": [
+          "Retrieval",
+          "Document Retrieval",
+          "Response Completeness (preview)"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "You have expected answers and want to find responses that leave out important facts.",
+        "options": [
+          "Retrieval",
+          "Document Retrieval",
+          "Response Completeness (preview)"
+        ],
+        "answer": 2
+      }
+    ],
+    "explanation": "Document Retrieval compares the retrieved documents with ground truth labels and reports metrics such as fidelity and NDCG. Retrieval uses an LLM judge and needs no ground truth. Response Completeness compares the response with the expected answer. It measures recall, which means that nothing important is missing.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators"
+  },
+  {
+    "id": "GEN-168",
+    "domain": "genai",
+    "skill": "Evaluation results",
+    "type": "single",
+    "late": true,
+    "stem": "A team compares two evaluation runs in Foundry. After a prompt change, average coherence rose from 4.1 to 4.2, and the comparison cell shows Inconclusive. What can the team conclude?",
+    "options": [
+      "The data doesn't show a real difference, so test with more examples",
+      "The new prompt is better, because its average coherence is higher",
+      "The new prompt is worse, because Inconclusive marks a failed run",
+      "The two runs used different evaluators, so the scores don't count"
+    ],
+    "why": [
+      null,
+      "A higher average can be chance. The t-test did not find a statistically significant change.",
+      "Inconclusive isn't a failure. DegradedWeak and DegradedStrong mark a significant change in the wrong direction.",
+      "The label describes the statistical test, not a difference in evaluators."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The comparison view runs a statistical t-test against the baseline run. Inconclusive means too few examples or a p-value of 0.05 or more. The team can hover over the cell to see the sample size and the p-value, and then run the test with more examples.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluate-results"
+  },
+  {
+    "id": "GEN-169",
+    "domain": "genai",
+    "skill": "Custom evaluators",
+    "type": "single",
+    "late": true,
+    "stem": "A custom evaluator must check each price in a response against the company's pricing API. The team wrote it as a code-based evaluator in Foundry, and the API call fails. What should the team do?",
+    "options": [
+      "Move the check to an endpoint-based evaluator",
+      "Raise the time limit of the grade() function",
+      "Change it to a prompt-based evaluator",
+      "Add the API's client library to the code"
+    ],
+    "why": [
+      null,
+      "The time limit isn't the cause. Code-based evaluators have no network access at runtime.",
+      "A prompt-based evaluator asks a model to judge the text. It also runs in the sandbox and can't look up the current price.",
+      "A library doesn't help, because the sandbox restricts packages and has no network access."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A code-based evaluator runs a self-contained Python function in a sandbox with restricted packages and no network access. When the scoring logic needs the network, another package or more resources, use an endpoint-based evaluator, which runs in your own service.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/other-custom-evaluators"
+  },
+  {
+    "id": "GEN-171",
+    "domain": "genai",
+    "skill": "Agent evaluation",
+    "type": "single",
+    "late": true,
+    "stem": "A team uses Microsoft Agent Framework in Python. On each commit, a CI job must quickly check that the agent called its get_weather tool. The check itself must not call a cloud evaluation service. What should the job use?",
+    "options": [
+      "LocalEvaluator with tool_called_check",
+      "FoundryEvals with an LLM judge model",
+      "Continuous evaluation in the project",
+      "LocalEvaluator with keyword_check"
+    ],
+    "why": [
+      null,
+      "FoundryEvals connects to the Foundry evaluation service for LLM-as-judge scoring in the cloud.",
+      "Continuous evaluation scores live responses in the cloud. It isn't a commit check.",
+      "keyword_check is also local, but it only looks for words in the response, so it can't show that the tool ran."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "LocalEvaluator runs check functions locally without API calls, which suits inner-loop development and CI smoke tests. tool_called_check confirms that the agent called the named tool. FoundryEvals fits deeper quality checks, with results in the Foundry portal.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/agents/evaluation"
+  },
+  {
+    "id": "GEN-172",
+    "domain": "genai",
+    "skill": "Agent evaluation",
+    "type": "single",
+    "late": true,
+    "stem": "An agent passes a test query on one run and fails the same query on the next. You test it with evaluate_agent in Microsoft Agent Framework. Which change shows how often this happens?",
+    "options": [
+      "Set num_repetitions so that each query runs several times",
+      "Add the query's expected answer in expected_output",
+      "Add ExpectedToolCall items for the tools it must call",
+      "Split the agent into a workflow and use evaluate_workflow"
+    ],
+    "why": [
+      null,
+      "Expected output checks if one answer is correct. It doesn't run the query again.",
+      "Expected tool calls check which tools ran in one interaction, not how stable the result is.",
+      "evaluate_workflow gives a breakdown for each agent. It doesn't measure how stable one agent is."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "num_repetitions runs each query several times independently, so it can find non-deterministic behavior. One query with three repetitions gives three result items. A single run can't show if a pass was luck.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/agents/evaluation"
+  },
+  {
+    "id": "GEN-173",
+    "domain": "genai",
+    "skill": "Project connections",
+    "type": "single",
+    "late": true,
+    "stem": "A Foundry project has a connection to an Azure Storage account. After the security team disabled public network access on the account, Foundry can't reach it. What restores access and keeps public access off?",
+    "options": [
+      "A private endpoint for the storage account in your virtual network",
+      "A new connection to the account that uses an API key",
+      "A Key Vault connection that stores the account's secrets",
+      "A second connection to the same account from another project"
+    ],
+    "why": [
+      null,
+      "A key changes how the app signs in. It doesn't open a network path to the account.",
+      "Key Vault stores connection secrets. It doesn't change how the network reaches the account.",
+      "A second connection uses the same blocked network path."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A connection holds the target and how to authenticate, but it doesn't give network access. For end-to-end network isolation, Foundry needs private endpoints to the connected resources. If a storage account has public access disabled, deploy a private endpoint in your virtual network.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/connections-add"
+  },
+  {
+    "id": "GEN-174",
+    "domain": "genai",
+    "skill": "Project connections",
+    "type": "single",
+    "late": true,
+    "stem": "A Foundry resource has several connections, and Foundry stores their secrets in a managed Key Vault. A new policy says that the company must keep these secrets in its own Azure Key Vault. What should the team do?",
+    "options": [
+      "Remove the connections, connect its Key Vault, and create the connections again",
+      "Connect its Key Vault first, and wait until Foundry moves the secrets into it",
+      "Connect one Key Vault for each project, and leave the connections as they are",
+      "Connect its Key Vault, and then delete the managed Key Vault in the portal"
+    ],
+    "why": [
+      null,
+      "Foundry doesn't support secret migration. Other connections must also be removed before you add the Key Vault.",
+      "A Foundry resource can have only one Azure Key Vault connection.",
+      "Microsoft manages that Key Vault outside your subscription. The existing secrets also don't move by themselves."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Before you add a Key Vault connection, remove any other connections at the Foundry resource or project level. Foundry doesn't migrate secrets, so you create the connections again afterward. Only one Key Vault connection is possible for each Foundry resource. If you delete that Key Vault later, the Foundry resource breaks.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/set-up-key-vault-connection"
+  },
+  {
+    "id": "GEN-175",
+    "domain": "genai",
+    "skill": "Responses API",
+    "type": "single",
+    "late": true,
+    "stem": "An app sends Responses API requests to several Foundry deployments. One deployment returns \"400 Model not supported\", and the others work. The team wants to keep that model. What should the app do for this deployment?",
+    "options": [
+      "Call the Chat Completions API instead",
+      "Retry the request with exponential backoff",
+      "Add the model's version to the request",
+      "Create a second deployment of the model"
+    ],
+    "why": [
+      null,
+      "A retry helps with temporary errors such as 429. Here the deployment doesn't support the API.",
+      "The version is part of the deployment. The request passes only the deployment name.",
+      "A second deployment of the same model has the same limit."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Not all deployments support the Responses API. When one doesn't, the request returns \"400 Model not supported\", and the documentation says to call client.chat.completions.create instead.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/endpoints"
+  },
+  {
+    "id": "GEN-176",
+    "domain": "genai",
+    "skill": "Reflection loops",
+    "type": "single",
+    "late": true,
+    "stem": "One agent writes code, and a second agent scores it against quality criteria and returns feedback. The loop runs until the code passes or a maximum number of rounds is reached. Which pattern is this?",
+    "options": [
+      "Evaluator-optimizer",
+      "Orchestrator-workers",
+      "Prompt chaining",
+      "Parallelization"
+    ],
+    "why": [
+      null,
+      "In orchestrator-workers, a planner decides the subtasks at runtime and sends them to workers.",
+      "Prompt chaining runs fixed steps in sequence, with no loop that repeats until a check passes.",
+      "Parallelization runs independent subtasks at the same time and waits for all the results."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The evaluator-optimizer pattern pairs a generator with an evaluator in a refinement loop. It ends when the output passes or at a maximum iteration count. It fits work such as code generation with automated review and iterative content refinement.",
+    "source": "https://learn.microsoft.com/en-us/azure/durable-task/sdks/durable-agents-patterns"
+  },
+  {
+    "id": "GEN-177",
+    "domain": "genai",
+    "skill": "Self-reflective RAG",
+    "type": "single",
+    "late": true,
+    "stem": "A RAG assistant often gives incomplete answers, although the missing facts are in the index. The team wants the app to notice this by itself before the user sees the answer. What should it add?",
+    "options": [
+      "A step where the model checks its answer and suggests a better search query",
+      "A lower temperature, so that the model gives the same answer each time",
+      "A larger max_output_tokens value, so that the answer can be longer",
+      "A continuous evaluation rule that scores a sample of live answers"
+    ],
+    "why": [
+      null,
+      "A stable answer can still be incomplete. Temperature doesn't bring in the missing facts.",
+      "The model can't add facts that it didn't retrieve, even in a longer answer.",
+      "Continuous evaluation reports quality after the user has the answer. It doesn't correct the answer."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Self-reflective RAG evaluates the generated answer and decides if the app must retrieve more context, refine the query or write the answer again. The prompt tells the model to check groundedness, completeness and relevance. If a score is low, the model says what is missing and suggests a refined search query.",
+    "source": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-prompt-engineering"
+  },
+  {
+    "id": "GEN-178",
+    "domain": "genai",
+    "skill": "Agent optimizer",
+    "type": "single",
+    "late": true,
+    "stem": "A team wants to run the agent optimizer on an agent whose tools can change orders in the production system. What must the team do before it starts the run?",
+    "options": [
+      "Point the tools at read-only access or at isolated test resources",
+      "Turn on content recording so that each tool call is in the traces",
+      "Limit the run to instruction tuning so that the tools don't run",
+      "Allow only one candidate so that the run makes fewer changes"
+    ],
+    "why": [
+      null,
+      "A trace shows a change after it happens. It doesn't prevent the change.",
+      "Every run calls the agent on the dataset for the baseline and for each candidate, so its tools can still run.",
+      "Even one candidate, or the baseline, calls the agent, and its tools can change orders."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The optimizer calls the agent on a dataset of tasks, first for a baseline and then for each candidate configuration. If the tools can change production systems, those runs can cause changes that you can't undo. Microsoft says to use read-only access or isolated test resources before you start.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-optimizer-overview"
+  },
+  {
+    "id": "GEN-180",
+    "domain": "genai",
+    "skill": "Prompt testing",
+    "type": "single",
+    "late": true,
+    "stem": "A team made several edits to a prompt in one new version, and the evaluation score rose. The team wants to know which edits to keep. How should it test them?",
+    "options": [
+      "Test versions that differ in one edit, and measure the effect of each",
+      "Test the new version on a larger dataset, and measure the score again",
+      "Test the new version several times, and compare the average scores",
+      "Test the new version with a second judge model, and compare the scores"
+    ],
+    "why": [
+      null,
+      "A larger dataset makes the score more reliable, but it doesn't show which edit caused the rise.",
+      "Repeated runs show if the score is stable. They don't show which edit caused the rise.",
+      "A second judge checks the scoring. It doesn't separate the effects of the edits."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Test prompt variants systematically: change one variable at a time, and measure its effect on the evaluation metrics. Also keep each prompt version together with its evaluation results.",
+    "source": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-prompt-engineering"
+  },
+  {
+    "id": "GEN-181",
+    "domain": "genai",
+    "skill": "Model router",
+    "type": "single",
+    "late": true,
+    "stem": "An app sends photos to a model router deployment with the short text \"What is wrong here?\" Photos of complex damage often go to a small model. What explains this?",
+    "options": [
+      "The router bases its choice on the text and not on the image",
+      "The router accepts text input only, so it drops the photo",
+      "The router sends each request with an image to a small model",
+      "The router needs a system message that names the best model"
+    ],
+    "why": [
+      null,
+      "Model router accepts text and image input. It doesn't drop the image.",
+      "There is no such rule. The router judges the text of the request.",
+      "The router chooses the model itself. It doesn't need a model name in a system message."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Model router accepts text and image input, but it bases the routing decision on the text only. A short, simple text can look like an easy request even when the photo is hard. If the image decides how hard the task is, call a suitable vision model directly or limit the router to suitable models.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router"
+  },
+  {
+    "id": "GEN-183",
+    "domain": "genai",
+    "skill": "Tracing",
+    "type": "single",
+    "late": true,
+    "stem": "Content recording is off in production, but customer data still shows in the traces of a Python agent app. All of it comes from the app's own functions that use the @trace_function decorator. What explains this?",
+    "options": [
+      "The decorator always traces parameters and return values",
+      "Server-side tracing ignores the content recording setting",
+      "The decorator turns on content recording for the agent",
+      "The Application Insights resource stores old settings"
+    ],
+    "why": [
+      null,
+      "All of the data comes from the app's own decorated functions, not from server-side traces.",
+      "The setting controls only the built-in traces. The decorator doesn't change it.",
+      "Application Insights stores the traces that the app sends. It doesn't decide what the app records."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The content recording variable controls only the built-in traces. The @trace_function decorator always records all parameters and return values of your own functions. Take sensitive values out of those functions' inputs and outputs, or don't use the decorator on them.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-client-side"
+  },
+  {
+    "id": "GEN-184",
+    "domain": "genai",
+    "skill": "Tracing",
+    "type": "single",
+    "late": true,
+    "stem": "Foundry already shows server-side traces of a prompt agent. The team also needs to see how long its own Python code takes before and after each agent call. What should it add?",
+    "options": [
+      "Client-side tracing with OpenTelemetry in the app",
+      "A second Application Insights resource for the project",
+      "A continuous evaluation rule for the agent",
+      "The Log Analytics Reader role for the app"
+    ],
+    "why": [
+      null,
+      "A second resource stores data. It doesn't create spans for the app's own code.",
+      "Continuous evaluation scores the agent's responses. It doesn't time the app's code.",
+      "This role lets a person query telemetry. It doesn't add spans."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Server-side tracing needs no code changes, but it covers what runs in Foundry. Client-side tracing extends this view into your own application code. You instrument the app with OpenTelemetry to record spans for model calls, tool calls and custom logic, and then you export them, for example to Application Insights.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-client-side"
+  },
+  {
+    "id": "GEN-185",
+    "domain": "genai",
+    "skill": "Latency",
+    "type": "single",
+    "late": true,
+    "stem": "Users of a streaming chat app say that they wait too long before the first words appear. After that, the text comes quickly. Which Azure Monitor metric should the team check first?",
+    "options": [
+      "Time to Response",
+      "Time Between Tokens",
+      "Generated Completion Tokens",
+      "Processed Prompt Tokens"
+    ],
+    "why": [
+      null,
+      "This metric shows how fast the tokens come after the first one. Users say that part is quick.",
+      "This count shows how much text the model writes, not how long users wait for the start.",
+      "This count shows the size of the input. It doesn't measure the wait."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Time to Response measures the time from prompt submission to the first response chunk, so it matches what the users describe. Time Between Tokens is the average time between consecutive tokens, and it helps to diagnose slow generation.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/latency"
+  },
+  {
+    "id": "GEN-186",
+    "domain": "genai",
+    "skill": "Prompt caching",
+    "type": "single",
+    "late": true,
+    "stem": "An app uses a GPT-5.5 deployment. Each request starts with the current time and the user's name, followed by the same 3,000-token policy. The usage data shows a cached_tokens value of 0 on every request. What should the team change?",
+    "options": [
+      "Put the policy first, and the time and the name at the end",
+      "Shorten the policy so that it has fewer than 1,024 tokens",
+      "Keep the cache for longer with extended cache retention",
+      "Set the same prompt_cache_key value on every request"
+    ],
+    "why": [
+      null,
+      "A shorter policy doesn't fix the changing start, and a request under 1,024 tokens can't use the cache.",
+      "Longer retention doesn't help. Each prompt starts differently, so nothing in the cache matches.",
+      "The key helps to route requests that share a long prefix. These requests don't share one, because each starts differently."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Prompt caching needs at least 1,024 tokens, and the first 1,024 tokens must be identical. Even one different character at the start causes a cache miss. Put stable content at the beginning and dynamic content at the end.",
+    "source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching"
+  },
+  {
+    "id": "GEN-187",
+    "domain": "genai",
+    "skill": "Human-in-the-loop",
+    "type": "single",
+    "late": true,
+    "stem": "A Microsoft Agent Framework workflow waits for a manager's decision when its server restarts. The team restores the workflow from the last checkpoint. What happens to the open request?",
+    "options": [
+      "The workflow emits the request again, and the app can answer it",
+      "The request is lost, so the workflow must start from the beginning",
+      "The workflow treats the request as approved and then continues",
+      "The workflow treats the request as rejected and then ends"
+    ],
+    "why": [
+      null,
+      "The checkpoint state includes pending requests, so the request isn't lost.",
+      "The framework doesn't answer for the person. The request stays open until a response comes.",
+      "A restart isn't a decision. The workflow waits for a response."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A checkpoint also saves the pending requests. After a restore, the workflow emits them again as request events, so the app can catch them and send the response. In Python, you can also pass checkpoint_id and responses in the same workflow.run call.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop"
+  },
+  {
+    "id": "GEN-188",
+    "domain": "genai",
+    "skill": "Human-in-the-loop",
+    "type": "single",
+    "late": true,
+    "stem": "A Python team uses SequentialBuilder in Microsoft Agent Framework. A human editor must be able to comment on the drafter agent's text before the next agent starts. What should the team add?",
+    "options": [
+      "with_request_info() on the builder, with the drafter in its agents list",
+      "An approval_mode of always_require on each tool of the drafter agent",
+      "A line in the drafter's instructions that tells it to wait for comments",
+      "A checkpoint storage on the builder, so that the workflow stops there"
+    ],
+    "why": [
+      null,
+      "Tool approval pauses only when the agent calls that tool. It lets a person accept or reject the call, not comment on the text.",
+      "An instruction can't pause the workflow. The next agent starts when the drafter returns.",
+      "Checkpoints save the state so that a run can resume. They don't stop the run for a person."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "In Python, a sequential orchestration supports two human-in-the-loop options. Tool approval controls a sensitive tool call. with_request_info() pauses after the agents that you name, so a person can review the response before the next agent begins.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential"
+  },
+  {
+    "id": "GEN-189",
+    "domain": "genai",
+    "skill": "Agent middleware",
+    "type": "single",
+    "late": true,
+    "stem": "A Python agent in Microsoft Agent Framework must refuse messages that contain blocked words. The agent and its model must not run for those messages, and the user must get a fixed reply. What should the team add?",
+    "options": [
+      "Agent middleware that sets the result and terminates before call_next()",
+      "Agent middleware that checks the result after call_next() returns",
+      "An instruction that tells the agent not to answer blocked words",
+      "A function tool that the agent calls to check each of the messages"
+    ],
+    "why": [
+      null,
+      "After call_next() returns, the agent and the model have already run.",
+      "The model must read the message to follow an instruction, so the model still runs.",
+      "The model decides when to call a tool, so the model runs before the check."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Agent middleware runs around the agent. When it finds a blocked word, it sets context.result to the fixed reply and raises MiddlewareTermination before it calls call_next(). The agent never starts for that message.",
+    "source": "https://learn.microsoft.com/en-us/agent-framework/concepts/agents/middleware/termination"
+  },
+  {
+    "id": "GEN-190",
+    "domain": "genai",
+    "skill": "Agent error analysis",
+    "type": "multi",
+    "late": true,
+    "stem": "Traces of an agentic RAG assistant show 8 search calls for questions that need only one or two. Which three causes does the Azure Architecture Center name? (Choose three.)",
+    "options": [
+      "The descriptions of the search tools are poor",
+      "Each search call returns too few results",
+      "The system prompt makes the agent too cautious",
+      "The index uses hybrid search in place of vector search",
+      "The app streams the answer to the user",
+      "The conversation has an ID that the app reuses"
+    ],
+    "why": [
+      null,
+      null,
+      null,
+      "Hybrid search changes how results are found and ranked. The guide doesn't name it as a cause of extra calls.",
+      "Streaming only changes how the user sees the answer. The agent makes the same search calls.",
+      "A conversation ID keeps the history. It doesn't make the agent search more."
+    ],
+    "answer": [
+      0,
+      1,
+      2
+    ],
+    "explanation": "The guide says to track the number of tool calls per request. If simple questions need many calls, look at the tool descriptions, the results per call and the system prompt. Also set a cap on calls per request. A limit of 5 to 10 iterations is typical.",
+    "source": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-agentic"
+  },
+  {
+    "id": "GEN-191",
+    "domain": "genai",
+    "skill": "Workflow patterns",
+    "type": "rows",
+    "late": true,
+    "stem": "You design agent workflows. Choose the pattern that fits each requirement.",
+    "rows": [
+      {
+        "label": "A first step classifies each request. Then the workflow sends it to one handler with its own prompt and model.",
+        "options": [
+          "Routing",
+          "Parallelization",
+          "Orchestrator-workers"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "Four checks of the same document are known in advance and don't depend on each other. They must finish as soon as possible.",
+        "options": [
+          "Routing",
+          "Parallelization",
+          "Orchestrator-workers"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "A model plans the subtasks for each research question at runtime, and specialized workers carry them out.",
+        "options": [
+          "Routing",
+          "Parallelization",
+          "Orchestrator-workers"
+        ],
+        "answer": 2
+      }
+    ],
+    "explanation": "Routing classifies the input and then branches to the right handler. Parallelization runs independent subtasks at the same time and waits for all the results. In orchestrator-workers, the subtasks aren't fixed at design time, because the orchestrator works them out at runtime.",
+    "source": "https://learn.microsoft.com/en-us/azure/durable-task/sdks/durable-agents-patterns"
+  },
+  {
+    "id": "GEN-192",
+    "domain": "genai",
+    "skill": "Solution complexity",
+    "type": "rows",
+    "late": true,
+    "stem": "You follow the Azure Architecture Center advice on the right level of complexity. Choose the lowest level that meets each requirement.",
+    "rows": [
+      {
+        "label": "Translate each product description into French in one pass.",
+        "options": [
+          "Direct model call",
+          "Single agent with tools",
+          "Multiagent orchestration"
+        ],
+        "answer": 0
+      },
+      {
+        "label": "Answer varied questions about orders. Some of them need an order lookup in a database.",
+        "options": [
+          "Direct model call",
+          "Single agent with tools",
+          "Multiagent orchestration"
+        ],
+        "answer": 1
+      },
+      {
+        "label": "Handle claims across legal, medical and payment work, where each part needs its own security boundary.",
+        "options": [
+          "Direct model call",
+          "Single agent with tools",
+          "Multiagent orchestration"
+        ],
+        "answer": 2
+      }
+    ],
+    "explanation": "A direct model call fits single-step tasks such as classification, summarization and translation. One agent with tools fits varied queries in a single domain. Multiagent orchestration fits cross-domain work or separate security boundaries, but it adds coordination overhead, latency and failure modes.",
+    "source": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns"
+  }
+]

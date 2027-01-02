@@ -1235,3 +1235,37 @@ Every item (547 bank questions and 40 case questions) was checked against the Le
 **Kept as they are.** INFO-30's "earlier versions allowed 200" is right (service limits page) though its cited page gives only 500. Several Azure AI Search pages now say "Foundry IQ (Azure AI Search)"; the bank keeps "Azure AI Search", which is still in the page titles and URLs. Govern-tools items (PLAN-110, PLAN-115, CS8-Q2) teach a preview feature without calling it GA.
 
 **Checks.** Build OK; 439/439 tests; length-bias 0 flagged; STE100 advisory output unchanged; C2 fails as on `main`. `verify-sources.mjs` was not run (no direct network to Learn from the build machine).
+
+## 52. More Domain 2 questions (2026-12-27)
+
+**Gap.** By the skill each item tests, Domain 2 (generative AI and agents) was 26.7% of the 587 items, and the exam weights it at 30–35%. By the app's domain label it was already 33.5%, because some `genai` items test Domain 1 or Domain 4 skills. Reaching 30% by skill needed at least 28 items. The new items raise the label share to 37.1% of the 579 bank questions. Practice exams still draw 17 of 51 questions from the label, so their mix doesn't change.
+
+**32 new questions**, `GEN-158` to `GEN-192` (170, 179 and 182 are not used), all `late` in the new `q-extra50.json`. Each was written from a Learn page read through WebFetch on 2026-12-27.
+
+| Skill | Items |
+|---|---|
+| 2.1a | GEN-158, GEN-159, GEN-160, GEN-161, GEN-162, GEN-175 |
+| 2.1b | GEN-164, GEN-165, GEN-166 |
+| 2.1c | GEN-191, GEN-192 |
+| 2.1d | GEN-167, GEN-168, GEN-169 |
+| 2.1f | GEN-173, GEN-174 |
+| 2.2e | GEN-187, GEN-188, GEN-189 |
+| 2.2f | GEN-171, GEN-172, GEN-178, GEN-190 |
+| 2.3a | GEN-163, GEN-180 |
+| 2.3b | GEN-176, GEN-177 |
+| 2.3c | GEN-183, GEN-184, GEN-185, GEN-186 |
+| 2.3d | GEN-181 |
+
+| Domain (by skill tested) | Before | After | Exam |
+|---|---|---|---|
+| 1 Plan and manage | 29.1% | 27.6% | 25–30% |
+| 2 Generative AI and agents | 26.7% | 30.5% | 30–35% |
+| 3 Computer vision | 11.9% | 11.3% | 10–15% |
+| 4 Text and speech | 14.5% | 13.7% | 10–15% |
+| 5 Information extraction | 17.7% | 16.8% | 10–15% |
+
+The count by skill is a judgment for some items, so read it as about one point either way.
+
+**Blind review.** Two reviewers answered all 32 from the cited pages without the key and agreed with every answer. Ten items were reworded or got better distractors, and a third reviewer answered those again without the key and agreed with all ten. The main fixes: GEN-162 (a second option was a documented setup), GEN-174 (the existing connections must be removed first) and GEN-188 (Python has a built-in pause for feedback). GEN-164, GEN-171, GEN-174, GEN-186 and GEN-188 then got small wording or distractor changes, and a fourth blind check agreed with all five. After it, the GEN-186 stem was limited to GPT-5.5, because later models use cache breakpoints, and one wrong-option note each in GEN-171 and GEN-174 was reworded.
+
+**Not done.** `verify-sources.mjs` was not run (no direct network to Learn from the build machine), so the pages and evidence quotes come from WebFetch's stored copies. The plain-English notes were not reviewed independently. The chapters were not changed.

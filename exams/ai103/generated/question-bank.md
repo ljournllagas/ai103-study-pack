@@ -2,7 +2,7 @@
 
 Generated from the domain JSON files by `build-quiz.mjs`. Do not edit by hand — edit the `q-*.json` files.
 
-**547 questions.** Plan and manage: 127 · Generative AI and agents: 183 · Computer vision: 69 · Text analysis and speech: 65 · Information extraction: 103
+**579 questions.** Plan and manage: 127 · Generative AI and agents: 215 · Computer vision: 69 · Text analysis and speech: 65 · Information extraction: 103
 
 Answer key convention: one letter = single answer, several = select all that apply, letters joined by → = put in that order, `1B, 2A` = the letter chosen in each numbered row.
 
@@ -4182,6 +4182,44 @@ The model field in every Responses, Chat Completions and Messages response names
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/model-router)
 
+### GEN-158 · Deployments
+
+One Foundry resource has two deployments of the same model, chat-prod and chat-test, with different content filters. An app uses the OpenAI v1 API. How does it send a request to the test deployment?
+
+- **A.** Set the model field of the request to chat-test
+- **B.** Set the model field to the model's name and version
+- **C.** Add an api-version query parameter for chat-test
+- **D.** Give the client a new API key made for chat-test
+
+**Answer:** A
+
+A deployment is an alias for a model. It has its own model version, capacity type, content filtering and rate limits. With the OpenAI v1 API, the app calls the same base URL for each deployment and passes the deployment name in the model field.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/endpoints)
+
+### GEN-159 · Model versions
+
+You set the version update policy of Standard model deployments. Choose the policy that fits each requirement.
+
+- **1. The deployment moves to each new default version within two weeks of the change.**
+  - **A.** OnceNewDefaultVersionAvailable
+  - **B.** NoAutoUpgrade
+  - **C.** OnceCurrentVersionExpired
+- **2. The deployment keeps its tested version until that version retires, and then it continues on the default version.**
+  - **A.** NoAutoUpgrade
+  - **B.** OnceNewDefaultVersionAvailable
+  - **C.** OnceCurrentVersionExpired
+- **3. The version never changes by itself, even if the deployment stops working on the retirement date.**
+  - **A.** OnceNewDefaultVersionAvailable
+  - **B.** OnceCurrentVersionExpired
+  - **C.** NoAutoUpgrade
+
+**Answer:** 1A, 2C, 3C
+
+OnceNewDefaultVersionAvailable upgrades within two weeks after a new version becomes the default. OnceCurrentVersionExpired waits until the retirement date and then upgrades to the current default version. NoAutoUpgrade never upgrades, so the deployment stops working on the retirement date and the code must point to another deployment.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/working-with-models)
+
 ### GEN-16 · Tools
 
 An agent must call an existing REST API described by an OpenAPI 3 specification, and the team does not want to write or host any glue code. Which tool should they use?
@@ -4196,6 +4234,174 @@ An agent must call an existing REST API described by an OpenAPI 3 specification,
 The OpenAPI tool lets the agent's model call an external REST API described by an OpenAPI 3.0 or 3.1 specification, with authentication set through a project connection. Function calling means your own app runs the function, Code Interpreter runs Python in a sandbox, and File Search queries uploaded files, so none of them targets an OpenAPI-described REST API.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/openapi)
+
+### GEN-160 · Model migration
+
+A production app must move from a model that retires soon to a newer model. Which three actions follow Microsoft's migration guidance? (Choose three.)
+
+- **A.** Tune the prompts for the new model first, and then measure a baseline
+- **B.** Copy each parameter value, because parameters work the same in all models
+- **C.** Add new test cases between the old model's run and the new model's run
+- **D.** Keep the old deployment reachable until you trust the new one
+- **E.** Test both models on one frozen dataset with the same evaluators
+- **F.** Run the current prompts unchanged on the new model before you tune them
+
+**Answer:** D, E, F
+
+Freeze the dataset and the success criteria so that the results stay comparable. Replay the current configuration unchanged to see what the model itself changed. Keep the old deployment as a rollback path while you move traffic in stages.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/model-migration)
+
+### GEN-161 · Deployment options
+
+A team moves an app from a serverless API deployment to an open-source model on managed compute in Foundry. Which protection must the team now add itself?
+
+- **A.** Patching of the GPU hosts that run the model
+- **B.** Keyless sign-in with Microsoft Entra ID
+- **C.** Private networking for the endpoint
+- **D.** Content filtering of prompts and responses
+
+**Answer:** D
+
+Content filtering is built in and customizable with the serverless API, but it isn't available with managed compute. The team must add its own safety checks, for example in the app. Private networking and Entra ID authentication work with both options, and Microsoft runs the GPU capacity.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/concepts/deployments-overview)
+
+### GEN-162 · Code models
+
+A developer connects Codex to a code model in Foundry through the v1 Responses API and sends no api-version. The key is valid, but every request returns 404 Not Found. The base_url in config.toml is "https://contoso.openai.azure.com/openai". What is the fix?
+
+- **A.** Create a new API key for the Foundry resource
+- **B.** Add /v1 to the end of the base_url value
+- **C.** Put the deployment name in the base_url value
+- **D.** Put the API key itself in the env_key setting
+
+**Answer:** B
+
+With the v1 API, base_url must contain the resource name, the correct domain and /v1. A 404 error points to the URL. A 401 or 403 error points to the key or to how env_key is set.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/codex)
+
+### GEN-163 · Latency
+
+A chat app got slower after a job that writes long reports started to use the same model deployment. The chat prompts did not change. What does Microsoft recommend?
+
+- **A.** Set n to a higher value on the chat requests
+- **B.** Give the chat and the reports separate deployments
+- **C.** Turn off streaming for the chat requests
+- **D.** Raise max_tokens on each of the chat requests
+
+**Answer:** B
+
+Requests on one endpoint are batched together, so short calls can wait for long completions. Different workloads also compete for the same cache space. Microsoft recommends a separate deployment for each workload where possible.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/latency)
+
+### GEN-164 · RAG query translation
+
+A RAG app changes user queries before it searches. Choose the technique that fits each situation.
+
+- **1. The query is short and vague. The app must keep it as it is and add context to it.**
+  - **A.** Hypothetical document embeddings (HyDE)
+  - **B.** Query augmentation
+  - **C.** Query decomposition
+- **2. One question has several parts, and each part needs its own search.**
+  - **A.** Hypothetical document embeddings (HyDE)
+  - **B.** Query decomposition
+  - **C.** Query augmentation
+- **3. Users word their questions very differently from the documents, so the embeddings match badly. The app should search with the embedding of a draft answer.**
+  - **A.** Hypothetical document embeddings (HyDE)
+  - **B.** Query decomposition
+  - **C.** Query augmentation
+
+**Answer:** 1B, 2B, 3A
+
+Augmentation keeps the original query and adds context to it. Decomposition splits a complex query into simpler subqueries, runs each one and combines the top results. HyDE has a language model write an answer, and then it uses the embedding of that answer to find the closest matches.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-information-retrieval)
+
+### GEN-165 · RAG prompts
+
+The system message of a RAG assistant says "Use the context if it is helpful". The assistant mixes in facts from its training. It also guesses when the context has no answer. Which change to the prompt fits Microsoft's guidance?
+
+- **A.** Remove the instruction, because the model already prefers the context
+- **B.** Move the retrieved context so that it comes after the user's question
+- **C.** Tell it to answer only from the context, and what to do if the answer isn't there
+- **D.** Ask it to use the context more often and to be more careful with facts
+
+**Answer:** C
+
+State the grounding constraint directly: the model must use only the information in the context. Also define the fallback, which is what the model does when the context doesn't contain the answer. Vague wording such as "use the context if helpful" is an example of what to avoid.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-prompt-engineering)
+
+### GEN-166 · RAG design
+
+An assistant answers questions about one product manual. Each answer is in one short section, and the app's single search finds it. An architect proposes agentic RAG, where an agent plans and repeats searches. What fits Microsoft's guidance?
+
+- **A.** Keep standard RAG, because an agent adds latency and cost without a need
+- **B.** Keep standard RAG, but add a second agent that repeats each search
+- **C.** Use agentic RAG, but set a limit of 5 searches for each question
+- **D.** Use agentic RAG, because it splits each question into several subqueries
+
+**Answer:** A
+
+Standard RAG is the better fit when a single search against a single index can resolve the queries. Each reasoning step of an agent adds latency, tokens and complexity. Agentic RAG is worth it for multistep reasoning, dynamic source selection, query decomposition or iterative refinement.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-agentic)
+
+### GEN-167 · RAG evaluation
+
+You evaluate a RAG app in Foundry. Choose the evaluator that fits each need.
+
+- **1. You have human relevance labels for each document and want precise search metrics such as NDCG.**
+  - **A.** Document Retrieval
+  - **B.** Retrieval
+  - **C.** Response Completeness (preview)
+- **2. You have no labels and want an LLM judge to rate how relevant the retrieved chunks are.**
+  - **A.** Document Retrieval
+  - **B.** Retrieval
+  - **C.** Response Completeness (preview)
+- **3. You have expected answers and want to find responses that leave out important facts.**
+  - **A.** Document Retrieval
+  - **B.** Retrieval
+  - **C.** Response Completeness (preview)
+
+**Answer:** 1A, 2B, 3C
+
+Document Retrieval compares the retrieved documents with ground truth labels and reports metrics such as fidelity and NDCG. Retrieval uses an LLM judge and needs no ground truth. Response Completeness compares the response with the expected answer. It measures recall, which means that nothing important is missing.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators)
+
+### GEN-168 · Evaluation results
+
+A team compares two evaluation runs in Foundry. After a prompt change, average coherence rose from 4.1 to 4.2, and the comparison cell shows Inconclusive. What can the team conclude?
+
+- **A.** The two runs used different evaluators, so the scores don't count
+- **B.** The new prompt is worse, because Inconclusive marks a failed run
+- **C.** The new prompt is better, because its average coherence is higher
+- **D.** The data doesn't show a real difference, so test with more examples
+
+**Answer:** D
+
+The comparison view runs a statistical t-test against the baseline run. Inconclusive means too few examples or a p-value of 0.05 or more. The team can hover over the cell to see the sample size and the p-value, and then run the test with more examples.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluate-results)
+
+### GEN-169 · Custom evaluators
+
+A custom evaluator must check each price in a response against the company's pricing API. The team wrote it as a code-based evaluator in Foundry, and the API call fails. What should the team do?
+
+- **A.** Change it to a prompt-based evaluator
+- **B.** Move the check to an endpoint-based evaluator
+- **C.** Raise the time limit of the grade() function
+- **D.** Add the API's client library to the code
+
+**Answer:** B
+
+A code-based evaluator runs a self-contained Python function in a sandbox with restricted packages and no network access. When the scoring logic needs the network, another package or more resources, use an endpoint-based evaluator, which runs in your own service.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/other-custom-evaluators)
 
 ### GEN-17 · Tools
 
@@ -4212,6 +4418,126 @@ File Search lets you upload files and the service builds and manages the vector 
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search)
 
+### GEN-171 · Agent evaluation
+
+A team uses Microsoft Agent Framework in Python. On each commit, a CI job must quickly check that the agent called its get_weather tool. The check itself must not call a cloud evaluation service. What should the job use?
+
+- **A.** LocalEvaluator with keyword_check
+- **B.** Continuous evaluation in the project
+- **C.** FoundryEvals with an LLM judge model
+- **D.** LocalEvaluator with tool_called_check
+
+**Answer:** D
+
+LocalEvaluator runs check functions locally without API calls, which suits inner-loop development and CI smoke tests. tool_called_check confirms that the agent called the named tool. FoundryEvals fits deeper quality checks, with results in the Foundry portal.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/agents/evaluation)
+
+### GEN-172 · Agent evaluation
+
+An agent passes a test query on one run and fails the same query on the next. You test it with evaluate_agent in Microsoft Agent Framework. Which change shows how often this happens?
+
+- **A.** Add the query's expected answer in expected_output
+- **B.** Split the agent into a workflow and use evaluate_workflow
+- **C.** Set num_repetitions so that each query runs several times
+- **D.** Add ExpectedToolCall items for the tools it must call
+
+**Answer:** C
+
+num_repetitions runs each query several times independently, so it can find non-deterministic behavior. One query with three repetitions gives three result items. A single run can't show if a pass was luck.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/agents/evaluation)
+
+### GEN-173 · Project connections
+
+A Foundry project has a connection to an Azure Storage account. After the security team disabled public network access on the account, Foundry can't reach it. What restores access and keeps public access off?
+
+- **A.** A private endpoint for the storage account in your virtual network
+- **B.** A second connection to the same account from another project
+- **C.** A new connection to the account that uses an API key
+- **D.** A Key Vault connection that stores the account's secrets
+
+**Answer:** A
+
+A connection holds the target and how to authenticate, but it doesn't give network access. For end-to-end network isolation, Foundry needs private endpoints to the connected resources. If a storage account has public access disabled, deploy a private endpoint in your virtual network.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/connections-add)
+
+### GEN-174 · Project connections
+
+A Foundry resource has several connections, and Foundry stores their secrets in a managed Key Vault. A new policy says that the company must keep these secrets in its own Azure Key Vault. What should the team do?
+
+- **A.** Connect its Key Vault first, and wait until Foundry moves the secrets into it
+- **B.** Remove the connections, connect its Key Vault, and create the connections again
+- **C.** Connect its Key Vault, and then delete the managed Key Vault in the portal
+- **D.** Connect one Key Vault for each project, and leave the connections as they are
+
+**Answer:** B
+
+Before you add a Key Vault connection, remove any other connections at the Foundry resource or project level. Foundry doesn't migrate secrets, so you create the connections again afterward. Only one Key Vault connection is possible for each Foundry resource. If you delete that Key Vault later, the Foundry resource breaks.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/how-to/set-up-key-vault-connection)
+
+### GEN-175 · Responses API
+
+An app sends Responses API requests to several Foundry deployments. One deployment returns "400 Model not supported", and the others work. The team wants to keep that model. What should the app do for this deployment?
+
+- **A.** Call the Chat Completions API instead
+- **B.** Add the model's version to the request
+- **C.** Create a second deployment of the model
+- **D.** Retry the request with exponential backoff
+
+**Answer:** A
+
+Not all deployments support the Responses API. When one doesn't, the request returns "400 Model not supported", and the documentation says to call client.chat.completions.create instead.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/endpoints)
+
+### GEN-176 · Reflection loops
+
+One agent writes code, and a second agent scores it against quality criteria and returns feedback. The loop runs until the code passes or a maximum number of rounds is reached. Which pattern is this?
+
+- **A.** Prompt chaining
+- **B.** Parallelization
+- **C.** Evaluator-optimizer
+- **D.** Orchestrator-workers
+
+**Answer:** C
+
+The evaluator-optimizer pattern pairs a generator with an evaluator in a refinement loop. It ends when the output passes or at a maximum iteration count. It fits work such as code generation with automated review and iterative content refinement.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/durable-task/sdks/durable-agents-patterns)
+
+### GEN-177 · Self-reflective RAG
+
+A RAG assistant often gives incomplete answers, although the missing facts are in the index. The team wants the app to notice this by itself before the user sees the answer. What should it add?
+
+- **A.** A larger max_output_tokens value, so that the answer can be longer
+- **B.** A lower temperature, so that the model gives the same answer each time
+- **C.** A continuous evaluation rule that scores a sample of live answers
+- **D.** A step where the model checks its answer and suggests a better search query
+
+**Answer:** D
+
+Self-reflective RAG evaluates the generated answer and decides if the app must retrieve more context, refine the query or write the answer again. The prompt tells the model to check groundedness, completeness and relevance. If a score is low, the model says what is missing and suggests a refined search query.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-prompt-engineering)
+
+### GEN-178 · Agent optimizer
+
+A team wants to run the agent optimizer on an agent whose tools can change orders in the production system. What must the team do before it starts the run?
+
+- **A.** Allow only one candidate so that the run makes fewer changes
+- **B.** Turn on content recording so that each tool call is in the traces
+- **C.** Limit the run to instruction tuning so that the tools don't run
+- **D.** Point the tools at read-only access or at isolated test resources
+
+**Answer:** D
+
+The optimizer calls the agent on a dataset of tasks, first for a baseline and then for each candidate configuration. If the tools can change production systems, those runs can cause changes that you can't undo. Microsoft says to use read-only access or isolated test resources before you start.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-optimizer-overview)
+
 ### GEN-18 · Tools
 
 Several agents across different frameworks must reuse the same tool definitions with centralised credentials and guardrails. What should you create?
@@ -4227,6 +4553,141 @@ A toolbox curates tools once and exposes them through one managed MCP-compatible
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
 
+### GEN-180 · Prompt testing
+
+A team made several edits to a prompt in one new version, and the evaluation score rose. The team wants to know which edits to keep. How should it test them?
+
+- **A.** Test the new version on a larger dataset, and measure the score again
+- **B.** Test versions that differ in one edit, and measure the effect of each
+- **C.** Test the new version several times, and compare the average scores
+- **D.** Test the new version with a second judge model, and compare the scores
+
+**Answer:** B
+
+Test prompt variants systematically: change one variable at a time, and measure its effect on the evaluation metrics. Also keep each prompt version together with its evaluation results.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-prompt-engineering)
+
+### GEN-181 · Model router
+
+An app sends photos to a model router deployment with the short text "What is wrong here?" Photos of complex damage often go to a small model. What explains this?
+
+- **A.** The router bases its choice on the text and not on the image
+- **B.** The router needs a system message that names the best model
+- **C.** The router accepts text input only, so it drops the photo
+- **D.** The router sends each request with an image to a small model
+
+**Answer:** A
+
+Model router accepts text and image input, but it bases the routing decision on the text only. A short, simple text can look like an easy request even when the photo is hard. If the image decides how hard the task is, call a suitable vision model directly or limit the router to suitable models.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router)
+
+### GEN-183 · Tracing
+
+Content recording is off in production, but customer data still shows in the traces of a Python agent app. All of it comes from the app's own functions that use the @trace_function decorator. What explains this?
+
+- **A.** The Application Insights resource stores old settings
+- **B.** The decorator turns on content recording for the agent
+- **C.** The decorator always traces parameters and return values
+- **D.** Server-side tracing ignores the content recording setting
+
+**Answer:** C
+
+The content recording variable controls only the built-in traces. The @trace_function decorator always records all parameters and return values of your own functions. Take sensitive values out of those functions' inputs and outputs, or don't use the decorator on them.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-client-side)
+
+### GEN-184 · Tracing
+
+Foundry already shows server-side traces of a prompt agent. The team also needs to see how long its own Python code takes before and after each agent call. What should it add?
+
+- **A.** The Log Analytics Reader role for the app
+- **B.** A continuous evaluation rule for the agent
+- **C.** A second Application Insights resource for the project
+- **D.** Client-side tracing with OpenTelemetry in the app
+
+**Answer:** D
+
+Server-side tracing needs no code changes, but it covers what runs in Foundry. Client-side tracing extends this view into your own application code. You instrument the app with OpenTelemetry to record spans for model calls, tool calls and custom logic, and then you export them, for example to Application Insights.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-client-side)
+
+### GEN-185 · Latency
+
+Users of a streaming chat app say that they wait too long before the first words appear. After that, the text comes quickly. Which Azure Monitor metric should the team check first?
+
+- **A.** Time to Response
+- **B.** Processed Prompt Tokens
+- **C.** Time Between Tokens
+- **D.** Generated Completion Tokens
+
+**Answer:** A
+
+Time to Response measures the time from prompt submission to the first response chunk, so it matches what the users describe. Time Between Tokens is the average time between consecutive tokens, and it helps to diagnose slow generation.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/latency)
+
+### GEN-186 · Prompt caching
+
+An app uses a GPT-5.5 deployment. Each request starts with the current time and the user's name, followed by the same 3,000-token policy. The usage data shows a cached_tokens value of 0 on every request. What should the team change?
+
+- **A.** Keep the cache for longer with extended cache retention
+- **B.** Set the same prompt_cache_key value on every request
+- **C.** Put the policy first, and the time and the name at the end
+- **D.** Shorten the policy so that it has fewer than 1,024 tokens
+
+**Answer:** C
+
+Prompt caching needs at least 1,024 tokens, and the first 1,024 tokens must be identical. Even one different character at the start causes a cache miss. Put stable content at the beginning and dynamic content at the end.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching)
+
+### GEN-187 · Human-in-the-loop
+
+A Microsoft Agent Framework workflow waits for a manager's decision when its server restarts. The team restores the workflow from the last checkpoint. What happens to the open request?
+
+- **A.** The request is lost, so the workflow must start from the beginning
+- **B.** The workflow emits the request again, and the app can answer it
+- **C.** The workflow treats the request as rejected and then ends
+- **D.** The workflow treats the request as approved and then continues
+
+**Answer:** B
+
+A checkpoint also saves the pending requests. After a restore, the workflow emits them again as request events, so the app can catch them and send the response. In Python, you can also pass checkpoint_id and responses in the same workflow.run call.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop)
+
+### GEN-188 · Human-in-the-loop
+
+A Python team uses SequentialBuilder in Microsoft Agent Framework. A human editor must be able to comment on the drafter agent's text before the next agent starts. What should the team add?
+
+- **A.** A checkpoint storage on the builder, so that the workflow stops there
+- **B.** with_request_info() on the builder, with the drafter in its agents list
+- **C.** An approval_mode of always_require on each tool of the drafter agent
+- **D.** A line in the drafter's instructions that tells it to wait for comments
+
+**Answer:** B
+
+In Python, a sequential orchestration supports two human-in-the-loop options. Tool approval controls a sensitive tool call. with_request_info() pauses after the agents that you name, so a person can review the response before the next agent begins.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential)
+
+### GEN-189 · Agent middleware
+
+A Python agent in Microsoft Agent Framework must refuse messages that contain blocked words. The agent and its model must not run for those messages, and the user must get a fixed reply. What should the team add?
+
+- **A.** An instruction that tells the agent not to answer blocked words
+- **B.** Agent middleware that checks the result after call_next() returns
+- **C.** Agent middleware that sets the result and terminates before call_next()
+- **D.** A function tool that the agent calls to check each of the messages
+
+**Answer:** C
+
+Agent middleware runs around the agent. When it finds a blocked word, it sets context.result to the fixed reply and raises MiddlewareTermination before it calls call_next(). The agent never starts for that message.
+
+[Microsoft source](https://learn.microsoft.com/en-us/agent-framework/concepts/agents/middleware/termination)
+
 ### GEN-19 · Tools
 
 An agent must analyse an uploaded CSV and produce a chart. Which tool is designed for this?
@@ -4241,6 +4702,69 @@ An agent must analyse an uploaded CSV and produce a chart. Which tool is designe
 Code Interpreter runs Python in a sandbox, so it can load a CSV, compute statistics and produce a chart file. File Search retrieves text; web grounding fetches public pages; MCP is a protocol for exposing tools, not a compute sandbox.
 
 [Microsoft source](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter)
+
+### GEN-190 · Agent error analysis
+
+Traces of an agentic RAG assistant show 8 search calls for questions that need only one or two. Which three causes does the Azure Architecture Center name? (Choose three.)
+
+- **A.** The system prompt makes the agent too cautious
+- **B.** The descriptions of the search tools are poor
+- **C.** The app streams the answer to the user
+- **D.** The index uses hybrid search in place of vector search
+- **E.** The conversation has an ID that the app reuses
+- **F.** Each search call returns too few results
+
+**Answer:** A, B, F
+
+The guide says to track the number of tool calls per request. If simple questions need many calls, look at the tool descriptions, the results per call and the system prompt. Also set a cap on calls per request. A limit of 5 to 10 iterations is typical.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-agentic)
+
+### GEN-191 · Workflow patterns
+
+You design agent workflows. Choose the pattern that fits each requirement.
+
+- **1. A first step classifies each request. Then the workflow sends it to one handler with its own prompt and model.**
+  - **A.** Parallelization
+  - **B.** Orchestrator-workers
+  - **C.** Routing
+- **2. Four checks of the same document are known in advance and don't depend on each other. They must finish as soon as possible.**
+  - **A.** Routing
+  - **B.** Orchestrator-workers
+  - **C.** Parallelization
+- **3. A model plans the subtasks for each research question at runtime, and specialized workers carry them out.**
+  - **A.** Routing
+  - **B.** Orchestrator-workers
+  - **C.** Parallelization
+
+**Answer:** 1C, 2C, 3B
+
+Routing classifies the input and then branches to the right handler. Parallelization runs independent subtasks at the same time and waits for all the results. In orchestrator-workers, the subtasks aren't fixed at design time, because the orchestrator works them out at runtime.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/durable-task/sdks/durable-agents-patterns)
+
+### GEN-192 · Solution complexity
+
+You follow the Azure Architecture Center advice on the right level of complexity. Choose the lowest level that meets each requirement.
+
+- **1. Translate each product description into French in one pass.**
+  - **A.** Direct model call
+  - **B.** Multiagent orchestration
+  - **C.** Single agent with tools
+- **2. Answer varied questions about orders. Some of them need an order lookup in a database.**
+  - **A.** Direct model call
+  - **B.** Multiagent orchestration
+  - **C.** Single agent with tools
+- **3. Handle claims across legal, medical and payment work, where each part needs its own security boundary.**
+  - **A.** Single agent with tools
+  - **B.** Multiagent orchestration
+  - **C.** Direct model call
+
+**Answer:** 1A, 2C, 3B
+
+A direct model call fits single-step tasks such as classification, summarization and translation. One agent with tools fits varied queries in a single domain. Multiagent orchestration fits cross-domain work or separate security boundaries, but it adds coordination overhead, latency and failure modes.
+
+[Microsoft source](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns)
 
 ### GEN-20 · Tools
 
